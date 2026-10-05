@@ -4,9 +4,12 @@ Prepared inputs are external in this first pass. The training and evaluation
 stages use only declared data paths; no historical predictor is a training input.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 from pathlib import Path
+from typing import Literal
 
 from viper import execution
 from viper.artifacts import StageArtifactRef
@@ -15,6 +18,7 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
+from rico.plans.mil import declare_evaluation_data, declare_mil
 from rico.stages.mil import (
     MILTrainConfig,
 )
@@ -25,13 +29,13 @@ def execute(
     input_dir: str,
     experiment_id: str,
     *,
-    propagation_depth=0,
-    confirm=True,
-    train_config=None,
-    annotation_input_dir=None,
-):
+    propagation_depth: int = 0,
+    confirm: bool = True,
+    train_config: MILTrainConfig | None = None,
+    annotation_input_dir: str | None = None,
+) -> dict[str, object]:
     if propagation_depth != 0:
-        raise ValueError("Supported process propagation depths are 0 and 12")
+        raise ValueError("MIL uses direct process activities with propagation depth 0")
     train_config = train_config or MILTrainConfig(propagation_depth=propagation_depth)
     propagation_depth = train_config.propagation_depth
     root = root.resolve()
@@ -42,10 +46,6 @@ def execute(
             repository=source.repository, commit=source.commit, path="pyproject.toml"
         ),
         python_env=observe_python_env(),
-    )
-    from rico.plans.mil import (
-        declare_evaluation_data,
-        declare_mil,
     )
 
     publish = declare_evaluation_data(
@@ -85,15 +85,16 @@ def execute(
         path=f"{input_dir}/benchmark_truth.npz",
         data_role="benchmark",
     )
+    input_files: tuple[tuple[str, str, Literal["training", "validation"]], ...] = (
+        ("response_data", "response_data.pt", "training"),
+        ("dependency", "dependency.pt", "validation"),
+        ("cell_pool", "cell_pool.pt", "training"),
+        ("manifest", "manifest.json", "training"),
+        ("tune_truth", "tune_truth.npz", "validation"),
+    )
     inputs = {
         name: input(name, path=f"{input_dir}/{filename}", data_role=role)
-        for name, filename, role in (
-            ("response_data", "response_data.pt", "training"),
-            ("dependency", "dependency.pt", "validation"),
-            ("cell_pool", "cell_pool.pt", "training"),
-            ("manifest", "manifest.json", "training"),
-            ("tune_truth", "tune_truth.npz", "validation"),
-        )
+        for name, filename, role in input_files
     }
     annotation_inputs = None
     if annotation_input_dir is not None:
@@ -126,7 +127,7 @@ def execute(
         if confirm
         else None
     )
-    result = dict(
+    result: dict[str, object] = dict(
         candidate=str(candidate.path.relative_to(root)),
         confirmation=str(confirmation.path.relative_to(root))
         if confirmation is not None
@@ -150,7 +151,7 @@ def execute(
     return result
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path.cwd())
     p.add_argument("--input-dir", default="inputs/shared_program_external")

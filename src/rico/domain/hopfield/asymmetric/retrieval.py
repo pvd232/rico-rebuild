@@ -1,5 +1,7 @@
 """Asymmetric query/key views and the frozen retrieval grid."""
 
+from __future__ import annotations
+
 import torch
 from torch.nn import functional as F
 

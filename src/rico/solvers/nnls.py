@@ -1,5 +1,7 @@
 """Prepare and solve dense nonnegative least-squares projections."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 import numpy as np

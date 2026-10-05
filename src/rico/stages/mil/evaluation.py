@@ -1,13 +1,16 @@
 """Declared MIL evaluation boundary."""
 
+from __future__ import annotations
+
 import numpy as np
 import torch
 from viper.stages import StageContext, eval
-from rico.domain.mil.inputs import read_manifest, load_response_data
+
 from rico.domain.mil.config import ModelConfig
-from rico.domain.mil.model import construct_model
 from rico.domain.mil.inference import predict_split
-from rico.domain.mil.serialization import seed_all, file_sha256
+from rico.domain.mil.inputs import load_response_data, read_manifest
+from rico.domain.mil.model import construct_model
+from rico.domain.mil.serialization import file_sha256, seed_all
 from rico.stages.mil.config import ResponseEvalConfig
 
 

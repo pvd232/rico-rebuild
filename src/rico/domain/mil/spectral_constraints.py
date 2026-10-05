@@ -1,17 +1,35 @@
 """Projection and directional diagnostics for the two cis evidence maps."""
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import cast
+
 import torch
+from torch import nn
+
+from rico.domain.typed_regulatory_response_graph import (
+    TypedRegulatoryLayer,
+    TypedRegulatoryResponseCore,
+)
 
 
-def evidence_maps(core):
+def evidence_maps(
+    core: TypedRegulatoryResponseCore,
+) -> tuple[torch.Tensor, torch.Tensor]:
     return (
-        core.layers[0].region_self_projection.weight,
-        core.layers[1].messages["region_to_gene"].value.weight,
+        cast(TypedRegulatoryLayer, core.layers[0]).region_self_projection.weight,
+        cast(
+            nn.Linear,
+            cast(TypedRegulatoryLayer, core.layers[1]).messages["region_to_gene"].value,
+        ).weight,
     )
 
 
 @torch.no_grad()
-def project_spectral_ball_(weights, bound=1.0):
+def project_spectral_ball_(
+    weights: Sequence[torch.Tensor], bound: float = 1.0
+) -> dict[str, torch.Tensor]:
     """Nearest Frobenius projection; preserve every singular value below bound.
 
     Apply after the optimizer update. No forward reparameterization, RNG use,
@@ -35,7 +53,7 @@ def project_spectral_ball_(weights, bound=1.0):
 
 
 @torch.no_grad()
-def map_geometry(weights):
+def map_geometry(weights: Sequence[torch.Tensor]) -> dict[str, float]:
     first, second = (w.double() for w in weights)
     s = torch.linalg.svdvals(torch.stack((first, second, second @ first)))
     return dict(
@@ -49,7 +67,9 @@ def map_geometry(weights):
 
 
 @torch.no_grad()
-def signed_gain_pressure(weights, gradients):
+def signed_gain_pressure(
+    weights: Sequence[torch.Tensor], gradients: Sequence[torch.Tensor | None]
+) -> dict[str, object]:
     """Positive means ordinary gradient descent locally increases the gain.
 
     This is an objective derivative. Adam momentum/preconditioning is measured

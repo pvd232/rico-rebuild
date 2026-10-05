@@ -1,11 +1,14 @@
 """Frozen control-predictor inference as a declared reusable representation stage."""
 
+from __future__ import annotations
+
 import numpy as np
 import torch
 from viper.config import EmbedConfig
 from viper.stages import StageContext, embed
+
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, _DistributionMLP
-from rico.domain.mil.inputs import read_manifest, load_tensor_input
+from rico.domain.mil.inputs import load_tensor_input, read_manifest
 from rico.domain.mil.serialization import save_tensor_file
 
 

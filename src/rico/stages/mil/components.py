@@ -1,6 +1,13 @@
 """Strictly merge declared component outputs into the authenticated dependency state."""
 
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+
 import torch
+
+from rico.domain.mil.tensors import DependencyState
 
 COMPONENT_FIELDS = {
     "response_components": frozenset(
@@ -19,7 +26,9 @@ COMPONENT_FIELDS = {
 }
 
 
-def apply_components(state, inputs):
+def apply_components(
+    state: DependencyState, inputs: Mapping[str, Path]
+) -> DependencyState:
     for name, expected in COMPONENT_FIELDS.items():
         if name not in inputs:
             continue

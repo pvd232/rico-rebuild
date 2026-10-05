@@ -1,5 +1,7 @@
 """FIT-wide ridge reconstruction auxiliary objective."""
 
+from __future__ import annotations
+
 import torch
 
 

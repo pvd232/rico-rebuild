@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
+from typing import cast
 
 import torch
 
@@ -13,11 +15,21 @@ from rico.loss.mil.teacher import teacher_terms
 
 from .config import ModelConfig
 from .inference import TEMPERATURE_MULTIPLIER, predict_split, prepare, program_predict
+from .inputs import PreparedResponseData, ResponseEnvironment
 from .model import construct_model
 from .optimization import constrain, optimizers
+from .retrieval import PriorWeightedDonorRetrieval
 from .serialization import seed_all, state_sha256, tensor_sha256, tensor_tree
 from .stopping import learning_rate_multiplier, stop_reason
-from .teacher import CellResponseTeacher, cell_bank
+from .teacher import CellResponseTeacher, ResidentCellPool, cell_bank
+from .tensors import (
+    DependencyState,
+    GraphDescriptor,
+    PredictorEpoch,
+    TeacherCheckpoint,
+    TeacherEpoch,
+    TrainingSnapshot,
+)
 
 
 @dataclass(frozen=True)
@@ -36,7 +48,8 @@ class TrainingRecipe:
     def __post_init__(self) -> None:
         """Validate budgets and the supported architecture before allocating a model."""
         if (
-            self.predictor_passes < self.minimum_passes
+            self.predictor_passes <= 0
+            or self.predictor_passes < self.minimum_passes
             or self.teacher_initial_epochs != 25
             or self.program_rank != 32
         ):
@@ -49,11 +62,19 @@ class TrainingRecipe:
 
 
 def train_teacher(
-    data, state, pool, model, optimizer, start, epochs, seed, progress=None
-):
+    data: PreparedResponseData,
+    state: DependencyState,
+    pool: ResidentCellPool,
+    model: CellResponseTeacher,
+    optimizer: torch.optim.Optimizer,
+    start: int,
+    epochs: int,
+    seed: int,
+    progress: Callable[[Mapping[str, object]], None] | None = None,
+) -> list[TeacherEpoch]:
     fit = data.fit_view(state)
     n = len(fit["memory"])
-    history = []
+    history: list[TeacherEpoch] = []
     for epoch in range(start + 1, start + epochs + 1):
         torch.manual_seed(seed + 501771 + epoch)
         torch.cuda.manual_seed(seed + 501771 + epoch)
@@ -86,7 +107,9 @@ def train_teacher(
                     state["anchors"],
                     epoch,
                 )
-                (sum(parts.values()) * (len(ids) / len(batch))).backward()
+                (
+                    cast(torch.Tensor, sum(parts.values())) * (len(ids) / len(batch))
+                ).backward()
                 for name, value in parts.items():
                     sums[name] = sums.get(name, 0.0) + len(ids) * float(value.detach())
             torch.nn.utils.clip_grad_norm_(
@@ -94,7 +117,9 @@ def train_teacher(
             )
             optimizer.step()
         history.append(
-            dict(epoch=epoch, losses={name: value / n for name, value in sums.items()})
+            TeacherEpoch(
+                epoch=epoch, losses={name: value / n for name, value in sums.items()}
+            )
         )
         if progress is not None:
             progress(history[-1])
@@ -103,7 +128,14 @@ def train_teacher(
     return history
 
 
-def objective_inputs(data, model, env, rows, prepared, hidden):
+def objective_inputs(
+    data: PreparedResponseData,
+    model: PriorWeightedDonorRetrieval,
+    env: ResponseEnvironment,
+    rows: torch.Tensor,
+    prepared: GraphDescriptor,
+    hidden: torch.Tensor,
+) -> ObjectiveInputs:
     """Run model forwards once; loss definitions belong to compute_objective."""
     features, fit = env.context["student_features"]["fit"], env.fit
     identity = features[rows]
@@ -118,7 +150,7 @@ def objective_inputs(data, model, env, rows, prepared, hidden):
     pred, weights = model.retrieve(
         query, identity, features, env.keys, fit["memory"], rows, hidden
     )
-    torch._assert_async(
+    torch.ops.aten._assert_async.msg(
         weights.detach().masked_fill(~hidden[None], 0).abs().amax() == 0,
         "Withheld donors received retrieval weight",
     )
@@ -145,16 +177,16 @@ def objective_inputs(data, model, env, rows, prepared, hidden):
 
 
 def predictor_pass(
-    data,
-    model,
-    optimizer,
-    gain_optimizer,
-    env,
-    epoch,
-    seed,
-    measure_objective=None,
-    lr_multiplier=1.0,
-):
+    data: PreparedResponseData,
+    model: PriorWeightedDonorRetrieval,
+    optimizer: torch.optim.Optimizer,
+    gain_optimizer: torch.optim.Optimizer,
+    env: ResponseEnvironment,
+    epoch: int,
+    seed: int,
+    measure_objective: Callable[[ObjectiveInputs, int, int], None] | None = None,
+    lr_multiplier: float = 1.0,
+) -> PredictorEpoch:
     model.train()
     n = len(env.keys)
     for group in optimizer.param_groups:
@@ -196,14 +228,20 @@ def predictor_pass(
     torch.nn.utils.clip_grad_norm_([gain], 5.0, error_if_nonfinite=True)
     gain_optimizer.step()
     constrain(model)
-    return dict(
+    return PredictorEpoch(
         losses={name: value / n for name, value in losses.items()},
         stream_sha256=stream.hexdigest(),
         learning_rate_multiplier=lr_multiplier,
     )
 
 
-def initialize_teacher(data, state, pool, recipe, progress=None):
+def initialize_teacher(
+    data: PreparedResponseData,
+    state: DependencyState,
+    pool: ResidentCellPool,
+    recipe: TrainingRecipe,
+    progress: Callable[[Mapping[str, object]], None] | None = None,
+) -> TeacherCheckpoint:
     """Fit the initial teacher and preserve every state needed by alternating training."""
     if recipe.teacher_initial_epochs != 25:
         raise ValueError("Initial teacher training requires 25 epochs")
@@ -224,7 +262,7 @@ def initialize_teacher(data, state, pool, recipe, progress=None):
         recipe.seed,
         progress=progress,
     )
-    return dict(
+    return TeacherCheckpoint(
         teacher=teacher.state_dict(),
         optimizer=teacher_optimizer.state_dict(),
         keys=state.pop("keys"),
@@ -236,7 +274,13 @@ def initialize_teacher(data, state, pool, recipe, progress=None):
     )
 
 
-def restore_teacher(data, state, pool, recipe, checkpoint):
+def restore_teacher(
+    data: PreparedResponseData,
+    state: DependencyState,
+    pool: ResidentCellPool,
+    recipe: TrainingRecipe,
+    checkpoint: TeacherCheckpoint,
+) -> tuple[CellResponseTeacher, torch.optim.AdamW]:
     """Restore a completed initialization before constructing the coupled predictor."""
     if checkpoint["seed"] != recipe.seed or checkpoint["epochs"] != 25:
         raise ValueError("Teacher initialization configuration differs")
@@ -249,23 +293,25 @@ def restore_teacher(data, state, pool, recipe, checkpoint):
     optimizer.load_state_dict(checkpoint["optimizer"])
     state["keys"] = checkpoint["keys"]
     seen = checkpoint["pool_seen"]
-    pool.seen = seen.cpu().numpy().copy() if torch.is_tensor(seen) else seen.copy()
+    pool.seen = (
+        seen.cpu().numpy().copy() if isinstance(seen, torch.Tensor) else seen.copy()
+    )
     return teacher, optimizer
 
 
 def train(
-    data,
-    state,
-    pool,
-    recipe,
+    data: PreparedResponseData,
+    state: DependencyState,
+    pool: ResidentCellPool,
+    recipe: TrainingRecipe,
     *,
-    score,
-    accept,
-    progress=None,
-    measure_objective=None,
-    teacher_progress=None,
-    teacher_checkpoint=None,
-):
+    score: Callable[[torch.Tensor, torch.Tensor, int], float],
+    accept: Callable[[dict[str, object]], None],
+    progress: Callable[[Mapping[str, object]], None] | None = None,
+    measure_objective: Callable[[ObjectiveInputs, int, int], None] | None = None,
+    teacher_progress: Callable[[Mapping[str, object]], None] | None = None,
+    teacher_checkpoint: TeacherCheckpoint | None = None,
+) -> tuple[dict[str, object], TrainingSnapshot]:
     """Train from fresh weights; score receives arrays and returns the TUNE metric.
 
     No HOLD outcomes are accepted. Callbacks own reporting and persistence;
@@ -310,8 +356,10 @@ def train(
         recipe.architecture,
     )
     optimizer, gain_optimizer = optimizers(model)
-    best, selected_epoch, history = -float("inf"), None, []
+    best, selected_epoch = -float("inf"), None
+    history: list[PredictorEpoch] = []
     termination = None
+    epoch = 0
     for epoch in range(1, recipe.predictor_passes + 1):
         tick = time.monotonic()
         row = predictor_pass(
@@ -338,7 +386,7 @@ def train(
             recipe.seed,
         )
         # Membership encodings refresh within each objective; teacher keys refresh here.
-        env = replace(env, keys=state["keys"])
+        env = replace(env, keys=state.get("keys", env.keys))
         prediction = predict_split(model, env, "tune")
         value = float(score(prediction, data.tune_truth, epoch))
         if not torch.isfinite(torch.tensor(value)):
@@ -367,27 +415,30 @@ def train(
         if progress:
             progress(row)
         termination = stop_reason(
-            [r["metrics"]["pearson_delta"] for r in history], recipe
+            [r["metrics"]["pearson_delta"] for r in history if "metrics" in r], recipe
         )
         if termination:
             break
-    snapshot = tensor_tree(
-        dict(
-            schema_version=3,
-            completed_epoch=epoch,
-            model=model.state_dict(),
-            optimizer=optimizer.state_dict(),
-            gain_optimizer=gain_optimizer.state_dict(),
-            teacher=teacher.state_dict(),
-            teacher_optimizer=teacher_optimizer.state_dict(),
-            dependency=state,
-            pool_seen=pool.seen,
-            seed=recipe.seed,
-            propagation_depth=recipe.propagation_depth,
-            architecture=asdict(recipe.architecture),
-        )
+    snapshot = cast(
+        TrainingSnapshot,
+        tensor_tree(
+            dict(
+                schema_version=3,
+                completed_epoch=epoch,
+                model=model.state_dict(),
+                optimizer=optimizer.state_dict(),
+                gain_optimizer=gain_optimizer.state_dict(),
+                teacher=teacher.state_dict(),
+                teacher_optimizer=teacher_optimizer.state_dict(),
+                dependency=state,
+                pool_seen=pool.seen,
+                seed=recipe.seed,
+                propagation_depth=recipe.propagation_depth,
+                architecture=asdict(recipe.architecture),
+            )
+        ),
     )
-    report = dict(
+    report: dict[str, object] = dict(
         schema_version=3,
         architecture=asdict(recipe.architecture),
         termination=termination or "budget_exhausted",

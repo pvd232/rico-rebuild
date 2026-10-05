@@ -33,7 +33,9 @@ class CanonicalWorkspacePaths:
     RESPONSE40 = Path("inputs/regenerated/response40.npz")
     SPLIT_IDENTITY = Path("inputs/regenerated/split_identity.npz")
     COEFFICIENT_TARGETS = Path("inputs/regenerated/coefficient_targets.npz")
-    RESPONSE_TARGET_BASE = Path("inputs/response_target_dependencies/response_target_base.npz")
+    RESPONSE_TARGET_BASE = Path(
+        "inputs/response_target_dependencies/response_target_base.npz"
+    )
     RESPONSE_TARGET_BASE_JSON = Path(
         "inputs/response_target_dependencies/response_target_base.json"
     )

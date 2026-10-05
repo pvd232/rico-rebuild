@@ -1,6 +1,5 @@
 """Replay current MIL component boundaries against the frozen same-seed predictions."""
 
-import copy
 import gc
 import json
 from pathlib import Path
@@ -11,7 +10,7 @@ import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
-from rico.domain.mil.serialization import file_sha256, seed_all
+from rico.domain.mil.serialization import seed_all
 from rico.metrics.mil.objective import mil_objective
 from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.mil import MILTrainConfig

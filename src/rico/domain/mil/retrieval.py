@@ -1,46 +1,61 @@
-"""Donor retrieval from response coordinates and biological priors."""
+"""Donor retrieval with learned Family64 and Interaction112 prior weighting."""
 
 from __future__ import annotations
 
 import math
 
 import torch
-import torch.nn.functional as F
 from torch import nn
+from torch.nn import functional as F
+
+from .decoder import FixedBasisDecoder
+from .graph_encoder import RegulatoryGraphEncoder
+from .programs import ProcessProgramEncoder
+from .tensors import GraphDescriptor
 
 
-class DonorRetrieval(nn.Module):
-    """Retrieve donor response values through a shared learned similarity map."""
+class PriorWeightedDonorRetrieval(nn.Module):
+    """Normalize the weighted priors before the shared response/prior projection."""
 
-    def __init__(self, core):
+    activity: ProcessProgramEncoder
+    shared_decoder: FixedBasisDecoder
+    eye: torch.Tensor
+
+    def __init__(self, core: RegulatoryGraphEncoder) -> None:
         super().__init__()
-        if hasattr(core, "metric") or hasattr(core, "metric_origin"):
-            raise ValueError(
-                "The retrieval core requires a query projection without an anchor"
-            )
         self.core = core
-        self.graph_enabled = True
         device = next(core.parameters()).device
         self.matrix = nn.Parameter(torch.eye(304, device=device))
         self.log_temperature = nn.Parameter(
             torch.tensor(math.log(0.115), device=device)
         )
         self.register_buffer("eye", torch.eye(304, device=device))
+        self.log_family_interaction_ratio = nn.Parameter(self.matrix.new_zeros(()))
 
-    def query(self, identity, graph):
+    def query(self, identity: torch.Tensor, graph: GraphDescriptor) -> torch.Tensor:
         return self.core(identity, graph)
 
-    def embed(self, response, identity):
+    def scales(self) -> torch.Tensor:
+        a = self.log_family_interaction_ratio
+        return torch.cat((torch.exp(a / 2).expand(64), torch.exp(-a / 2).expand(112)))
+
+    def embed(self, response: torch.Tensor, identity: torch.Tensor) -> torch.Tensor:
         if response.shape[-1] != 128 or identity.shape[-1] != 176:
             raise ValueError("Expected response128 and biological176")
-        value = torch.cat(
-            (F.normalize(response, dim=1), F.normalize(identity, dim=1)), 1
-        )
+        biology = F.normalize(identity * self.scales(), dim=1)
+        value = torch.cat((F.normalize(response, dim=1), biology), 1)
         return F.normalize(F.linear(value, self.matrix), dim=1)
 
     def retrieve(
-        self, query, identity, fit_identity, keys, memory, idx=None, hidden=None
-    ):
+        self,
+        query: torch.Tensor,
+        identity: torch.Tensor,
+        fit_identity: torch.Tensor,
+        keys: torch.Tensor,
+        memory: torch.Tensor,
+        idx: torch.Tensor | None = None,
+        hidden: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         logits = self.embed(query, identity) @ self.embed(keys, fit_identity).T
         logits = logits / self.log_temperature.exp()
         if hidden is not None:
@@ -49,44 +64,3 @@ class DonorRetrieval(nn.Module):
             logits = logits.scatter(1, idx[:, None], -torch.inf)
         weights = logits.softmax(1)
         return weights @ memory, weights
-
-    def penalty(self):
-        return 0.1 * (self.matrix.T @ self.matrix - self.eye).square().sum() / 304
-
-
-class PriorWeightedDonorRetrieval(DonorRetrieval):
-    """Learn the relative contribution of Family64 and Interaction112 priors."""
-
-    def __init__(self, core, mode="none", gram_coefficient=0.1):
-        super().__init__(core)
-        if mode not in ("none", "post", "pre"):
-            raise ValueError(mode)
-        self.balance_mode = mode
-        self.gram_coefficient = float(gram_coefficient)
-        if mode != "none":
-            self.log_family_interaction_ratio = nn.Parameter(self.matrix.new_zeros(()))
-
-    def scales(self):
-        if self.balance_mode == "none":
-            return self.matrix.new_ones(176)
-        a = self.log_family_interaction_ratio
-        return torch.cat((torch.exp(a / 2).expand(64), torch.exp(-a / 2).expand(112)))
-
-    def biology(self, identity):
-        if self.balance_mode == "pre":
-            return F.normalize(identity * self.scales(), dim=1)
-        value = F.normalize(identity, dim=1)
-        return value * self.scales() if self.balance_mode == "post" else value
-
-    def embed(self, response, identity):
-        if response.shape[-1] != 128 or identity.shape[-1] != 176:
-            raise ValueError("Expected response128 and biological176")
-        value = torch.cat((F.normalize(response, dim=1), self.biology(identity)), 1)
-        return F.normalize(F.linear(value, self.matrix), dim=1)
-
-    def penalty(self):
-        return (
-            self.gram_coefficient
-            * (self.matrix.T @ self.matrix - self.eye).square().sum()
-            / 304
-        )

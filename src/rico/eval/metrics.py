@@ -34,8 +34,8 @@ def pearson_delta(pred_deltas: np.ndarray, true_deltas: np.ndarray) -> float:
 
 
 def pearson_delta_torch(
-    pred_deltas: np.ndarray,
-    true_deltas: np.ndarray,
+    pred_deltas: np.ndarray | torch.Tensor,
+    true_deltas: np.ndarray | torch.Tensor,
     *,
     device: str = "cpu",
 ) -> float:

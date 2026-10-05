@@ -1,5 +1,7 @@
 """Declare protein-domain construction from catalog-bound UniProt artifacts."""
 
+from __future__ import annotations
+
 from collections.abc import Mapping
 
 from viper.authoring import ExperimentDraft, experiment, replicate, stage, variant

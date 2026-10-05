@@ -1,5 +1,7 @@
 """Transfer large pinned source files with a plan-pinned aria2 executable."""
 
+from __future__ import annotations
+
 import shutil
 import subprocess
 from collections.abc import Mapping

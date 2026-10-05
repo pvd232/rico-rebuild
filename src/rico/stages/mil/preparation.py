@@ -1,24 +1,28 @@
 """Fitted annotation and canonical graph artifacts for the selected MIL model."""
 
+from __future__ import annotations
+
 import copy
 import json
+
 import numpy as np
 import torch
 from viper.config import BuildConfig, EmbedConfig
 from viper.stages import StageContext, build, embed
-from rico.identifiers import load_gene_catalog
-from rico.stages.mil.components import apply_components
-from rico.priors.supervised_family import fit_grouped
+
 from rico.domain.mil.inputs import (
-    read_manifest,
-    load_tensor_input,
     load_response_data,
+    load_tensor_input,
+    read_manifest,
 )
 from rico.domain.mil.serialization import (
-    save_tensor_file,
     file_sha256,
+    save_tensor_file,
     tensor_sha256,
 )
+from rico.identifiers import load_gene_catalog
+from rico.priors.supervised_family import fit_grouped
+from rico.stages.mil.components import apply_components
 
 
 @build(config=BuildConfig)
@@ -49,7 +53,7 @@ def annotation_memberships(context: StageContext[BuildConfig]) -> None:
             raise ValueError("Expected complete binary annotation memberships")
         lookup = {h: i for i, h in enumerate(ids)}
         gene_ids = data["episodes"]["regulatory"]["hgnc_ids"]
-        aligned = [None] * len(data["identity"])
+        aligned: list[str | None] = [None] * len(data["identity"])
         for split, rows in data["split_rows"].items():
             for row, root in zip(
                 rows.tolist(), data["episodes"]["roots"][split].tolist(), strict=True
@@ -59,7 +63,9 @@ def annotation_memberships(context: StageContext[BuildConfig]) -> None:
                 aligned[row] = gene_ids[root]
         if None in aligned or len(set(aligned)) != len(aligned):
             raise ValueError("Model identities are incomplete or repeated")
-        values = matrix[[lookup[h] for h in aligned]].astype(np.float32)
+        values = matrix[[lookup[h] for h in aligned if h is not None]].astype(
+            np.float32
+        )
     save_tensor_file(
         context.outputs["annotations"],
         dict(

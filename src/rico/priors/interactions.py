@@ -423,7 +423,7 @@ def build_ppi_union(
     matrix = np.concatenate([*matrices, *presences, *degrees, localization], axis=1)
     mask = np.any(matrix != 0, axis=1)
     hgnc_ids = tuple(gene.hgnc_id for gene in catalog.genes)
-    metadata = {
+    metadata: dict[str, object] = {
         "schema_version": "ppi_union.v1",
         "algorithm": "source_specific_adjacency_presence_degree_localization",
         "source_order": INTERACTION_SOURCES,

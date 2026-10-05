@@ -1,5 +1,7 @@
 """Fitted donor geometry, response teacher, and objective calibration."""
 
+from __future__ import annotations
+
 import json
 
 import torch

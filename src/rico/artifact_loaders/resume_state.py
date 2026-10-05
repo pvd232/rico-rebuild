@@ -1,5 +1,7 @@
 """Expose a verified resume-state artifact."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 import torch

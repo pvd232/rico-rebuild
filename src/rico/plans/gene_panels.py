@@ -1,5 +1,7 @@
 """Declare the pinned GEARS download and distinct K562 gene-panel builds."""
 
+from __future__ import annotations
+
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,

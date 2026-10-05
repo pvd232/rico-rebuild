@@ -1,9 +1,22 @@
 """Composable Viper artifact graph for the selected alternating MIL architecture."""
 
-from viper.authoring import experiment, replicate, stage, variant
-from viper.benchmark import benchmark
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Literal
+
+from viper.authoring import (
+    ExperimentDraft,
+    StageDraft,
+    StageInputDraft,
+    experiment,
+    replicate,
+    stage,
+    variant,
+)
+from viper.benchmark import BenchmarkDraft, RunArtifactDraft, benchmark
 from viper.metrics import FloatComparator, MetricDependency, max, measure, min
-from viper.outputs import EvalOutputs, StageOutputs, TrainOutputs, output
+from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_file
 from rico.artifact_loaders.resume_state import load as load_resume
@@ -16,7 +29,7 @@ from rico.stages.mil import (
     publish_evaluation_data,
     train_mil,
 )
-from rico.stages.mil.config import CellTeacherConfig
+from rico.stages.mil.config import CellTeacherConfig, MILTrainConfig
 from rico.stages.mil.control import predict_control_state
 from rico.stages.mil.preparation import (
     annotation_memberships,
@@ -27,11 +40,23 @@ from rico.stages.mil.response import response_coordinates
 from rico.stages.mil.teacher import initialize_cell_teacher
 
 
-def artifact(path, role="training"):
+class MILTrainingOutputs(TrainOutputs[OutputDraft]):
+    training_snapshot: OutputDraft
+    training_record: OutputDraft
+    selection_predictions: OutputDraft
+
+
+class CellTeacherOutputs(TrainOutputs[OutputDraft]):
+    predictions: OutputDraft
+
+
+def artifact(
+    path: str, role: Literal["training", "validation", "eval", "benchmark"] = "training"
+) -> OutputDraft:
     return output(path=path, loader=load_file, data_role=role)
 
 
-def declare_evaluation_data(source):
+def declare_evaluation_data(source: StageInputDraft) -> StageDraft:
     return stage(
         publish_evaluation_data,
         stage_id="publish_evaluation_data",
@@ -44,7 +69,10 @@ def declare_evaluation_data(source):
     )
 
 
-def declare_family_preparation(inputs, annotation_inputs):
+def declare_family_preparation(
+    inputs: Mapping[str, StageInputDraft],
+    annotation_inputs: Mapping[str, StageInputDraft],
+) -> tuple[tuple[StageDraft, StageDraft], dict[str, StageInputDraft]]:
     memberships = stage(
         annotation_memberships,
         stage_id="annotation_memberships",
@@ -86,7 +114,12 @@ def declare_family_preparation(inputs, annotation_inputs):
     }
 
 
-def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
+def declare_training_pipeline(
+    inputs: Mapping[str, StageInputDraft],
+    config: MILTrainConfig,
+    *,
+    annotation_inputs: Mapping[str, StageInputDraft] | None = None,
+) -> tuple[tuple[StageDraft, ...], StageDraft, dict[str, StageInputDraft]]:
     """Build preparation, initial teacher, and coupled predictor/teacher stages."""
     component_inputs = {
         k: inputs[k] for k in ("response_data", "dependency", "manifest")
@@ -163,7 +196,7 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
                 "control_components",
             )
         },
-        outputs=TrainOutputs(
+        outputs=CellTeacherOutputs(
             model=artifact("teacher.pt", "validation"),
             resume_state=output(
                 path="teacher_resume.pt", loader=load_resume, data_role="validation"
@@ -187,7 +220,7 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
         stage_id="train_shared_program",
         config=config,
         inputs=inputs,
-        outputs=TrainOutputs(
+        outputs=MILTrainingOutputs(
             model=artifact("training/model.pt", "validation"),
             resume_state=output(
                 path="training/resume.pt", loader=load_resume, data_role="validation"
@@ -207,7 +240,15 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
     return tuple(stages), training, inputs
 
 
-def declare_mil(experiment_id, inputs, test, truth, config, *, annotation_inputs=None):
+def declare_mil(
+    experiment_id: str,
+    inputs: Mapping[str, StageInputDraft],
+    test: RunArtifactDraft,
+    truth: RunArtifactDraft,
+    config: MILTrainConfig,
+    *,
+    annotation_inputs: Mapping[str, StageInputDraft] | None = None,
+) -> tuple[ExperimentDraft, BenchmarkDraft]:
     stages, training, prepared = declare_training_pipeline(
         inputs, config, annotation_inputs=annotation_inputs
     )
@@ -232,7 +273,7 @@ def declare_mil(experiment_id, inputs, test, truth, config, *, annotation_inputs
             "scoring_truth": truth,
         },
         split_inputs=("scoring_truth",),
-        outputs=EvalOutputs(
+        outputs=EvalOutputs[OutputDraft](
             predictions=artifact("evaluation/predictions.npz", "benchmark")
         ),
         metrics=(metric,),

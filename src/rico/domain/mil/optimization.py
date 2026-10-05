@@ -1,11 +1,17 @@
 """Optimizer parameter groups and model constraints."""
 
+from __future__ import annotations
+
 import torch
 
 from rico.domain.mil.spectral_constraints import evidence_maps, project_spectral_ball_
 
+from .retrieval import PriorWeightedDonorRetrieval
 
-def optimizers(model):
+
+def optimizers(
+    model: PriorWeightedDonorRetrieval,
+) -> tuple[torch.optim.AdamW, torch.optim.Adam]:
     context = [
         p
         for n, p in model.named_parameters()
@@ -53,16 +59,15 @@ def optimizers(model):
             params=context, lr=0.001, weight_decay=0.0, multiplier=1.0, role="context"
         ),
     ]
-    if hasattr(model, "log_family_interaction_ratio"):
-        groups.append(
-            dict(
-                params=[model.log_family_interaction_ratio],
-                lr=0.03,
-                weight_decay=0.0,
-                multiplier=30.0,
-                role="backbone",
-            )
+    groups.append(
+        dict(
+            params=[model.log_family_interaction_ratio],
+            lr=0.03,
+            weight_decay=0.0,
+            multiplier=30.0,
+            role="backbone",
         )
+    )
     optimizer = torch.optim.AdamW(groups, fused=True)
     gain_optimizer = torch.optim.Adam([model.shared_decoder.activity_gain], lr=0.05)
     actual = [
@@ -78,7 +83,7 @@ def optimizers(model):
     return optimizer, gain_optimizer
 
 
-def constrain(model):
+def constrain(model: PriorWeightedDonorRetrieval) -> None:
     model.core.constrain()
     project_spectral_ball_(evidence_maps(model.core), 1.0)
     model.shared_decoder.constrain()

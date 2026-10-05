@@ -1,5 +1,11 @@
 """Declared MIL training boundary."""
 
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+from typing import cast
+
 import numpy as np
 import torch
 from viper.config import MetricConfig
@@ -25,11 +31,29 @@ from rico.domain.mil.serialization import (
     save_tensor_file,
 )
 from rico.domain.mil.teacher import ResidentCellPool
+from rico.domain.mil.tensors import TeacherCheckpoint
 from rico.domain.mil.training import TrainingRecipe
 from rico.domain.mil.training import train as fit_model
+from rico.loss.mil.objective import ObjectiveInputs
 from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.mil.components import apply_components
 from rico.stages.mil.config import MILTrainConfig
+
+
+def load_teacher_checkpoint(inputs: Mapping[str, Path]) -> TeacherCheckpoint | None:
+    checkpoint: TeacherCheckpoint | None = None
+    if "teacher" in inputs:
+        checkpoint = cast(
+            TeacherCheckpoint,
+            torch.load(inputs["teacher"], map_location="cuda", weights_only=True),
+        )
+        input_hashes = checkpoint.get("input_sha256")
+        if input_hashes is None:
+            raise ValueError("Teacher initialization lacks input identities")
+        for name, expected in input_hashes.items():
+            if file_sha256(inputs[name]) != expected:
+                raise ValueError("Teacher initialization input changed: " + name)
+    return checkpoint
 
 
 @train(config=MILTrainConfig)
@@ -74,14 +98,7 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         negative_margin=context.config.negative_margin,
         reference_curve=context.config.reference_curve,
     )
-    teacher_checkpoint = None
-    if "teacher" in context.inputs:
-        teacher_checkpoint = torch.load(
-            context.inputs["teacher"], map_location="cuda", weights_only=True
-        )
-        for name, expected in teacher_checkpoint["input_sha256"].items():
-            if file_sha256(context.inputs[name]) != expected:
-                raise ValueError("Teacher initialization input changed: " + name)
+    teacher_checkpoint = load_teacher_checkpoint(context.inputs)
     if "proxy_geometry" in context.inputs:
         data.prepared_proxy_geometry = torch.load(
             context.inputs["proxy_geometry"], map_location="cuda", weights_only=True
@@ -89,20 +106,23 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
     manifest_hash = file_sha256(context.inputs["manifest"])
     latest_predictions = {}
 
-    def accept(payload):
+    tune_truth = data.tune_truth
+    assert tune_truth is not None
+
+    def accept(payload: dict[str, object]) -> None:
         save_tensor_file(
             context.outputs["model"], dict(payload, input_manifest_sha256=manifest_hash)
         )
         np.savez_compressed(
             context.outputs["selection_predictions"],
             prediction=latest_predictions["value"],
-            target=data.tune_truth.cpu().numpy(),
+            target=tune_truth.cpu().numpy(),
             perts=np.asarray(data.perturbations["tune"]),
             genes=np.asarray(data.gene_ids),
             split="tune",
         )
 
-    def score(predictions, targets, epoch):
+    def score(predictions: torch.Tensor, targets: torch.Tensor, epoch: int) -> float:
         latest_predictions["value"] = predictions.cpu().numpy()
         return pearson_delta(
             MetricContext(config=MetricConfig()),
@@ -110,8 +130,13 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
             targets=targets,
         )
 
-    def progress(row):
+    def progress(row: Mapping[str, object]) -> None:
         print("SHARED_PROGRAM_EPOCH", json_dumps(row), flush=True)
+
+    def measure_objective(batch: ObjectiveInputs, epoch: int, step: int) -> None:
+        context.metrics["shared_program_objective"].record(
+            batch=vars(batch), epoch=epoch, step=step
+        )
 
     report, snapshot = fit_model(
         data,
@@ -122,9 +147,7 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         accept=accept,
         progress=progress,
         teacher_checkpoint=teacher_checkpoint,
-        measure_objective=lambda batch, epoch, step: context.metrics[
-            "shared_program_objective"
-        ].record(batch=vars(batch), epoch=epoch, step=step),
+        measure_objective=measure_objective,
     )
     save_tensor_file(context.outputs["training_snapshot"], snapshot)
     resume = ResumeState(

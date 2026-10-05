@@ -1,5 +1,7 @@
 """Expose K562 atlas operations as VIPER build stages."""
 
+from __future__ import annotations
+
 from viper.stages import StageContext, build
 
 from rico.config import CellQcConfig, SlimAtlasConfig

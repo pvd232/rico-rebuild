@@ -35,12 +35,14 @@ def select_policy(
     """Select retrieval settings by mean TUNE row correlation."""
     best: dict[str, Any] = {"tune_PD": -float("inf")}
     prediction = None
+    best_score = -float("inf")
     for k in TOPKS:
         for regime in REGIMES:
             policy = dict(epoch=epoch, topk=k, regime=regime[0])
             candidate = calibrated_weights(sim, policy) @ values + shift
             score = float(row_correlation(candidate, target).mean())
-            if score > best["tune_PD"]:
+            if score > best_score:
+                best_score = score
                 best, prediction = dict(policy, tune_PD=score), candidate
     if prediction is None:
         raise ValueError("No finite TUNE policy selected")

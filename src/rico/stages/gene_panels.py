@@ -1,5 +1,7 @@
 """Expose K562 gene-panel construction as VIPER build stages."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 from viper.stages import StageContext, build

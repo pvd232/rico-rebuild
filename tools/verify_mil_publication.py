@@ -1,7 +1,6 @@
 """Verify a publication refactor with native Viper training and exact array replay."""
 
 import argparse
-import hashlib
 import json
 import shutil
 import subprocess

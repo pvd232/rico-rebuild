@@ -7,8 +7,12 @@ import torch
 
 from rico.domain.regulatory_response_graph import RELATIONS, RegulatoryEpisodes
 
+from .tensors import Edge, GraphDescriptor, GraphPack, PackedEdges, TensorTable
 
-def pack_relation_edges(edges, source_count, target_count):
+
+def pack_relation_edges(
+    edges: list[Edge], source_count: int, target_count: int
+) -> PackedEdges:
     """Relation-major edge order preserves every original segmented sum."""
     device = edges[0][0].device
     relation = torch.cat([torch.full_like(e[0], r) for r, e in enumerate(edges)])
@@ -17,7 +21,7 @@ def pack_relation_edges(edges, source_count, target_count):
         (len(RELATIONS) * target_count,), dtype=torch.bool, device=device
     )
     present[relation * target_count + dst] = True
-    return dict(
+    return PackedEdges(
         src=src,
         dst=dst,
         relation=relation,
@@ -32,12 +36,16 @@ def pack_relation_edges(edges, source_count, target_count):
 
 
 class RegulatoryNeighborhoods(RegulatoryEpisodes):
+    node_table: TensorTable
+    first_table: TensorTable
+    root_table: torch.Tensor
+    edge_tables: list[tuple[tuple[torch.Tensor, ...], torch.Tensor]]
+    active_relations: list[tuple[bool, ...]]
+    fixed_descriptors: dict[str, GraphDescriptor]
+
     """CSR tables for arbitrary root batches and reusable full-split packs."""
 
     def __init__(self, episode: RegulatoryEpisodes, chunk: int) -> None:
-        self.original = episode.original
-        self.base = episode.base
-        self.assets = episode.assets
         self.n = episode.n
         self.row = episode.row
         self.values = episode.values
@@ -53,7 +61,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         self.cache = {}
         device = self.values.device
 
-        def upload(parts):
+        def upload(parts: list[np.ndarray]) -> TensorTable:
             lengths = np.asarray([len(x) for x in parts], np.int64)
             offsets = np.r_[0, lengths.cumsum()]
             return (
@@ -91,28 +99,33 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
                     for r in range(12)
                 )
             )
-        self.fixed_descriptors = {}
+        self.fixed_descriptors: dict[str, GraphDescriptor] = {}
         # Build with the independent reference compiler once, before training.
         for split, roots in self.roots.items():
             packs = []
             for start in range(0, len(roots), chunk):
                 pack = RegulatoryEpisodes.prepare(self, roots[start : start + chunk])
+                reference_edges = pack.get("edges")
+                if reference_edges is None:
+                    raise ValueError("Reference compiler did not emit relation edges")
                 pack["packed_edges"] = [
                     pack_relation_edges(
                         es,
                         len(pack["nodes"]) if k == 0 else len(pack["first"]),
                         len(pack["first"]) if k == 0 else len(pack["root_first"]),
                     )
-                    for k, es in enumerate(pack["edges"])
+                    for k, es in enumerate(reference_edges)
                 ]
                 packs.append(pack)
-            self.fixed_descriptors[split] = dict(
+            self.fixed_descriptors[split] = GraphDescriptor(
                 roots=roots, hidden=None, values=None, packs=packs, pack_chunk=chunk
             )
         self.cache.clear()  # packs are owned by descriptors; no CPU tuple lookups in forward
 
     @staticmethod
-    def gather_rows(table, roots):
+    def gather_rows(
+        table: TensorTable, roots: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Ragged CUDA gather. Shape discovery may sync; values never leave CUDA."""
         _, pointer = table
         length = pointer[roots + 1] - pointer[roots]
@@ -124,14 +137,19 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         return pointer[roots][owner] + local, owner, starts
 
     @torch.no_grad()
-    def prepare(self, roots, hidden=None, values=None):
+    def prepare(
+        self,
+        roots: torch.Tensor,
+        hidden: torch.Tensor | None = None,
+        values: torch.Tensor | None = None,
+    ) -> GraphPack:
         values = self.values if values is None else values
         ni, owner, node_offset = self.gather_rows(self.node_table, roots)
         nodes = self.node_table[0][ni]
         fi, first_owner, first_offset = self.gather_rows(self.first_table, roots)
         first = self.first_table[0][fi] + node_offset[first_owner]
         root_first = self.root_table[roots] + first_offset
-        layers = []
+        layers: list[PackedEdges] = []
         for layer, (arrays, pointer) in enumerate(self.edge_tables):
             ei, eo, _ = self.gather_rows((arrays[0], pointer), roots)
             src, dst, prior, pair, relation = (a[ei] for a in arrays)
@@ -141,7 +159,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
             present = torch.zeros(12 * count, dtype=torch.bool, device=roots.device)
             present[relation * count + dst] = True
             layers.append(
-                dict(
+                PackedEdges(
                     src=src,
                     dst=dst,
                     pair=pair,
@@ -172,7 +190,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
             .indices
         )
         donors, logits = candidates.gather(1, select), scores.gather(1, select)
-        torch._assert_async(
+        torch.ops.aten._assert_async.msg(
             torch.isfinite(logits).all(), "Insufficient eligible donors"
         )
         proxy = ((logits / 0.18).softmax(-1)[..., None] * values[donors]).sum(1)
@@ -185,7 +203,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         seed[gp] = torch.where(observed[:, None], values[row.clamp_min(0)], proxy)
         text[gp] = self.text[gn] * (~observed)[:, None]
         rp = torch.nonzero(nodes >= self.gene_count).flatten()
-        return dict(
+        return GraphPack(
             seed=seed,
             text=text,
             nodes=nodes,
@@ -196,18 +214,23 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
             region_positions=rp,
         )
 
-    def reference_fields(self, pack):
+    def reference_fields(self, pack: GraphPack) -> GraphPack:
         """Materialize reference-only views for the sparse attribution probes."""
         if "edges" not in pack:
+            packed = pack.get("packed_edges")
+            if packed is None:
+                raise ValueError("Graph pack has neither packed nor reference edges")
             pack["edges"] = [
                 [
-                    tuple(
-                        e[k][e["relation"] == r]
-                        for k in ("src", "dst", "prior", "pair")
+                    (
+                        e["src"][e["relation"] == r],
+                        e["dst"][e["relation"] == r],
+                        e["prior"][e["relation"] == r],
+                        e["pair"][e["relation"] == r],
                     )
                     for r in range(12)
                 ]
-                for e in pack["packed_edges"]
+                for e in packed
             ]
         if "unique_regions" not in pack:
             pack["unique_regions"], pack["inverse_regions"] = torch.unique(

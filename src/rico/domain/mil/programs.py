@@ -1,6 +1,9 @@
 """Typed process seeding, pooling and learned composition in fixed response space."""
 
+from __future__ import annotations
+
 import math
+from collections.abc import Mapping
 
 import numpy as np
 import torch
@@ -8,12 +11,16 @@ from torch import nn
 from torch.nn import functional as F
 
 
-def spectral(w):
+def spectral(w: torch.Tensor) -> torch.Tensor:
     return torch.linalg.eigvalsh(w.T @ w)[-1].clamp_min(0).sqrt()
 
 
 class DirectActivities(nn.Module):
-    def __init__(self, graph, device):
+    nodes: torch.Tensor
+    roles: torch.Tensor
+    values: torch.Tensor
+
+    def __init__(self, graph: Mapping[str, np.ndarray], device: torch.device) -> None:
         super().__init__()
         self.n_states = len(graph["state_ids"])
         counts = np.bincount(graph["seed_query"], minlength=len(graph["hgnc_ids"]))
@@ -38,7 +45,7 @@ class DirectActivities(nn.Module):
         self.seed_logits = nn.Parameter(torch.zeros(7, device=device))
         self.seed_logits.data[3:] = math.atanh(-0.1)
 
-    def forward(self, queries):
+    def forward(self, queries: torch.Tensor) -> torch.Tensor:
         effects = torch.cat(
             (
                 -self.seed_logits[:2].sigmoid(),
@@ -54,7 +61,22 @@ class DirectActivities(nn.Module):
 
 
 class ProcessProgramEncoder(nn.Module):
-    def __init__(self, graph, basis, rank=32, *, depth=0, fields=1, fallback="pooled"):
+    process_nodes: torch.Tensor
+    pool_index: torch.Tensor
+    pool_count: torch.Tensor
+    basis: torch.Tensor
+    field_scale: torch.Tensor
+
+    def __init__(
+        self,
+        graph: Mapping[str, np.ndarray],
+        basis: torch.Tensor,
+        rank: int = 32,
+        *,
+        depth: int = 0,
+        fields: int = 1,
+        fallback: str = "pooled",
+    ) -> None:
         super().__init__()
         if depth != 0 or fields != 1 or fallback != "pooled":
             raise ValueError("Unsupported process architecture")
@@ -81,11 +103,11 @@ class ProcessProgramEncoder(nn.Module):
         self.U = nn.Parameter(basis.new_zeros(len(unique), rank))
         self.A = nn.Parameter(basis.new_zeros(basis.shape[1], rank))
 
-    def states(self, queries):
+    def states(self, queries: torch.Tensor) -> torch.Tensor:
         encoder = self.activities_encoder
         return encoder(queries)
 
-    def activities(self, queries):
+    def activities(self, queries: torch.Tensor) -> torch.Tensor:
         states = self.states(queries).index_select(1, self.process_nodes)
         pooled = (
             states.new_zeros(len(states), len(self.pool_count)).index_add(
@@ -95,7 +117,7 @@ class ProcessProgramEncoder(nn.Module):
         )
         return F.normalize(pooled, dim=1, eps=1e-8)
 
-    def coefficients(self, queries):
+    def coefficients(self, queries: torch.Tensor) -> torch.Tensor:
         state = self.states(queries).index_select(1, self.process_nodes)
         pooled = (
             state.new_zeros(len(state), len(self.pool_count)).index_add(
@@ -106,20 +128,22 @@ class ProcessProgramEncoder(nn.Module):
         z = F.normalize(pooled, dim=1, eps=1e-8) @ self.U
         return z
 
-    def gene_basis(self):
+    def gene_basis(self) -> torch.Tensor:
         loadings = self.basis @ self.A
         return loadings
 
-    def forward_with_basis(self, queries, v):
+    def forward_with_basis(
+        self, queries: torch.Tensor, v: torch.Tensor
+    ) -> torch.Tensor:
         z = self.coefficients(queries)
         raw = (z @ v.T)[..., None]
         rms = raw.square().mean(1, keepdim=True).clamp_min(1e-20).sqrt()
         return raw / torch.maximum(rms, self.field_scale)
 
-    def forward(self, queries):
+    def forward(self, queries: torch.Tensor) -> torch.Tensor:
         return self.forward_with_basis(queries, self.gene_basis())
 
     @torch.no_grad()
-    def constrain(self):
+    def constrain(self) -> None:
         for w in (self.U, self.A):
             w.div_((spectral(w) / 1.5).clamp_min(1.0))

@@ -1,5 +1,7 @@
 """Own the distinct SHA-256 contracts used by persisted RICO artifacts."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 from collections.abc import Iterable, Sequence

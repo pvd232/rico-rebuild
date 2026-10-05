@@ -1,5 +1,7 @@
 """Expose a verified directory artifact by its materialized path."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 

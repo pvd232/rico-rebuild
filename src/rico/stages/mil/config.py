@@ -1,5 +1,7 @@
 """Typed configuration for MIL training and evaluation stages."""
 
+from __future__ import annotations
+
 from typing import Literal
 
 from viper.config import EvalConfig, TrainConfig

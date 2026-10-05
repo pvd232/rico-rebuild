@@ -5,13 +5,13 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from rico.domain.shared_program.serialization import file_sha256
 from viper import execution
 from viper.authoring import experiment, input, plan, replicate, variant
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.domain.shared_program.serialization import file_sha256
 from rico.plans.asymmetric_hopfield import declare_hopfield_training
 
 root = Path.cwd()

@@ -5,6 +5,8 @@ The training loss retains its native-dtype correlation calculation; the separate
 Pearson-delta evaluation metric retains its canonical float64 torch definition.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, fields
 
 import torch

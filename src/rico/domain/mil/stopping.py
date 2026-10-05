@@ -1,16 +1,31 @@
 """Predeclared training budget and TUNE-only branch termination."""
 
+from __future__ import annotations
+
 import math
+from collections.abc import Sequence
+from typing import Protocol
 
 
-def learning_rate_multiplier(epoch, maximum):
+class StoppingPolicy(Protocol):
+    @property
+    def minimum_passes(self) -> int: ...
+    @property
+    def plateau_patience(self) -> int: ...
+    @property
+    def negative_margin(self) -> float: ...
+    @property
+    def reference_curve(self) -> tuple[float, ...]: ...
+
+
+def learning_rate_multiplier(epoch: int, maximum: int) -> float:
     if maximum <= 8 or epoch <= 8:
         return 1.0
     position = min(1.0, (epoch - 8) / (maximum - 8))
     return 0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * position))
 
 
-def stop_reason(curve, recipe):
+def stop_reason(curve: Sequence[float], recipe: StoppingPolicy) -> str | None:
     n = len(curve)
     if n < recipe.minimum_passes:
         return None

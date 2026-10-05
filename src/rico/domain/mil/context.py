@@ -1,23 +1,47 @@
 """Affine regulatory context for MIL gene states."""
 
+from __future__ import annotations
+
+from typing import Protocol, cast
+
 import torch
 from torch import nn
 from torch.nn import functional as F
 
 
-def configure_context(core, mode):
+class ContextLayer(Protocol):
+    gate: nn.Parameter
+    regulatory_share_logit: nn.Parameter
+    self_projection: nn.Linear
+    mix_logit: nn.Parameter
+    context_weight: nn.Parameter
+    context_shift: nn.Parameter
+
+
+class ContextCore(Protocol):
+    layers: nn.ModuleList
+
+
+def configure_context(core: ContextCore, mode: str) -> None:
     if mode != "affine":
         raise ValueError("MIL requires affine regulatory context")
-    for layer in core.layers:
-        layer.ag_route = "explicit_context"
+    for module in core.layers:
+        layer = cast(ContextLayer, module)
         layer.regulatory_share_logit.requires_grad_(False)
         layer.context_weight = nn.Parameter(layer.gate.new_zeros(64, 64))
         layer.context_shift = nn.Parameter(layer.gate.new_zeros(64, 64))
 
 
 def gene_context(
-    layer, target, message, present, established, regulatory, region_output, gene_target
-):
+    layer: ContextLayer,
+    target: torch.Tensor,
+    message: torch.Tensor,
+    present: torch.Tensor,
+    established: torch.Tensor,
+    regulatory: torch.Tensor,
+    region_output: torch.Tensor,
+    gene_target: torch.Tensor,
+) -> torch.Tensor:
     own = layer.self_projection(target)
     existing = (established[..., None] * message[:, :8]).sum(1)
     blend = layer.mix_logit.sigmoid() * present[:, :8].any(1, keepdim=True)

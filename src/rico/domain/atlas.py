@@ -1,5 +1,7 @@
 """Build the selected-cell record and canonical slim MANTRA atlas."""
 
+from __future__ import annotations
+
 from pathlib import Path
 from typing import Any, Literal, Self, cast
 

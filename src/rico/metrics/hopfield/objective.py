@@ -1,5 +1,7 @@
 """Registered FIT objective and the float32 TUNE selection statistic."""
 
+from __future__ import annotations
+
 import torch
 from torch import Tensor
 from viper.config import MetricConfig

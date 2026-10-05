@@ -1,5 +1,7 @@
 """Mean squared reconstruction error computed from declared prediction arrays."""
 
+from __future__ import annotations
+
 import numpy as np
 from viper.config import MetricConfig
 from viper.metrics import MetricContext, metric

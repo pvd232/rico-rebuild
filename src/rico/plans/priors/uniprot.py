@@ -1,5 +1,7 @@
 """Declare pinned UniProt feature downloads and their coverage validation."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 from viper.authoring import (

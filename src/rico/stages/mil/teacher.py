@@ -1,28 +1,31 @@
 """Initial MIL teacher training as an independent resumable Viper component."""
 
-from rico.stages.mil.components import apply_components
+from __future__ import annotations
+
 import numpy as np
-from viper.stages import StageContext, train
+from viper.randomness import capture_main_process_rng
 from viper.resume import (
-    ResumeState,
-    DataLoaderResumeState,
     DataLoaderConfiguration,
+    DataLoaderResumeState,
+    ResumeState,
     save_resume_state,
 )
-from viper.randomness import capture_main_process_rng
-from rico.stages.mil.config import CellTeacherConfig
+from viper.stages import StageContext, train
+
 from rico.domain.mil.inputs import (
-    read_manifest,
-    load_tensor_input,
     load_response_data,
+    load_tensor_input,
+    read_manifest,
 )
+from rico.domain.mil.serialization import file_sha256, save_tensor_file
 from rico.domain.mil.teacher import ResidentCellPool, cell_bank
 from rico.domain.mil.training import (
     TrainingRecipe,
     initialize_teacher,
     restore_teacher,
 )
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.stages.mil.components import apply_components
+from rico.stages.mil.config import CellTeacherConfig
 
 
 @train(config=CellTeacherConfig)

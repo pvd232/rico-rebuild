@@ -1,5 +1,7 @@
 """Define validated settings consumed by MANTRA's VIPER stages."""
 
+from __future__ import annotations
+
 from typing import Literal
 
 from pydantic import Field

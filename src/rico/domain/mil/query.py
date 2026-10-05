@@ -1,12 +1,16 @@
 """Retrieval query projection and resident response-context encoder."""
 
+from __future__ import annotations
+
 import torch
 from torch import nn
 from torch.nn import functional as F
 
 
 class RetrievalQuery(nn.Module):
-    def __init__(self, input_dim=176, hidden_dim=256, latent_dim=128):
+    def __init__(
+        self, input_dim: int = 176, hidden_dim: int = 256, latent_dim: int = 128
+    ) -> None:
         super().__init__()
         self.latent_dim = latent_dim
         self.body = nn.Sequential(
@@ -18,8 +22,27 @@ class RetrievalQuery(nn.Module):
         )
         self.query_projection = nn.Linear(hidden_dim, latent_dim)
 
-    def project(self, hidden):
+    def project(self, hidden: torch.Tensor) -> torch.Tensor:
         return F.normalize(self.query_projection(hidden), dim=1)
 
-    def forward(self, identity):
+    def forward(self, identity: torch.Tensor) -> torch.Tensor:
         return self.project(self.body(identity))
+
+
+class QueryBackbone(nn.Module):
+    """Query projection and the graph maps used to construct the encoder."""
+
+    def __init__(
+        self, input_dim: int = 176, *, device: torch.device | str | None = None
+    ) -> None:
+        super().__init__()
+        self.student = RetrievalQuery(input_dim).to(device)
+        execution_device = next(self.student.parameters()).device
+        devices = (
+            [execution_device.index or 0] if execution_device.type == "cuda" else []
+        )
+        with torch.random.fork_rng(devices=devices):
+            self.graph_input = nn.Linear(64, 256, bias=False, device=device)
+            self.text_projection = nn.Linear(64, 64, bias=False, device=device)
+            nn.init.zeros_(self.graph_input.weight)
+            nn.init.zeros_(self.text_projection.weight)

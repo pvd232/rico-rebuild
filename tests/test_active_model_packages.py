@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from viper.benchmark import BenchmarkResult, BenchmarkSpec
 
 from rico.domain.mil.config import ModelConfig
 from rico.stages.mil.config import MILTrainConfig
@@ -75,20 +74,18 @@ def test_current_benchmark_index_matches_confirmed_receipts() -> None:
         pointer = json.loads((ROOT / entry["model_pointer"]).read_text())
         assert pointer["model_id"] == entry["model_id"]
         assert pointer["configuration"] == entry["configuration"]
-        result = BenchmarkResult.model_validate(
-            yaml.safe_load((ROOT / entry["verification"]).read_text())
-        )
-        assert result.status in ("verified", "passed")
-        metric = next(m for m in result.metrics if m.metric_id == index["metric"])
-        assert metric.matched
-        assert metric.candidate_value == entry["HOLD_pearson_delta"]
+        # These immutable receipts record the storage schema used by their runs.
+        result = yaml.safe_load((ROOT / entry["verification"]).read_text())
+        assert isinstance(result, dict)
+        assert result["status"] in ("verified", "passed")
+        assert result["artifacts"]
+        assert all(artifact["passed"] for artifact in result["artifacts"])
+        metric = next(m for m in result["metrics"] if m["metric_id"] == index["metric"])
+        assert metric["matched"]
+        assert metric["candidate_value"] == entry["HOLD_pearson_delta"]
     specification = ROOT / "benchmarks/family64_no_corum_publication_20261004.spec.yaml"
-    assert (
-        BenchmarkSpec.model_validate(
-            yaml.safe_load(specification.read_text())
-        ).execution_count
-        == 2
-    )
+    declaration = yaml.safe_load(specification.read_text())
+    assert declaration["execution_count"] == 2
     assert not any(
         p.name.startswith("cluster64") for p in (ROOT / "benchmarks").iterdir()
     )

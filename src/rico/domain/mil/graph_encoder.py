@@ -2,30 +2,42 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import cast
 
 import torch
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
-from rico.domain.joint_response_graph import incoming_softmax
+from rico.domain.joint_response_graph import RelationAttention, incoming_softmax
 from rico.domain.mil.context import gene_context
 from rico.domain.typed_regulatory_response_graph import (
+    TypedRegulatoryLayer,
     TypedRegulatoryResponseCore,
     masked_softmax,
 )
 
+from .tensors import GraphDescriptor, GraphPack, PackedEdges
+
 
 def apply_relation_attention(
-    layer, source, target, edge, gates, eta, gene_target, active=None
-):
+    layer: TypedRegulatoryLayer,
+    source: torch.Tensor,
+    target: torch.Tensor,
+    edge: PackedEdges,
+    gates: torch.Tensor,
+    eta: torch.Tensor,
+    gene_target: torch.Tensor,
+    active: list[bool] | None = None,
+) -> torch.Tensor:
     """Batched projections and one segmented softmax over all 12 relations."""
-    operators = list(layer.messages.values())
+    operators = [cast(RelationAttention, op) for op in layer.messages.values()]
 
     # Keeping the registered parameters preserves optimizer/state-dict identity.
     # A permanently absent relation must retain grad=None, so AdamW does not
     # apply decay to a parameter the reference execution never touches.
-    def weight(value, r):
+    def weight(value: torch.Tensor, r: int) -> torch.Tensor:
         return value if edge["active"][r] else value.detach()
 
     kv_weight = torch.stack(
@@ -98,12 +110,14 @@ def apply_relation_attention(
 
 
 class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
+    _objective_evidence: tuple[torch.Tensor, torch.Tensor]
+
     """Same trainable model; evidence is encoded once per query call."""
 
     checkpoint_graph = False
 
     @contextmanager
-    def reuse_evidence(self):
+    def reuse_evidence(self) -> Iterator[None]:
         """Share deterministic assay encodings within one objective only.
 
         Both masked queries and the complete FIT reconstruction use the same
@@ -118,7 +132,7 @@ class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
         finally:
             del self._objective_evidence
 
-    def all_evidence(self):
+    def all_evidence(self) -> tuple[torch.Tensor, torch.Tensor]:
         if hasattr(self, "_objective_evidence"):
             return self._objective_evidence
         a = self.episode.regulatory
@@ -160,7 +174,12 @@ class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
         )
         return encoded, 2 * torch.cat((occupancy, cis)).sigmoid()
 
-    def encode_neighborhood(self, pack, encoded, gates):
+    def encode_neighborhood(
+        self, pack: GraphPack, encoded: torch.Tensor, gates: torch.Tensor
+    ) -> torch.Tensor:
+        edges = pack.get("packed_edges")
+        if edges is None:
+            raise ValueError("MIL encoding requires packed relation edges")
         active = None if all(self.active) else self.active
         initial = pack["seed"] + self.text_projection(pack["text"])
         rp = pack["region_positions"]
@@ -168,20 +187,20 @@ class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
             0, rp, encoded.index_select(0, pack["nodes"][rp] - self.episode.gene_count)
         )
         first = apply_relation_attention(
-            self.layers[0],
+            cast(TypedRegulatoryLayer, self.layers[0]),
             initial,
             initial.index_select(0, pack["first"]),
-            pack["packed_edges"][0],
+            edges[0],
             gates,
             self.eta,
             pack["nodes"][pack["first"]] < self.episode.gene_count,
             active,
         )
         return apply_relation_attention(
-            self.layers[1],
+            cast(TypedRegulatoryLayer, self.layers[1]),
             first,
             first.index_select(0, pack["root_first"]),
-            pack["packed_edges"][1],
+            edges[1],
             gates,
             self.eta,
             torch.ones(
@@ -190,19 +209,22 @@ class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
             active,
         )
 
-    def preactivation(self, identity, graph):
+    def preactivation(
+        self, identity: torch.Tensor, graph: GraphDescriptor
+    ) -> torch.Tensor:
         encoded, gates = self.all_evidence()
         fixed = (
             "packs" in graph
             and graph.get("hidden") is None
             and graph.get("values") is None
         )
-        chunk = graph["pack_chunk"] if fixed else self.chunk
+        packs = graph.get("packs")
+        chunk = graph.get("pack_chunk", self.chunk) if fixed else self.chunk
         results = []
         for i, start in enumerate(range(0, len(identity), chunk)):
             pack = (
-                graph["packs"][i]
-                if fixed
+                packs[i]
+                if fixed and packs is not None
                 else self.episode.prepare(
                     graph["roots"][start : start + self.chunk],
                     graph.get("hidden"),
@@ -228,9 +250,8 @@ class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
             results.append(result)
         return self.student.body[0](identity) + self.graph_input(torch.cat(results))
 
-    def forward(self, identity, graph):
+    def forward(self, identity: torch.Tensor, graph: GraphDescriptor) -> torch.Tensor:
         hidden = self.preactivation(identity, graph)
         for layer in list(self.student.body)[1:]:
             hidden = layer(hidden)
-        prototype = F.normalize(self.student.proto(hidden), dim=1)
-        return F.normalize(self.student.weight(hidden).softmax(1) * prototype, dim=1)
+        return self.student.project(hidden)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from typing import cast
 
 import torch
 from torch import nn
@@ -12,20 +13,26 @@ from rico.domain.mil.retrieval import PriorWeightedDonorRetrieval
 from .config import ModelConfig
 from .context import configure_context
 from .decoder import FixedBasisDecoder
-from .graph import ResponseContextEncoder
+from .graph_encoder import RegulatoryGraphEncoder
 from .inference import coefficient_query
+from .inputs import PreparedResponseData, ResponseEnvironment
 from .programs import ProcessProgramEncoder, spectral
-from .query import RetrievalQuery
+from .query import QueryBackbone
 from .serialization import seed_all, state_sha256
 
 
 @torch.no_grad()
-def calibrate_program(model, coefficients, rows, target=0.05):
+def calibrate_program(
+    model: PriorWeightedDonorRetrieval,
+    coefficients: torch.Tensor,
+    rows: torch.Tensor,
+    target: float = 0.05,
+) -> dict[str, float | list[float]]:
     head = model.shared_decoder
     activity = model.activity(rows)
     state = copy.deepcopy(head.state_dict())
 
-    def trial(gain):
+    def trial(gain: float) -> float:
         head.load_state_dict(state)
         head.activity_gain.zero_()
         head.activity_gain[0] = gain
@@ -55,29 +62,29 @@ def calibrate_program(model, coefficients, rows, target=0.05):
 
 
 def construct_model(
-    data, env, seed, program_rank=32, propagation_depth=0, architecture=None
-):
+    data: PreparedResponseData,
+    env: ResponseEnvironment,
+    seed: int,
+    program_rank: int = 32,
+    propagation_depth: int = 0,
+    architecture: ModelConfig | None = None,
+) -> tuple[PriorWeightedDonorRetrieval, dict[str, object]]:
     """Fresh predictor with fixed response basis and explicit process readout."""
     device = env.context["decoder"].device
     rng_devices = [device.index or 0] if device.type == "cuda" else []
     architecture = architecture or ModelConfig()
     architecture.validate(program_rank)
     seed_all(seed + 23)
-    base = nn.Module()
-    input_width = 176
-    base.student = RetrievalQuery(input_width).to(device)
+    base = QueryBackbone(176, device=device)
     with torch.no_grad():
-        base.student.body[0].weight[:, 64:].div_(data.interaction_scalar)
-    with torch.random.fork_rng(devices=rng_devices):
-        base.graph_input = nn.Linear(64, 256, bias=False, device=device)
-        base.text_projection = nn.Linear(64, 64, bias=False, device=device)
-        nn.init.zeros_(base.graph_input.weight)
-        nn.init.zeros_(base.text_projection.weight)
-    model = PriorWeightedDonorRetrieval(base, "pre", 0.1)
-    model.core = ResponseContextEncoder(
+        cast(nn.Linear, base.student.body[0]).weight[:, 64:].div_(
+            data.interaction_scalar
+        )
+    core = RegulatoryGraphEncoder(
         base, env.episodes, seed, "regulatory", 64, 0.05, cis_gate="learned"
     )
-    configure_context(model.core, architecture.ag_context)
+    model = PriorWeightedDonorRetrieval(core)
+    configure_context(core, architecture.ag_context)
     monitor = torch.randperm(
         len(env.keys),
         device=device,

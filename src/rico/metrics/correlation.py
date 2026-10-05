@@ -1,5 +1,7 @@
 """Row correlation statistics in the models' native training dtype."""
 
+from __future__ import annotations
+
 from torch import Tensor
 
 

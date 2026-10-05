@@ -1,5 +1,7 @@
 """Serialize immutable Pydantic records with repository-wide canonical bytes."""
 
+from __future__ import annotations
+
 import json
 
 from pydantic import BaseModel

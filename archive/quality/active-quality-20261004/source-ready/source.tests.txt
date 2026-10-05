@@ -1,0 +1,56 @@
+..........F............................................................. [ 35%]
+........................................................................ [ 70%]
+.............s.............................................              [100%]
+=================================== FAILURES ===================================
+___________ test_current_benchmark_index_matches_confirmed_receipts ____________
+
+    def test_current_benchmark_index_matches_confirmed_receipts() -> None:
+        """The discovery index identifies real model pointers and verified score records."""
+        index = json.loads((ROOT / "benchmarks/current.json").read_text())
+        assert set(index["models"]) == {"mil", "hopfield"}
+        for entry in index["models"].values():
+            pointer = json.loads((ROOT / entry["model_pointer"]).read_text())
+            assert pointer["model_id"] == entry["model_id"]
+            assert pointer["configuration"] == entry["configuration"]
+>           result = BenchmarkResult.model_validate(
+                yaml.safe_load((ROOT / entry["verification"]).read_text())
+            )
+E           pydantic_core._pydantic_core.ValidationError: 11 validation errors for BenchmarkResult
+E           benchmark.stored_at
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'git', 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...ion_20261004.spec.yaml'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           run.stored_at
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'git', 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...4KG12YCR/resolved.yaml'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           confirmation.stored_at
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'git', 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...tempts/3/resolved.yaml'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           artifacts.0.candidate_stage.snapshot
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...5aef129f0b699c77b578d7'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           artifacts.0.confirmation_stage.snapshot
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...0802490dc4163b9e09aaa7'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           artifacts.1.candidate_stage.snapshot
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...03fcb3a88329c78323b8a4'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           artifacts.1.confirmation_stage.snapshot
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...29ed47368351cc4b7d138f'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           artifacts
+E             Tuple should have at least 2 items after validation, not 0 [type=too_short, input_value=[{'artifact': {'stage_id'...1184d', 'passed': True}], input_type=list]
+E               For further information visit https://errors.pydantic.dev/2.12/v/too_short
+E           metrics.0.candidate_verification.stored_at
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'git', 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...nse.pearson_delta.yaml'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           metrics.0.confirmation_verification.stored_at
+E             Input tag 'gcs' found using 'kind' does not match any of the expected tags: 'git', 'huggingface', 'local', 'viper_cloud' [type=union_tag_invalid, input_value={'kind': 'gcs', 'bucket':...nse.pearson_delta.yaml'}, input_type=dict]
+E               For further information visit https://errors.pydantic.dev/2.12/v/union_tag_invalid
+E           metrics
+E             Tuple should have at least 1 item after validation, not 0 [type=too_short, input_value=[{'metric_id': 'pearson_d...rue, 'criterion': None}], input_type=list]
+E               For further information visit https://errors.pydantic.dev/2.12/v/too_short
+
+tests/test_active_model_packages.py:78: ValidationError
+=========================== short test summary info ============================
+FAILED tests/test_active_model_packages.py::test_current_benchmark_index_matches_confirmed_receipts
+1 failed, 201 passed, 1 skipped in 7.48s

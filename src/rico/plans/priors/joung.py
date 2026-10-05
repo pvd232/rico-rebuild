@@ -1,5 +1,7 @@
 """Declare source acquisition and exact expansion of the Joung TF Atlas."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 from viper.authoring import ExperimentDraft, experiment, replicate, stage, variant

@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import torch
-from torch import nn
 
 from rico.domain.mil.context import configure_context
 from rico.domain.mil.graph_encoder import (
@@ -16,6 +15,7 @@ from rico.domain.mil.graph_neighborhoods import (
     RegulatoryNeighborhoods,
     pack_relation_edges,
 )
+from rico.domain.mil.query import QueryBackbone
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.typed_regulatory_response_graph import (
     TypedRegulatoryLayer,
@@ -143,17 +143,11 @@ def test_vectorized_relation_outputs_and_gradients():
 
 
 def make_base():
-    student = nn.Module()
-    student.body = nn.Sequential(
-        nn.Linear(128, 256), nn.SiLU(), nn.Linear(256, 256), nn.SiLU()
-    )
-    student.proto = nn.Linear(256, 128)
-    student.weight = nn.Linear(256, 1)
-    return SimpleNamespace(
-        student=student,
-        graph_input=nn.Linear(64, 256, bias=False),
-        text_projection=nn.Linear(64, 64, bias=False),
-    )
+    backbone = QueryBackbone(input_dim=128)
+    with torch.no_grad():
+        backbone.graph_input.weight.normal_(0, 0.1)
+        backbone.text_projection.weight.normal_(0, 0.1)
+    return backbone
 
 
 @pytest.mark.parametrize("arm", ["regulatory", "regulatory_flat"])
@@ -218,10 +212,3 @@ def test_resident_relation_ablation_matches_reference(disabled):
         rtol=2e-5,
         atol=2e-6,
     )
-
-
-def test_process_attachment_requires_AG_core():
-    from rico.domain.archive.regulatory_process_activity import RegulatoryProcessCore
-
-    with pytest.raises(TypeError, match="regulatory core"):
-        RegulatoryProcessCore.attach(nn.Identity(), None, torch.arange(3))

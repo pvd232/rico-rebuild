@@ -1,5 +1,7 @@
 """Recompute the predictor objective from tensor-level model outputs and targets."""
 
+from __future__ import annotations
+
 from collections.abc import Mapping
 from dataclasses import fields
 

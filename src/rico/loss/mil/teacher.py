@@ -1,5 +1,7 @@
 """FIT cell-bag teacher losses against fixed response targets."""
 
+from __future__ import annotations
+
 from collections.abc import Mapping
 
 import torch

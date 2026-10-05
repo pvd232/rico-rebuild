@@ -5,6 +5,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from rico.domain.hopfield.selected.retrieval import calibrated_weights
+from rico.domain.shared_program.serialization import file_sha256
 from viper import execution
 from viper.authoring import experiment, input, plan, replicate, stage, variant
 from viper.outputs import StageOutputs
@@ -12,8 +14,6 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.domain.hopfield.selected.retrieval import calibrated_weights
-from rico.domain.shared_program.serialization import file_sha256
 from rico.eval.metrics import pearson_delta_torch
 from rico.plans.asymmetric_hopfield import artifact, declare_hopfield_training
 from rico.stages.hopfield.family import export_mil_family64

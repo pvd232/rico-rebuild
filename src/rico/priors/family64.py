@@ -916,9 +916,7 @@ def _grouped_ridge_predictions_cuda_dual(
     fit_x = torch.as_tensor(
         augmented["fit"][:, :-1], device=device, dtype=torch.float32
     )
-    fit_y = torch.as_tensor(
-        coefficients["fit"], device=device, dtype=torch.float32
-    )
+    fit_y = torch.as_tensor(coefficients["fit"], device=device, dtype=torch.float32)
     x_mean = fit_x.mean(dim=0, keepdim=True)
     y_mean = fit_y.mean(dim=0, keepdim=True)
     centered_x = fit_x - x_mean
@@ -942,9 +940,7 @@ def _grouped_ridge_predictions_cuda_dual(
 
     predictions: dict[str, np.ndarray] = {}
     for split, values in augmented.items():
-        split_x = torch.as_tensor(
-            values[:, :-1], device=device, dtype=torch.float32
-        )
+        split_x = torch.as_tensor(values[:, :-1], device=device, dtype=torch.float32)
         prediction = (split_x - x_mean) @ beta + y_mean
         predictions[split] = prediction.detach().cpu().numpy().astype(np.float32)
     return predictions
@@ -960,14 +956,19 @@ def _direct_svd64_coefficient_targets(
     """Project response coefficients onto one split-scoped centered SVD basis."""
     combined = np.concatenate(
         tuple(
-            np.asarray(coefficients[split], dtype=np.float32 if refit_scope == "fit_and_tune" else np.float64)
+            np.asarray(
+                coefficients[split],
+                dtype=np.float32 if refit_scope == "fit_and_tune" else np.float64,
+            )
             for split in refit_splits(refit_scope)
         ),
         axis=0,
     )
     mean = combined.mean(axis=0, keepdims=True)
     centered = combined - mean
-    _, singular_values, vt = np.linalg.svd(centered.astype(np.float64), full_matrices=False)
+    _, singular_values, vt = np.linalg.svd(
+        centered.astype(np.float64), full_matrices=False
+    )
     rank = min(dimensions, vt.shape[0])
     if rank != dimensions:
         raise ValueError(

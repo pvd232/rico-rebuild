@@ -6,6 +6,7 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal, cast, overload
 
 import numpy as np
 import torch
@@ -14,6 +15,17 @@ from torch.nn import functional as F
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
 
 from .serialization import file_sha256, tensor_sha256
+from .tensors import (
+    CellPoolPayload,
+    DependencyState,
+    EpisodesPayload,
+    GraphDescriptor,
+    GraphPack,
+    InputManifest,
+    PreparedResponsePayload,
+    ProxyGeometry,
+    ResponseContext,
+)
 
 EPISODE_FIELDS = (
     "n",
@@ -34,7 +46,11 @@ EPISODE_FIELDS = (
 
 
 @torch.no_grad()
-def proxy_geometry(ep, split_rows, state):
+def proxy_geometry(
+    ep: RegulatoryNeighborhoods,
+    split_rows: dict[str, torch.Tensor],
+    state: DependencyState,
+) -> ProxyGeometry:
     """Fit proxy normalization on FIT genes and retain its input identity."""
     proxy_family = state.get("proxy_family", state["family"])
     if (
@@ -51,7 +67,7 @@ def proxy_geometry(ep, split_rows, state):
         dim=1,
     )
     similarity = normalized @ normalized[ep.roots["fit"]].T
-    return dict(
+    return ProxyGeometry(
         similarity=similarity,
         family_sha256=tensor_sha256(proxy_family),
         graph_values_sha256=tensor_sha256(state["graph_values"]),
@@ -61,7 +77,7 @@ def proxy_geometry(ep, split_rows, state):
 class PreparedRegulatoryEpisodes(RegulatoryNeighborhoods):
     """Resident execution from a declared tensor schema, without historical objects."""
 
-    def __init__(self, tensors):
+    def __init__(self, tensors: EpisodesPayload) -> None:
         if set(tensors) != set(EPISODE_FIELDS):
             raise ValueError("Prepared episode schema differs")
         for name in EPISODE_FIELDS:
@@ -74,7 +90,7 @@ class PreparedRegulatoryEpisodes(RegulatoryNeighborhoods):
         self.cache = {}
         self.fixed_descriptors = {}
 
-    def hide(self, idx, generator):
+    def hide(self, idx: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
         hidden = torch.zeros(self.n, dtype=torch.bool, device=idx.device)
         hidden[idx] = True
         count = max(len(idx), math.ceil(0.2 * self.n))
@@ -86,14 +102,14 @@ class PreparedRegulatoryEpisodes(RegulatoryNeighborhoods):
 
 @dataclass
 class ResponseEnvironment:
-    context: dict
-    fit: dict
+    context: ResponseContext
+    fit: dict[str, torch.Tensor]
     episodes: PreparedRegulatoryEpisodes
     keys: torch.Tensor
-    shifts: dict
-    targets: dict
-    offsets: dict
-    mechanism_graph: dict
+    shifts: dict[str, torch.Tensor]
+    targets: dict[str, torch.Tensor]
+    offsets: dict[str, int]
+    mechanism_graph: dict[str, np.ndarray]
 
 
 @dataclass
@@ -102,29 +118,43 @@ class PreparedResponseData:
     fit_truth: torch.Tensor
     fit_loss_targets: torch.Tensor
     identity: torch.Tensor
-    split_rows: dict
-    perturbations: dict
-    gene_ids: list
+    split_rows: dict[str, torch.Tensor]
+    perturbations: dict[str, list[str]]
+    gene_ids: list[str]
     episodes: PreparedRegulatoryEpisodes
-    templates: dict
-    mechanism_graph: dict
+    templates: dict[str, GraphDescriptor]
+    mechanism_graph: dict[str, np.ndarray]
     normalized_responses: torch.Tensor
     gene_mse_scale: torch.Tensor
     interaction_scalar: float
-    offsets: dict
+    offsets: dict[str, int]
     tune_truth: torch.Tensor | None = None
+    prepared_proxy_geometry: ProxyGeometry | None = None
 
     @classmethod
-    def from_payload(cls, payload):
+    def from_payload(cls, payload: PreparedResponsePayload) -> PreparedResponseData:
         if payload.get("schema_version") != 2:
             raise ValueError("Expected tensor-only prepared input schema 2")
-        args = dict(payload["data"])
-        args["episodes"] = PreparedRegulatoryEpisodes(args["episodes"])
-        args["mechanism_graph"] = {
-            k: v.cpu().numpy() if torch.is_tensor(v) else np.asarray(v)
-            for k, v in args["mechanism_graph"].items()
-        }
-        data = cls(**args)
+        fields = payload["data"]
+        data = cls(
+            response_deltas=fields["response_deltas"],
+            fit_truth=fields["fit_truth"],
+            fit_loss_targets=fields["fit_loss_targets"],
+            identity=fields["identity"],
+            split_rows=fields["split_rows"],
+            perturbations=fields["perturbations"],
+            gene_ids=fields["gene_ids"],
+            templates=fields["templates"],
+            normalized_responses=fields["normalized_responses"],
+            gene_mse_scale=fields["gene_mse_scale"],
+            interaction_scalar=fields["interaction_scalar"],
+            offsets=fields["offsets"],
+            episodes=PreparedRegulatoryEpisodes(fields["episodes"]),
+            mechanism_graph={
+                k: v.cpu().numpy() if isinstance(v, torch.Tensor) else np.asarray(v)
+                for k, v in fields["mechanism_graph"].items()
+            },
+        )
         if (
             data.response_deltas.shape != data.fit_truth.shape
             or data.fit_loss_targets.shape != data.fit_truth.shape
@@ -134,7 +164,7 @@ class PreparedResponseData:
             raise ValueError("Output gene axis differs")
         return data
 
-    def fit_view(self, state):
+    def fit_view(self, state: DependencyState) -> dict[str, torch.Tensor]:
         device = self.response_deltas.device
         rows = self.split_rows["fit"].to(device)
         family = state["family"][rows]
@@ -155,9 +185,9 @@ class PreparedResponseData:
         )
 
     @torch.no_grad()
-    def install_graph(self, state):
+    def install_graph(self, state: DependencyState) -> dict[str, GraphDescriptor]:
         ep = self.episodes
-        geometry = getattr(self, "prepared_proxy_geometry", None)
+        geometry = self.prepared_proxy_geometry
         if geometry is None:
             geometry = proxy_geometry(ep, self.split_rows, state)
         if geometry["family_sha256"] != tensor_sha256(
@@ -170,15 +200,19 @@ class PreparedResponseData:
         ep.ordinary_top = ep.similarity.topk(17, dim=-1)
         ep.values = state["graph_values"]
         ep.cache.clear()
-        descriptors = {}
+        descriptors: dict[str, GraphDescriptor] = {}
         for split, template in self.templates.items():
-            packs = []
+            if "packs" not in template or "pack_chunk" not in template:
+                raise ValueError(
+                    "Prepared templates require packs and their chunk size"
+                )
+            packs: list[GraphPack] = []
             for block, old in enumerate(template["packs"]):
                 roots = template["roots"][
                     block * template["pack_chunk"] : (block + 1)
                     * template["pack_chunk"]
                 ]
-                pack = dict(old)
+                pack = old.copy()
                 nodes = pack["nodes"]
                 gp = torch.nonzero(nodes < ep.gene_count).flatten()
                 gn = nodes[gp]
@@ -208,11 +242,13 @@ class PreparedResponseData:
                 pack["text"] = torch.zeros_like(seed)
                 pack["text"][gp] = ep.text[gn] * (~observed)[:, None]
                 packs.append(pack)
-            descriptors[split] = dict(template, packs=packs)
+            descriptor = template.copy()
+            descriptor["packs"] = packs
+            descriptors[split] = descriptor
         ep.fixed_descriptors = descriptors
         return descriptors
 
-    def environment(self, state):
+    def environment(self, state: DependencyState) -> ResponseEnvironment:
         family = state.get("student_family", state["family"])
         features = {
             s: torch.cat(
@@ -221,7 +257,7 @@ class PreparedResponseData:
             for s in self.perturbations
         }
         graph = self.install_graph(state)
-        context = dict(
+        context: ResponseContext = ResponseContext(
             memory=state["memory"],
             decoder=state["basis"],
             student_features=features,
@@ -241,11 +277,14 @@ class PreparedResponseData:
         targets = {"fit": self.fit_truth}
         if self.tune_truth is not None:
             targets["tune"] = self.tune_truth
+        keys = state.get("keys")
+        if keys is None:
+            raise ValueError("The response environment requires trained teacher keys")
         return ResponseEnvironment(
             context,
             self.fit_view(state),
             self.episodes,
-            state["keys"],
+            keys,
             state["shift"],
             targets,
             self.offsets,
@@ -253,20 +292,60 @@ class PreparedResponseData:
         )
 
 
-def read_manifest(path):
+def read_manifest(path: str | Path) -> InputManifest:
     manifest = json.loads(Path(path).read_text())
     if manifest.get("schema_version") != 2:
         raise ValueError("Migrate the prepared inputs to schema 2 first")
-    return manifest
+    return cast(InputManifest, manifest)
 
 
-def load_tensor_input(name, path, manifest, *, device="cuda"):
+@overload
+def load_tensor_input(
+    name: Literal["dependency"],
+    path: str | Path,
+    manifest: InputManifest,
+    *,
+    device: str = "cuda",
+) -> DependencyState: ...
+
+
+@overload
+def load_tensor_input(
+    name: Literal["response_data"],
+    path: str | Path,
+    manifest: InputManifest,
+    *,
+    device: str = "cuda",
+) -> PreparedResponsePayload: ...
+
+
+@overload
+def load_tensor_input(
+    name: Literal["cell_pool"],
+    path: str | Path,
+    manifest: InputManifest,
+    *,
+    device: str = "cuda",
+) -> CellPoolPayload: ...
+
+
+@overload
+def load_tensor_input(
+    name: str, path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+) -> object: ...
+
+
+def load_tensor_input(
+    name: str, path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+) -> object:
     if file_sha256(path) != manifest["files"][name]["sha256"]:
         raise ValueError(f"Prepared input hash mismatch: {name}")
     return torch.load(path, map_location=device, weights_only=True)
 
 
-def load_response_data(path, manifest, *, device="cuda"):
+def load_response_data(
+    path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+) -> PreparedResponseData:
     return PreparedResponseData.from_payload(
         load_tensor_input("response_data", path, manifest, device=device)
     )

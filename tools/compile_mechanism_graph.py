@@ -9,11 +9,11 @@ import gzip
 import json
 import re
 import tarfile
-from collections import Counter, defaultdict, deque
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
-from build_process_activity_graph import HGNC_SHA, ROOT, closure, sha, write_jsonl
+from build_process_activity_graph import HGNC_SHA, ROOT, sha, write_jsonl
 from compile_directed_process_graph import directed_sides
 from compile_process_interventions import read_rows
 from scipy import sparse

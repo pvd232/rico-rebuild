@@ -1,5 +1,7 @@
 """Build response programs from matched-control perturbation residuals."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -471,7 +473,9 @@ def build_response_program_bank(
         device=device,
         input_transfer_count=fit.input_transfer_count,
         input_transfer_bytes=fit.input_transfer_bytes,
-        peak_device_memory_bytes=max(fit.peak_device_memory_bytes, projection_peak_memory),
+        peak_device_memory_bytes=max(
+            fit.peak_device_memory_bytes, projection_peak_memory
+        ),
         elapsed_seconds=fit.elapsed_seconds,
     )
     metadata = ResponseProgramBankMetadata(

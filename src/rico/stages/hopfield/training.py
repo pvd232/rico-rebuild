@@ -1,5 +1,7 @@
 """Native Viper training for the selected asymmetric encoder."""
 
+from __future__ import annotations
+
 import json
 
 import numpy as np

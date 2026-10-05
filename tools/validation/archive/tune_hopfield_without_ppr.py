@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from rico.plans.shared_program import declare_evaluation_data
 from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import (
@@ -31,7 +32,6 @@ from rico.plans.asymmetric_hopfield import (
     declare_hopfield_training,
     family_prior_inputs,
 )
-from rico.plans.shared_program import declare_evaluation_data
 from rico.stages.hopfield.config import HopfieldEvalConfig, HopfieldFamilyConfig
 from rico.stages.hopfield.inference import evaluate_hopfield
 

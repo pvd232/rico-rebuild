@@ -1,5 +1,7 @@
 """Native Viper component graph for asymmetric Hopfield benchmarks."""
 
+from __future__ import annotations
+
 from collections.abc import Mapping
 from typing import Literal
 
@@ -43,6 +45,11 @@ from rico.stages.hopfield.preparation import (
     response_teacher,
 )
 from rico.stages.hopfield.training import train_encoder
+
+
+class HopfieldTrainingOutputs(TrainOutputs[OutputDraft]):
+    predictions: OutputDraft
+    selection: OutputDraft
 
 
 def artifact(
@@ -157,7 +164,7 @@ def declare_hopfield_training(
             "teacher": teacher.outputs["teacher"],
             "calibration": calibration.outputs["calibration"],
         },
-        outputs=TrainOutputs(
+        outputs=HopfieldTrainingOutputs(
             model=artifact("model.pt", "validation"),
             resume_state=output(
                 path="resume.pt", loader=load_resume, data_role="validation"
@@ -231,7 +238,9 @@ def declare_hopfield(
             "scoring_truth": truth,
         },
         split_inputs=("scoring_truth",),
-        outputs=EvalOutputs(predictions=artifact("predictions.npz", "benchmark")),
+        outputs=EvalOutputs[OutputDraft](
+            predictions=artifact("predictions.npz", "benchmark")
+        ),
         metrics=(metric,),
         objective=max(metric),
         file_access="declared",

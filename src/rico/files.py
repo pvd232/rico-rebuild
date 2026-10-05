@@ -1,5 +1,8 @@
 """Publish complete local artifacts through one atomic file boundary."""
 
+from __future__ import annotations
+
+import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -42,3 +45,8 @@ def write_npz_compressed_atomic(
     with atomic_output(destination) as temporary:
         with temporary.open("wb") as stream:
             writer(stream, **arrays)
+
+
+def write_json_atomic(destination: Path, value: object) -> None:
+    """Replace a JSON document only after its complete UTF-8 encoding succeeds."""
+    write_bytes_atomic(destination, (json.dumps(value, indent=2) + "\n").encode())

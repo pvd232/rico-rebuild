@@ -332,8 +332,10 @@ def test_qc_preserves_cells_with_matching_count_distributions(tmp_path: Path) ->
         X=expression,
         obs=pd.DataFrame(index=[f"cell-{i}" for i in range(10)]),
         var=pd.DataFrame(
-            {"gene_name": ["MT-TEST", *[f"GENE{i}" for i in range(99)]],
-             "chr": ["MT", *["1"] * 99]},
+            {
+                "gene_name": ["MT-TEST", *[f"GENE{i}" for i in range(99)]],
+                "chr": ["MT", *["1"] * 99],
+            },
             index=[f"gene-{i}" for i in range(100)],
         ),
     )
@@ -350,7 +352,10 @@ def test_historical_qc_record_remains_readable(tmp_path: Path) -> None:
     payload = record.model_dump()
     payload["mitochondrial_ceiling_percent"] = 15.0
     payload["bounds"]["mitochondrial_percent"] = {
-        "median": 0.0, "mad": 0.0, "lower": 0.0, "upper": 0.0,
+        "median": 0.0,
+        "mad": 0.0,
+        "lower": 0.0,
+        "upper": 0.0,
     }
     restored = CellQcRecord.model_validate(payload)
     assert restored.selected_indices == record.selected_indices

@@ -1,5 +1,7 @@
 """Assemble the declared Hopfield response bank and query inputs."""
 
+from __future__ import annotations
+
 from typing import Any
 
 import torch

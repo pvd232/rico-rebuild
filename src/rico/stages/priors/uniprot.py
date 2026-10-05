@@ -1,5 +1,7 @@
 """Expose UniProt source validation as one VIPER build stage."""
 
+from __future__ import annotations
+
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 

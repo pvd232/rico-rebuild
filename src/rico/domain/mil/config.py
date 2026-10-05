@@ -1,5 +1,7 @@
 """MIL model configuration and component compatibility rules."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 

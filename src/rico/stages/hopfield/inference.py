@@ -1,16 +1,29 @@
 """Persist donor memory and encode queries before benchmark evaluation."""
 
-import torch
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TypedDict
+
 import numpy as np
+import torch
 from viper.config import EmbedConfig
 from viper.stages import StageContext, embed, eval
-from rico.stages.hopfield.config import HopfieldEvalConfig
+
+from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
 from rico.domain.hopfield.model import HopfieldEncoder
-from rico.domain.hopfield.asymmetric.retrieval import views, calibrated_weights
-from rico.domain.mil.serialization import save_tensor_file, file_sha256
+from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.stages.hopfield.config import HopfieldEvalConfig
 
 
-def load_model(path):
+class HopfieldCheckpoint(TypedDict):
+    hidden_dim: int
+    latent_dim: int
+    state_dict: dict[str, torch.Tensor]
+    policy: dict[str, object]
+
+
+def load_model(path: Path) -> tuple[HopfieldEncoder, HopfieldCheckpoint]:
     checkpoint = torch.load(path, map_location="cuda", weights_only=True)
     model = HopfieldEncoder(
         192, checkpoint["hidden_dim"], checkpoint["latent_dim"]

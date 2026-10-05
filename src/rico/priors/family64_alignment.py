@@ -1,5 +1,7 @@
 """Canonical, split-safe alignment of fitted Family64 coordinates."""
 
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from typing import TypedDict
 

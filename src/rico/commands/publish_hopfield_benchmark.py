@@ -1,10 +1,13 @@
 """Execute the selected Hopfield component plan and its independent benchmark."""
 
+from __future__ import annotations
+
 import argparse
 import json
 from pathlib import Path
 
 from viper import execution
+from viper._cloud import ViperCloudDestination
 from viper.artifacts import StageArtifactRef
 from viper.authoring import experiment, input, plan, replicate, run_artifact, variant
 from viper.benchmark import RunArtifactDraft
@@ -114,7 +117,6 @@ def execute(
             raise RuntimeError(
                 "Cloud benchmark publication requires independent verification"
             )
-        from viper.storage import ViperCloudDestination
 
         promoted = execution.promote_run_to_cloud(
             root,

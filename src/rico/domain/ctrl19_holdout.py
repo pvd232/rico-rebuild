@@ -186,8 +186,7 @@ def _cluster_targets(
     tune_centered = tune_values - mean
     if config.cluster_whitening:
         covariance = (
-            refit_centered.T @ refit_centered
-            / float(max(refit_values.shape[0] - 1, 1))
+            refit_centered.T @ refit_centered / float(max(refit_values.shape[0] - 1, 1))
         )
         regularized = covariance + config.whitening_ridge * np.eye(
             covariance.shape[0], dtype=np.float64
@@ -335,7 +334,9 @@ def _mean_cluster_targets_by_perturbation(
     )
     if np.any(groups < 0):
         missing = np.unique(cell_perturbations[groups < 0]).astype(str).tolist()
-        raise ValueError(f"cluster targets contain unexpected perturbations: {missing[:8]}")
+        raise ValueError(
+            f"cluster targets contain unexpected perturbations: {missing[:8]}"
+        )
     sums = np.zeros((len(perturbations), targets.shape[1]), dtype=np.float32)
     np.add.at(sums, groups, targets)
     counts = np.bincount(groups, minlength=len(perturbations))

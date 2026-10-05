@@ -1,5 +1,7 @@
 """Connect the pinned K562 source to its canonical atlas build stages."""
 
+from __future__ import annotations
+
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,

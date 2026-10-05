@@ -1,5 +1,7 @@
 """Expose protein-domain construction as one VIPER build stage."""
 
+from __future__ import annotations
+
 import numpy as np
 from viper.stages import StageContext, build
 

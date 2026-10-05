@@ -1,5 +1,7 @@
 """Declared MIL data boundary."""
 
+from __future__ import annotations
+
 import numpy as np
 from viper.config import BuildConfig
 from viper.stages import StageContext, build

@@ -1,14 +1,40 @@
 """Fixed response basis and explicitly calibrated program features."""
 
+from __future__ import annotations
+
 import math
+from typing import NotRequired, TypedDict
 
 import torch
 from torch import nn
 from torch.nn import functional as F
 
 
+class DecoderGeometry(TypedDict):
+    input_spectral: float
+    output_spectral: float
+    fixed_output_scale: float
+    max_factor_gain_error: NotRequired[float]
+    basis_learned: NotRequired[bool]
+    basis_rank: NotRequired[int]
+    signed_activity_gains: NotRequired[list[float]]
+    mechanism_RMS_bound_in_reference_units: NotRequired[float]
+
+
+class DecoderInitialization(TypedDict):
+    initialization: str
+    terminal_channels: int
+    response_reference_RMS: float
+    response_target_used: bool
+
+
 class ResponseDecoderBase(nn.Module):
-    def __init__(self, decoder, channels, width=64):
+    basis: torch.Tensor
+    factor_scale: torch.Tensor
+    activity_scale: torch.Tensor
+    output_scale: torch.Tensor
+
+    def __init__(self, decoder: torch.Tensor, channels: int, width: int = 64) -> None:
         super().__init__()
         self.register_buffer("basis", decoder.detach().clone())
         self.register_buffer("factor_scale", decoder.new_ones(()))
@@ -20,13 +46,17 @@ class ResponseDecoderBase(nn.Module):
         self.input = nn.Linear(d, self.width, bias=False, device=decoder.device)
         self.output = nn.Linear(2 * self.width, 1, bias=False, device=decoder.device)
 
-    def features(self, coefficients, activity):
+    def features(
+        self, coefficients: torch.Tensor, activity: torch.Tensor
+    ) -> torch.Tensor:
         factors = 2 * coefficients[:, None, :] * self.basis[None]
         return torch.cat(
             (factors * self.factor_scale, activity * self.activity_scale), -1
         )
 
-    def projected_features(self, coefficients, activity, weight):
+    def projected_features(
+        self, coefficients: torch.Tensor, activity: torch.Tensor, weight: torch.Tensor
+    ) -> torch.Tensor:
         """Contract batch/hidden/factor first, avoiding batch/gene/factor storage.
 
         (b,f) * (h,f) -> (b,h,f), then one GEMM against the fixed (g,f)
@@ -40,7 +70,9 @@ class ResponseDecoderBase(nn.Module):
         hidden = F.linear(factors, self.basis).transpose(1, 2)
         return hidden + F.linear(activity * self.activity_scale, weight[:, n:])
 
-    def forward(self, coefficients, activity):
+    def forward(
+        self, coefficients: torch.Tensor, activity: torch.Tensor
+    ) -> torch.Tensor:
         hidden = (
             self.projected_features(coefficients, activity, self.input.weight)
             if self.execution == "contracted"
@@ -50,7 +82,7 @@ class ResponseDecoderBase(nn.Module):
         return self.output_scale * self.output(paired).squeeze(-1)
 
     @torch.no_grad()
-    def constrain(self):
+    def constrain(self) -> None:
         # Absolute spectral bounds on BOTH maps, no radius around initialization.
         for weight in (self.input.weight, self.output.weight):
             u, s, vh = torch.linalg.svd(weight.double(), full_matrices=False)
@@ -59,8 +91,8 @@ class ResponseDecoderBase(nn.Module):
             )
 
     @torch.no_grad()
-    def geometry(self):
-        return dict(
+    def geometry(self) -> DecoderGeometry:
+        return DecoderGeometry(
             input_spectral=float(torch.linalg.svdvals(self.input.weight.double())[0]),
             output_spectral=float(torch.linalg.svdvals(self.output.weight.double())[0]),
             fixed_output_scale=float(self.output_scale),
@@ -75,7 +107,7 @@ class CalibratedResponseDecoder(ResponseDecoderBase):
     """
 
     @torch.no_grad()
-    def constrain(self):
+    def constrain(self) -> None:
         super().constrain()
         wp, wm = self.output.weight.double().chunk(2, -1)
         odd = (0.5 * (wp - wm)).flatten()
@@ -103,7 +135,7 @@ class CalibratedResponseDecoder(ResponseDecoderBase):
         self.input.weight.copy_(weight)
 
     @torch.no_grad()
-    def geometry(self):
+    def geometry(self) -> DecoderGeometry:
         result = super().geometry()
         wp, wm = self.output.weight.double().chunk(2, -1)
         gain = (
@@ -121,14 +153,17 @@ class CalibratedResponseDecoder(ResponseDecoderBase):
 class FixedBasisDecoder(CalibratedResponseDecoder):
     """Common decoder with a fixed D and one shared L1 program-gain budget."""
 
-    def __init__(self, basis, fields=1, width=64):
+    activity_cap: torch.Tensor
+    response_rms: torch.Tensor
+
+    def __init__(self, basis: torch.Tensor, fields: int = 1, width: int = 64) -> None:
         super().__init__(basis, fields, width)
         self.execution = "contracted"
         self.activity_gain = nn.Parameter(basis.new_zeros(fields))
         self.register_buffer("activity_cap", basis.new_ones(fields))
         self.register_buffer("response_rms", basis.new_ones(()))
 
-    def effective_weight(self):
+    def effective_weight(self) -> torch.Tensor:
         n = self.basis.shape[1]
         gain = self.activity_gain / self.activity_gain.abs().sum().clamp_min(1.0)
         direction = F.normalize(self.input.weight[:, n:], dim=0, eps=1e-12)
@@ -136,7 +171,9 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
             (self.input.weight[:, :n], direction * (gain * self.activity_cap)[None]), 1
         )
 
-    def forward(self, coefficients, activity):
+    def forward(
+        self, coefficients: torch.Tensor, activity: torch.Tensor
+    ) -> torch.Tensor:
         hidden = self.projected_features(
             coefficients, activity, self.effective_weight()
         )
@@ -145,7 +182,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         ).squeeze(-1)
 
     @torch.no_grad()
-    def initialize(self, coefficients):
+    def initialize(self, coefficients: torch.Tensor) -> DecoderInitialization:
         """Initialize 2 c D^T using FIT retrieval inputs; program gains start at zero."""
         n = self.basis.shape[1]
         if n < self.width:
@@ -191,7 +228,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
             rtol=2e-4,
             atol=2e-6,
         )
-        return dict(
+        return DecoderInitialization(
             initialization="response_only",
             terminal_channels=0,
             response_reference_RMS=float(self.response_rms),
@@ -199,7 +236,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         )
 
     @torch.no_grad()
-    def constrain(self):
+    def constrain(self) -> None:
         self.activity_gain.div_(self.activity_gain.abs().sum().clamp_min(1.0))
         n = self.basis.shape[1]
         sign = torch.where(self.activity_gain < 0, -1.0, 1.0)
@@ -216,7 +253,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         )
 
     @torch.no_grad()
-    def geometry(self):
+    def geometry(self) -> DecoderGeometry:
         raw = self.input.weight.clone()
         try:
             self.input.weight.copy_(self.effective_weight())

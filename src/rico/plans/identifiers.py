@@ -1,5 +1,7 @@
 """Declare HGNC acquisition and the canonical K562 gene-identity build."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 from viper.authoring import (

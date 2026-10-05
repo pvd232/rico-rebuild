@@ -1,13 +1,16 @@
 """Apply the frozen response encoder and coordinate frames to FIT responses."""
 
+from __future__ import annotations
+
 import torch
 from torch.nn import functional as F
 from viper.config import EmbedConfig
 from viper.stages import StageContext, embed
+
 from rico.domain.mil.inputs import (
-    read_manifest,
     load_response_data,
     load_tensor_input,
+    read_manifest,
 )
 from rico.domain.mil.serialization import save_tensor_file
 
@@ -44,8 +47,18 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
             (0, 64 - response.shape[1]),
         ),
     )
+    expected = dict(
+        memory=state["memory"],
+        memory_mean=state["memory_mean"],
+        memory_std=state["memory_std"],
+        family_target=state["family_target"],
+        response_target=state["response_target"],
+        anchor_target=state["anchor_target"],
+        anchors=state["anchors"],
+        graph_values=state["graph_values"],
+    )
     for name, value in components.items():
-        if not torch.equal(value, state[name]):
+        if not torch.equal(value, expected[name]):
             raise ValueError(
                 "Frozen response transform no longer exactly reproduces " + name
             )

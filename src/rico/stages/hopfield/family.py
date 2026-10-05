@@ -1,5 +1,7 @@
 """Apply a declared split to canonical Family64 coordinates."""
 
+from __future__ import annotations
+
 import json
 
 import torch

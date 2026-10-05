@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping, Sequence
+from typing import Literal, cast
+
 import numpy as np
 import torch
 from torch import nn
@@ -70,13 +73,13 @@ class PrivilegedTeacher(nn.Module):
 
 
 class CellResponseTeacher(nn.Module):
-    def __init__(self, response_width, seed):
+    def __init__(self, response_width: int, seed: int) -> None:
         super().__init__()
         seed_all(seed)
         self.encoder = PrivilegedTeacher(64, 128)
         with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
             torch.manual_seed(seed + 11)
-            old = self.encoder.identity_query[0]
+            old = cast(nn.Linear, self.encoder.identity_query[0])
             expanded = nn.Linear(176, old.out_features)
             with torch.no_grad():
                 expanded.weight.zero_()
@@ -85,7 +88,7 @@ class CellResponseTeacher(nn.Module):
             self.encoder.identity_query[0] = expanded
         self.encoder.cuda()
         with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
-            old = self.encoder.identity_query[0]
+            old = cast(nn.Linear, self.encoder.identity_query[0])
             expanded = nn.Linear(240, old.out_features, device="cuda")
             with torch.no_grad():
                 expanded.weight.zero_()
@@ -98,12 +101,14 @@ class CellResponseTeacher(nn.Module):
         if response_width != 210:
             with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
                 torch.manual_seed(seed + 419)
-                old = self.encoder.coeff_head[-1]
+                old = cast(nn.Linear, self.encoder.coeff_head[-1])
                 self.encoder.coeff_head[-1] = nn.Linear(
                     old.in_features, response_width, device="cuda"
                 )
 
-    def forward(self, identity, bag, mask):
+    def forward(
+        self, identity: torch.Tensor, bag: torch.Tensor, mask: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         e = self.encoder
         value = (1.0 + self.gamma(identity)[:, None]) * e.response_encoder(bag)
         value = value + e.identity_query(identity)[:, None]
@@ -120,7 +125,12 @@ class CellResponseTeacher(nn.Module):
 class ResidentCellPool:
     """Prepared FIT cell values and deterministic farthest-cell membership."""
 
-    def __init__(self, values, offsets, farthest):
+    def __init__(
+        self,
+        values: torch.Tensor,
+        offsets: torch.Tensor | np.ndarray,
+        farthest: Mapping[int, torch.Tensor | np.ndarray],
+    ) -> None:
         self.values = values
         self.offsets = np.asarray(
             offsets.cpu() if torch.is_tensor(offsets) else offsets, dtype=np.int64
@@ -137,7 +147,9 @@ class ResidentCellPool:
             raise ValueError("Invalid FIT cell offsets")
         self.seen = np.zeros(len(values), np.int32)
 
-    def indices(self, i, mode, epoch=0):
+    def indices(
+        self, i: int, mode: Literal["all", "farthest192"], epoch: int = 0
+    ) -> np.ndarray:
         start, stop = self.offsets[i : i + 2]
         if mode == "farthest192" and stop - start > 192:
             return self.farthest[i]
@@ -145,7 +157,13 @@ class ResidentCellPool:
             raise ValueError("Unsupported cell sampling mode: " + mode)
         return np.arange(start, stop)
 
-    def view(self, idx, mode, epoch=0, track=False):
+    def view(
+        self,
+        idx: Sequence[int] | np.ndarray,
+        mode: Literal["all", "farthest192"],
+        epoch: int = 0,
+        track: bool = False,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         rows = [self.indices(int(i), mode, epoch) for i in idx]
         width = max(map(len, rows))
         gather = np.full((len(rows), width), -1, np.int64)
@@ -159,7 +177,12 @@ class ResidentCellPool:
         value = value * mask[:, :, None]
         return value, mask
 
-    def chunks(self, idx, mode, epoch=0):
+    def chunks(
+        self,
+        idx: Sequence[int] | np.ndarray,
+        mode: Literal["all", "farthest192"],
+        epoch: int = 0,
+    ) -> Iterator[np.ndarray]:
         # Split perturbations, never split a cell's attention context.
         group = []
         width = 0
@@ -175,12 +198,17 @@ class ResidentCellPool:
         if group:
             yield np.array(group)
 
-    def tensor(self, value):
+    def tensor(self, value: np.ndarray) -> torch.Tensor:
         return torch.as_tensor(value, device=self.values.device)
 
 
 @torch.no_grad()
-def cell_bank(model, fit, pool, mode):
+def cell_bank(
+    model: CellResponseTeacher,
+    fit: Mapping[str, torch.Tensor],
+    pool: ResidentCellPool,
+    mode: Literal["all", "farthest192"],
+) -> tuple[torch.Tensor, torch.Tensor]:
     keys = []
     coeff = []
     for block in pool.chunks(np.arange(len(fit["memory"])), mode):

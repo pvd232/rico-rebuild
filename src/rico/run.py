@@ -1,5 +1,7 @@
 """Execute authored RICO plans through VIPER."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 from viper import execution

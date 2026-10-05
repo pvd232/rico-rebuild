@@ -1,18 +1,29 @@
 """Query preparation and prediction; independent of Viper orchestration."""
 
+from __future__ import annotations
+
 import math
 
 import torch
 from torch.utils.checkpoint import checkpoint
 
+from .graph_neighborhoods import RegulatoryNeighborhoods
+from .inputs import ResponseEnvironment
+from .retrieval import PriorWeightedDonorRetrieval
+from .tensors import GraphDescriptor
+
 TEMPERATURE_MULTIPLIER = 0.975
 
 
-def prepare(episodes, roots, hidden=None):
+def prepare(
+    episodes: RegulatoryNeighborhoods,
+    roots: torch.Tensor,
+    hidden: torch.Tensor | None = None,
+) -> GraphDescriptor:
     if hidden is not None:
         # The resident core assembles masked packs itself; avoid doing it twice.
-        return dict(roots=roots, hidden=hidden, pack_chunk=64)
-    return dict(
+        return GraphDescriptor(roots=roots, hidden=hidden, pack_chunk=64)
+    return GraphDescriptor(
         roots=roots,
         hidden=hidden,
         pack_chunk=64,
@@ -20,7 +31,12 @@ def prepare(episodes, roots, hidden=None):
     )
 
 
-def program_predict(model, coefficients, rows, basis=None):
+def program_predict(
+    model: PriorWeightedDonorRetrieval,
+    coefficients: torch.Tensor,
+    rows: torch.Tensor,
+    basis: torch.Tensor | None = None,
+) -> torch.Tensor:
     basis = model.activity.gene_basis() if basis is None else basis
     if torch.is_grad_enabled():
         activity = torch.cat(
@@ -41,7 +57,9 @@ def program_predict(model, coefficients, rows, basis=None):
 
 
 @torch.no_grad()
-def coefficient_query(model, env, rows):
+def coefficient_query(
+    model: PriorWeightedDonorRetrieval, env: ResponseEnvironment, rows: torch.Tensor
+) -> torch.Tensor:
     features = env.context["student_features"]["fit"]
     query = model.query(
         features[rows], prepare(env.episodes, env.episodes.roots["fit"][rows])
@@ -57,7 +75,12 @@ def coefficient_query(model, env, rows):
 
 
 @torch.no_grad()
-def predict_split(model, env, split, rows=None):
+def predict_split(
+    model: PriorWeightedDonorRetrieval,
+    env: ResponseEnvironment,
+    split: str,
+    rows: torch.Tensor | None = None,
+) -> torch.Tensor:
     model.eval()
     if rows is None:
         rows = torch.arange(

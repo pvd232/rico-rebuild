@@ -1,5 +1,7 @@
 """Semantic artifact lookup for canonical RICO inputs."""
 
+from __future__ import annotations
+
 from rico.artifacts.registry import (
     ArtifactLocation,
     CanonicalArtifact,
