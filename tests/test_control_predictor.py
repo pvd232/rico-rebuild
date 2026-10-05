@@ -6,7 +6,10 @@ import numpy as np
 import pytest
 import torch
 
-from rico.domain.control_predictor import build_control_components
+from rico.domain.control_predictor import (
+    build_control_components,
+    build_control_shift_baselines,
+)
 from rico.domain.control_state import PerturbationSplitOrder
 
 
@@ -61,6 +64,44 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         )
 
     first = fit()
+    components = tmp_path / "components.pt"
+    torch.save(first, components)
+    baselines = build_control_shift_baselines(
+        components=components,
+        family=family,
+        populations=populations,
+        partitions=partitions,
+        device="cpu",
+    )
+    for name, baseline in baselines.items():
+        assert baseline["correction_method"] == name
+        for key in ("control", "control_model"):
+            reference_values, baseline_values = first[key], baseline[key]
+            assert isinstance(reference_values, dict)
+            assert isinstance(baseline_values, dict)
+            for split, value in reference_values.items():
+                assert torch.equal(value, baseline_values[split])
+    for key in ("shift", "hopfield_shift"):
+        zero_values = baselines["zero"][key]
+        assert isinstance(zero_values, dict)
+        for value in zero_values.values():
+            assert torch.count_nonzero(value) == 0
+    direct_design = np.column_stack(
+        (family_rows["family64_fit"].astype(np.float64), np.ones(2))
+    )
+    direct_penalty = np.diag([100.0] * 64 + [0.0])
+    direct_expected = np.linalg.solve(
+        direct_design.T @ direct_design + direct_penalty,
+        direct_design.T @ (truth[:2] - residuals[:2]),
+    )
+    direct_beta = baselines["direct_ridge"]["shift_beta"]
+    assert isinstance(direct_beta, torch.Tensor)
+    np.testing.assert_allclose(
+        direct_beta.numpy(),
+        direct_expected,
+        rtol=1e-12,
+        atol=1e-12,
+    )
     design = np.column_stack((observed.astype(np.float64), np.ones(2)))
     expected = np.linalg.solve(
         design.T @ design + np.diag([100.0, 100.0, 0.0]),
@@ -82,6 +123,16 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     assert first["perturbations"] == {"fit": ["A", "B"], "tune": ["T"], "hold": ["H"]}
     truth[2] += 10000
     second = fit()
+    second_baselines = build_control_shift_baselines(
+        components=components,
+        family=family,
+        populations=populations,
+        partitions=partitions,
+        device="cpu",
+    )
+    second_direct_beta = second_baselines["direct_ridge"]["shift_beta"]
+    assert isinstance(second_direct_beta, torch.Tensor)
+    assert torch.equal(direct_beta, second_direct_beta)
     second_beta = second["shift_beta"]
     assert isinstance(second_beta, torch.Tensor)
     assert torch.equal(beta, second_beta)

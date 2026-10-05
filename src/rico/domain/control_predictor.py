@@ -42,6 +42,16 @@ def _fit_shifts(
         name: torch.cat((value, value.new_ones(len(value), 1)), 1)
         for name, value in predicted.items()
     }
+    return _fit_response_maps(design, query, target, tune_target)
+
+
+def _fit_response_maps(
+    design: torch.Tensor,
+    query: dict[str, torch.Tensor],
+    target: torch.Tensor,
+    tune_target: torch.Tensor,
+) -> dict[str, object]:
+    """Fit MIL and TUNE-selected Hopfield corrections on the declared FIT design."""
     mil_beta = _shift_weights(design, target, 100.0)
     candidates = []
     best_score = -float("inf")
@@ -50,7 +60,7 @@ def _fit_shifts(
     for penalty in (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0):
         beta = _shift_weights(design, target, penalty)
         score = pearson_delta_torch(
-            (query["tune"] @ beta).float(), tune_target, device=str(observed.device)
+            (query["tune"] @ beta).float(), tune_target, device=str(design.device)
         )
         candidates.append({"penalty": penalty, "tune_correlation": score})
         if score > best_score:
@@ -71,6 +81,73 @@ def _fit_shifts(
             "refit_on_tune": False,
         },
     }
+
+
+@torch.no_grad()
+def build_control_shift_baselines(
+    *,
+    components: Path,
+    family: Path,
+    populations: Path,
+    partitions: PerturbationSplitOrder,
+    device: str,
+) -> dict[str, dict[str, object]]:
+    """Vary only the correction; preserve common MLP conditioning and OT targets.
+
+    Direct ridge uses the same clean control Family64 as the distribution MLP.
+    FIT outcomes fit coefficients; TUNE selects Hopfield's ridge penalty.
+    Neither baseline reads HOLD outcomes.
+    """
+    base = torch.load(components, map_location=device, weights_only=True)
+    features = {}
+    with np.load(family, allow_pickle=False) as archive:
+        for split, names, key in (
+            ("fit", partitions.fit, "family64_fit"),
+            ("tune", partitions.tune, "family64_tune"),
+            ("hold", partitions.hold, "family64_hold_proxy"),
+        ):
+            if archive["perts_" + split].astype(str).tolist() != list(names):
+                raise ValueError("Direct ridge control Family64 order differs")
+            values = torch.as_tensor(archive[key].copy(), device=device).double()
+            if values.shape != (len(names), 64) or not torch.isfinite(values).all():
+                raise ValueError("Direct ridge requires 64 finite control coordinates")
+            features[split] = torch.cat((values, values.new_ones(len(values), 1)), 1)
+    if base["perturbations"] != {
+        split: list(getattr(partitions, split)) for split in features
+    }:
+        raise ValueError("Control baseline component order differs")
+    with np.load(populations, allow_pickle=False) as archive:
+        if archive["perturbation_labels"].astype(str).tolist() != list(
+            partitions.fit + partitions.tune
+        ):
+            raise ValueError("Control baseline targets require FIT and TUNE only")
+        truth = archive["global_control_truth"]
+        residuals = archive["residuals"]
+        if (
+            truth.ndim != 2
+            or truth.shape != residuals.shape
+            or len(truth) != len(partitions.fit + partitions.tune)
+            or not np.isfinite(truth).all()
+            or not np.isfinite(residuals).all()
+        ):
+            raise ValueError("Control baseline target dimensions or values differ")
+        correction = torch.as_tensor((truth - residuals).copy(), device=device).double()
+    maps = _fit_response_maps(
+        features["fit"],
+        features,
+        correction[: len(partitions.fit)],
+        correction[len(partitions.fit) :].float(),
+    )
+    direct = {**base, **maps, "correction_method": "direct_ridge"}
+    zero = {
+        name: value
+        for name, value in base.items()
+        if name not in {"shift_beta", "hopfield_shift_beta", "hopfield_shift_selection"}
+    }
+    for key in ("shift", "hopfield_shift"):
+        zero[key] = {split: torch.zeros_like(base[key][split]) for split in features}
+    zero["correction_method"] = "zero"
+    return {"direct_ridge": direct, "zero": zero}
 
 
 def _probabilities(

@@ -7,7 +7,10 @@ import json
 from viper.config import BuildConfig
 from viper.stages import StageContext, build, embed
 
-from rico.domain.control_predictor import build_control_components
+from rico.domain.control_predictor import (
+    build_control_components,
+    build_control_shift_baselines,
+)
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.ctrl19_holdout import (
@@ -63,3 +66,19 @@ def control_shifts(context: StageContext[BuildConfig]) -> None:
         device="cuda",
     )
     save_tensor_file(context.outputs["control_components"], result)
+
+
+@build(config=BuildConfig)
+def control_shift_baselines(context: StageContext[BuildConfig]) -> None:
+    """Persist direct ridge and zero corrections with identical control conditioning."""
+    result = build_control_shift_baselines(
+        components=context.inputs["control_components"],
+        family=context.inputs["family"],
+        populations=context.inputs["population_responses"],
+        partitions=PerturbationSplitOrder.model_validate_json(
+            context.inputs["partitions"].read_bytes()
+        ),
+        device="cuda",
+    )
+    for name, values in result.items():
+        save_tensor_file(context.outputs[name], values)

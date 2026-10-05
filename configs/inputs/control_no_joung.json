@@ -1,0 +1,992 @@
+{
+  "catalog": {
+    "run": {
+      "sha256": "4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c",
+      "bytes": 968,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "51224a240976006a59cebde20e98c650dbdb8454f0c510c4c7e3c513d9251c77",
+        "path": "experiments/k562_gene_catalog_build/runs/canonical/01M2VYA3R0BXCTYKS54WQGAA75/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "build_k562_gene_catalog",
+      "artifact_name": "gene_catalog"
+    },
+    "path": "inputs/control_sources/catalog",
+    "data_role": "training"
+  },
+  "main_family": {
+    "run": {
+      "sha256": "222463c11beaa6ced5cdaa1c39d947d3f042b827a0dfb758a6d9eb17de1501f5",
+      "bytes": 990,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "pvd232",
+        "workspace": "rico_rebuild",
+        "revision": "6f82b35249a0c97f6a1c3c0b863d54eb101a27e6b09b8d858f5d2ac6f3ceb8b8",
+        "path": "experiments/model_family_source_rebuild/runs/canonical/01M46DJBB2WKH7BY8VT9C75253/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "fit_main_family64",
+      "artifact_name": "family"
+    },
+    "path": "inputs/control_sources/main_family.pt",
+    "data_role": "validation"
+  },
+  "response_geometry": {
+    "run": {
+      "sha256": "6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2",
+      "bytes": 1005,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "pvd232",
+        "workspace": "rico_rebuild",
+        "revision": "2b415ca8c5602fc9abc89b023a2a490beece3385093891494f4345753305f4ec",
+        "path": "experiments/model_response_source_rebuild_1500/runs/canonical/01M46BEF65VCJXB5P0W8XJR39Q/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "fit_response_geometry",
+      "artifact_name": "response_geometry"
+    },
+    "path": "inputs/control_sources/response_geometry",
+    "data_role": "validation"
+  },
+  "partitions": {
+    "run": {
+      "sha256": "6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2",
+      "bytes": 1005,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "pvd232",
+        "workspace": "rico_rebuild",
+        "revision": "2b415ca8c5602fc9abc89b023a2a490beece3385093891494f4345753305f4ec",
+        "path": "experiments/model_response_source_rebuild_1500/runs/canonical/01M46BEF65VCJXB5P0W8XJR39Q/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "build_perturbation_splits",
+      "artifact_name": "perturbation_splits"
+    },
+    "path": "inputs/response_sources/build_perturbation_splits/splits/perturbations.json",
+    "data_role": "training"
+  },
+  "ppi_spectral": {
+    "run": {
+      "sha256": "78ecb760ec96bff52469c0b874163324343f271c854fbdaf904dae6c74ac72cb",
+      "bytes": 972,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "pvd232",
+        "workspace": "rico_rebuild",
+        "revision": "77a885b6ced476adf307e9bb91912f2cd25b845ccfa0e4d0679f887cbf2c8f47",
+        "path": "experiments/interaction_family/runs/canonical/01M46F8MSQFP97WCWVP6F3Z29K/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "compress_ppi_spectral",
+      "artifact_name": "ppi_spectral"
+    },
+    "path": "inputs/control_sources/ppi_spectral.npz",
+    "data_role": "training"
+  },
+  "corum": {
+    "run": {
+      "sha256": "78ecb760ec96bff52469c0b874163324343f271c854fbdaf904dae6c74ac72cb",
+      "bytes": 972,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "pvd232",
+        "workspace": "rico_rebuild",
+        "revision": "77a885b6ced476adf307e9bb91912f2cd25b845ccfa0e4d0679f887cbf2c8f47",
+        "path": "experiments/interaction_family/runs/canonical/01M46F8MSQFP97WCWVP6F3Z29K/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "compress_corum",
+      "artifact_name": "corum"
+    },
+    "path": "inputs/control_sources/corum.npz",
+    "data_role": "training"
+  },
+  "control_state": {
+    "run": {
+      "sha256": "6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2",
+      "bytes": 1005,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "pvd232",
+        "workspace": "rico_rebuild",
+        "revision": "2b415ca8c5602fc9abc89b023a2a490beece3385093891494f4345753305f4ec",
+        "path": "experiments/model_response_source_rebuild_1500/runs/canonical/01M46BEF65VCJXB5P0W8XJR39Q/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "build_control_state_projection",
+      "artifact_name": "control_state"
+    },
+    "path": "inputs/control_sources/control_state",
+    "data_role": "training"
+  },
+  "population_responses": {
+    "run": {
+      "sha256": "6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2",
+      "bytes": 1005,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "pvd232",
+        "workspace": "rico_rebuild",
+        "revision": "2b415ca8c5602fc9abc89b023a2a490beece3385093891494f4345753305f4ec",
+        "path": "experiments/model_response_source_rebuild_1500/runs/canonical/01M46BEF65VCJXB5P0W8XJR39Q/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "build_response_populations",
+      "artifact_name": "population_responses"
+    },
+    "path": "inputs/response_sources/build_response_populations/responses/population_responses.npz",
+    "data_role": "validation"
+  },
+  "annotation/catalog": {
+    "run": {
+      "sha256": "4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c",
+      "bytes": 968,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "51224a240976006a59cebde20e98c650dbdb8454f0c510c4c7e3c513d9251c77",
+        "path": "experiments/k562_gene_catalog_build/runs/canonical/01M2VYA3R0BXCTYKS54WQGAA75/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "build_k562_gene_catalog",
+      "artifact_name": "gene_catalog"
+    },
+    "path": "inputs/control_sources/catalog",
+    "data_role": "training"
+  },
+  "annotation/request_manifest": {
+    "run": {
+      "sha256": "4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c",
+      "bytes": 968,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "51224a240976006a59cebde20e98c650dbdb8454f0c510c4c7e3c513d9251c77",
+        "path": "experiments/k562_gene_catalog_build/runs/canonical/01M2VYA3R0BXCTYKS54WQGAA75/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "build_k562_gene_catalog",
+      "artifact_name": "uniprot_request_manifest"
+    },
+    "path": "inputs/control_sources/request_manifest",
+    "data_role": "training"
+  },
+  "annotation/source_index": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "index_uniprot_sources",
+      "artifact_name": "source_index"
+    },
+    "path": "inputs/control_sources/source_index",
+    "data_role": "training"
+  },
+  "annotation/hgnc_complete_set": {
+    "run": {
+      "sha256": "0e9a128d5d9e46eada2a17a161aa571cb3c91e32548d11f762a8e1ec33c122e5",
+      "bytes": 956,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "931237601e4390c2c5329ae683ab9cf23575f0fb63a103d2028720c0ed095bda",
+        "path": "experiments/prior_source_hgnc/runs/canonical/01M450WM3G09BTA94KQ7XBSRCZ/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_hgnc_complete_set",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/hgnc_complete_set",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_000": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_000",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_000",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_001": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_001",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_001",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_002": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_002",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_002",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_003": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_003",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_003",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_004": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_004",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_004",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_005": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_005",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_005",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_006": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_006",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_006",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_007": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_007",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_007",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_008": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_008",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_008",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_009": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_009",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_009",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_010": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_010",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_010",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_011": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_011",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_011",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_012": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_012",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_012",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_013": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_013",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_013",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_014": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_014",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_014",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_015": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_015",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_015",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_016": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_016",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_016",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_017": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_017",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_017",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_018": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_018",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_018",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_019": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_019",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_019",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_020": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_020",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_020",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_021": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_021",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_021",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_022": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_022",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_022",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_023": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_023",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_023",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_024": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_024",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_024",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_025": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_025",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_025",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_026": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_026",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_026",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_027": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_027",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_027",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_028": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_028",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_028",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_029": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_029",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_029",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_030": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_030",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_030",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_031": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_031",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_031",
+    "data_role": "training"
+  },
+  "annotation/response_chunk_032": {
+    "run": {
+      "sha256": "ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1",
+      "bytes": 1008,
+      "stored_at": {
+        "kind": "gcs",
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "prefix": "viper",
+        "owner": "machina",
+        "workspace": "rico",
+        "revision": "49aeda0759d3004ff389d8486553df94f064e76cbde9f92a5732f7ad897d3583",
+        "path": "experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml"
+      },
+      "kind": "resolved_run"
+    },
+    "artifact": {
+      "stage_id": "download_uniprot_chunk_032",
+      "artifact_name": "source"
+    },
+    "path": "inputs/control_sources/response_chunk_032",
+    "data_role": "training"
+  }
+}

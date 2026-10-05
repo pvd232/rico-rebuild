@@ -44,7 +44,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
             variant(
                 "canonical",
                 stages=stages,
-                estimator=stages[-1].outputs["control_components"],
+                estimator=stages[-2].outputs["control_components"],
             ),
         ),
         replicates=(replicate(seed=0),),
@@ -69,11 +69,18 @@ def execute(root: Path, source_inputs: Path) -> Path:
         path="inputs/control/components.pt",
         data_role="validation",
     )
+    references = {"control_components": reference.model_dump(mode="json")}
+    for name in ("direct_ridge", "zero"):
+        references[name] = run_artifact(
+            result.reference,
+            StageArtifactRef(
+                stage_id="fit_control_shift_baselines", artifact_name=name
+            ),
+            path=f"inputs/control/{name}.pt",
+            data_role="validation",
+        ).model_dump(mode="json")
     destination = result.path.parent / "source_inputs.json"
-    destination.write_text(
-        json.dumps({"control_components": reference.model_dump(mode="json")}, indent=2)
-        + "\n"
-    )
+    destination.write_text(json.dumps(references, indent=2) + "\n")
     return destination
 
 

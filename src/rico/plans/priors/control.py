@@ -12,6 +12,7 @@ from rico.plans.mil import artifact
 from rico.stages.priors.control import (
     control_distribution,
     control_family,
+    control_shift_baselines,
     control_shifts,
 )
 from rico.stages.priors.modern_annotations import modern_annotations
@@ -20,7 +21,7 @@ from rico.stages.priors.modern_annotations import modern_annotations
 def declare_control_reconstruction(
     inputs: Mapping[str, StageInputDraft],
     annotation_sources: Mapping[str, StageInputDraft],
-) -> tuple[StageDraft, StageDraft, StageDraft, StageDraft]:
+) -> tuple[StageDraft, StageDraft, StageDraft, StageDraft, StageDraft]:
     """Persist each fitted control representation under its producing stage."""
     names = (
         "catalog",
@@ -94,4 +95,20 @@ def declare_control_reconstruction(
         input_roots="download",
         reuse="verified",
     )
-    return annotations, family, distribution, shifts
+    baselines = stage(
+        control_shift_baselines,
+        stage_id="fit_control_shift_baselines",
+        inputs={
+            "control_components": shifts.outputs["control_components"],
+            "family": family.outputs["family"],
+            "population_responses": inputs["population_responses"],
+            "partitions": inputs["partitions"],
+        },
+        outputs=StageOutputs(
+            direct_ridge=artifact("control/direct_ridge.pt", "validation"),
+            zero=artifact("control/zero.pt", "validation"),
+        ),
+        input_roots="download",
+        reuse="verified",
+    )
+    return annotations, family, distribution, shifts, baselines
