@@ -7,6 +7,7 @@ import json
 from viper.config import BuildConfig
 from viper.stages import StageContext, build, embed
 
+from rico.domain.control_predictor import build_control_components
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.ctrl19_holdout import (
@@ -14,6 +15,7 @@ from rico.domain.ctrl19_holdout import (
     build_ctrl19_holdout,
     write_ctrl19_holdout,
 )
+from rico.domain.mil.serialization import save_tensor_file
 from rico.priors.control import CONTROL_PRIOR_PENALTIES, fit_control_family
 
 
@@ -47,3 +49,18 @@ def control_distribution(context: StageContext[Ctrl19HoldoutConfig]) -> None:
     write_ctrl19_holdout(
         context.outputs["predictions"], context.outputs["metadata"], result
     )
+
+
+@build(config=BuildConfig)
+def control_shifts(context: StageContext[BuildConfig]) -> None:
+    """Persist the frozen control inputs and FIT-fitted response shift."""
+    result = build_control_components(
+        family=context.inputs["family"],
+        distribution=context.inputs["distribution"],
+        populations=context.inputs["population_responses"],
+        partitions=PerturbationSplitOrder.model_validate_json(
+            context.inputs["partitions"].read_bytes()
+        ),
+        device="cuda",
+    )
+    save_tensor_file(context.outputs["control_components"], result)

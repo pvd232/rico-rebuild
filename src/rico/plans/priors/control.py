@@ -9,12 +9,16 @@ from viper.outputs import StageOutputs
 
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.plans.mil import artifact
-from rico.stages.priors.control import control_distribution, control_family
+from rico.stages.priors.control import (
+    control_distribution,
+    control_family,
+    control_shifts,
+)
 
 
 def declare_control_reconstruction(
     inputs: Mapping[str, StageInputDraft],
-) -> tuple[StageDraft, StageDraft]:
+) -> tuple[StageDraft, StageDraft, StageDraft]:
     """Persist each fitted control representation under its producing stage."""
     names = (
         "memberships",
@@ -26,7 +30,7 @@ def declare_control_reconstruction(
         "grn_ppr_src",
         "corum",
     )
-    if set(inputs) != set(names) | {"control_state"}:
+    if set(inputs) != set(names) | {"control_state", "population_responses"}:
         raise ValueError("Control reconstruction input names differ")
     family = stage(
         control_family,
@@ -55,4 +59,19 @@ def declare_control_reconstruction(
         input_roots="download",
         reuse="verified",
     )
-    return family, distribution
+    shifts = stage(
+        control_shifts,
+        stage_id="fit_control_shifts",
+        inputs={
+            "family": family.outputs["family"],
+            "distribution": distribution.outputs["predictions"],
+            "population_responses": inputs["population_responses"],
+            "partitions": inputs["partitions"],
+        },
+        outputs=StageOutputs(
+            control_components=artifact("control/components.pt", "validation")
+        ),
+        input_roots="download",
+        reuse="verified",
+    )
+    return family, distribution, shifts
