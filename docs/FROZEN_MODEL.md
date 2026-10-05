@@ -1,5 +1,7 @@
 # Asymmetric Hopfield with MIL Family64
 
+This document describes the October 4 result. See [the current models](ORIGINAL_SOURCE_MODELS.md) for the original-source reconstruction and confirmed scores.
+
 The adopted expanded-preset benchmark uses modern MIL Family64 at scale 1.0,
 ridge penalty 100,000, training temperature 0.075, learning rate 0.0002,
 and seed 123457. Family64 contains 64 FIT-supervised coordinates from 6,757
@@ -18,7 +20,7 @@ Independent Viper benchmark confirmation passed. The complete candidate run
 artifact graph is published to Viper Cloud; the independent comparison receipt
 is retained in this repository.
 
-[Active pointer](../models/asymmetric_hopfield.json) ·
+[October 4 pointer](../models/archive/asymmetric_hopfield_20261004.json) ·
 [Frozen configuration](../configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json) ·
 [Publication receipt](../archive/reports/hopfield_mil_family64_benchmark/publication.json) ·
 [Benchmark verification](../experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml).

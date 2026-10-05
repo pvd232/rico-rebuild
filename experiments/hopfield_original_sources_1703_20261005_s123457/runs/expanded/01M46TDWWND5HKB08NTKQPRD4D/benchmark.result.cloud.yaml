@@ -1,0 +1,132 @@
+schema_version: 1
+benchmark:
+  sha256: d67298819a07479df9dbb0715b643d89d4ee307226242897ac59fe4231910a78
+  bytes: 1136
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 9e7abce59b6403ad1402636afe7496eeb5713f5b56def6b32df37d19fbd7db61
+    path: benchmarks/hopfield_original_sources_1703_20261005_s123457.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: 55550a33dba58fb6b9b06fdf6bba2abfe40c4a80887d8b8e975cb37fd59d1754
+  bytes: 2424
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 47b636f674499108b3f664738ef628523e56117dd4f81d54576feaa7650a7f6b
+    path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: d5bb96b20ab93a18128380ba8be6e45141eb585115e4c09ff8b52f12ed635172
+  bytes: 19745
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7294c1894fa07f254ad8f18cb86d9413080059cca9e32f6f84d603006421693c
+    path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/attempts/5/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_hopfield
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: efc7ed8abeb8d82010e8a8db7f1c946e1b6eda953aa16c631e5e0fec45e54bc4
+    resolved_spec:
+      sha256: 9b566ba37f8766946ecff613b61bd9d4cdb7e55e781ef893ddad088d979f2656
+      bytes: 838027
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/train_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 3db7d9848d2b398c23d432c0655840a0edfe741980665f1c29562a1236826ec5
+    resolved_spec:
+      sha256: 57c5aae9524dfdbbdbd71fe241af984cd6408f84fbbd04b84d2ef560f5ef1e79
+      bytes: 835237
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/train_hopfield/resolved.yaml
+  candidate_digest: 7fd09d85b97e4e4ab8bc76096ad2f33cd8d03c755bf3de3653f087a700be906c
+  confirmation_digest: 7fd09d85b97e4e4ab8bc76096ad2f33cd8d03c755bf3de3653f087a700be906c
+  passed: true
+- artifact:
+    stage_id: evaluate_hopfield
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: a847772e46a86fd3619a441d69f296c5f73fbb31a9036603baab514c42b512e0
+    resolved_spec:
+      sha256: d24ae089492bb41d62cb01a851a125fd6bfd847b42b839c1f82a1a504b7d7895
+      bytes: 591121
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/evaluate_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: f0e6a4d1758f50b5792418ca39d5d5d270734d3b9442c1de0805dce25bebe143
+    resolved_spec:
+      sha256: 12e4dd4531c72f1f3b7552ed0d61e225978c939905a62393c6922f524ea9a3fa
+      bytes: 592306
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/evaluate_hopfield/resolved.yaml
+  candidate_digest: 82507be45a8397a7aa31e026a26fda83222fcc582f777d4b4f6c396197066f15
+  confirmation_digest: 82507be45a8397a7aa31e026a26fda83222fcc582f777d4b4f6c396197066f15
+  passed: true
+metrics:
+- metric_id: pearson_delta
+  candidate_verification:
+    sha256: 7690b367a2759f5445c027b035b0ac254789a957c9d031dace119c7afaae5398
+    bytes: 20044
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 33bd248613ad883db3127ee9e6c08bbda46f4122025b4b2fd05eb9528d2f5037
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/attempts/3/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  confirmation_verification:
+    sha256: 05ea97c403e45cd9330303abc134299fce8088de6a60631a3ecddabada7ed97f
+    bytes: 20044
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: ee0d885a55efda437452139672ce95f6f3a4934aed551020870bd1d514fc84b6
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/attempts/5/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  candidate_value: 0.6060199348300446
+  confirmation_value: 0.6060199348300446
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-05T22:09:28.031015Z'

@@ -1,0 +1,37 @@
+{
+  "active.ruff": {
+    "exit_code": 0,
+    "findings": 0,
+    "files": 267
+  },
+  "active.pyrefly": {
+    "exit_code": 0,
+    "findings": 0,
+    "files": 267
+  },
+  "archive.ruff": {
+    "exit_code": 1,
+    "findings": 629,
+    "files": 48
+  },
+  "archive.pyrefly": {
+    "exit_code": 1,
+    "findings": 528,
+    "files": 48
+  },
+  "pyright": {
+    "exit_code": 0,
+    "findings": 0
+  },
+  "focused_tests": {
+    "exit_code": 0,
+    "passed": 32,
+    "command": "python -m pytest -q tests/test_repository_layout.py tests/test_active_model_packages.py tests/test_model_input_sources.py tests/test_hopfield_publication.py tests/test_mil_publication_layout.py tests/test_hopfield_source_dictionary.py --tb=short"
+  },
+  "ruff_format": {
+    "exit_code": 0,
+    "files": 267
+  },
+  "archive_findings": "Pre-existing; the newly retained publication driver adds no Ruff or Pyrefly findings.",
+  "initial_test_failure": "The package whitelist omitted the active Hopfield dataset.py introduced in 6e36b56e. The whitelist now includes the module called by stages/hopfield/sources.py; both dictionary tests also pass. No source-diagnostic exclusions or severities changed."
+}

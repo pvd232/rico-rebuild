@@ -1,35 +1,33 @@
-# Current MIL release
+# Current MIL and Hopfield models
 
-MIL model source: [src/rico/domain/mil/](src/rico/domain/mil/README.md).
-[Viper stages](src/rico/stages/mil) and [plan](src/rico/plans/mil.py).
+Both models rebuild their inputs from original Atlas, GEARS and prior downloads.
+They use **1,703 FIT / 82 TUNE / 272 HOLD perturbation genes**, all original
+treated cells and QC-selected controls. Main-model priors exclude Joung; the
+dedicated control-state predictor retains its separate inputs.
 
-Start with [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md) and [MIL_CODE_MAP.md](docs/MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
-The selected annotation-only main Family64 model achieved **HOLD Pearson Δ 0.6230215662**
-(seed 123464; development HOLD). See [the experiment decision](archive/FAMILY_EXPERIMENT_DECISION.md)
-and [methods](docs/FAMILY64_NO_CORUM_METHODS.md). Superseded MIL implementations live in local
-`archive/` directories; [ARCHIVE_MAP.json](archive/migrations/ARCHIVE_MAP.json) records the moves.
+| Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
+|---|---:|---:|---:|
+| MIL | 123464 | 0.6641122103 | 0.6235783446 |
+| Hopfield | 123457 | 0.6573542556 | 0.6060199348 |
+| Hopfield | 123458 | 0.6529074116 | 0.6043166592 |
+| Hopfield | 123459 | 0.6496710218 | 0.6056647760 |
 
-Fresh GPU/Viper confirmation: **verified**, with exact TUNE/HOLD array replay.
-[Verification receipt](archive/reports/family64_no_corum_publication/verification.json).
+All four runs passed independent Viper confirmation with identical checkpoints
+and HOLD prediction artifacts. Checkpoint replay exactly reproduced training
+TUNE and evaluation HOLD prediction arrays. Mean Hopfield HOLD: **0.6053337900**.
+HOLD has informed development; these are development scores.
 
----
+[Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·
+[MIL model](models/direct_mil.json) ·
+[Hopfield model](models/asymmetric_hopfield.json) ·
+[Current benchmarks](benchmarks/current.json) ·
+[Model pipelines](docs/VIPER_MODEL_PIPELINES.md).
 
-## Frozen asymmetric Hopfield — MIL Family64, October 4
-
-Expanded split: **TUNE Pearson delta 0.6388242347 / HOLD 0.5969482481**.
-Seed 123457; modern annotation-only MIL Family64; training temperature 0.075.
-TUNE selects the checkpoint; HOLD ranked hyperparameters during development.
-
-Native Viper benchmark: **verified**, with exact checkpoint and prediction
-artifact parity. The candidate artifact graph is published to Viper Cloud.
-
-[Release and reproduction details](docs/FROZEN_MODEL.md) ·
-[Active model pointer](models/asymmetric_hopfield.json) ·
-[Publication receipt](archive/reports/hopfield_mil_family64_benchmark/publication.json).
-
-Historical releases: [September 27 Hopfield split presets](archive/FROZEN_MODEL_20260927.md);
-[September 25 Hopfield](archive/FROZEN_MODEL_20260925.md);
-[September 29 Direct-MIL](archive/FROZEN_DIRECT_MIL.md).
+Historical releases: [October 4 Hopfield](docs/FROZEN_MODEL.md),
+[October 4 MIL Family64](docs/FAMILY64_NO_CORUM_METHODS.md),
+[September 27 Hopfield](archive/FROZEN_MODEL_20260927.md),
+[September 25 Hopfield](archive/FROZEN_MODEL_20260925.md), and
+[September 29 MIL](archive/FROZEN_DIRECT_MIL.md).
 
 # RICO
 
@@ -45,7 +43,7 @@ The first executable plan is
 3. writes a slim H5AD whose expression matrix is CP10K-normalized, transformed
    with `log1p`, and stripped of legacy layers and derived annotations.
 
-The published MIL inputs retain all supplied treated cells for the included
+Both models retain all supplied treated cells for the included
 perturbations and the frozen 10,576-cell control reference. The inherited
 `qc_pass_minimal` flag is true throughout the supplied atlas. The current
 three-metric QC builder describes the effective frozen control-QC criteria.

@@ -1,0 +1,977 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_cloud_promotion_rebinds_reuse_key_for_stored_pointer ___________
+
+repository_root = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-45/test_cloud_promotion_rebinds_r0/consumer')
+run_spec_path = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-45/test_cloud_promotion_rebinds_r0/consumer/experiments/retry/runs/baseline/01M4730KCFZXTV6DWFASYGTT62/spec.yaml')
+plan = ResolvedRunSpecRef(sha256='1e8d603a0cf469aded8765350ff582ef58c930b2ab6d34d9baef13199b295426', bytes=5533, stored_at=Gi...60282a6c70ecc84741f285', path='experiments/retry/runs/baseline/01M4730KCFZXTV6DWFASYGTT62/spec.yaml'), kind='run_spec')
+timeout_seconds = None, retry = True, purpose = 'run'
+trusted_source_repositories = frozenset()
+
+    def execute_attempt(
+        repository_root: Path,
+        run_spec_path: Path,
+        *,
+        plan: ResolvedRunSpecRef | None = None,
+        timeout_seconds: float | None = None,
+        retry: bool = False,
+        purpose: AttemptPurpose = "run",
+        trusted_source_repositories: frozenset[str] = frozenset(),
+    ) -> RunResult | ConfirmationRunResult:
+        """Execute one ordinary or benchmark-confirmation attempt."""
+        root = repository_root.resolve()
+        run_path = run_spec_path.resolve()
+        run_raw = run_path.read_bytes()
+        run = RunSpec.model_validate(parse_yaml_bytes(run_raw))
+        store = LocalArtifactStore(root)
+        fetcher = ExecutionRunFetcher(
+            root,
+            store,
+            str(run.source.repository),
+        )
+        origin = run_git(root, "remote", "get-url", "origin").decode().strip()
+        if origin != str(run.source.repository):
+            raise RunError("Git origin differs from RunSpec.source.repository")
+        relative_run_path = run_path.relative_to(root).as_posix()
+        if plan is None and retry:
+            # A run authored through execution.run() stores its plan outside Git.
+            # Retry follows that saved reference and verifies its bytes below.
+            previous_result = run_path.parent / "resolved.yaml"
+            if previous_result.is_file():
+                plan = ResolvedRun.model_validate(
+                    parse_yaml_bytes(previous_result.read_bytes())
+                ).spec
+        if plan is None:
+            plan_commit = run_git(root, "rev-parse", "HEAD").decode("ascii").strip()
+            if run_git(root, "show", f"{plan_commit}:{relative_run_path}") != run_raw:
+                raise RunError("RunSpec bytes are absent from the current Git commit")
+            plan_location = GitFileRef(
+                repository=run.source.repository,
+                commit=plan_commit,
+                path=relative_run_path,
+            )
+        else:
+            if plan.stored_at.path != relative_run_path:
+                raise RunError("run path differs from the immutable plan reference")
+            if fetcher.read_verified(plan) != run_raw:
+                raise RunError("RunSpec bytes differ from the immutable plan")
+            plan_location = plan.stored_at
+        plan_revision = (
+            plan_location.revision
+            if isinstance(plan_location, (GcsFileRef, ViperCloudFileRef))
+            else plan_location.commit
+        )
+    
+        destination = bind_run_destination(
+            root,
+            run.run_id,
+            load_storage_settings(root).destination,
+        )
+        snapshot_publisher = create_snapshot_publisher(
+            root,
+            destination,
+        )
+        policy = _verification_policy(
+            str(run.source.repository),
+            trusted_source_repositories,
+        )
+        experiment = ExperimentSpec.model_validate(
+            parse_yaml_bytes(
+                fetcher(
+                    storage_file(
+                        plan_location,
+                        f"experiments/{run.experiment_id}/spec.yaml",
+                    )
+                )
+            )
+        )
+        run_root = f"experiments/{run.experiment_id}/runs/{run.variant_id}/{run.run_id}"
+    
+        owns_signals = current_thread() is main_thread()
+        previous_sigint = signal.getsignal(signal.SIGINT)
+        previous_sigterm = signal.getsignal(signal.SIGTERM)
+        allocation = _allocate_attempt(
+            root=root,
+            run_path=run_path,
+            run=run,
+            run_root=run_root,
+            destination=destination,
+            purpose=purpose,
+            retry=retry,
+            fetcher=fetcher,
+        )
+        run_lock = allocation.lock
+        terminal_path = allocation.terminal_path
+        previous_run = allocation.previous_run
+        previous_run_raw = allocation.previous_run_raw
+        previous_attempts = allocation.previous_attempts
+        attempt_id = allocation.attempt_id
+        workspace = allocation.workspace
+        journal = allocation.journal
+        attempt_started = datetime.now(UTC)
+        resolved_stage_refs: list[ResolvedStageRef] = []
+        invocation_refs: list[ResolvedStageInvocationRef] = []
+        completed: dict[StageId, ResolvedStageRef] = {}
+        completed_results: dict[StageId, ResolvedBaseSpec] = {}
+        loaded_stages: dict[StageId, BaseSpec] = {}
+        measurement_paths: list[Path] = []
+        metric_verification_paths: list[Path] = []
+        log_files: dict[str, bytes] = {}
+        active_stage_id: StageId | None = None
+    
+        def cancel_attempt(signum: int, frame: object) -> None:
+            """Convert an interrupt request into a durable cancellation outcome."""
+            del signum, frame
+            raise StageProcessInterrupted("cancelled")
+    
+        def preempt_attempt(signum: int, frame: object) -> None:
+            """Convert host termination into a durable preemption outcome."""
+            del signum, frame
+            raise StageProcessInterrupted("preempted")
+    
+        # Batch runs execute in threads. Python permits signal-handler changes
+        # only in the main thread; those runs leave the caller's handlers intact.
+        try:
+            if owns_signals:
+                signal.signal(signal.SIGINT, cancel_attempt)
+                signal.signal(signal.SIGTERM, preempt_attempt)
+            journal.append("allocated", "attempt allocated", recorded_at=attempt_started)
+            preflight = preflight_plan(
+                root,
+                run_path,
+                plan=plan,
+                fetcher=fetcher,
+            )
+            preflight_path = workspace.control / "preflight.json"
+            write_synchronized(
+                preflight_path,
+                f"{preflight.model_dump_json()}\n".encode(),
+            )
+            journal.append(
+                "preflighting",
+                "preflight completed and immutable plan located",
+                recorded_at=datetime.now(UTC),
+                details={
+                    "plan_commit": plan_revision,
+                    "report": preflight_path.relative_to(workspace.root).as_posix(),
+                },
+            )
+            if not preflight.ready:
+                failed_codes = ", ".join(
+                    check.code for check in preflight.checks if check.status == "failure"
+                )
+>               raise RunError(f"plan preflight failed: {failed_codes}")
+E               viper.execution.errors.RunError: plan preflight failed: input.stored
+
+src/viper/execution/_attempt.py:359: RunError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-45/test_cloud_promotion_rebinds_r0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x113178950>
+
+    def test_cloud_promotion_rebinds_reuse_key_for_stored_pointer(
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Verify promoted reuse when a local input pointer's document hash changes."""
+        producer_root = tmp_path / "producer"
+        producer_plan = _freeze_retry_plan(producer_root)
+        with pytest.raises(RunError):
+            execute_run(producer_plan.files[-1], repository_root=producer_root)
+        producer = execute_retry(producer_root, producer_plan.files[-1])
+        root = tmp_path / "consumer"
+        frozen = _freeze_retry_plan(
+            root,
+            stored_prior=run_artifact(
+                producer.reference,
+                StageArtifactRef(stage_id="prepare", artifact_name="features"),
+                path="inputs/raw/prior.bin",
+                data_role="training",
+            ),
+        )
+        with pytest.raises(RunError):
+            execute_run(frozen.files[-1], repository_root=root)
+>       result = execute_retry(root, frozen.files[-1])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_run_execution.py:2255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/viper/execution/__init__.py:108: in retry
+    return _retry(
+src/viper/execution/_run.py:44: in retry
+    return run(
+src/viper/execution/_run.py:22: in run
+    result = execute_attempt(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repository_root = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-45/test_cloud_promotion_rebinds_r0/consumer')
+run_spec_path = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-45/test_cloud_promotion_rebinds_r0/consumer/experiments/retry/runs/baseline/01M4730KCFZXTV6DWFASYGTT62/spec.yaml')
+plan = ResolvedRunSpecRef(sha256='1e8d603a0cf469aded8765350ff582ef58c930b2ab6d34d9baef13199b295426', bytes=5533, stored_at=Gi...60282a6c70ecc84741f285', path='experiments/retry/runs/baseline/01M4730KCFZXTV6DWFASYGTT62/spec.yaml'), kind='run_spec')
+timeout_seconds = None, retry = True, purpose = 'run'
+trusted_source_repositories = frozenset()
+
+    def execute_attempt(
+        repository_root: Path,
+        run_spec_path: Path,
+        *,
+        plan: ResolvedRunSpecRef | None = None,
+        timeout_seconds: float | None = None,
+        retry: bool = False,
+        purpose: AttemptPurpose = "run",
+        trusted_source_repositories: frozenset[str] = frozenset(),
+    ) -> RunResult | ConfirmationRunResult:
+        """Execute one ordinary or benchmark-confirmation attempt."""
+        root = repository_root.resolve()
+        run_path = run_spec_path.resolve()
+        run_raw = run_path.read_bytes()
+        run = RunSpec.model_validate(parse_yaml_bytes(run_raw))
+        store = LocalArtifactStore(root)
+        fetcher = ExecutionRunFetcher(
+            root,
+            store,
+            str(run.source.repository),
+        )
+        origin = run_git(root, "remote", "get-url", "origin").decode().strip()
+        if origin != str(run.source.repository):
+            raise RunError("Git origin differs from RunSpec.source.repository")
+        relative_run_path = run_path.relative_to(root).as_posix()
+        if plan is None and retry:
+            # A run authored through execution.run() stores its plan outside Git.
+            # Retry follows that saved reference and verifies its bytes below.
+            previous_result = run_path.parent / "resolved.yaml"
+            if previous_result.is_file():
+                plan = ResolvedRun.model_validate(
+                    parse_yaml_bytes(previous_result.read_bytes())
+                ).spec
+        if plan is None:
+            plan_commit = run_git(root, "rev-parse", "HEAD").decode("ascii").strip()
+            if run_git(root, "show", f"{plan_commit}:{relative_run_path}") != run_raw:
+                raise RunError("RunSpec bytes are absent from the current Git commit")
+            plan_location = GitFileRef(
+                repository=run.source.repository,
+                commit=plan_commit,
+                path=relative_run_path,
+            )
+        else:
+            if plan.stored_at.path != relative_run_path:
+                raise RunError("run path differs from the immutable plan reference")
+            if fetcher.read_verified(plan) != run_raw:
+                raise RunError("RunSpec bytes differ from the immutable plan")
+            plan_location = plan.stored_at
+        plan_revision = (
+            plan_location.revision
+            if isinstance(plan_location, (GcsFileRef, ViperCloudFileRef))
+            else plan_location.commit
+        )
+    
+        destination = bind_run_destination(
+            root,
+            run.run_id,
+            load_storage_settings(root).destination,
+        )
+        snapshot_publisher = create_snapshot_publisher(
+            root,
+            destination,
+        )
+        policy = _verification_policy(
+            str(run.source.repository),
+            trusted_source_repositories,
+        )
+        experiment = ExperimentSpec.model_validate(
+            parse_yaml_bytes(
+                fetcher(
+                    storage_file(
+                        plan_location,
+                        f"experiments/{run.experiment_id}/spec.yaml",
+                    )
+                )
+            )
+        )
+        run_root = f"experiments/{run.experiment_id}/runs/{run.variant_id}/{run.run_id}"
+    
+        owns_signals = current_thread() is main_thread()
+        previous_sigint = signal.getsignal(signal.SIGINT)
+        previous_sigterm = signal.getsignal(signal.SIGTERM)
+        allocation = _allocate_attempt(
+            root=root,
+            run_path=run_path,
+            run=run,
+            run_root=run_root,
+            destination=destination,
+            purpose=purpose,
+            retry=retry,
+            fetcher=fetcher,
+        )
+        run_lock = allocation.lock
+        terminal_path = allocation.terminal_path
+        previous_run = allocation.previous_run
+        previous_run_raw = allocation.previous_run_raw
+        previous_attempts = allocation.previous_attempts
+        attempt_id = allocation.attempt_id
+        workspace = allocation.workspace
+        journal = allocation.journal
+        attempt_started = datetime.now(UTC)
+        resolved_stage_refs: list[ResolvedStageRef] = []
+        invocation_refs: list[ResolvedStageInvocationRef] = []
+        completed: dict[StageId, ResolvedStageRef] = {}
+        completed_results: dict[StageId, ResolvedBaseSpec] = {}
+        loaded_stages: dict[StageId, BaseSpec] = {}
+        measurement_paths: list[Path] = []
+        metric_verification_paths: list[Path] = []
+        log_files: dict[str, bytes] = {}
+        active_stage_id: StageId | None = None
+    
+        def cancel_attempt(signum: int, frame: object) -> None:
+            """Convert an interrupt request into a durable cancellation outcome."""
+            del signum, frame
+            raise StageProcessInterrupted("cancelled")
+    
+        def preempt_attempt(signum: int, frame: object) -> None:
+            """Convert host termination into a durable preemption outcome."""
+            del signum, frame
+            raise StageProcessInterrupted("preempted")
+    
+        # Batch runs execute in threads. Python permits signal-handler changes
+        # only in the main thread; those runs leave the caller's handlers intact.
+        try:
+            if owns_signals:
+                signal.signal(signal.SIGINT, cancel_attempt)
+                signal.signal(signal.SIGTERM, preempt_attempt)
+            journal.append("allocated", "attempt allocated", recorded_at=attempt_started)
+            preflight = preflight_plan(
+                root,
+                run_path,
+                plan=plan,
+                fetcher=fetcher,
+            )
+            preflight_path = workspace.control / "preflight.json"
+            write_synchronized(
+                preflight_path,
+                f"{preflight.model_dump_json()}\n".encode(),
+            )
+            journal.append(
+                "preflighting",
+                "preflight completed and immutable plan located",
+                recorded_at=datetime.now(UTC),
+                details={
+                    "plan_commit": plan_revision,
+                    "report": preflight_path.relative_to(workspace.root).as_posix(),
+                },
+            )
+            if not preflight.ready:
+                failed_codes = ", ".join(
+                    check.code for check in preflight.checks if check.status == "failure"
+                )
+                raise RunError(f"plan preflight failed: {failed_codes}")
+            retry_candidates: dict[StageId, StageReuseCandidate] = {}
+            verified_previous: VerifiedRunResult | None = None
+            if retry and previous_run is not None and previous_run_raw is not None:
+                terminal_relative_path = terminal_path.relative_to(root).as_posix()
+                published = publish_resolved_files(
+                    root,
+                    destination,
+                    {terminal_relative_path: previous_run_raw},
+                )[terminal_relative_path]
+                previous_reference = ResolvedRunRef(
+                    sha256=published.sha256,
+                    bytes=published.bytes,
+                    stored_at=published.stored_at,
+                )
+                try:
+                    verified_previous = verify_run_result(
+                        previous_run,
+                        policy=policy,
+                        fetcher=fetcher,
+                    )
+                except VerificationError:
+                    verified_previous = None
+                if verified_previous is not None:
+                    for previous_attempt in reversed(verified_previous.attempts):
+                        for candidate in attempt_reuse_candidates(
+                            previous_reference,
+                            verified_previous,
+                            previous_attempt.attempt_id,
+                        ):
+                            retry_candidates.setdefault(candidate.key.stage_id, candidate)
+            for stage_reference in run.stages:
+                active_stage_id = stage_reference.stage_id
+                stage = load_stage_spec(root / stage_reference.spec)
+                loaded_stages[stage_reference.stage_id] = stage
+                effective_environment = stage.env or run.env
+                resolved_inputs: dict[InputName, ResolvedInputRef] | None = None
+                resolved_retrievals: dict[InputName, ResolvedHttpRetrieval] | None = None
+                captured_inputs: dict[InputName, SnapshotFileRef] = {}
+                stored_input_references: dict[InputName, tuple[ResolvedFileRef, ...]] = {}
+                reuse_input_identities: tuple[ReuseInputIdentity, ...] = ()
+                input_paths: dict[str, Path] = {}
+                download_source_closure: DownloadSourceClosureReceipt | None = None
+                process = None
+                journal.append(
+                    "running_stage",
+                    "stage execution started",
+                    recorded_at=datetime.now(UTC),
+                    details={"stage_id": stage_reference.stage_id},
+                )
+    
+                if isinstance(stage, DownloadSpec):
+                    runner_environment, execution_context = resolve_runner_env(
+                        fetcher,
+                        effective_environment,
+                    )
+                    (
+                        resolved_retrievals,
+                        resolved_artifacts,
+                        input_paths,
+                    ) = retrieve_download_inputs(
+                        root,
+                        workspace,
+                        stage_reference.stage_id,
+                        stage,
+                    )
+                    stage_completed = datetime.now(UTC)
+                    resolved = resolve_download_stage(
+                        stage,
+                        env=runner_environment,
+                        execution_context=execution_context,
+                        artifacts=resolved_artifacts,
+                        retrievals=resolved_retrievals,
+                        completed_at=stage_completed,
+                    )
+                else:
+                    if not isinstance(stage, ParameterizedSpec):
+                        raise RunError("workspace stage lacks its parameterized contract")
+                    source_location = GitFileRef(
+                        repository=run.source.repository,
+                        commit=run.source.commit,
+                        path=stage.implementation.path,
+                    )
+                    source = resolve_git_file(fetcher, source_location)
+                    if (root / stage.implementation.path).read_bytes() != fetcher(
+                        source_location
+                    ):
+                        raise RunError("stage source differs from the frozen source")
+                    if isinstance(stage, InternalSpec):
+                        (
+                            resolved_inputs,
+                            input_paths,
+                            captured_inputs,
+                            stored_input_references,
+                            reuse_input_identities,
+                        ) = resolve_inputs(
+                            root,
+                            workspace,
+                            run.run_id,
+                            attempt_id,
+                            stage_reference.stage_id,
+                            stage,
+                            completed,
+                            completed_results,
+                            loaded_stages,
+                            fetcher,
+                            policy,
+                        )
+                        if stage.input_roots == "download":
+                            download_source_closure = verify_download_source_closure(
+                                stage_reference.stage_id,
+                                stage,
+                                run=run,
+                                attempt_id=attempt_id,
+                                resolved_inputs=resolved_inputs,
+                                stage_specs=loaded_stages,
+                                completed_stages=completed,
+                                completed_results=completed_results,
+                                policy=policy,
+                                fetcher=fetcher,
+                            )
+                    if (
+                        isinstance(stage, InternalSpec)
+                        and purpose == "run"
+                        and (
+                            stage.reuse == "verified"
+                            or stage_reference.stage_id in retry_candidates
+                        )
+                    ):
+                        resolved_lockfile = resolve_git_file(
+                            fetcher,
+                            effective_environment.lockfile,
+                        )
+                        metric_specs = {
+                            metric.metric_id: metric for metric in experiment.metrics
+                        }
+                        key = build_stage_reuse_key(
+                            stage_id=stage_reference.stage_id,
+                            stage=stage,
+                            inputs=reuse_input_identities,
+                            seed=run.seed,
+                            env=effective_environment,
+                            reproducibility=run.reproducibility,
+                            metrics=metric_specs,
+                            lockfile=resolved_lockfile,
+                        )
+                        resolved_path = (
+                            f"experiments/{run.experiment_id}/runs/{run.variant_id}/"
+                            f"{run.run_id}/stages/{stage_reference.stage_id}/resolved.yaml"
+                        )
+                        reused = reuse_stage(
+                            root=root,
+                            catalog=Catalog(root),
+                            key=key,
+                            stage=stage,
+                            inputs=resolved_inputs or {},
+                            captured_inputs=captured_inputs,
+                            input_paths=input_paths,
+                            resolved_stage_path=resolved_path,
+                            fetcher=fetcher,
+                            policy=policy,
+                            publisher=snapshot_publisher,
+                            destination=destination,
+                            metrics=metric_specs,
+                            lockfile=resolved_lockfile,
+                            download_source_closure=download_source_closure,
+                            candidate=retry_candidates.get(stage_reference.stage_id),
+                            verified_source=(
+                                verified_previous
+                                if stage_reference.stage_id in retry_candidates
+                                else None
+                            ),
+                        )
+                        if reused is not None:
+                            journal.append(
+                                "publishing_stage",
+                                "verified stage reuse published",
+                                recorded_at=datetime.now(UTC),
+                                details={"stage_id": stage_reference.stage_id},
+                            )
+                            resolved_raw = serialize_document(reused.resolved)
+                            resolved_stage_ref = ResolvedStageRef(
+                                stage_id=stage_reference.stage_id,
+                                snapshot=reused.snapshot,
+                                resolved_spec=snapshot_file(resolved_path, resolved_raw),
+                            )
+                            resolved_stage_refs.append(resolved_stage_ref)
+                            completed[stage_reference.stage_id] = resolved_stage_ref
+                            completed_results[stage_reference.stage_id] = reused.resolved
+                            active_stage_id = None
+                            continue
+                    try:
+                        process = execute_stage_process(
+                            root,
+                            run,
+                            stage_reference,
+                            stage,
+                            attempt_id=attempt_id,
+                            input_paths=input_paths,
+                            timeout_seconds=timeout_seconds,
+                        )
+                    except (StageExecutionError, StageProcessInterrupted) as exc:
+                        run_log_root = f"{run_root}/attempts/{attempt_id}/logs"
+                        log_files[
+                            f"{run_log_root}/{stage_reference.stage_id}.stdout.log"
+                        ] = exc.stdout
+                        log_files[
+                            f"{run_log_root}/{stage_reference.stage_id}.stderr.log"
+                        ] = exc.stderr
+                        if exc.invocation is not None:
+                            invocation_path = (
+                                f"{run_root}/attempts/{attempt_id}/invocations/"
+                                f"{stage_reference.stage_id}.yaml"
+                            )
+                            invocation_refs.append(
+                                publish_invocation_receipt(
+                                    root,
+                                    destination,
+                                    invocation_path,
+                                    exc.invocation,
+                                )
+                            )
+                        raise
+                    invocation_path = (
+                        f"experiments/{run.experiment_id}/runs/{run.variant_id}/{run.run_id}"
+                        f"/attempts/{attempt_id}/invocations/{stage_reference.stage_id}.yaml"
+                    )
+                    invocation_ref = publish_invocation_receipt(
+                        root,
+                        destination,
+                        invocation_path,
+                        process.invocation,
+                    )
+                    invocation_refs.append(invocation_ref)
+                    stage_completed = datetime.now(UTC)
+                    resolved = resolve_stage(
+                        stage,
+                        source=source,
+                        env=resolve_env(
+                            fetcher,
+                            effective_environment,
+                            process,
+                        ),
+                        process=process,
+                        invocation=invocation_ref,
+                        inputs=resolved_inputs,
+                        download_source_closure=download_source_closure,
+                        completed_at=stage_completed,
+                    )
+                    resolved_artifacts = process.artifacts
+                    metric_specs = {
+                        metric.metric_id: metric for metric in experiment.metrics
+                    }
+                    for metric_id in stage.metric_ids:
+                        if is_recomputed_metric(metric_specs[metric_id]):
+                            continue
+                        measurement_path = (
+                            root
+                            / (
+                                f"experiments/{run.experiment_id}/runs/"
+                                f"{run.variant_id}/{run.run_id}"
+                            )
+                            / f"attempts/{attempt_id}/measurements"
+                            / f"{stage_reference.stage_id}.{metric_id}.jsonl"
+                        )
+                        if (
+                            measurement_path.is_file()
+                            and measurement_path not in measurement_paths
+                        ):
+                            measurement_paths.append(measurement_path)
+                resolved_path = (
+                    f"experiments/{run.experiment_id}/runs/{run.variant_id}/{run.run_id}"
+                    f"/stages/{stage_reference.stage_id}/resolved.yaml"
+                )
+                resolved_raw = serialize_document(resolved)
+                verify_captured_inputs(captured_inputs, input_paths)
+                snapshot_paths: dict[str, Path] = {
+                    reference.path: input_paths[input_name]
+                    for input_name, reference in captured_inputs.items()
+                }
+                if resolved_retrievals is not None:
+                    for input_name, retrieval in resolved_retrievals.items():
+                        retrieval_path = retrieval.body.path
+                        snapshot_paths[retrieval_path] = input_paths[input_name]
+                artifact_publication_sources = (
+                    process.publication_sources if process is not None else {}
+                )
+                for artifact in resolved_artifacts.values():
+                    artifact_references: tuple[SnapshotFileRef, ...]
+                    if artifact.kind == "file":
+                        artifact_references = (artifact.file,)
+                    else:
+                        artifact_references = tuple(
+                            member.file for member in artifact.members
+                        )
+                    for reference in artifact_references:
+                        snapshot_paths[reference.path] = artifact_publication_sources.get(
+                            reference.path,
+                            root / reference.path,
+                        )
+                journal.append(
+                    "publishing_stage",
+                    "stage snapshot publication started",
+                    recorded_at=datetime.now(UTC),
+                    details={"stage_id": stage_reference.stage_id},
+                )
+                snapshot = snapshot_publisher.publish(
+                    resolved_stage_path=resolved_path,
+                    resolved_stage=resolved_raw,
+                    files=snapshot_paths,
+                )
+                for path, source_path in snapshot_paths.items():
+                    with source_path.open("rb") as stream:
+                        source_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+                    fetcher.remember_verified_path(
+                        resolve_snapshot_file_ref(
+                            snapshot,
+                            SnapshotFileRef(
+                                path=path,
+                                sha256=source_sha256,
+                                bytes=source_path.stat().st_size,
+                            ),
+                        ),
+                        source_path,
+                    )
+                resolved_stage_ref = ResolvedStageRef(
+                    stage_id=stage_reference.stage_id,
+                    snapshot=snapshot,
+                    resolved_spec=snapshot_file(resolved_path, resolved_raw),
+                )
+                resolved_stage_refs.append(resolved_stage_ref)
+                completed[stage_reference.stage_id] = resolved_stage_ref
+                completed_results[stage_reference.stage_id] = resolved
+                if isinstance(stage, InternalSpec):
+                    resolved_internal = ResolvedInternalSpec.model_validate(resolved)
+                    run_after_stage_metrics(
+                        root,
+                        run,
+                        stage_reference.stage_id,
+                        stage,
+                        resolved_internal,
+                        resolved_stage_ref,
+                        completed_results,
+                        stored_input_references,
+                        experiment,
+                        input_paths,
+                        measurement_paths,
+                        metric_verification_paths,
+                        timeout_seconds,
+                        attempt_id,
+                    )
+                if process is not None:
+                    log_files[
+                        f"{run_root}/attempts/{attempt_id}/logs/"
+                        f"{stage_reference.stage_id}.stdout.log"
+                    ] = process.stdout
+                    log_files[
+                        f"{run_root}/attempts/{attempt_id}/logs/"
+                        f"{stage_reference.stage_id}.stderr.log"
+                    ] = process.stderr
+                active_stage_id = None
+    
+            journal.append(
+                "closing_attempt",
+                "all planned stages completed",
+                recorded_at=datetime.now(UTC),
+            )
+            journal.append(
+                "publishing_attempt_files",
+                "attempt evidence publication started",
+                recorded_at=datetime.now(UTC),
+                details={},
+            )
+            journal.append(
+                "terminal",
+                "attempt succeeded",
+                recorded_at=datetime.now(UTC),
+            )
+            (
+                journal_reference,
+                measurement_references,
+                metric_verification_references,
+                log_references,
+            ) = publish_attempt_files(
+                root,
+                destination,
+                run_root,
+                attempt_id,
+                journal,
+                log_files,
+                measurement_paths,
+                metric_verification_paths,
+            )
+            attempt_completed = datetime.now(UTC)
+            attempt = RunAttempt(
+                attempt_id=attempt_id,
+                purpose=purpose,
+                status="succeeded",
+                started_at=attempt_started,
+                completed_at=attempt_completed,
+                resolved_stages=tuple(resolved_stage_refs),
+                invocations=tuple(invocation_refs),
+                journal=journal_reference,
+                measurement_files=measurement_references,
+                metric_verification_files=metric_verification_references,
+                log_files=log_references,
+                failure=None,
+            )
+            attempt_reference = write_attempt_document(
+                root,
+                run_root,
+                attempt,
+                destination,
+            )
+            if purpose == "benchmark_confirmation":
+                return ConfirmationRunResult(
+                    attempt=attempt,
+                    attempt_reference=attempt_reference,
+                    attempt_path=(
+                        root / run_root / "attempts" / str(attempt_id) / "resolved.yaml"
+                    ),
+                    journal_path=journal.path,
+                )
+            attempt_references = tuple(
+                write_attempt_document(
+                    root,
+                    run_root,
+                    value,
+                    destination,
+                )
+                for value in previous_attempts
+            ) + (attempt_reference,)
+            resolved_run = ResolvedRun(
+                spec=ResolvedRunSpecRef(
+                    sha256=hashlib.sha256(run_raw).hexdigest(),
+                    bytes=len(run_raw),
+                    stored_at=plan_location,
+                ),
+                status="succeeded",
+                attempts=attempt_references,
+                successful_attempt_id=attempt_id,
+                completed_at=datetime.now(UTC),
+            )
+            terminal_raw = serialize_document(resolved_run)
+            verify_run_result(resolved_run, policy=policy, fetcher=fetcher)
+            replace_synchronized(terminal_path, terminal_raw)
+            write_synchronized(workspace.terminal, terminal_raw)
+            terminal_reference = publish_resolved_files(
+                root,
+                destination,
+                {terminal_path.relative_to(root).as_posix(): terminal_raw},
+            )[terminal_path.relative_to(root).as_posix()]
+            run_reference = ResolvedRunRef(
+                sha256=terminal_reference.sha256,
+                bytes=terminal_reference.bytes,
+                stored_at=terminal_reference.stored_at,
+            )
+            persist_terminal_reference(
+                terminal_path,
+                run_reference,
+                replace_existing=previous_run is not None,
+            )
+            return RunResult(
+                record=resolved_run,
+                reference=run_reference,
+                path=terminal_path,
+                journal_path=journal.path,
+                latest_attempt=attempt,
+            )
+        except (Exception, KeyboardInterrupt) as exc:
+            failed_at = datetime.now(UTC)
+            status: Literal["failed", "cancelled", "preempted"]
+            if isinstance(exc, StageProcessInterrupted):
+                status = exc.outcome
+            elif isinstance(exc, KeyboardInterrupt):
+                status = "cancelled"
+            else:
+                status = "failed"
+            latest = journal.latest()
+            if latest is not None and latest.state != "terminal":
+                journal.append(
+                    "terminal",
+                    f"attempt {status}",
+                    recorded_at=failed_at,
+                    details={
+                        "stage_id": active_stage_id,
+                        "exception": type(exc).__name__,
+                    },
+                )
+            code = (
+                "cancelled"
+                if status == "cancelled"
+                else "preempted"
+                if status == "preempted"
+                else "preflight_failed"
+                if isinstance(exc, RunError)
+                and str(exc).startswith("plan preflight failed")
+                else "verification_failed"
+                if isinstance(exc, VerificationError)
+                else "execution_failed"
+                if isinstance(
+                    exc,
+                    (StageExecutionError, MetricExecutionError, HttpRetrievalError),
+                )
+                else "internal_error"
+            )
+            (
+                journal_reference,
+                measurement_references,
+                metric_verification_references,
+                log_references,
+            ) = publish_attempt_files(
+                root,
+                destination,
+                run_root,
+                attempt_id,
+                journal,
+                log_files,
+                measurement_paths,
+                metric_verification_paths,
+            )
+            completed_at = datetime.now(UTC)
+            failed_attempt = RunAttempt(
+                attempt_id=attempt_id,
+                purpose=purpose,
+                status=status,
+                started_at=attempt_started,
+                completed_at=completed_at,
+                resolved_stages=tuple(resolved_stage_refs),
+                invocations=tuple(invocation_refs),
+                journal=journal_reference,
+                measurement_files=measurement_references,
+                metric_verification_files=metric_verification_references,
+                log_files=log_references,
+                failure=AttemptFailure(
+                    code=code,
+                    stage_id=active_stage_id,
+                    message=str(exc) or type(exc).__name__,
+                    occurred_at=failed_at,
+                ),
+            )
+            failed_attempt_reference = write_attempt_document(
+                root,
+                run_root,
+                failed_attempt,
+                destination,
+                replace_existing=True,
+            )
+            if purpose == "benchmark_confirmation":
+                failed_attempt_path = (
+                    root / run_root / "attempts" / str(attempt_id) / "resolved.yaml"
+                )
+                raise RunError(
+                    f"benchmark confirmation attempt {attempt_id} failed; evidence "
+                    f"written to {failed_attempt_path}"
+                ) from exc
+            attempt_references = tuple(
+                write_attempt_document(
+                    root,
+                    run_root,
+                    value,
+                    destination,
+                )
+                for value in previous_attempts
+            ) + (failed_attempt_reference,)
+            failed_run = ResolvedRun(
+                spec=ResolvedRunSpecRef(
+                    sha256=hashlib.sha256(run_raw).hexdigest(),
+                    bytes=len(run_raw),
+                    stored_at=plan_location,
+                ),
+                status="cancelled" if status == "cancelled" else "failed",
+                attempts=attempt_references,
+                successful_attempt_id=None,
+                completed_at=datetime.now(UTC),
+            )
+            terminal_raw = serialize_document(failed_run)
+            replace_synchronized(terminal_path, terminal_raw)
+            replace_synchronized(workspace.terminal, terminal_raw)
+            terminal_relative_path = terminal_path.relative_to(root).as_posix()
+            terminal_reference = publish_resolved_files(
+                root,
+                destination,
+                {terminal_relative_path: terminal_raw},
+            )[terminal_relative_path]
+            run_reference = ResolvedRunRef(
+                sha256=terminal_reference.sha256,
+                bytes=terminal_reference.bytes,
+                stored_at=terminal_reference.stored_at,
+            )
+            persist_terminal_reference(
+                terminal_path,
+                run_reference,
+                replace_existing=previous_run is not None,
+            )
+            result = RunResult(
+                record=failed_run,
+                reference=run_reference,
+                path=terminal_path,
+                journal_path=journal.path,
+                latest_attempt=failed_attempt,
+            )
+>           raise RunError(
+                f"attempt {attempt_id} failed; evidence written to {terminal_path}",
+                result=result,
+            ) from exc
+E           viper.execution.errors.RunError: attempt 2 failed; evidence written to /private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-45/test_cloud_promotion_rebinds_r0/consumer/experiments/retry/runs/baseline/01M4730KCFZXTV6DWFASYGTT62/resolved.yaml
+
+src/viper/execution/_attempt.py:961: RunError
+=========================== short test summary info ============================
+FAILED tests/test_run_execution.py::test_cloud_promotion_rebinds_reuse_key_for_stored_pointer
+1 failed, 40 deselected in 27.74s

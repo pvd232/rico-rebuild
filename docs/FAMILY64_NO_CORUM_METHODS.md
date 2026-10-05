@@ -1,5 +1,7 @@
 # Annotation-only main Family64
 
+This document describes the October 4 result. See [the current models](ORIGINAL_SOURCE_MODELS.md) for the original-source reconstruction and confirmed scores.
+
 The main annotation matrix A has shape 2,057 × 6,757: 676 HGNC groups,
 1,279 GO molecular-function terms, 3,372 GO biological-process terms,
 977 GO cellular-component terms, and 453 UniProt keywords.

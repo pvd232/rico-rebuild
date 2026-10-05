@@ -24,47 +24,30 @@ def test_retired_root_directories_have_no_aliases() -> None:
         assert not (ROOT / name).is_symlink(), name
 
 
-@pytest.mark.parametrize(
-    "filename,fields",
-    [
-        (
-            "direct_mil.json",
-            (
-                "configuration",
-                "input_manifest",
-                "native_candidate",
-                "native_confirmation",
-                "release_verification",
-                "artifact_index",
-                "artifact_index_publication",
-                "publication",
-                "methods",
-                "previous_historical_pointer",
-            ),
-        ),
-        (
-            "asymmetric_hopfield.json",
-            (
-                "configuration",
-                "release_verification",
-                "cloud_publication",
-                "historical_pointer",
-            ),
-        ),
-    ],
-)
+@pytest.mark.parametrize("filename", ["direct_mil.json", "asymmetric_hopfield.json"])
 def test_current_model_pointers_resolve_local_records(
-    filename: str, fields: tuple[str, ...]
+    filename: str,
 ) -> None:
     """Follow the paths a reader uses to inspect either adopted model."""
     model = json.loads((ROOT / "models" / filename).read_text())
-    for field in fields:
+    for field in (
+        "configuration",
+        "model_inputs",
+        "native_candidate",
+        "native_confirmation",
+        "cloud_publication",
+        "cloud_verification",
+        "cloud_benchmark_reference",
+        "publication",
+        "methods",
+        "historical_pointer",
+    ):
         assert (ROOT / model[field]).is_file(), (filename, field, model[field])
 
 
-def test_mil_checkpoint_keeps_its_producing_run_identity() -> None:
+def test_historical_mil_checkpoint_keeps_its_producing_run_identity() -> None:
     """A local directory migration must preserve the published checkpoint."""
-    model = json.loads((ROOT / "models/direct_mil.json").read_text())
+    model = json.loads((ROOT / "models/archive/direct_mil_20261004.json").read_text())
     checkpoint = model["selected_checkpoint"]
     assert (
         checkpoint["sha256"]
@@ -78,9 +61,53 @@ def test_mil_checkpoint_keeps_its_producing_run_identity() -> None:
 def test_native_benchmark_authenticates_relocated_run(filename: str) -> None:
     """Match each restored run's bytes to its independent benchmark record."""
     model = json.loads((ROOT / "models" / filename).read_text())
-    benchmark_path = model.get("native_confirmation", model["release_verification"])
+    benchmark_path = model["native_confirmation"]
     benchmark = yaml.safe_load((ROOT / benchmark_path).read_text())
     run = benchmark["run"]
     data = (ROOT / run["stored_at"]["path"]).read_bytes()
     assert len(data) == run["bytes"]
     assert hashlib.sha256(data).hexdigest() == run["sha256"]
+
+
+@pytest.mark.parametrize("filename", ["direct_mil.json", "asymmetric_hopfield.json"])
+def test_current_cloud_records_bind_confirmed_checkpoints(filename: str) -> None:
+    """Authenticate saved cloud benchmark bytes and every adopted checkpoint."""
+    model = json.loads((ROOT / "models" / filename).read_text())
+    records = model.get("seeds", [model])
+    for record in records:
+        native = yaml.safe_load((ROOT / record["native_confirmation"]).read_text())
+        cloud_path = ROOT / record["cloud_verification"]
+        raw = cloud_path.read_bytes()
+        cloud = yaml.safe_load(raw)
+        reference = json.loads(
+            (cloud_path.parent / "cloud_benchmark.ref.json").read_text()
+        )
+        assert len(raw) == reference["bytes"]
+        assert hashlib.sha256(raw).hexdigest() == reference["sha256"]
+        assert reference["stored_at"]["kind"] == "gcs"
+        assert cloud["status"] == native["status"] == "verified"
+        for result in (native, cloud):
+            assert all(artifact["passed"] for artifact in result["artifacts"])
+            metric = next(
+                m for m in result["metrics"] if m["metric_id"] == "pearson_delta"
+            )
+            assert metric["matched"]
+            assert metric["candidate_value"] == record["canonical_HOLD_PD"]
+        checkpoint = json.loads(
+            (cloud_path.parent / "cloud_checkpoint.ref.json").read_text()
+        )
+        assert checkpoint == record["selected_checkpoint"]
+        assert checkpoint["stored_at"]["kind"] == "gcs"
+        family = "mil" if filename == "direct_mil.json" else "hopfield"
+        seed = record["canonical_seed"]
+        replay = (
+            ROOT
+            / f"archive/reports/source_rebuild_20261005/model_replay_1703/runs/{family}/{seed}"
+        )
+        tune = json.loads((replay / "comparison.json").read_text())
+        hold = json.loads((replay / "hold_comparison.json").read_text())
+        assert checkpoint["sha256"] == tune["checkpoint_sha256"]
+        assert tune["training_vs_tune_replay"]["exact"]
+        assert hold["exact"]
+    assert model["split"]["fit"] == 1703
+    assert model["main_Joung_inputs"] is False

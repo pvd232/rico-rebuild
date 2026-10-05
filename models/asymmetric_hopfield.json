@@ -1,25 +1,142 @@
 {
   "schema": "rico.model-pointer.v1",
-  "model_id": "asymmetric_hopfield_mil_family64_20261004",
-  "status": "FROZEN_USER_ADOPTED",
-  "configuration": "configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json",
-  "source_commit": "b37a1b726826785cb634600b689a3e902e0cd084",
+  "model_id": "asymmetric_hopfield_original_sources_1703_20261005",
+  "status": "VERIFIED",
+  "configuration": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/train_hopfield/spec.yaml",
+  "model_inputs": "configs/inputs/hopfield.json",
+  "source_commit": "0f306fd940f83bc73be0ebbcba5b54e07caa1283",
   "canonical_seed": 123457,
-  "presets": {
-    "expanded": {
-      "counts": [
-        1703,
-        82,
-        272
-      ],
-      "canonical_TUNE_PD": 0.6388242346972626,
-      "canonical_HOLD_PD": 0.5969482481479693
+  "canonical_TUNE_PD": 0.6573542555573507,
+  "canonical_HOLD_PD": 0.6060199348300446,
+  "split": {
+    "fit": 1703,
+    "tune": 82,
+    "hold": 272,
+    "unit": "perturbation genes",
+    "response_genes": 5000
+  },
+  "main_response_population": "All original treated cells; QC-selected controls",
+  "prior_fitting_population": "Current 1703-gene FIT partition",
+  "main_Joung_inputs": false,
+  "family64": {
+    "input_columns": 6757,
+    "output_columns": 64,
+    "sources": [
+      "HGNC groups",
+      "GO MF",
+      "GO BP",
+      "GO CC",
+      "UniProt keywords"
+    ],
+    "corum_source_columns": 0,
+    "consumers": [
+      "MIL teacher",
+      "MIL student",
+      "canonical proxies",
+      "Hopfield queries"
+    ]
+  },
+  "control_state_predictor": "Dedicated branch with separate Family64, CORUM and the existing regulatory prior",
+  "selected_checkpoint": {
+    "sha256": "984de78b8b666ff15139eeb5a3bb3cf8bcd34e0088293e8a85e599a95211e613",
+    "bytes": 1091213,
+    "stored_at": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "efc7ed8abeb8d82010e8a8db7f1c946e1b6eda953aa16c631e5e0fec45e54bc4",
+      "path": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/artifacts/train_hopfield/model/model.pt"
     }
   },
-  "release_verification": "experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml",
-  "cloud_publication": "archive/reports/hopfield_mil_family64_benchmark/cloud_run.ref.json",
-  "native_viper_stage_execution": true,
-  "independently_verified": true,
-  "selection": "TUNE selects checkpoint and retrieval policy; HOLD ranks hyperparameters; user adopted 2026-10-04",
-  "historical_pointer": "models/archive/asymmetric_hopfield_20260927.json"
+  "native_candidate": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/resolved.yaml",
+  "native_confirmation": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/benchmark.result.yaml",
+  "cloud_publication": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/cloud_run.ref.json",
+  "cloud_verification": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/benchmark.result.cloud.yaml",
+  "cloud_benchmark_reference": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/cloud_benchmark.ref.json",
+  "publication": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/publication.json",
+  "methods": "docs/ORIGINAL_SOURCE_MODELS.md",
+  "historical_pointer": "models/archive/asymmetric_hopfield_20261004.json",
+  "development_limitation": "HOLD has informed model development; these scores are development results.",
+  "preset": "expanded",
+  "training_temperature": 0.075,
+  "selected_epoch": 40,
+  "top_k": 1600,
+  "retrieval_policy": "fixed_055",
+  "seeds": [
+    {
+      "canonical_seed": 123457,
+      "canonical_TUNE_PD": 0.6573542555573507,
+      "canonical_HOLD_PD": 0.6060199348300446,
+      "selected_checkpoint": {
+        "sha256": "984de78b8b666ff15139eeb5a3bb3cf8bcd34e0088293e8a85e599a95211e613",
+        "bytes": 1091213,
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "efc7ed8abeb8d82010e8a8db7f1c946e1b6eda953aa16c631e5e0fec45e54bc4",
+          "path": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/artifacts/train_hopfield/model/model.pt"
+        }
+      },
+      "native_confirmation": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/benchmark.result.yaml",
+      "cloud_verification": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/benchmark.result.cloud.yaml",
+      "cloud_publication": "experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/cloud_run.ref.json",
+      "selected_epoch": 40,
+      "top_k": 1600,
+      "retrieval_policy": "fixed_055"
+    },
+    {
+      "canonical_seed": 123458,
+      "canonical_TUNE_PD": 0.6529074116399913,
+      "canonical_HOLD_PD": 0.6043166592065954,
+      "selected_checkpoint": {
+        "sha256": "3e5846dd9f6bc3c0c9ac051727d033f0dbbf231988a331333d908e30d922b805",
+        "bytes": 1091213,
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "c44905b18925d3c0bf1d87efd2eafad14d2730d2280f93c74ef0591cf03888e9",
+          "path": "experiments/hopfield_original_sources_1703_20261005_s123458/runs/expanded/01M46TDWT3GCF4E8BCN2AZ953B/artifacts/train_hopfield/model/model.pt"
+        }
+      },
+      "native_confirmation": "experiments/hopfield_original_sources_1703_20261005_s123458/runs/expanded/01M46TDWT3GCF4E8BCN2AZ953B/benchmark.result.yaml",
+      "cloud_verification": "experiments/hopfield_original_sources_1703_20261005_s123458/runs/expanded/01M46TDWT3GCF4E8BCN2AZ953B/benchmark.result.cloud.yaml",
+      "cloud_publication": "experiments/hopfield_original_sources_1703_20261005_s123458/runs/expanded/01M46TDWT3GCF4E8BCN2AZ953B/cloud_run.ref.json",
+      "selected_epoch": 40,
+      "top_k": 1600,
+      "retrieval_policy": "fixed_070"
+    },
+    {
+      "canonical_seed": 123459,
+      "canonical_TUNE_PD": 0.6496710217603832,
+      "canonical_HOLD_PD": 0.6056647760476284,
+      "selected_checkpoint": {
+        "sha256": "cfdc87875aaf00becf33af844c060ae6e846376aa5fea46bafcaed183eff71ec",
+        "bytes": 1091213,
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "ca461a4ceb2fbdcdb996b34b919a9a8d9a14ab9862ce5adac8b82b198371fdb1",
+          "path": "experiments/hopfield_original_sources_1703_20261005_s123459/runs/expanded/01M46TDWT5GHCQ23XD1QNRQAGT/artifacts/train_hopfield/model/model.pt"
+        }
+      },
+      "native_confirmation": "experiments/hopfield_original_sources_1703_20261005_s123459/runs/expanded/01M46TDWT5GHCQ23XD1QNRQAGT/benchmark.result.yaml",
+      "cloud_verification": "experiments/hopfield_original_sources_1703_20261005_s123459/runs/expanded/01M46TDWT5GHCQ23XD1QNRQAGT/benchmark.result.cloud.yaml",
+      "cloud_publication": "experiments/hopfield_original_sources_1703_20261005_s123459/runs/expanded/01M46TDWT5GHCQ23XD1QNRQAGT/cloud_run.ref.json",
+      "selected_epoch": 40,
+      "top_k": 1600,
+      "retrieval_policy": "fixed_055"
+    }
+  ],
+  "mean_HOLD_PD": 0.6053337900280894
 }

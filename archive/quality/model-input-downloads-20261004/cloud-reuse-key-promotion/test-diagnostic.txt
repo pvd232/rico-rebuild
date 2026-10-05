@@ -1,0 +1,24 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_cloud_promotion_rebinds_reuse_key_for_stored_pointer ___________
+src/viper/execution/_promotion.py:625: in promote_run_to_cloud
+    verify_run_result(
+src/viper/verification.py:1119: in verify_run_result
+    return _verify_run_result(
+src/viper/verification.py:2147: in _verify_run_result
+    verified_stages = verify_attempt_stages(
+src/viper/_verification/attempt.py:728: in verify_attempt_stages
+    raise VerificationError(
+E   viper.evidence.VerificationError: stage 'prepare' does not embed its stage spec
+
+The above exception was the direct cause of the following exception:
+tests/test_run_execution.py:2274: in test_cloud_promotion_rebinds_reuse_key_for_stored_pointer
+    promoted = execution_module.promote_run_to_cloud(
+src/viper/execution/_promotion.py:637: in promote_run_to_cloud
+    raise RunPromotionError("promoted run graph failed verification") from error
+E   viper.execution.errors.RunPromotionError: promoted run graph failed verification
+----------------------------- Captured stdout call -----------------------------
+SPEC DIFFERENCES {'inputs': ({'prior': {'kind': 'stored', 'pointer': {'sha256': 'fb0c11d6c94517fdccfda2fb73afb1374f053597d4cadb4cba1a631c74f2918e', 'bytes': 484, 'stored_at': {'kind': 'gcs', 'bucket': 'test-bucket', 'prefix': 'viper', 'owner': 'machina', 'workspace': 'models', 'revision': 'db9b86a865f48e76f684d230c27f0395703fd56ab555704100fea6901ba1d25d', 'path': '.viper/pointers/3759aa1024cefc501f5653ef7073689abd2265825a065d944b83c274571c1ec8/prepare/features.pointer.yaml'}, 'kind': 'artifact_pointer'}, 'path': 'inputs/raw/prior.bin', 'data_role': 'training', 'materialization': <StoredInputMaterialization.ATTEMPT_WORKSPACE: 'attempt_workspace'>}}, {'prior': {'kind': 'stored', 'pointer': {'sha256': 'd51381207d1f5a7d884ba7c1e9248916b3d673b14fb8f194ea6dd2b011162058', 'bytes': 613, 'stored_at': {'kind': 'local', 'workspace': PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-47/test_cloud_promotion_rebinds_r0/consumer'), 'store': '.viper/store', 'store_id': 'd8abbfbe54aca72e51323caca95c521e', 'commit': '460601e63dfc0771e140a7d1d01c34ab639d9ff03ad5760aec2bfb551c11736b', 'path': '.viper/pointers/3759aa1024cefc501f5653ef7073689abd2265825a065d944b83c274571c1ec8/prepare/features.pointer.yaml'}, 'kind': 'artifact_pointer'}, 'path': 'inputs/raw/prior.bin', 'data_role': 'training', 'materialization': <StoredInputMaterialization.ATTEMPT_WORKSPACE: 'attempt_workspace'>}})}
+=========================== short test summary info ============================
+FAILED tests/test_run_execution.py::test_cloud_promotion_rebinds_reuse_key_for_stored_pointer
+1 failed, 40 deselected in 45.50s

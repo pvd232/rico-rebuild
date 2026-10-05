@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_cloud_promotion_rebinds_reuse_key_for_stored_pointer ___________
+src/viper/execution/_promotion.py:625: in promote_run_to_cloud
+    verify_run_result(
+src/viper/verification.py:1119: in verify_run_result
+    return _verify_run_result(
+src/viper/verification.py:2147: in _verify_run_result
+    verified_stages = verify_attempt_stages(
+src/viper/_verification/attempt.py:728: in verify_attempt_stages
+    raise VerificationError(
+E   viper.evidence.VerificationError: stage 'prepare' does not embed its stage spec
+
+The above exception was the direct cause of the following exception:
+tests/test_run_execution.py:2273: in test_cloud_promotion_rebinds_reuse_key_for_stored_pointer
+    promoted = execution_module.promote_run_to_cloud(
+src/viper/execution/_promotion.py:637: in promote_run_to_cloud
+    raise RunPromotionError("promoted run graph failed verification") from error
+E   viper.execution.errors.RunPromotionError: promoted run graph failed verification
+=========================== short test summary info ============================
+FAILED tests/test_run_execution.py::test_cloud_promotion_rebinds_reuse_key_for_stored_pointer
+1 failed, 40 deselected in 46.05s

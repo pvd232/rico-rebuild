@@ -1,0 +1,16 @@
+{
+  "viper_commit": "a373bfce474eea7b8af5c6821c1023700f795039",
+  "changed_behavior": "Cloud promotion rebinds reuse stage hashes to the promoted stored-pointer identities; input bytes, environment, seed and other reuse-key values stay unchanged.",
+  "observing_test": "tests/test_run_execution.py::test_cloud_promotion_rebinds_reuse_key_for_stored_pointer",
+  "focused_exit_code": 0,
+  "pyright_exit_code": 0,
+  "ruff_format_exit_code": 0,
+  "ruff_check_exit_code": 0,
+  "initial_failures": "Retained fixture corrections include a raw StoredInputRef supplied to an authoring draft, missing producer Git objects, and an immutable Git-plan fixture replaced with the local frozen-plan reference used by this workload.",
+  "supplemental_regression": {
+    "command": "python -m pytest -q tests/test_run_execution.py tests/test_verification_acceptance.py tests/test_public_api.py -k 'promotion or reuse or reused' --tb=short",
+    "exit_code": 0,
+    "passed": 21,
+    "deselected": 81
+  }
+}

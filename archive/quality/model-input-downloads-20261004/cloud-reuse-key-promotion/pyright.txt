@@ -1,0 +1,15 @@
+/Users/machina/Developer/ChatGPT/viper/tests/test_run_execution.py
+  /Users/machina/Developer/ChatGPT/viper/tests/test_run_execution.py:1802:16 - error: Argument of type "dict[str, StoredInputRef] | dict[InputName, StageInputDraft] | dict[InputName, StageDraftOutputRef]" cannot be assigned to parameter "inputs" of type "tuple[StageInputDraft | InputBinding, ...] | Mapping[InputName, StageInputDraft]" in function "stage"
+    Type "dict[str, StoredInputRef] | dict[InputName, StageInputDraft] | dict[InputName, StageDraftOutputRef]" is not assignable to type "tuple[StageInputDraft | InputBinding, ...] | Mapping[InputName, StageInputDraft]"
+      Type "dict[str, StoredInputRef]" is not assignable to type "tuple[StageInputDraft | InputBinding, ...] | Mapping[InputName, StageInputDraft]"
+        "dict[str, StoredInputRef]" is not assignable to "tuple[StageInputDraft | InputBinding, ...]"
+        "dict[str, StoredInputRef]" is not assignable to "Mapping[InputName, StageInputDraft]"
+          Type parameter "_VT_co@Mapping" is covariant, but "StoredInputRef" is not a subtype of "StageInputDraft"
+            Type "StoredInputRef" is not assignable to type "StageInputDraft" (reportArgumentType)
+  /Users/machina/Developer/ChatGPT/viper/tests/test_run_execution.py:2284:38 - error: Argument of type "StorageRef" cannot be assigned to parameter "location" of type "CloudFileRef" in function "fetch"
+    Type "StorageRef" is not assignable to type "CloudFileRef"
+      Type "GitFileRef" is not assignable to type "CloudFileRef"
+        "GitFileRef" is not assignable to "GcsFileRef"
+        "GitFileRef" is not assignable to "HuggingFaceFileRef"
+        "GitFileRef" is not assignable to "ViperCloudFileRef" (reportArgumentType)
+2 errors, 0 warnings, 0 informations

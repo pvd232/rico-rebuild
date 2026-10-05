@@ -29,7 +29,11 @@ def test_model_packages_have_no_archive_imports_or_generic_hopfield_exports() ->
                         "archive" not in n.name.split(".") for n in node.names
                     ), path
     hopfield = ROOT / "src/rico/domain/hopfield"
-    assert {p.name for p in hopfield.glob("*.py")} == {"__init__.py", "model.py"}
+    assert {p.name for p in hopfield.glob("*.py")} == {
+        "__init__.py",
+        "dataset.py",
+        "model.py",
+    }
     for family, module in (("hopfield", "measurements"), ("mil", "measurements")):
         assert (ROOT / f"src/rico/metrics/{family}/{module}.py").is_file()
         assert not (ROOT / f"src/rico/metrics/{family}_objective.py").exists()
@@ -86,9 +90,9 @@ def test_current_benchmark_index_matches_confirmed_receipts() -> None:
         metric = next(m for m in result["metrics"] if m["metric_id"] == index["metric"])
         assert metric["matched"]
         assert metric["candidate_value"] == entry["HOLD_pearson_delta"]
-    specification = ROOT / "benchmarks/family64_no_corum_publication_20261004.spec.yaml"
-    declaration = yaml.safe_load(specification.read_text())
-    assert declaration["execution_count"] == 2
+        specification = ROOT / result["benchmark"]["stored_at"]["path"]
+        declaration = yaml.safe_load(specification.read_text())
+        assert declaration["execution_count"] == 2
     assert not any(
         p.name.startswith("cluster64") for p in (ROOT / "benchmarks").iterdir()
     )
