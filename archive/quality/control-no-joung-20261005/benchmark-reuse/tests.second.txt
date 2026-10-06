@@ -1,0 +1,24 @@
+......FF...                                                              [100%]
+=================================== FAILURES ===================================
+__________ test_hopfield_assembly_reuses_saved_benchmark_truth[False] __________
+tests/test_model_input_sources.py:110: in test_hopfield_assembly_reuses_saved_benchmark_truth
+    result = rebuild_hopfield_inputs.execute(
+src/rico/commands/rebuild_hopfield_inputs.py:61: in execute
+    result = execution.run(
+tests/test_model_input_sources.py:97: in fake_run
+    assert [stage.stage_id for stage in stages] == (
+            ^^^^^^^^^^^^^^
+E   AttributeError: 'str' object has no attribute 'stage_id'
+__________ test_hopfield_assembly_reuses_saved_benchmark_truth[True] ___________
+tests/test_model_input_sources.py:110: in test_hopfield_assembly_reuses_saved_benchmark_truth
+    result = rebuild_hopfield_inputs.execute(
+src/rico/commands/rebuild_hopfield_inputs.py:61: in execute
+    result = execution.run(
+tests/test_model_input_sources.py:97: in fake_run
+    assert [stage.stage_id for stage in stages] == (
+            ^^^^^^^^^^^^^^
+E   AttributeError: 'str' object has no attribute 'stage_id'
+=========================== short test summary info ============================
+FAILED tests/test_model_input_sources.py::test_hopfield_assembly_reuses_saved_benchmark_truth[False]
+FAILED tests/test_model_input_sources.py::test_hopfield_assembly_reuses_saved_benchmark_truth[True]
+2 failed, 9 passed in 5.50s

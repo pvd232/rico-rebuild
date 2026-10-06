@@ -4,11 +4,19 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import experiment, plan, replicate, run_artifact, variant
+from viper.authoring import (
+    StageDraft,
+    experiment,
+    plan,
+    replicate,
+    run_artifact,
+    variant,
+)
 from viper.benchmark import RunArtifactDraft
 from viper.runtime import CUDAComputeSpec
 
@@ -17,14 +25,25 @@ from rico.plans.hopfield_sources import declare_hopfield_source_pipeline
 from rico.repository import git_source_environment
 
 
-def execute(root: Path, source_inputs: Path) -> Path:
-    """Persist learned FIT inputs and independent HOLD truth under their producing stages."""
+def execute(
+    root: Path,
+    source_inputs: Path,
+    *,
+    benchmark_inputs: Mapping[str, RunArtifactDraft] | None = None,
+) -> Path:
+    """Assemble model inputs, reusing supplied benchmark truth without rebuilding it."""
     root = root.resolve()
     payload = json.loads((root / source_inputs).read_bytes())
     inputs = {
         name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
     }
-    stages = declare_hopfield_source_pipeline(inputs)
+    stages: tuple[StageDraft, ...] = declare_hopfield_source_pipeline(inputs)
+    if benchmark_inputs is not None:
+        if set(benchmark_inputs) != {"benchmark_split", "benchmark_truth"} or any(
+            value.data_role != "benchmark" for value in benchmark_inputs.values()
+        ):
+            raise ValueError("Saved benchmark inputs require split and truth artifacts")
+        stages = (stages[0],)
     study = experiment(
         experiment_id="model_hopfield_1703_source_rebuild",
         variants=(
@@ -64,13 +83,16 @@ def execute(root: Path, source_inputs: Path) -> Path:
             ("catalog", "json"),
         )
     }
-    for name in ("split", "truth"):
-        model_inputs[f"benchmark_{name}"] = run_artifact(
-            result.reference,
-            StageArtifactRef(stage_id="build_benchmark_truth", artifact_name=name),
-            path=f"inputs/hopfield/benchmark_{name}.npz",
-            data_role="benchmark",
-        )
+    if benchmark_inputs is not None:
+        model_inputs.update(benchmark_inputs)
+    else:
+        for name in ("split", "truth"):
+            model_inputs[f"benchmark_{name}"] = run_artifact(
+                result.reference,
+                StageArtifactRef(stage_id="build_benchmark_truth", artifact_name=name),
+                path=f"inputs/hopfield/benchmark_{name}.npz",
+                data_role="benchmark",
+            )
     destination = result.path.parent / "model_inputs.json"
     destination.write_text(
         json.dumps(

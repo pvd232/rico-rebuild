@@ -2,11 +2,15 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
-from viper.authoring import InternalSpecDraft
+from viper.authoring import InternalSpecDraft, RunPlanDraft
+from viper.execution.results import RunResult
 from viper.references import GcsFileRef
 
+from rico.commands import rebuild_hopfield_inputs
 from rico.plans.mil import declare_training_pipeline
 from rico.plans.model_inputs import DATASET_FILES, ModelName, load_model_inputs
 from rico.stages.mil.config import MILTrainConfig
@@ -74,3 +78,42 @@ def test_reconstructed_inputs_reject_role_changes(tmp_path: Path, name: str, rol
     path.write_text(json.dumps(inputs))
     with pytest.raises(ValueError, match="artifact role differs"):
         load_model_inputs(path, "mil")
+
+
+@pytest.mark.parametrize("reuse_truth", (False, True))
+def test_hopfield_assembly_reuses_saved_benchmark_truth(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reuse_truth: bool
+) -> None:
+    """Reuse exact benchmark references while excluding the raw-Atlas truth stage."""
+    current = load_model_inputs(ROOT / "configs/inputs/hopfield.json", "hopfield")
+    benchmark = {name: current[name] for name in ("benchmark_split", "benchmark_truth")}
+    destination = tmp_path / "run/resolved.yaml"
+    destination.parent.mkdir()
+
+    def fake_run(draft: RunPlanDraft | Path, **kwargs: object) -> RunResult:
+        """Observe stage selection without fetching data or fitting a model."""
+        assert isinstance(draft, RunPlanDraft)
+        stages = draft.experiment.variants["canonical"].stages
+        assert list(stages) == (
+            ["build_hopfield_dataset"]
+            if reuse_truth
+            else ["build_hopfield_dataset", "build_benchmark_truth"]
+        )
+        return cast(
+            RunResult,
+            SimpleNamespace(
+                status="succeeded", path=destination, reference=current["responses"].run
+            ),
+        )
+
+    monkeypatch.setattr(rebuild_hopfield_inputs.execution, "run", fake_run)
+    result = rebuild_hopfield_inputs.execute(
+        ROOT,
+        ROOT / "configs/inputs/control_comparison_hopfield.json",
+        benchmark_inputs=benchmark if reuse_truth else None,
+    )
+    assembled = load_model_inputs(result, "hopfield")
+    if reuse_truth:
+        assert {name: assembled[name] for name in benchmark} == benchmark
+    else:
+        assert assembled["benchmark_truth"].run == current["responses"].run

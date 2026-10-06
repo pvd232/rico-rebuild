@@ -11,6 +11,7 @@ from rico.commands.publish_mil_benchmark import execute as train_mil
 from rico.commands.rebuild_hopfield_inputs import execute as assemble_hopfield
 from rico.commands.rebuild_mil_inputs import execute as assemble_mil
 from rico.files import write_bytes_atomic
+from rico.plans.model_inputs import load_model_inputs
 from rico.stages.mil.config import MILTrainConfig
 
 
@@ -38,6 +39,12 @@ def run(
     config = MILTrainConfig.model_validate_json(
         (root / "configs/shared_program_modern_baseline.json").read_bytes()
     )
+    saved_hopfield = load_model_inputs(
+        root / "configs/inputs/hopfield.json", "hopfield"
+    )
+    benchmark_inputs = {
+        name: saved_hopfield[name] for name in ("benchmark_split", "benchmark_truth")
+    }
     for arm, name in (
         ("distribution", "control_components"),
         ("direct_ridge", "direct_ridge"),
@@ -52,8 +59,13 @@ def run(
             write_bytes_atomic(
                 source_path, (json.dumps(sources, indent=2) + "\n").encode()
             )
-            assembler = assemble_mil if model == "mil" else assemble_hopfield
-            inputs = assembler(root, source_path)
+            inputs = (
+                assemble_mil(root, source_path)
+                if model == "mil"
+                else assemble_hopfield(
+                    root, source_path, benchmark_inputs=benchmark_inputs
+                )
+            )
             experiment = f"{model}_control_no_joung_{arm}_20261005"
             if model == "mil":
                 result = train_mil(
