@@ -1,0 +1,38 @@
+schema_version: 2
+experiment_id: model_control_no_joung_source_rebuild
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_control_annotations
+  config:
+    schema_version: 2
+- kind: build
+  stage_id: fit_control_family64
+  config:
+    schema_version: 2
+- kind: embed
+  stage_id: fit_control_distribution
+  config:
+    schema_version: 2
+    refit_scope: fit_only
+    device: cuda
+    clusters: 64
+    hidden_width: 256
+    hidden_depth: 2
+    dropout: 0.1
+    epochs: 400
+    learning_rate: 0.0003
+    weight_decay: 0.0001
+    cluster_whitening: true
+    whitening_ridge: 0.0001
+    target_smoothing: 0.001
+    seed: 0
+- kind: build
+  stage_id: fit_control_shifts
+  config:
+    schema_version: 2
+- kind: build
+  stage_id: fit_control_shift_baselines
+  config:
+    schema_version: 2

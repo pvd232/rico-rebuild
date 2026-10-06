@@ -1,0 +1,163 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  family:
+    kind: file
+    path: experiments/model_control_no_joung_source_rebuild/runs/canonical/01M477JDP468QF1NH806WS132W/artifacts/fit_control_family64/family/control/family64.npz
+    relative_path: control/family64.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+  metadata:
+    kind: file
+    path: experiments/model_control_no_joung_source_rebuild/runs/canonical/01M477JDP468QF1NH806WS132W/artifacts/fit_control_family64/metadata/control/family64.json
+    relative_path: control/family64.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/priors/control.py
+  symbol: control_family
+  sha256: b3b45f3f3a1e734066630f41784d21febd37fe04c0e8f03e68575a34c1524b85
+  bytes: 3237
+  dependencies:
+  - path: src/rico/domain/control_programs.py
+    sha256: 3cbc06ea4259172aa2063c60a1de12d8ca1da94c172e8a84ceb3853358021335
+    bytes: 43191
+  - path: src/rico/domain/control_state.py
+    sha256: 1bb05323b4a2ec01c48b3bd29510a5026dc12e7606de767daf9a0df0fe820581
+    bytes: 22172
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+  - path: src/rico/identifiers.py
+    sha256: 8a9a570adecffaec3cd4e1076536455b6aa4aa940040f9dd8c5207f0979a9ef2
+    bytes: 4526
+  - path: src/rico/priors/control.py
+    sha256: e02147da4cd9077ec69eedc6f435054f6de199af3d89ca40a0a2252c74ff11bd
+    bytes: 4195
+  - path: src/rico/priors/supervised_family.py
+    sha256: 006a24ee1da2ce122ebf6970d214c7b78e43e5fc26d1eb22f987feb2d20d59f8
+    bytes: 3949
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+  bytes: 3614
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  catalog:
+    kind: stored
+    pointer:
+      sha256: e0eaaa8704969d08de66143b415970d407059e03f52752b93eee970b86d865da
+      bytes: 541
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 69fe95f8eea95e69315761c531a992ec15a2d723398af74a51993b25ad908188
+        path: .viper/pointers/4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c/build_k562_gene_catalog/gene_catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/catalog
+    data_role: training
+    materialization: attempt_workspace
+  main_family:
+    kind: stored
+    pointer:
+      sha256: 2a623ebc56964f5e22868e868b4a1dd6bcd52e42bcaa1f1eaa5383c4b4894990
+      bytes: 540
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: a3d1a5824422a91d14523da8a8bf3a6dc6f638f038204d8776b72dbaaab36675
+        path: .viper/pointers/222463c11beaa6ced5cdaa1c39d947d3f042b827a0dfb758a6d9eb17de1501f5/fit_main_family64/family.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/main_family.pt
+    data_role: validation
+    materialization: attempt_workspace
+  response_geometry:
+    kind: stored
+    pointer:
+      sha256: 9651e7f1e0bf1cff58aeaf574e71059e71e6ae0ac6603553ba0e33bc7c90fc56
+      bytes: 563
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: ca30bf0bdba79c2eaa455625e2a04d31f41e0c28f3f0cd7fde4d1907c96c5b38
+        path: .viper/pointers/6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2/fit_response_geometry/response_geometry.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_geometry
+    data_role: validation
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 1396339ec9289dcc4e85041fdcff670a5034c10fd3a5ce9c97fcb1e85e413a88
+      bytes: 569
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 51f3798fd5582ddf8d61fbc567bcf64d8550cf9afe75614c86c811c20fcd5a98
+        path: .viper/pointers/6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2/build_perturbation_splits/perturbation_splits.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/response_sources/build_perturbation_splits/splits/perturbations.json
+    data_role: training
+    materialization: attempt_workspace
+  ppi_spectral:
+    kind: stored
+    pointer:
+      sha256: 2705eb4d84acf97072c623f8739e96e801d0eabeaa5fa49bd82c627d72ac7270
+      bytes: 541
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 5409d0fd137aff7169ab4e5ef8f924a1ddb37c69ceff19079824bbfe0bc45f9d
+        path: .viper/pointers/78ecb760ec96bff52469c0b874163324343f271c854fbdaf904dae6c74ac72cb/compress_ppi_spectral/ppi_spectral.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/ppi_spectral.npz
+    data_role: training
+    materialization: attempt_workspace
+  corum:
+    kind: stored
+    pointer:
+      sha256: 34e93bf29d19074c02aa9430904e519688ebef12b6b989c27891d6d91e5f07ad
+      bytes: 527
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: fa4a8a739681a641f1495d7b4ca93135bfb8768b27641a839cf3923acac0c824
+        path: .viper/pointers/78ecb760ec96bff52469c0b874163324343f271c854fbdaf904dae6c74ac72cb/compress_corum/corum.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/corum.npz
+    data_role: training
+    materialization: attempt_workspace
+  modern_annotations:
+    kind: future
+    producer_stage_id: build_control_annotations
+    name: memberships
+input_roots: download
+config:
+  schema_version: 2

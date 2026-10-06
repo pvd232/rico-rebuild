@@ -1,0 +1,655 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  memberships:
+    kind: file
+    path: experiments/model_control_no_joung_source_rebuild/runs/canonical/01M477JDP468QF1NH806WS132W/artifacts/build_control_annotations/memberships/control/annotations.npz
+    relative_path: control/annotations.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+  metadata:
+    kind: file
+    path: experiments/model_control_no_joung_source_rebuild/runs/canonical/01M477JDP468QF1NH806WS132W/artifacts/build_control_annotations/metadata/control/annotations.json
+    relative_path: control/annotations.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+implementation:
+  path: src/rico/stages/priors/modern_annotations.py
+  symbol: modern_annotations
+  sha256: 691a1b4a86dd24166dd44154289eea41136632c4b58e2514a3717ed76a72f682
+  bytes: 3086
+  dependencies:
+  - path: src/rico/domain/identifiers.py
+    sha256: ebc9837bb71c57c641ab1297ed010ae5ce699503a7272fb31b77455c633d81f9
+    bytes: 25664
+  - path: src/rico/hashing.py
+    sha256: a963a8cc09fb89ca03142cd893b6ec68074806f94d58775e74fca659efb7ba46
+    bytes: 2050
+  - path: src/rico/identifiers.py
+    sha256: 8a9a570adecffaec3cd4e1076536455b6aa4aa940040f9dd8c5207f0979a9ef2
+    bytes: 4526
+  - path: src/rico/priors/modern_annotations.py
+    sha256: 02adf14a1c1fd5cd4f607742d017e04313340d1ab85dcab621d94986f4581c99
+    bytes: 5240
+  - path: src/rico/priors/uniprot.py
+    sha256: 5b0638d93a279f766e52d8d2b459e94db2c54e81a6ed527aafab9f68470ee71e
+    bytes: 13428
+  - path: src/rico/serialization.py
+    sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+  bytes: 3614
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  catalog:
+    kind: stored
+    pointer:
+      sha256: e0eaaa8704969d08de66143b415970d407059e03f52752b93eee970b86d865da
+      bytes: 541
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 69fe95f8eea95e69315761c531a992ec15a2d723398af74a51993b25ad908188
+        path: .viper/pointers/4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c/build_k562_gene_catalog/gene_catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/catalog
+    data_role: training
+    materialization: attempt_workspace
+  request_manifest:
+    kind: stored
+    pointer:
+      sha256: c703f7907cf25811fbffcb89629c55aa7029f4e29f824583fa2be488db6071c8
+      bytes: 553
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: d0afb6f35001a83759057e9db14901a68349c5da5721eb3e31fb6d8553452848
+        path: .viper/pointers/4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c/build_k562_gene_catalog/uniprot_request_manifest.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/request_manifest
+    data_role: training
+    materialization: attempt_workspace
+  source_index:
+    kind: stored
+    pointer:
+      sha256: 3ad85e56a3261855e3b518277088c32275d265a539c92c1db535ece378423fa4
+      bytes: 559
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 4d8a0b1724d58090a49892f5de7ac1318b155f051e443d9c23d6cd783d3fa3f6
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/index_uniprot_sources/source_index.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/source_index
+    data_role: training
+    materialization: attempt_workspace
+  hgnc_complete_set:
+    kind: stored
+    pointer:
+      sha256: cf3a91672e75e7122715c937644fc28c623050fbc050f01a62e69b3fba96b250
+      bytes: 532
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 14dd71c4225bbed4a7b3dd62029614c8884e469838860180aa711eee96a29f17
+        path: .viper/pointers/0e9a128d5d9e46eada2a17a161aa571cb3c91e32548d11f762a8e1ec33c122e5/download_hgnc_complete_set/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/hgnc_complete_set
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_000:
+    kind: stored
+    pointer:
+      sha256: ddc934c1096961ee4884b96ef5a0b994ff803739213db9f0c92cd2e0729f3271
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 933294460c6719647f2fc45ca296f6582790615fe5ddd54cb52ce4c0d2c1222a
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_000/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_000
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_001:
+    kind: stored
+    pointer:
+      sha256: 2dab59640016849280d25a687dedcfd305ed82efd9f49afe1b6c12ae2cf2383b
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 5714a77b4cdcb3bb3e7a553e3309a1446d8361c963b88d6dc6a6548a32109de7
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_001/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_001
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_002:
+    kind: stored
+    pointer:
+      sha256: 07b1797876f3ee9250504204634e4ceefecb5e1a523059805ddddcb6af4a6cbc
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 08a68f703e14430bd4373fb83a9ee1cc53f6d7df13ec1764079f21402ac2cefb
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_002/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_002
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_003:
+    kind: stored
+    pointer:
+      sha256: 914e61c61817c7acf50c8cadeb33db0fbf3c3e52a3600a83b138821fdd0a2d92
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: ae0d4e1d76404ff10dca269b6796f8995c73362a0cab39cff30c5de788e3968e
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_003/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_003
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_004:
+    kind: stored
+    pointer:
+      sha256: 3316aa9d85af01f61a8c237497b7bdd2df594a856f9df927d4ab016ff5d4238b
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 8de4a56d921d15e7c9a7784075724cbbbb87ca02b305284c36de4df60d31e2e6
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_004/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_004
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_005:
+    kind: stored
+    pointer:
+      sha256: 4b306e28ca4865f06fd512a481458012befca1e66253ccb452f13e7e2dbd4db7
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 036779121bd718f440c30d535c9afd9b39f2535742e697dba27127c6745fdd98
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_005/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_005
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_006:
+    kind: stored
+    pointer:
+      sha256: 43fd34649ba4e06d240a3f236e38c175616df76c757ca5acecd9cb86784f097d
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 3e3d9a5a4a2f12fe3199de6541608a8609ba099f6759805118108be5cd3fd8ba
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_006/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_006
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_007:
+    kind: stored
+    pointer:
+      sha256: f5d33dd5b1cf18ff8efed828369f9ee59a635192dcc7dc10fdee028636df9049
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: c2f1b980958db1c2e711fa4aafc29b644cb08eb84a3d3eec626e179a50e08935
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_007/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_007
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_008:
+    kind: stored
+    pointer:
+      sha256: dbbcd569f30deb9ecba44a23f5f37225e250525aea2baecc6a4b8458fcff62f2
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: b7ebf71c0780077da34bef0e8eb0a10fc16e4b9868b61d8419b37b73ab577338
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_008/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_008
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_009:
+    kind: stored
+    pointer:
+      sha256: 45af560f8a6a6f72071e999249f57fa09024d28a9cf488d38f8c5276ce997f38
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 807a0b0d412e2e2db13eefd07997c653ced28e5d2083a12ce66088fa3e8153eb
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_009/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_009
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_010:
+    kind: stored
+    pointer:
+      sha256: eb97b461a7b84a57e4ddec639efa0c2433713c3a22d9d74333290d25472966ed
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: ade7b15dbceefb2e10cb89feb04fb99cd25aee33cb4d9ace1c68863eb46cf5ec
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_010/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_010
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_011:
+    kind: stored
+    pointer:
+      sha256: 45567dca175997baf686a59cde92541d75479323c6f24afc73dd25f5254ccb83
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 28f56b3f37e22bf66e4c1824982580061d115105c767b5899b9ed3a478f579c2
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_011/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_011
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_012:
+    kind: stored
+    pointer:
+      sha256: 5bb3a42b19a0cd9a46b77eab0286b32bee3131dac8eb8d95cc007ddcb5839cb9
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: e516dfe77dc77030a2eaac8f3af52b0e5fb39d58ed5ef807e166b08a64d2717a
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_012/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_012
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_013:
+    kind: stored
+    pointer:
+      sha256: 956e87bb6d1d05fd544c0e41223ea491c71f1e2dcdd53549029598b562d7ad76
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 734fa2515515e61c6323ae44f1cebff891ef631f5d7023063e8f0f99bbfd0854
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_013/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_013
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_014:
+    kind: stored
+    pointer:
+      sha256: 8b7e15bc70a03f7a839e33c63e22ba11b61c4f80f8dbd2c1a6de5ead337bdbe6
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 5b4517d084f4ed7db82c5ca4787c5c56694c412ff62ce2f7cdc5d232f0cf1528
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_014/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_014
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_015:
+    kind: stored
+    pointer:
+      sha256: c811a2ece199932dc2ee0f6f9064f08c89f2be9e163bc62fc607d71809d18dcf
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 50cf3a0ab13a3c0e88af627ada615dece530a9b6b45e2226b5c03e4adaf772f4
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_015/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_015
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_016:
+    kind: stored
+    pointer:
+      sha256: 783875122f1eaa3b025086530db4903ac5f7759258464ca16675933ec11f09e1
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 0dee9b5a2ef640299adad452cbebe0fc79ae2847b706e22dc25ed7ba75443ecd
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_016/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_016
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_017:
+    kind: stored
+    pointer:
+      sha256: 0272172de69a131448f5c2f49dcd4003950b9d723dfd25fea6357490be3fe5aa
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: f477535a95267925b8702c8e8e177ed63e742f959253e23b2d07a5be50c2d452
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_017/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_017
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_018:
+    kind: stored
+    pointer:
+      sha256: 27289ee2c34bd53e941842dd739add4dbe1b6d0f87e5266a8f7707fa457cd086
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 789e0e89355d9ae1660f018bd1226b1254d0c314e9014732b87a4ec91fe4a40d
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_018/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_018
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_019:
+    kind: stored
+    pointer:
+      sha256: c80a5665f3bc32e90c44e8cda55f97f7caea43d0e27e51004de8c733c526945c
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: be691f38a145893df1c5b7e69eeb9943003bcac2ba182cf80d2ac254c991a50a
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_019/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_019
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_020:
+    kind: stored
+    pointer:
+      sha256: b6e9f4ae04e24ae3935eb1d10af833979a2cd14d53f6a5f3416cb3a593090401
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 6d5a0fed51f8f17243213430cbea0f3ce391cac79b133755c030358d2f2aad52
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_020/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_020
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_021:
+    kind: stored
+    pointer:
+      sha256: ae906a4f42bf37a41fab347d74360cd8f58cc0b75797f6bd01e52f47aaa566d6
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 6a5bc816b45a20a0ebe1502d2f40386e044ce5955c1405ffc69e7a8c7abf3509
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_021/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_021
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_022:
+    kind: stored
+    pointer:
+      sha256: 81c0c2ce7720eb7f95f751b9cb8dde5b18d85768b29c318e1ae6e697e6190cb1
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: e677e840e9f3fa06a8a38251fea98dc553a624a72041b2c16055d83be1d90e30
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_022/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_022
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_023:
+    kind: stored
+    pointer:
+      sha256: f95d5c876995300f1a640c6be69d75f6835bf1ee70db93370a70770c818b313f
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 38eabb239c2fffe4a4d1f9f8e2697d79e0c460611d473aa515ffdb4db52897bc
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_023/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_023
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_024:
+    kind: stored
+    pointer:
+      sha256: 8e92eef90fe4e691fc603af152b61eb669bab5d14f1d6dd1ff8d6cce0b1e5d61
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 509d364709c5d6d5606d11a001c1c80c1a7ffba85fbeb1bda1290212c35d35d3
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_024/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_024
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_025:
+    kind: stored
+    pointer:
+      sha256: ffe4d5d9459fc895bce49a8c8cf038c8a0b6ea74735dd26c158a6998ceb0cde7
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 840bd1241f81f7e728b4736125092e2df19b9b398aef9b71e52b4663e41b0502
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_025/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_025
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_026:
+    kind: stored
+    pointer:
+      sha256: 166488d23eb68485df2e37d8158e5888b312770881fb58b5e51f483946654876
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: ffae7b9dc8e1fba193852fac98c04e3d78bbbb4ffec1d24689a74ff1b68184c5
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_026/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_026
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_027:
+    kind: stored
+    pointer:
+      sha256: dd920eede29d5a5d0a1f839d9f81b0a115daf826c9f8a238926c30fe8b76b1e5
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 962491bd6928903ac62e04e18d3ffb374f9cdf48ca4588f2117bcd18558298c1
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_027/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_027
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_028:
+    kind: stored
+    pointer:
+      sha256: 3eb8508e92b6c56288f0d422719311ea1d57be62effecc7ecf66d91f6c26fed2
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 9f36652ab38b56dcb24eb8bf6ac0641a0319d4981d66ee31308ea8486cae2964
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_028/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_028
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_029:
+    kind: stored
+    pointer:
+      sha256: b8fc26ca8fca083728fcf3f85ea92a5ab7aefad71806f6ae32523601931c732a
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 167a5a8b125ef95547fe0f4bc161d190852c1d7c77f5e999d44d439ff9016d36
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_029/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_029
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_030:
+    kind: stored
+    pointer:
+      sha256: e8dcd48d664e54dc9e50140c8065dc1b1b9d14a4a309f2b7978ca40fa7a8c43f
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 397cb9df50007a9dee14a4045b4cec9c631d349697dd1cef2c0f891f88988f45
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_030/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_030
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_031:
+    kind: stored
+    pointer:
+      sha256: 94644d5c522899b8bd215ccc87b1fd7d8f148f068163e627da7e6936cbd46a3a
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 797ddf65ec1aef78027e0eb1fa8441e469d5a06000b6b0e6295299c777dac8cb
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_031/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_031
+    data_role: training
+    materialization: attempt_workspace
+  response_chunk_032:
+    kind: stored
+    pointer:
+      sha256: d1840af36712972dde374e098f8c665b8b075146716cc871e679cf3bd51e6239
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: e0abaf0c085cc7d6b648e3a6b9b86093196aa783223754c7c77de842d6bc867c
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/download_uniprot_chunk_032/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_sources/response_chunk_032
+    data_role: training
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2

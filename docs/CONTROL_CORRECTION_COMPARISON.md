@@ -40,4 +40,8 @@ replay are required before replacing either current model pointer. Numerical
 artifacts are reused when only downstream verification or reporting changes.
 
 Source inputs: [clean control inputs](../configs/inputs/control_no_joung.json).
+Saved control artifacts: [distribution, direct ridge and zero](../configs/inputs/control_corrections.json).
+The [control fit](../experiments/model_control_no_joung_source_rebuild/runs/canonical/01M477TYXXA8175CCD9PSBWW8R/artifacts/fit_control_family64/metadata/control/family64.json)
+uses 6,757 annotation columns, 128 physical-PPI coordinates and 128 CORUM
+coordinates. Its complete run graph has passed cloud verification.
 Model comparators: [current benchmark index](../benchmarks/current.json).
