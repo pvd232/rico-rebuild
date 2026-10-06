@@ -1,0 +1,124 @@
+{
+  "recoverable_git_revision": "f87a098ea1cd8de1f81ae47fd1baa3db9710db64",
+  "removed_files": [
+    {
+      "path": "inputs/annotation_covariate_legacy/manifest.json",
+      "bytes": 12448,
+      "sha256": "5b704348991d451ff6f8585dcd15ce2226f0ab7dea30d99cf07266a89fc04c71"
+    },
+    {
+      "path": "inputs/annotation_covariate_modern/manifest.json",
+      "bytes": 12464,
+      "sha256": "475b1709562183ea77a0bc28d8bf96d1e3393ad069d4567e3f1e4d052fc5bc0a"
+    },
+    {
+      "path": "inputs/annotation_covariate_modern_no_go/manifest.json",
+      "bytes": 12434,
+      "sha256": "5ee59fe3bdf42234d31f3a72011f67c147eeea20548373ef02618637021fa7dd"
+    },
+    {
+      "path": "inputs/annotation_covariate_no_flags/manifest.json",
+      "bytes": 12468,
+      "sha256": "08ee7e4302f96e44d689465ba5e1aadd0881967679a8e2220dbd053a18e4313d"
+    },
+    {
+      "path": "inputs/annotation_covariate_no_hash/manifest.json",
+      "bytes": 12466,
+      "sha256": "1fb59a2cd30bd0b66abcec6fa6da2faeadb8ee6065e4fdcf911df03a341f87c9"
+    },
+    {
+      "path": "inputs/annotation_covariate_uncapped/manifest.json",
+      "bytes": 12470,
+      "sha256": "63c3bc3186c3dad565e6a362e9178eef3144a6fd3ff2798d1bc6b9a45278facb"
+    },
+    {
+      "path": "inputs/control_state/control_state.json",
+      "bytes": 1900,
+      "sha256": "539b98078353c40324529e41e81b0b078176e0ea8f971087a2313ee9c2634284"
+    },
+    {
+      "path": "inputs/control_state/control_state.npz",
+      "bytes": 15841336,
+      "sha256": "628257953c3d2b61948d2e7ccf5603b03da0f48d1536521e5f57dc20d9ca2dca"
+    },
+    {
+      "path": "inputs/family64_no_corum_all/manifest.json",
+      "bytes": 22065,
+      "sha256": "fccae0184add6d087f5b0ad83a81e0b3db8106bb21a0e2a506b1975308b38761"
+    },
+    {
+      "path": "inputs/family64_no_corum_all/preparation.json",
+      "bytes": 10298,
+      "sha256": "0409ad53a93e4407c4d4375d95b128b2ac50eeb9848fcd05eaa61694210d5ed0"
+    },
+    {
+      "path": "inputs/modern_annotation_sources/gene_catalog.json",
+      "bytes": 436464,
+      "sha256": "a8d7df88424e220976813f111f46bb5ba6ac401cb22c396dacd9b547c13fcc08"
+    },
+    {
+      "path": "inputs/modern_annotation_sources/preparation.json",
+      "bytes": 11321,
+      "sha256": "68418c0a18f70b81297d353414127b5d873f1d95355c27944bb1f426c5787813"
+    },
+    {
+      "path": "inputs/modern_family_proxy_removed/manifest.json",
+      "bytes": 23094,
+      "sha256": "28bc847e1115464f5211b8396f68561b51f6c388bae32a87e6e6412887a4e092"
+    },
+    {
+      "path": "inputs/modern_family_proxy_retained/manifest.json",
+      "bytes": 22902,
+      "sha256": "9ea8dbd9bff58c16cd1fb0ae421cfbf89fa55a2b3b0fee5f2c0e3ee12f5a9d51"
+    },
+    {
+      "path": "inputs/splits/perturbation_splits.json",
+      "bytes": 27192,
+      "sha256": "3428e2a5b29bc9a7299cd1334e6acb260dbfb95a09bd79b6ea34d233c250949c"
+    },
+    {
+      "path": "inputs/unified/graph_receipt.json",
+      "bytes": 11210,
+      "sha256": "877915844faab5084ac4968bfd1893dd4741c2e1001f378a8047b2849f8b43fa"
+    },
+    {
+      "path": "inputs/unified/manifest.json",
+      "bytes": 2179,
+      "sha256": "95e5d26111d71fe061551acb47bbb532d3ab71eba7c7cef28916cce96e85f924"
+    }
+  ],
+  "removed_bytes": 16484711,
+  "checked_configurations": [
+    "configs/inputs/control_comparison_hopfield.json",
+    "configs/inputs/control_comparison_mil.json",
+    "configs/inputs/control_corrections.json",
+    "configs/inputs/control_no_joung.json",
+    "configs/inputs/depmap_source.json",
+    "configs/inputs/family_source_artifacts.json",
+    "configs/inputs/genept_source.json",
+    "configs/inputs/hopfield.json",
+    "configs/inputs/interaction_source_artifacts.json",
+    "configs/inputs/mil.json",
+    "configs/inputs/mil_regulation_source_artifacts.json",
+    "configs/inputs/model_partition.json",
+    "configs/inputs/model_partition_source.json",
+    "configs/inputs/process_sources.json",
+    "configs/inputs/regulatory_evidence_sources.json",
+    "configs/inputs/response_source_artifacts.json"
+  ],
+  "active_configurations_changed": false,
+  "saved_run_records_changed": false,
+  "training": false,
+  "checkpoint_replay": false,
+  "validation": {
+    "command": [
+      "pytest",
+      "-q",
+      "tests/test_model_input_sources.py",
+      "tests/test_repository_layout.py",
+      "tests/test_artifact_registry.py"
+    ],
+    "exit_code": 0,
+    "python_source_changed": false
+  }
+}
