@@ -1,0 +1,32 @@
+import json,time,gc
+from pathlib import Path
+import numpy as np
+import torch
+from tools.run_txpert_split import train_hopfield,write_json
+from rico.stages.hopfield.config import HopfieldTrainConfig
+from rico.metrics.pearson import pearson_delta_torch
+torch.set_num_threads(2)
+exp=Path("experiments/full_control_ablation_20261006")
+base=Path("experiments/treated_qc_ablation_20261006")
+parent=exp/"artifacts/hopfield"
+source=json.loads((base/"sources.json").read_text())
+files={name:parent/(name+".pt") for name in ["fit_data","queries","validation","keys","teacher"]}
+files["calibration"]=parent/"calibration.json"
+files["test"]=Path(source["benchmark_split"])
+files["scoring_truth"]=exp/"artifacts/transport/hold_truth.npz"
+saved=exp/"extra_results.json"
+results=json.loads(saved.read_text()) if saved.exists() else []
+for seed in [123458,123459]:
+    if any(row["seed"]==seed for row in results): continue
+    output=parent/str(seed)
+    output.mkdir(exist_ok=True)
+    started=time.monotonic()
+    result=train_hopfield(files,output,HopfieldTrainConfig.model_validate({**source["hopfield_config"],"seed":seed}))
+    result["seconds"]=time.monotonic()-started
+    for split in ["tune","hold"]:
+        with np.load(base/"artifacts/hopfield"/str(seed)/(split+"_predictions.npz")) as old,np.load(output/(split+"_predictions.npz")) as new:
+            result["baseline_"+split.upper()+"_same_full_control_truth"]=pearson_delta_torch(old["prediction"],new["target"])
+            result[split.upper()+"_original_benchmark"]=pearson_delta_torch(new["prediction"],old["target"])
+    results.append(result);write_json(saved,results)
+    print("EXTRA_RESULT",json.dumps(result),flush=True)
+    gc.collect();torch.cuda.empty_cache()
