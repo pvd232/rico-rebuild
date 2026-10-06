@@ -1,9 +1,27 @@
 """Check that changing OT anchors leaves the observed evaluation targets intact."""
 
+from pathlib import Path
+
+import h5py
 import numpy as np
 import pytest
 
-from tools.run_treated_qc_ablation import replace_anchors
+from tools.run_treated_qc_ablation import read_control_expression, replace_anchors
+
+
+def test_sequential_control_read_preserves_requested_order(tmp_path: Path) -> None:
+    """Read unsorted controls across chunk boundaries with a reversed gene axis."""
+    path = tmp_path / "atlas.h5ad"
+    values = np.arange(9000 * 3, dtype=np.float32).reshape(9000, 3)
+    with h5py.File(path, "w") as archive:
+        archive.create_dataset("X", data=values)
+        obs = archive.create_group("obs")
+        obs.create_dataset("_index", data=np.arange(9000).astype("S"))
+        var = archive.create_group("var")
+        var.create_dataset("_index", data=np.asarray(["a", "b", "c"], dtype="S"))
+    rows = np.asarray([8999, 2, 8191, 8192], dtype=np.int64)
+    observed = read_control_expression(path, rows, ("c", "a"))
+    np.testing.assert_array_equal(observed, values[rows][:, [2, 0]])
 
 
 def test_anchor_change_preserves_truth_and_matches_cell_mean() -> None:

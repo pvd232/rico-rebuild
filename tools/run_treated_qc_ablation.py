@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import h5py
 import numpy as np
 import torch
 
@@ -71,6 +72,26 @@ def shift_cells(
     cells.flush()
 
 
+def read_control_expression(
+    path: Path, rows: np.ndarray, genes: tuple[str, ...]
+) -> np.ndarray:
+    """Read dense Atlas chunks sequentially while preserving control and gene order."""
+    with FastH5ADLoader(path) as atlas:
+        gene_index = {str(name): row for row, name in enumerate(atlas.var_names)}
+        columns = np.asarray([gene_index[name] for name in genes], dtype=np.int64)
+    with h5py.File(path, "r") as archive:
+        matrix = archive["X"]
+        if not isinstance(matrix, h5py.Dataset):
+            raise ValueError("This ablation expects the retained dense slim Atlas")
+        result = np.empty((len(rows), len(genes)), np.float32)
+        for start in range(0, matrix.shape[0], 8192):
+            selected = np.flatnonzero((rows >= start) & (rows < start + 8192))
+            if len(selected):
+                block = matrix[start : start + 8192]
+                result[selected] = block[rows[selected] - start][:, columns]
+    return result
+
+
 @torch.no_grad()
 def rebuild_anchors(source: dict[str, Any], output: Path) -> dict[str, Any]:
     """Match all FIT/TUNE cells to fixed controls; reuse completed per-gene transport."""
@@ -112,9 +133,9 @@ def rebuild_anchors(source: dict[str, Any], output: Path) -> dict[str, Any]:
     with FastH5ADLoader(Path(source["slim_atlas"])) as slim:
         index = {str(name): row for row, name in enumerate(slim.obs_names)}
         rows = np.asarray([index[str(name)] for name in ids[control]], dtype=np.int64)
-        controls = torch.as_tensor(
-            slim.read_selected(row_idx=rows, gene_ids=genes).values, device="cuda"
-        )
+    controls = torch.as_tensor(
+        read_control_expression(Path(source["slim_atlas"]), rows, genes), device="cuda"
+    )
     anchors = []
     records = []
     tick = time.monotonic()
