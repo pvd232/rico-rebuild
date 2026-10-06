@@ -1,5 +1,10 @@
 # RICO methods: from perturbation data to predicted response
 
+> The final MIL and Hopfield models use **zero control correction**. OT matching
+> remains in the response targets. Control-predictor sections below describe
+> the earlier distribution variant; current scores, checkpoints and retrieval
+> settings are in [the frozen model summary](../ORIGINAL_SOURCE_MODELS.md).
+
 For a perturbation $q$, both models combine measured training responses with biological priors to predict expression changes across 5,000 genes.
 
 ## 1. Common starting point

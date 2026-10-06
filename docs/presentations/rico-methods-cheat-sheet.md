@@ -1,5 +1,10 @@
 # RICO methods: presentation cheat sheet
 
+> The final MIL and Hopfield models use **zero control correction**. OT matching
+> remains in the response targets. Control-predictor sections below describe
+> the earlier distribution variant; current scores, checkpoints and retrieval
+> settings are in [the frozen model summary](../ORIGINAL_SOURCE_MODELS.md).
+
 Both models predict the population-level expression change caused by a gene perturbation in K562 cells, across **5,000 response genes**.
 
 ## Inputs and response target

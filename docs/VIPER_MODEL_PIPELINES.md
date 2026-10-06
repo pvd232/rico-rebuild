@@ -1,5 +1,9 @@
 # Model pipelines and Viper ownership
 
+The [final models](ORIGINAL_SOURCE_MODELS.md) use zero added expression
+correction and retain learned control conditioning. The graphs below also
+describe the distribution and direct-ridge comparison variants.
+
 The current recipes have explicit artifact graphs in
 [`rico.plans.mil`](../src/rico/plans/mil.py) and
 [`rico.plans.asymmetric_hopfield`](../src/rico/plans/asymmetric_hopfield.py).

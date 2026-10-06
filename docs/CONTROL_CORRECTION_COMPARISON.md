@@ -3,8 +3,8 @@
 This comparison removes mixed PPI/Joung diffusion from the control predictor
 and measures the value of its expression correction. The saved OT-matched
 responses, cell population, gene axes, main Family64 and other model priors
-remain fixed. The models in `models/` now use the independently confirmed clean
-distribution correction. The earlier control branch remains in archived model
+remain fixed. The final models in `models/` use **zero correction**, selected
+for both MIL and Hopfield. Earlier distribution models remain in archived
 pointers for comparison.
 
 The clean control Family64 fits annotation, physical PPI and CORUM features
@@ -60,14 +60,19 @@ Direct ridge changes Hopfield's mean by 0.0000098 relative to the clean
 distribution. Two seeds improve and one declines; the mean gain reflects mixed
 per-seed effects. Zero correction lowers all three Hopfield HOLD scores.
 MIL's zero-correction result is higher for one seed. Its independent confirmation
-and cloud-checkpoint replay also passed; it remains a separate candidate.
-The active models retain distribution correction while removing
-mixed PPI/Joung evidence.
+and cloud-checkpoint replay already passed. **Zero correction is the final
+choice for both models**, as requested by the user. Learned control conditioning
+is retained; only the added expression shift is zero. The scores above retain
+their measured values; the choice includes the lower Hopfield mean.
 
 The [twelve-run summary](../experiments/control_correction_comparison_20261005/comparison_summary.json)
-contains per-seed scores and saved prediction hashes. Independent confirmation
-and cloud-checkpoint replay passed for the four active models. Replay reproduced
-both TUNE and HOLD arrays exactly, with zero maximum absolute error.
+contains per-seed scores and saved prediction hashes. The earlier distribution
+models have independent confirmation and exact TUNE/HOLD replay. The frozen MIL
+zero model also has those existing checks. The three frozen Hopfield zero runs
+have successful candidate measurements and saved selection records. Their
+saved checks cover candidate execution; independent confirmation and replay
+remain outside that verification. Freezing the models ran neither
+training nor replay.
 
 The [input comparison](../experiments/control_correction_comparison_20261005/input_comparison.json)
 found exact equality for all 4,099 MIL response tensors, all 26 non-control

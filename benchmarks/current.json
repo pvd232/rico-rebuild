@@ -4,19 +4,25 @@
   "models": {
     "mil": {
       "model_pointer": "models/direct_mil.json",
-      "model_id": "direct_mil_control_no_joung_20261005",
-      "configuration": "experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/stages/train_shared_program/spec.yaml",
-      "verification": "experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/benchmark.result.yaml",
-      "cloud_verification": "experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/benchmark.result.cloud.yaml",
-      "HOLD_pearson_delta": 0.6235700286971068
+      "model_id": "direct_mil_control_zero_20261005",
+      "configuration": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/stages/train_shared_program/spec.yaml",
+      "measurement": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/attempts/1/measurements/evaluate_response.pearson_delta.jsonl",
+      "HOLD_pearson_delta": 0.6241416640081178,
+      "independently_verified": true,
+      "verification": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/benchmark.result.yaml",
+      "cloud_verification": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/benchmark.result.cloud.yaml"
     },
     "hopfield": {
       "model_pointer": "models/asymmetric_hopfield.json",
-      "model_id": "asymmetric_hopfield_control_no_joung_20261005",
-      "configuration": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/stages/train_hopfield/spec.yaml",
-      "verification": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/benchmark.result.yaml",
-      "cloud_verification": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/benchmark.result.cloud.yaml",
-      "HOLD_pearson_delta": 0.6060268955478579
+      "model_id": "asymmetric_hopfield_control_zero_20261005",
+      "configuration": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/train_hopfield/spec.yaml",
+      "measurement": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/attempts/1/measurements/evaluate_hopfield.pearson_delta.jsonl",
+      "HOLD_pearson_delta": 0.6046831491347185,
+      "independently_verified": false,
+      "mean_HOLD_pearson_delta": 0.6039023935264615
     }
-  }
+  },
+  "status": "FROZEN",
+  "control_correction": "zero",
+  "selection_reason": "Final model choice requested by the user; scores are development results."
 }

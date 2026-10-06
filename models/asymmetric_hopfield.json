@@ -1,13 +1,13 @@
 {
   "schema": "rico.model-pointer.v1",
-  "model_id": "asymmetric_hopfield_control_no_joung_20261005",
-  "status": "VERIFIED",
-  "configuration": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/stages/train_hopfield/spec.yaml",
-  "model_inputs": "configs/inputs/hopfield.json",
-  "source_commit": "025030bb646959daae237eba1dab510006b975d4",
+  "model_id": "asymmetric_hopfield_control_zero_20261005",
+  "status": "FROZEN",
+  "configuration": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/train_hopfield/spec.yaml",
+  "model_inputs": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/hopfield_inputs/spec.yaml",
+  "source_commit": "2a35082cb5302c1ad66c1b4481d34c30feb98182",
   "canonical_seed": 123457,
-  "canonical_TUNE_PD": 0.6573420994866903,
-  "canonical_HOLD_PD": 0.6060268955478579,
+  "canonical_TUNE_PD": 0.6573173052123504,
+  "canonical_HOLD_PD": 0.6046831491347185,
   "split": {
     "fit": 1703,
     "tune": 82,
@@ -36,122 +36,159 @@
       "Hopfield queries"
     ]
   },
-  "control_state_predictor": "Separate Family64 from annotation, physical PPI and CORUM; distribution correction",
+  "control_state_predictor": "Separate Family64 from annotation, physical PPI and CORUM; learned control conditioning retained, added expression correction is zero",
   "selected_checkpoint": {
-    "sha256": "d4e2485a99d5e937d7108f7017e3f49b01d91d2727a85e64e06eaaed25ea3d03",
-    "bytes": 1091213,
-    "stored_at": {
-      "kind": "gcs",
-      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-      "prefix": "viper",
-      "owner": "pvd232",
-      "workspace": "rico_rebuild",
-      "revision": "8fac0cda501f17137dea249aabdc847f91cd6a9c6a175f86cf8364bf1c1d418a",
-      "path": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/artifacts/train_hopfield/model/model.pt"
-    }
+    "stage": {
+      "stage_id": "train_hopfield",
+      "snapshot": {
+        "kind": "local",
+        "workspace": "/home/machina/rico-control-recovery-025030bb",
+        "store": ".viper/store",
+        "store_id": "427a16aa1556a32a4f7190dab7f2f4dd",
+        "commit": "4897d5d6c1e009e668f5303db7a7f8f7f158d76f658bf42d92223c2b4002971e"
+      },
+      "resolved_spec": {
+        "sha256": "83e234ad5a373cbf4559fff0a39ffbfe29660af1fb69b21b6026e088d9736645",
+        "bytes": 826918,
+        "path": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/train_hopfield/resolved.yaml"
+      }
+    },
+    "artifact_name": "model",
+    "path": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/artifacts/train_hopfield/model/model.pt"
   },
-  "native_candidate": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/resolved.yaml",
-  "native_confirmation": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/benchmark.result.yaml",
-  "cloud_publication": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/cloud_run.ref.json",
-  "cloud_verification": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/benchmark.result.cloud.yaml",
-  "cloud_benchmark_reference": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/cloud_benchmark.ref.json",
-  "publication": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/publication.json",
+  "native_candidate": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/resolved.yaml",
+  "publication": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/publication.json",
   "methods": "docs/ORIGINAL_SOURCE_MODELS.md",
-  "historical_pointer": "models/archive/asymmetric_hopfield_mixed_control_20261005.json",
+  "historical_pointer": "models/archive/asymmetric_hopfield_distribution_control_20261005.json",
   "development_limitation": "HOLD has informed model development; these scores are development results.",
   "preset": "expanded",
   "training_temperature": 0.075,
   "selected_epoch": 40,
-  "top_k": 1600,
+  "top_k": 600,
   "retrieval_policy": "fixed_055",
-  "seeds": [
-    {
-      "canonical_seed": 123457,
-      "canonical_TUNE_PD": 0.6573420994866903,
-      "canonical_HOLD_PD": 0.6060268955478579,
-      "selected_checkpoint": {
-        "sha256": "d4e2485a99d5e937d7108f7017e3f49b01d91d2727a85e64e06eaaed25ea3d03",
-        "bytes": 1091213,
-        "stored_at": {
-          "kind": "gcs",
-          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-          "prefix": "viper",
-          "owner": "pvd232",
-          "workspace": "rico_rebuild",
-          "revision": "8fac0cda501f17137dea249aabdc847f91cd6a9c6a175f86cf8364bf1c1d418a",
-          "path": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/artifacts/train_hopfield/model/model.pt"
-        }
-      },
-      "native_confirmation": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/benchmark.result.yaml",
-      "cloud_verification": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/benchmark.result.cloud.yaml",
-      "cloud_publication": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/cloud_run.ref.json",
-      "cloud_benchmark_reference": "experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/cloud_benchmark.ref.json",
-      "checkpoint_replay": "experiments/model_control_checkpoint_replay_20261005/runs/hopfield/123457/comparison.json",
-      "selected_epoch": 40,
-      "top_k": 1600,
-      "retrieval_policy": "fixed_055"
-    },
-    {
-      "canonical_seed": 123458,
-      "canonical_TUNE_PD": 0.6528747321037978,
-      "canonical_HOLD_PD": 0.6043080797604048,
-      "selected_checkpoint": {
-        "sha256": "0419764320c95d76cc6bd8b97cb2baa5d81f7ab36246c02fd6606bb3634dca64",
-        "bytes": 1091213,
-        "stored_at": {
-          "kind": "gcs",
-          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-          "prefix": "viper",
-          "owner": "pvd232",
-          "workspace": "rico_rebuild",
-          "revision": "68c39143445698a7f1a32e1d3fdbffe92abb6487ecc349ad02c67d6882452a9b",
-          "path": "experiments/hopfield_control_no_joung_distribution_20261005_s123458/runs/expanded/01M4791SDV79ST5NJEFH8GCT80/artifacts/train_hopfield/model/model.pt"
-        }
-      },
-      "native_confirmation": "experiments/hopfield_control_no_joung_distribution_20261005_s123458/runs/expanded/01M4791SDV79ST5NJEFH8GCT80/benchmark.result.yaml",
-      "cloud_verification": "experiments/hopfield_control_no_joung_distribution_20261005_s123458/runs/expanded/01M4791SDV79ST5NJEFH8GCT80/benchmark.result.cloud.yaml",
-      "cloud_publication": "experiments/hopfield_control_no_joung_distribution_20261005_s123458/runs/expanded/01M4791SDV79ST5NJEFH8GCT80/cloud_run.ref.json",
-      "cloud_benchmark_reference": "experiments/hopfield_control_no_joung_distribution_20261005_s123458/runs/expanded/01M4791SDV79ST5NJEFH8GCT80/cloud_benchmark.ref.json",
-      "checkpoint_replay": "experiments/model_control_checkpoint_replay_20261005/runs/hopfield/123458/comparison.json",
-      "selected_epoch": 40,
-      "top_k": 1600,
-      "retrieval_policy": "fixed_070"
-    },
-    {
-      "canonical_seed": 123459,
-      "canonical_TUNE_PD": 0.6496302285479352,
-      "canonical_HOLD_PD": 0.6056656499788885,
-      "selected_checkpoint": {
-        "sha256": "70526e4422c98f9d6396e7929e7b1ecc58bac982af4f8aaba0223c9c065e9c98",
-        "bytes": 1091213,
-        "stored_at": {
-          "kind": "gcs",
-          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-          "prefix": "viper",
-          "owner": "pvd232",
-          "workspace": "rico_rebuild",
-          "revision": "cb417363e6ca7999b67d960648192d7ef6506ba296ddc58f5076130ff79c08dc",
-          "path": "experiments/hopfield_control_no_joung_distribution_20261005_s123459/runs/expanded/01M4797FGTZM8R0NHRHKRDJNXZ/artifacts/train_hopfield/model/model.pt"
-        }
-      },
-      "native_confirmation": "experiments/hopfield_control_no_joung_distribution_20261005_s123459/runs/expanded/01M4797FGTZM8R0NHRHKRDJNXZ/benchmark.result.yaml",
-      "cloud_verification": "experiments/hopfield_control_no_joung_distribution_20261005_s123459/runs/expanded/01M4797FGTZM8R0NHRHKRDJNXZ/benchmark.result.cloud.yaml",
-      "cloud_publication": "experiments/hopfield_control_no_joung_distribution_20261005_s123459/runs/expanded/01M4797FGTZM8R0NHRHKRDJNXZ/cloud_run.ref.json",
-      "cloud_benchmark_reference": "experiments/hopfield_control_no_joung_distribution_20261005_s123459/runs/expanded/01M4797FGTZM8R0NHRHKRDJNXZ/cloud_benchmark.ref.json",
-      "checkpoint_replay": "experiments/model_control_checkpoint_replay_20261005/runs/hopfield/123459/comparison.json",
-      "selected_epoch": 40,
-      "top_k": 1600,
-      "retrieval_policy": "fixed_055"
-    }
-  ],
-  "mean_HOLD_PD": 0.6053335417623837,
   "control_prior_blocks": [
     "annotation",
     "ppi",
     "corum"
   ],
   "control_Joung_inputs": false,
-  "control_correction": "distribution",
-  "checkpoint_replay": "experiments/model_control_checkpoint_replay_20261005/runs/hopfield/123457/comparison.json",
-  "control_comparison": "experiments/control_correction_comparison_20261005/comparison_summary.json"
+  "control_correction": "zero",
+  "control_comparison": "experiments/control_correction_comparison_20261005/comparison_summary.json",
+  "frozen_on": "2026-10-05",
+  "selection_reason": "User selected zero correction as the final variant for both models.",
+  "measurement": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/attempts/1/measurements/evaluate_hopfield.pearson_delta.jsonl",
+  "independently_verified": false,
+  "selection": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/artifacts/train_hopfield/selection/selection.json",
+  "checkpoint_storage": "Immutable native stage snapshot on the stopped mantra-rico-l4-regular-2 VM; no cloud checkpoint publication or independent replay.",
+  "seeds": [
+    {
+      "canonical_seed": 123457,
+      "canonical_TUNE_PD": 0.6573173052123504,
+      "canonical_HOLD_PD": 0.6046831491347185,
+      "source_commit": "2a35082cb5302c1ad66c1b4481d34c30feb98182",
+      "configuration": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/train_hopfield/spec.yaml",
+      "native_candidate": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/resolved.yaml",
+      "publication": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/publication.json",
+      "measurement": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/attempts/1/measurements/evaluate_hopfield.pearson_delta.jsonl",
+      "independently_verified": false,
+      "selected_epoch": 40,
+      "top_k": 600,
+      "retrieval_policy": "fixed_055",
+      "selection": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/artifacts/train_hopfield/selection/selection.json",
+      "selected_checkpoint": {
+        "stage": {
+          "stage_id": "train_hopfield",
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/rico-control-recovery-025030bb",
+            "store": ".viper/store",
+            "store_id": "427a16aa1556a32a4f7190dab7f2f4dd",
+            "commit": "4897d5d6c1e009e668f5303db7a7f8f7f158d76f658bf42d92223c2b4002971e"
+          },
+          "resolved_spec": {
+            "sha256": "83e234ad5a373cbf4559fff0a39ffbfe29660af1fb69b21b6026e088d9736645",
+            "bytes": 826918,
+            "path": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/train_hopfield/resolved.yaml"
+          }
+        },
+        "artifact_name": "model",
+        "path": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/artifacts/train_hopfield/model/model.pt"
+      },
+      "model_inputs": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/hopfield_inputs/spec.yaml",
+      "checkpoint_storage": "Immutable native stage snapshot on the stopped mantra-rico-l4-regular-2 VM; no cloud checkpoint publication or independent replay."
+    },
+    {
+      "canonical_seed": 123458,
+      "canonical_TUNE_PD": 0.6522101845559921,
+      "canonical_HOLD_PD": 0.6023923605155898,
+      "source_commit": "2a35082cb5302c1ad66c1b4481d34c30feb98182",
+      "configuration": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/stages/train_hopfield/spec.yaml",
+      "native_candidate": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/resolved.yaml",
+      "publication": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/publication.json",
+      "measurement": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/attempts/1/measurements/evaluate_hopfield.pearson_delta.jsonl",
+      "independently_verified": false,
+      "selected_epoch": 40,
+      "top_k": 400,
+      "retrieval_policy": "fixed_070",
+      "selection": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/artifacts/train_hopfield/selection/selection.json",
+      "selected_checkpoint": {
+        "stage": {
+          "stage_id": "train_hopfield",
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/rico-control-recovery-025030bb",
+            "store": ".viper/store",
+            "store_id": "427a16aa1556a32a4f7190dab7f2f4dd",
+            "commit": "71408f93047fe2d6cddbe30db4eb55b5907ab7cc48149f7aa87306b42eed3b22"
+          },
+          "resolved_spec": {
+            "sha256": "0a52783bd17f57222c27f8a01c89969f288e7aa3d796e2a7a1ae9adcb9cacbc0",
+            "bytes": 827030,
+            "path": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/stages/train_hopfield/resolved.yaml"
+          }
+        },
+        "artifact_name": "model",
+        "path": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/artifacts/train_hopfield/model/model.pt"
+      },
+      "model_inputs": "experiments/hopfield_control_no_joung_zero_20261005_s123458/runs/expanded/01M47BXWPDZSWSMDEYH4TN01FK/stages/hopfield_inputs/spec.yaml",
+      "checkpoint_storage": "Immutable native stage snapshot on the stopped mantra-rico-l4-regular-2 VM; no cloud checkpoint publication or independent replay."
+    },
+    {
+      "canonical_seed": 123459,
+      "canonical_TUNE_PD": 0.6497356570525893,
+      "canonical_HOLD_PD": 0.604631670929076,
+      "source_commit": "2a35082cb5302c1ad66c1b4481d34c30feb98182",
+      "configuration": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/stages/train_hopfield/spec.yaml",
+      "native_candidate": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/resolved.yaml",
+      "publication": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/publication.json",
+      "measurement": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/attempts/1/measurements/evaluate_hopfield.pearson_delta.jsonl",
+      "independently_verified": false,
+      "selected_epoch": 40,
+      "top_k": 1600,
+      "retrieval_policy": "fixed_055",
+      "selection": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/artifacts/train_hopfield/selection/selection.json",
+      "selected_checkpoint": {
+        "stage": {
+          "stage_id": "train_hopfield",
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/rico-control-recovery-025030bb",
+            "store": ".viper/store",
+            "store_id": "427a16aa1556a32a4f7190dab7f2f4dd",
+            "commit": "7136973afcf3161dbdc1af13a3accf4e8623a7038d1c27304524dc8e28dd818a"
+          },
+          "resolved_spec": {
+            "sha256": "33e17a05eabf60d22984760f0446b6dc9efbb553a11d4ee8bf7676b28a755ec6",
+            "bytes": 827030,
+            "path": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/stages/train_hopfield/resolved.yaml"
+          }
+        },
+        "artifact_name": "model",
+        "path": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/artifacts/train_hopfield/model/model.pt"
+      },
+      "model_inputs": "experiments/hopfield_control_no_joung_zero_20261005_s123459/runs/expanded/01M47C3098E9M09HHBDY7RAQYX/stages/hopfield_inputs/spec.yaml",
+      "checkpoint_storage": "Immutable native stage snapshot on the stopped mantra-rico-l4-regular-2 VM; no cloud checkpoint publication or independent replay."
+    }
+  ],
+  "mean_HOLD_PD": 0.6039023935264615
 }

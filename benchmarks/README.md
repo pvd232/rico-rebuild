@@ -1,13 +1,16 @@
 # Benchmarks
 
 [Current models](current.json) links the adopted MIL and Hopfield models to their
-independently confirmed results and HOLD Pearson scores. Update this index when
+saved results, verification status and HOLD Pearson scores. Update this index when
 a model is adopted; the model pointers remain the checkpoint authority.
 
 Viper owns `BenchmarkSpec` and `BenchmarkResult`: fixed evaluation inputs,
-metrics, criteria, and candidate/confirmation comparisons. It does not define
-an automatic SOTA registry. `current.json` is a RICO index of adopted results.
-A higher score alone does not promote a model.
+metrics, criteria, and candidate/confirmation comparisons. RICO maintains
+its index of adopted results in `current.json`.
+The frozen choice is zero correction for both models. MIL has an independently
+confirmed cloud checkpoint; the three Hopfield seeds refer to completed native
+run snapshots. Their mean HOLD score is recorded separately from the canonical
+seed score. Adoption requires an explicit model choice.
 
 Native declarations retain Viper's required
 `benchmarks/<benchmark_id>.spec.yaml` path. Run results belong beside the

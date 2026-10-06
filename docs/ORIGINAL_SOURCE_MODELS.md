@@ -1,68 +1,66 @@
 # MIL and Hopfield from original sources
 
-Both models use **1,703 FIT, 82 TUNE and 272 HOLD perturbation genes**, with
-responses on the same ordered 5,000-gene axis. TUNE selects each checkpoint.
-HOLD has informed model development, so the scores below are development results.
+The final models use **zero control correction**: the predicted response is the
+OT-matched perturbation response, with the added control-state shift set to zero.
+Both models use **1,703 FIT, 82 TUNE and 272 HOLD perturbation genes**, on the
+same ordered 5,000-gene response axis. TUNE selects checkpoints and retrieval
+settings. HOLD has informed development, so these are development scores.
 
-The inputs are rebuilt from the original Atlas, GEARS and prior downloads.
-Both models retain all original treated cells for the included perturbations
-and use QC-selected controls. Both main models and the dedicated control-state
-predictor exclude Joung. The control predictor fits its separate Family64 from
-annotation, physical PPI and CORUM features. Mixed PPI/Joung diffusion has been
-removed; annotation, physical PPI and CORUM remain separate inputs.
+## Inputs
 
-## Shared inputs
+Original Atlas, GEARS and prior downloads supply both models. Both retain all
+original treated cells for the included perturbations and QC-selected controls.
+OT matching remains part of response construction. Zero correction removes the
+additional expression shift; it leaves the observed response targets intact.
+Joung is excluded from both final models.
 
-The main Family64 fit maps **6,757 annotation columns to 64 coordinates**.
-MIL's teacher, student and proxies, and Hopfield's queries share this fit.
-GenePT and PPI112 use the current 1,703-gene FIT population.
+Main Family64 maps **6,757 annotation columns to 64 coordinates**, shared by
+MIL's teacher, student and proxies and Hopfield's queries. GenePT and PPI112
+use the current 1,703-gene FIT population. The separate control predictor retains its annotation, physical-PPI and CORUM
+fits and learned control conditioning. The frozen models set only its added
+expression correction to zero.
 
-[MIL inputs](../configs/inputs/mil.json) and
-[Hopfield inputs](../configs/inputs/hopfield.json) identify the assembled datasets
-and their source runs. [Model pipelines](VIPER_MODEL_PIPELINES.md) connects the
-downloads, prior fits, model stages and predictions.
+The [MIL inputs](../configs/inputs/mil.json) bind its zero-correction assembly.
+The [Hopfield pointer](../models/asymmetric_hopfield.json) binds the exact stored
+inputs in each saved native run. The general Hopfield assembly configuration
+still describes the earlier distribution dataset; the frozen run configuration
+is authoritative for this model. Original reconstruction sources are recorded
+for [MIL](../experiments/control_correction_comparison_20261005/mil_zero.sources.json)
+and [Hopfield](../experiments/control_correction_comparison_20261005/hopfield_zero.sources.json).
 
 The accepted fitting population differs from the historical 1,427-gene
-population. These new fits describe the accepted population; the historical
-coordinates describe the earlier population. The
-[input comparison](../archive/reports/source_rebuild_20261005/input_comparison/comparison-current.json)
-records the measured differences, including float32 response-normalization
-differences.
+population. The [input comparison](../archive/reports/source_rebuild_20261005/input_comparison/comparison-current.json)
+records those differences and the float32 response-normalization differences.
 
-## Confirmed predictions
+## Frozen results
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL | 123464 | 0.6641454690 | 0.6235700287 |
-| Hopfield | 123457 | 0.6573420995 | 0.6060268955 |
-| Hopfield | 123458 | 0.6528747321 | 0.6043080798 |
-| Hopfield | 123459 | 0.6496302285 | 0.6056656500 |
+| MIL | 123464 | 0.6644600245 | 0.6241416640 |
+| Hopfield | 123457 | 0.6573173052 | 0.6046831491 |
+| Hopfield | 123458 | 0.6522101846 | 0.6023923605 |
+| Hopfield | 123459 | 0.6497356571 | 0.6046316709 |
 
-Mean Hopfield HOLD Pearson delta: **0.6053335418**.
+Mean Hopfield HOLD Pearson delta: **0.6039023935**.
 
-Independent Viper confirmation reproduced each selected checkpoint and HOLD
-prediction artifact exactly. Direct checkpoint replay also reproduced the
-training-time TUNE and evaluation-time HOLD prediction arrays exactly, with
-zero maximum absolute error. Array equality checks the ordered gene and
-perturbation axes and decoded values. NPZ container metadata is outside that
-comparison.
+MIL selects pass **9** after **12** passes and terminates at the TUNE plateau.
+Hopfield selects epoch **40** with training temperature **0.075**. Seeds 123457,
+123458 and 123459 select **600**, **400** and **1,600** donors, respectively;
+their retrieval policies are `fixed_055`, `fixed_070` and `fixed_055`.
 
-The [current model pointers](../benchmarks/current.json) link all four benchmark
-records through the MIL pointer and Hopfield seed entries. The
-[checkpoint replay records](../experiments/model_control_checkpoint_replay_20261005/runs)
-retain the training, inference and evaluation comparisons.
+## Saved checks and checkpoints
 
-MIL selects pass 6 after 9 passes and terminates at the TUNE plateau. Hopfield selects epoch 40
-with top-k 1,600 and training temperature 0.075; seeds 123457 and 123459 use
-`fixed_055` retrieval, and seed 123458 uses `fixed_070`.
+MIL has an independently confirmed cloud checkpoint and existing exact TUNE/HOLD
+[replay results](../experiments/model_control_zero_checkpoint_replay_20261005/runs/mil/123464/comparison.json).
+The three Hopfield zero runs completed successfully and retain their candidate
+measurements, selection records and checkpoints in immutable native stage
+snapshots on the stopped GPU VM's persistent disk. Their saved checks cover
+candidate execution; independent confirmation and cloud-checkpoint replay
+remain outside that verification. Freezing used the saved records;
+it ran neither training nor replay.
 
-Current model references: [MIL](../models/direct_mil.json),
-[Hopfield](../models/asymmetric_hopfield.json), and the
-[benchmark index](../benchmarks/current.json). Each model reference identifies
-the native configuration, independent confirmation and cloud checkpoint.
-
-The [control comparison](CONTROL_CORRECTION_COMPARISON.md) holds OT responses,
-cell populations, gene axes and other priors fixed. Removing the mixed block
-changes MIL HOLD by −0.0000083 and the Hopfield mean by −0.00000025. These results
-measure the effect of removing the combined block on this development split.
-Isolating Joung requires retaining the physical-PPI diffusion content.
+The [benchmark index](../benchmarks/current.json) identifies the frozen models.
+The [MIL pointer](../models/direct_mil.json) and
+[Hopfield pointer](../models/asymmetric_hopfield.json) identify their exact
+configurations and checkpoints. The [control comparison](CONTROL_CORRECTION_COMPARISON.md)
+retains all twelve runs and the earlier distribution models.

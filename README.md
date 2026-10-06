@@ -1,20 +1,21 @@
-# Current MIL and Hopfield models
+# Frozen MIL and Hopfield models
 
 Both models rebuild their inputs from original Atlas, GEARS and prior downloads.
 They use **1,703 FIT / 82 TUNE / 272 HOLD perturbation genes**, all original
-treated cells and QC-selected controls. Main-model priors exclude Joung; the
-dedicated control-state predictor retains its separate inputs.
+treated cells and QC-selected controls. Both final models exclude Joung and use
+**zero added expression correction**, retaining learned control conditioning.
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL | 123464 | 0.6641122103 | 0.6235783446 |
-| Hopfield | 123457 | 0.6573542556 | 0.6060199348 |
-| Hopfield | 123458 | 0.6529074116 | 0.6043166592 |
-| Hopfield | 123459 | 0.6496710218 | 0.6056647760 |
+| MIL | 123464 | 0.6644600245 | 0.6241416640 |
+| Hopfield | 123457 | 0.6573173052 | 0.6046831491 |
+| Hopfield | 123458 | 0.6522101846 | 0.6023923605 |
+| Hopfield | 123459 | 0.6497356571 | 0.6046316709 |
 
-All four runs passed independent Viper confirmation with identical checkpoints
-and HOLD prediction artifacts. Checkpoint replay exactly reproduced training
-TUNE and evaluation HOLD prediction arrays. Mean Hopfield HOLD: **0.6053337900**.
+Mean Hopfield HOLD: **0.6039023935**. MIL has an independently confirmed cloud
+checkpoint and existing exact TUNE/HOLD replay. Hopfield's three completed
+candidate runs retain immutable native checkpoints and saved selection records;
+their verification covers candidate execution. This freeze used saved results.
 HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·
