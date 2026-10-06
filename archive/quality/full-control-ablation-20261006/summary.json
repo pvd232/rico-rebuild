@@ -1,0 +1,53 @@
+{
+  "tests": "Not run: user requested a quick experiment without verification.",
+  "scientific_verification": false,
+  "viper_execution": false,
+  "scopes": {
+    "active": {
+      "files": 272,
+      "ruff": {
+        "exit_code": 0,
+        "findings": 0
+      },
+      "pyrefly": {
+        "exit_code": 0,
+        "findings": 0
+      }
+    },
+    "archive": {
+      "files": 48,
+      "ruff": {
+        "exit_code": 1,
+        "findings": 629
+      },
+      "pyrefly": {
+        "exit_code": 1,
+        "findings": 528
+      }
+    }
+  },
+  "pyright": {
+    "exit_code": 0,
+    "findings": 0,
+    "scope": "tools/run_full_control_ablation.py",
+    "repair_history": [
+      {
+        "findings": 2,
+        "repair": "Use typed NPZ writer and narrow control shift dictionary."
+      },
+      {
+        "findings": 1,
+        "repair": "Use typed NPZ writer for control Family64."
+      }
+    ]
+  },
+  "format": {
+    "exit_code": 0,
+    "scope": "tools/run_full_control_ablation.py"
+  },
+  "pyrefly_repair": {
+    "initial_exit_code": 1,
+    "initial_findings": 1,
+    "repair": "Narrow NPZ mapping keyword types with a runtime-neutral cast."
+  }
+}
