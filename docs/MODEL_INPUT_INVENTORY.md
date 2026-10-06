@@ -90,7 +90,10 @@ CORUM supplies a separate
 **128-coordinate complex representation** for control prediction and complex
 memberships for MIL's process graph. The
 [control fit](../src/rico/priors/control.py) combines annotation, PPI and CORUM
-blocks against the FIT control target to produce its own Family64 coordinates.
+blocks against the same all-treated FIT response target as main Family64.
+Its PPI block has ridge multiplier 0.125; annotation and CORUM use 1.0.
+The final coordinates are scaled by 1.4. The cluster labels and decoder remain
+separate from this response-supervised representation.
 
 For the final models, the shared `control_components` artifact retains that fit
 and its learned predictor, while setting `shift` and `hopfield_shift` to zero.

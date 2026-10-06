@@ -100,7 +100,7 @@ def main() -> None:
     control_family, _, control_receipt = fit_grouped(
         blocks,
         rows,
-        state["control_target"],
+        state["family_target"],
         {n: 0.125 if n == "ppi_spectral" else 1.0 for n in blocks},
     )
     control_family *= 1.4

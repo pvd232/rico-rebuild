@@ -33,7 +33,7 @@ from tools.run_txpert_split import (
 
 
 def global_residuals(
-    source: dict[str, Any], baseline: Path, means_cache: Path, output: Path
+    source: dict[str, Any], baseline: Path, output: Path
 ) -> dict[str, Any]:
     """Save all FIT cell differences and population responses around the QC-control mean."""
     output.mkdir(parents=True, exist_ok=True)
@@ -59,18 +59,8 @@ def global_residuals(
         .astype(np.float64)
         .mean(0)
     )
-    qc_means = []
-    for row, name in enumerate(population["perturbation_labels"].astype(str)):
-        with np.load(means_cache / f"{row:04d}.npz") as group:
-            if str(group["perturbation"]) != name:
-                raise ValueError(
-                    "Cached treated means do not match the population order"
-                )
-            qc_means.append(group["qc_mean"])
+    population.pop("control_residuals", None)
     population["residuals"] = population["global_control_truth"].copy()
-    population["control_residuals"] = (np.asarray(qc_means) - control_mean).astype(
-        np.float32
-    )
     population["matched_control_means"] = np.broadcast_to(
         control_mean, population["residuals"].shape
     ).copy()
@@ -140,7 +130,6 @@ def main() -> None:
     """Refit both models around global-control residuals and retain the current baseline."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
-    parser.add_argument("--means-cache", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     torch.set_num_threads(4)
@@ -150,7 +139,6 @@ def main() -> None:
         args.output / "settings.json",
         {
             "baseline": str(args.baseline),
-            "means_cache": str(args.means_cache),
             "centering": "global QC-control mean; no OT",
             "control_program_bank": "fixed",
             "control_state_conditioning": "retained",
@@ -159,9 +147,7 @@ def main() -> None:
             "viper_execution": False,
         },
     )
-    source = global_residuals(
-        source, args.baseline, args.means_cache, args.output / "artifacts/global"
-    )
+    source = global_residuals(source, args.baseline, args.output / "artifacts/global")
     shared_directory = args.output / "artifacts/shared"
     reuse_control(args.baseline, shared_directory)
     shared = prepare_shared(source, args.baseline, shared_directory)

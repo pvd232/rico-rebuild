@@ -69,12 +69,10 @@ coordinates are distinct from the gene-level control predictor's predictions.
 
 ### 6. `population_responses`: matched effects and scoring outcomes
 
-The artifact contains **1,785 × 5,000** FIT/TUNE arrays with three meanings:
+The artifact contains **1,785 × 5,000** FIT/TUNE arrays with two meanings:
 
 - `residuals`: original treated mean minus its all-treated OT control anchor.
 - `global_control_truth`: original treated mean minus the global control mean.
-- `control_residuals`: QC-treated mean minus the matched-control anchor,
-  retained for the separate control fit.
 
 Matched effects organize response representations and donor values. Reported
 scores use global-control truth. The final zero variant adds no shift between
@@ -90,8 +88,8 @@ Shared inputs therefore coexist with different training objectives.
 ### 7. `response_geometry`: MIL response coordinate frames
 
 FIT matched responses define a **5,000 × 128** orthogonal basis. Projected
-responses supply 64-dimensional family and response targets, a separate
-64-dimensional control target, and a 128-dimensional anchor frame. The
+responses supply a shared 64-dimensional family target for both biological
+representations, a 64-dimensional response target, and a 128-dimensional anchor frame. The
 artifact retains transformations, FIT normalization moments and cell-based
 reliability estimates. These coordinates compress measured effects; they are
 not identified pathways. The geometry also supplies supervision for main

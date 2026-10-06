@@ -52,7 +52,6 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
             split_labels=np.asarray(["fit"] * 260 + ["tune"]),
             response_gene_ids=np.asarray([f"gene{i}" for i in range(280)]),
             residuals=means,
-            control_residuals=means,
             residual_cell_perturbation_labels=np.asarray(
                 [name for name in fit for _ in range(2)] + ["T"]
             ),
@@ -68,6 +67,8 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
         if isinstance(value, torch.Tensor):
             torch.testing.assert_close(value, second.state[name], rtol=0, atol=0)
     torch.testing.assert_close(first.cell_values, second.cell_values, rtol=0, atol=0)
+    assert "control_target" not in first.state
+    assert "control_frame" not in first.state
     assert first.cell_values.shape == (520, 64)
     np.testing.assert_array_equal(first.cell_offsets, np.arange(261) * 2)
     for index in first.farthest:

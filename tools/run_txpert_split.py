@@ -108,7 +108,6 @@ def restrict_populations(
         "split_labels",
         "residuals",
         "global_control_truth",
-        "control_residuals",
     ):
         if key in values:
             values[key] = values[key][rows]

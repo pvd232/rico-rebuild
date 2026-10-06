@@ -38,22 +38,15 @@ def normalize_original_counts(values: np.ndarray) -> np.ndarray:
 
 def population_responses(
     original_means: np.ndarray,
-    control_training_means: np.ndarray,
     matched_control_means: np.ndarray,
     global_control_mean: np.ndarray,
 ) -> dict[str, np.ndarray]:
-    """Share original treated-cell targets; retain QC means for the control predictor."""
-    if (
-        original_means.shape != control_training_means.shape
-        or control_training_means.shape != matched_control_means.shape
-    ):
+    """Share all-treated OT responses across model and control-representation fits."""
+    if original_means.shape != matched_control_means.shape:
         raise ValueError("Treated and matched-control population axes differ")
     return {
         "residuals": (original_means - matched_control_means).astype(np.float32),
         "global_control_truth": (original_means - global_control_mean).astype(
-            np.float32
-        ),
-        "control_residuals": (control_training_means - matched_control_means).astype(
             np.float32
         ),
     }
@@ -152,7 +145,7 @@ def build_response_populations(
     global_control_mean = control_values.astype(np.float64).mean(0)
     known = {str(name): row for row, name in enumerate(state.cell_ids)}
     kernel = prepare_dense_nnls(bank.programs, device=device)
-    means, training_means, anchors = [], [], []
+    means, anchors = [], []
     cell_ids, cell_names = [], []
     offsets = [0]
     names = partitions.fit + partitions.tune
@@ -192,9 +185,6 @@ def build_response_populations(
             shared = np.asarray(
                 [known.get(str(cell), -1) for cell in ids], dtype=np.int64
             )
-            if not np.any(shared >= 0):
-                raise ValueError(f"Control-predictor training population lacks {name}")
-            training_means.append(output[shared >= 0].astype(np.float64).mean(0))
             coefficients = np.empty((len(group), bank.programs.shape[1]), np.float32)
             coefficients[shared >= 0] = state.coefficients[shared[shared >= 0]]
             missing = np.flatnonzero(shared < 0)
@@ -228,7 +218,6 @@ def build_response_populations(
         cells.flush()
     result = population_responses(
         np.asarray(means),
-        np.asarray(training_means),
         np.asarray(anchors),
         global_control_mean,
     )

@@ -48,7 +48,7 @@ def fit_control_family(
     priors: Mapping[str, Path],
     device: str,
 ) -> tuple[dict[str, np.ndarray], dict[str, object]]:
-    """Fit annotation, PPI and CORUM blocks against the FIT control target."""
+    """Fit annotation, PPI and CORUM blocks against the shared all-treated FIT response target."""
     if set(priors) != set(CONTROL_PRIOR_PENALTIES):
         raise ValueError(
             "Control Family64 requires only annotation, PPI and CORUM priors"
@@ -77,7 +77,7 @@ def fit_control_family(
     response = torch.load(geometry, map_location=device, weights_only=True)
     if tuple(response["perturbations"]) != partitions.fit:
         raise ValueError("Control response geometry FIT order differs")
-    target = response["state"]["control_target"]
+    target = response["state"]["family_target"]
     if target.shape != (len(partitions.fit), 64):
         raise ValueError("Control response target requires 64 coordinates per FIT gene")
     family, _, receipt = fit_grouped(
@@ -100,6 +100,8 @@ def fit_control_family(
     return arrays, {
         **receipt,
         "scale": 1.4,
+        "target": "family_target",
+        "response_population": "all original treated cells minus all-treated OT anchor",
         "source_hashes": {name: file_sha256(path) for name, path in priors.items()},
         "geometry_sha256": file_sha256(geometry),
         "main_family_sha256": file_sha256(main_family),

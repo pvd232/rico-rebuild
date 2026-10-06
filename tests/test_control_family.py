@@ -12,10 +12,10 @@ from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.control import CONTROL_PRIOR_PENALTIES, fit_control_family
 
 
-def test_control_family_aligns_prior_rows_and_ignores_main_response_target(
+def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     tmp_path: Path,
 ) -> None:
-    """Keep FIT control coordinates fixed when unrelated main targets change."""
+    """Use the main all-treated target while ignoring obsolete control targets."""
     random = np.random.default_rng(19)
     catalog = GeneCatalog(
         genes=tuple(
@@ -53,10 +53,10 @@ def test_control_family_aligns_prior_rows_and_ignores_main_response_target(
     payload = {
         "perturbations": partitions.fit,
         "state": {
-            "control_target": torch.from_numpy(
+            "family_target": torch.from_numpy(
                 random.normal(size=(2, 64)).astype(np.float32)
             ),
-            "family_target": torch.ones(2, 64),
+            "control_target": torch.ones(2, 64),
         },
     }
     torch.save(payload, geometry)
@@ -88,12 +88,16 @@ def test_control_family_aligns_prior_rows_and_ignores_main_response_target(
             priors={**priors, "grn_ppr_src": priors["ppi_spectral"]},
             device="cpu",
         )
-    payload["state"]["family_target"] *= 100
+    payload["state"]["control_target"] *= 100
     torch.save(payload, geometry)
     priors = dict(reversed(list(priors.items())))
     second, _ = fit()
     np.testing.assert_array_equal(first["family64_fit"], second["family64_fit"])
     np.testing.assert_array_equal(first["perts_hold"], ["T"])
+    payload["state"]["family_target"] *= -1
+    torch.save(payload, geometry)
+    changed, _ = fit()
+    np.testing.assert_allclose(changed["family64_fit"], -first["family64_fit"])
     obsolete = priors["modern_annotations"]
     np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 8810), np.float32))
     with pytest.raises(ValueError, match="6,757 binary"):

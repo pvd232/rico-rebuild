@@ -16,22 +16,18 @@ from rico.domain.control_state import PerturbationSplitOrder
 
 
 def test_shared_model_targets_use_original_treated_means() -> None:
-    """Both models share original responses; QC responses serve only control fitting."""
+    """Both models and control supervision share the original treated response."""
     historical = np.asarray([[4.0, 7.0]])
-    current = np.asarray([[3.0, 5.0]])
     matched = np.asarray([[1.0, 2.0]])
     result = populations.population_responses(
-        historical, current, matched, np.asarray([0.5, 1.0])
+        historical, matched, np.asarray([0.5, 1.0])
     )
     np.testing.assert_array_equal(result["residuals"], [[3.0, 5.0]])
-    np.testing.assert_array_equal(result["control_residuals"], [[2.0, 3.0]])
     np.testing.assert_array_equal(result["global_control_truth"], [[3.5, 6.0]])
     assert "current_truth" not in result
-    assert set(result) == {"residuals", "global_control_truth", "control_residuals"}
+    assert set(result) == {"residuals", "global_control_truth"}
     with pytest.raises(ValueError, match="population axes"):
-        populations.population_responses(
-            historical, current[:, :1], matched, np.zeros(2)
-        )
+        populations.population_responses(historical, matched[:, :1], np.zeros(2))
 
 
 def test_all_treated_ot_restores_fit_and_tune_without_recentering(
@@ -111,9 +107,7 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     np.testing.assert_allclose(
         result["residuals"], all_treated.reshape(2, 2, 3).mean(1) - anchor, atol=1e-6
     )
-    np.testing.assert_allclose(
-        result["control_residuals"], normalized[2:] - anchor, atol=1e-6
-    )
+    assert "control_residuals" not in result
     np.testing.assert_allclose(
         np.load(cells_path), all_treated[:2] - normalized[:2], atol=1e-6
     )

@@ -185,9 +185,7 @@ def rebuild_transport(
         shape=(fit_count, len(genes)),
     )
     offset = 0
-    means, qc_means, anchors = [], [], []
-    with np.load(source["control_state"], allow_pickle=False) as state:
-        qc_ids = set(state["cell_ids"].astype(str).tolist())
+    means, anchors = [], []
     started = time.monotonic()
     for number, (name, rows) in enumerate(zip(names, group_rows, strict=True)):
         saved = output / "groups" / f"{number:04d}.npz"
@@ -195,7 +193,6 @@ def rebuild_transport(
         if saved.exists():
             with np.load(saved, allow_pickle=False) as group:
                 means.append(group["mean"])
-                qc_means.append(group["qc_mean"])
                 anchors.append(group["anchor"])
         else:
             treated = np.asarray([known[str(cell)] for cell in ids[rows]])
@@ -215,19 +212,14 @@ def rebuild_transport(
             local = weights @ control_tensor
             values = np.asarray(expression[rows])
             mean = values.astype(np.float64).mean(0)
-            qc = np.asarray([str(cell) in qc_ids for cell in ids[rows]], dtype=bool)
-            qc_mean = values[qc].astype(np.float64).mean(0)
             anchor = (weights.mean(0) @ control_tensor).cpu().numpy()
             if number < len(partitions.fit):
                 cells[offset : offset + len(rows)] = (
                     (torch.as_tensor(values, device="cuda") - local).cpu().numpy()
                 )
                 cells.flush()
-            np.savez(
-                saved, perturbation=name, mean=mean, qc_mean=qc_mean, anchor=anchor
-            )
+            np.savez(saved, perturbation=name, mean=mean, anchor=anchor)
             means.append(mean)
-            qc_means.append(qc_mean)
             anchors.append(anchor)
         if number < len(partitions.fit):
             offset += len(rows)
@@ -242,9 +234,7 @@ def rebuild_transport(
     cells.flush()
     result = {
         **original,
-        **population_responses(
-            np.asarray(means), np.asarray(qc_means), np.asarray(anchors), control_mean
-        ),
+        **population_responses(np.asarray(means), np.asarray(anchors), control_mean),
         "matched_control_means": np.asarray(anchors),
     }
     np.savez(candidate["population_responses"], **cast(dict[str, Any], result))
