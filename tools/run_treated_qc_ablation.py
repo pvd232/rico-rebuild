@@ -22,7 +22,11 @@ from rico.domain.matched_control_residuals import (
     _whiten_on_controls,
 )
 from rico.domain.response_populations import normalize_original_counts
-from rico.solvers.nnls import prepare_dense_nnls, solve_dense_nnls_tensor
+from rico.solvers.nnls import (
+    DenseNNLSKernel,
+    prepare_dense_nnls,
+    solve_dense_nnls_tensor,
+)
 from rico.stages.hopfield.config import HopfieldTrainConfig
 from rico.stages.mil.config import MILTrainConfig
 from tools.run_txpert_split import (
@@ -92,6 +96,49 @@ def read_control_expression(
     return result
 
 
+def project_excluded_cells(
+    raw: FastH5ADLoader,
+    names: list[str],
+    known: dict[str, int],
+    columns: np.ndarray,
+    kernel: DenseNNLSKernel,
+    output: Path,
+) -> dict[str, np.ndarray]:
+    """Batch independent 1,500-step projections and save each completed block."""
+    labels = raw.read_obs_column("gene").astype(str)
+    cell_ids = raw.obs_names.astype(str)
+    included = np.isin(labels, names)
+    missing = np.asarray([str(cell) not in known for cell in cell_ids], dtype=bool)
+    rows = np.flatnonzero(included & missing)
+    result = {}
+    output.mkdir(exist_ok=True)
+    for start in range(0, len(rows), 1024):
+        selected = rows[start : start + 1024]
+        saved = output / f"{start:05d}.npz"
+        if saved.exists():
+            with np.load(saved, allow_pickle=False) as archive:
+                if not np.array_equal(archive["cell_ids"], cell_ids[selected]):
+                    raise ValueError("Saved projection cell order changed")
+                states = archive["coefficients"]
+        else:
+            expression = normalize_original_counts(
+                raw.read_selected(
+                    row_idx=selected, gene_ids=tuple(raw.var_names)
+                ).values
+            )
+            fitted = solve_dense_nnls_tensor(
+                torch.as_tensor(expression[:, columns], device="cuda"),
+                kernel,
+                max_iterations=1500,
+                tolerance=1e-5,
+            )
+            states = fitted.coefficients.cpu().numpy()
+            np.savez(saved, cell_ids=cell_ids[selected], coefficients=states)
+        result.update(zip(cell_ids[selected].tolist(), states, strict=True))
+    print("PROJECTED_EXCLUDED", len(result), flush=True)
+    return result
+
+
 @torch.no_grad()
 def rebuild_anchors(source: dict[str, Any], output: Path) -> dict[str, Any]:
     """Match all FIT/TUNE cells to fixed controls; reuse completed per-gene transport."""
@@ -145,6 +192,9 @@ def rebuild_anchors(source: dict[str, Any], output: Path) -> dict[str, Any]:
         columns = np.asarray(
             [gene_index[name] for name in bank.gene_ids], dtype=np.int64
         )
+        restored_states = project_excluded_cells(
+            raw, names, known, columns, kernel, output / "projections"
+        )
         for number, name in enumerate(names):
             saved = output / "anchors" / f"{number:04d}.npz"
             saved.parent.mkdir(exist_ok=True)
@@ -171,18 +221,12 @@ def rebuild_anchors(source: dict[str, Any], output: Path) -> dict[str, Any]:
             states[shared >= 0] = coefficients[shared[shared >= 0]]
             missing = np.flatnonzero(shared < 0)
             if len(missing):
-                expression = normalize_original_counts(
-                    raw.read_selected(
-                        row_idx=rows[missing], gene_ids=tuple(raw.var_names)
-                    ).values
+                states[missing] = np.asarray(
+                    [
+                        restored_states[str(cell)]
+                        for cell in raw.obs_names[rows[missing]]
+                    ]
                 )
-                restored = solve_dense_nnls_tensor(
-                    torch.as_tensor(expression[:, columns], device="cuda"),
-                    kernel,
-                    max_iterations=1500,
-                    tolerance=1e-5,
-                )
-                states[missing] = restored.coefficients.cpu().numpy()
             joined = np.concatenate((coefficients[control], states))
             whitened = _whiten_on_controls(
                 joined, np.arange(len(joined)) < int(control.sum()), ridge=1e-4
