@@ -31,8 +31,8 @@ fit; it tests bypassing clustering and the MLP for correction prediction.
 Each new arm uses the retained MIL configuration with seed 123464 and Hopfield
 configuration with seed 123457 for the initial comparison. TUNE selects model
 checkpoints. HOLD scores are development measurements because HOLD has informed
-earlier development. A selected Hopfield configuration requires seeds 123458
-and 123459 before any claim of a three-seed result.
+earlier development. Each Hopfield arm then uses seeds 123458 and 123459 with
+the same assembled inputs. The three-seed HOLD means compare correction arms.
 
 Viper saves control fits, assembled model inputs, model checkpoints and
 predictions under their producing runs. Independent confirmation and checkpoint

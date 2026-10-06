@@ -88,6 +88,27 @@ def run(
                 progress, (json.dumps(records, indent=2) + "\n").encode()
             )
             print("CANDIDATE_SAVED", key, flush=True)
+    for arm in ("distribution", "direct_ridge", "zero"):
+        saved_inputs = records["hopfield/" + arm]["model_inputs"]
+        if not isinstance(saved_inputs, str):
+            raise ValueError("Saved Hopfield input path must be a string")
+        inputs = Path(saved_inputs)
+        for seed in (123458, 123459):
+            key = f"hopfield/{arm}/{seed}"
+            if key in records:
+                continue
+            result = train_hopfield(
+                root,
+                f"hopfield_control_no_joung_{arm}_20261005_s{seed}",
+                seed=seed,
+                confirm=False,
+                model_inputs=inputs,
+            )
+            records[key] = {"model_inputs": str(inputs), "result": result}
+            write_bytes_atomic(
+                progress, (json.dumps(records, indent=2) + "\n").encode()
+            )
+            print("CANDIDATE_SAVED", key, flush=True)
 
 
 def main() -> None:
