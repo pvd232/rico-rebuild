@@ -1,0 +1,69 @@
+{
+  "status": "complete",
+  "split": {
+    "fit": 733,
+    "tune": 82,
+    "hold": 272
+  },
+  "context_only_genes": 970,
+  "source_base_commit": "2ca36241e87b52e7dc2b3fde30c11e80b7651104",
+  "runtime": {
+    "python": "3.13.15",
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "device": "NVIDIA L4"
+  },
+  "location": {
+    "instance": "rico-source-l4-uswest4c",
+    "zone": "us-west4-c",
+    "directory": "/home/machina/rico-txpert-split-20261005/experiments/txpert_split_20261005"
+  },
+  "checkpoints": {
+    "artifacts/mil/model.pt": {
+      "bytes": 61319715,
+      "sha256": "94944726a21a4ba4b8c542e924b9318a00d92751ccb984abc923c515b16ac2f5"
+    },
+    "artifacts/hopfield/123457/model.pt": {
+      "bytes": 1091213,
+      "sha256": "5171a045af1556fafe3e6878acac31032956b006cd816e559bf624cb7d064817"
+    },
+    "artifacts/hopfield/123459/model.pt": {
+      "bytes": 1091213,
+      "sha256": "8a204853c5de05487aca43d026b759127ae3025e4cc2cfb75f9156e99bc82ab4"
+    },
+    "artifacts/hopfield/123458/model.pt": {
+      "bytes": 1091213,
+      "sha256": "3929cd78da36d2d6fbf226d353548a929c608fd6123e6739246fd3943d4a4f47"
+    }
+  },
+  "mean_hopfield_HOLD": 0.590890140931334,
+  "viper_verification": false,
+  "checkpoint_replay": false,
+  "frozen_model_pointers_updated": false,
+  "mil": {
+    "selected_pass": 9,
+    "completed_passes": 12
+  },
+  "runner_commit": "fe26348fffc6462f60d095767da7aa1882fc30ef",
+  "split_source": {
+    "repository": "https://github.com/valence-labs/TxPert",
+    "commit": "08d82eea86746b044cf7531f4ec8c5f60e1cb73f",
+    "path": "configs/inputs/txpert_partition.json",
+    "sha256": "ae6046d75b2552d3395432f5391e07b22c61fcc9c504f8d4304512055bcffa94",
+    "released_membership_sha256": "6490a6658cbd407c28bf7a781904a21f5b3ebf5a41b7a44e0621ce4441e7224b"
+  },
+  "output_shape": [
+    272,
+    5000
+  ],
+  "validation": {
+    "hold_identity_and_saved_scores": "passed for all four models",
+    "local_checkpoint_transfer_digests": "passed for all four models",
+    "source_checks": "archive/quality/txpert-split-20261005/final/summary.json"
+  },
+  "gpu_status": {
+    "rico-source-l4-uswest4c": "TERMINATED",
+    "mantra-rico-l4-regular-2": "TERMINATED",
+    "mantra-rico-l4": "TERMINATED"
+  }
+}
