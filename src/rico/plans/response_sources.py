@@ -5,13 +5,12 @@ from __future__ import annotations
 from viper.authoring import StageDraft, StageInputDraft, stage
 from viper.outputs import StageOutputs
 
-from rico.config import ControlStateProjectionConfig, MatchedControlTransportConfig
+from rico.config import ControlStateProjectionConfig
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.plans.mil import artifact
 from rico.stages.response_sources import (
     ResponseSplitConfig,
     control_state,
-    matched_responses,
     perturbation_splits,
     response_geometry,
     response_populations,
@@ -54,31 +53,6 @@ def declare_response_source_pipeline(
         input_roots="download",
         reuse="verified",
     )
-    responses = stage(
-        matched_responses,
-        stage_id="build_matched_control_residuals",
-        config=MatchedControlTransportConfig(),
-        inputs={
-            "slim_atlas": slim_atlas,
-            "control_state": projection.outputs["control_state"],
-            "control_state_metadata": projection.outputs["control_state_metadata"],
-            "response_program_panel": response_program_panel,
-            "perturbation_splits": splits.outputs["perturbation_splits"],
-        },
-        outputs=StageOutputs(
-            matched_control_residuals=artifact(
-                "responses/matched_means.npz", "validation"
-            ),
-            matched_control_residual_cells=artifact(
-                "responses/matched_cells.npy", "validation"
-            ),
-            matched_control_residuals_metadata=artifact(
-                "responses/matched.json", "validation"
-            ),
-        ),
-        input_roots="download",
-        reuse="verified",
-    )
     populations = stage(
         response_populations,
         stage_id="build_response_populations",
@@ -90,7 +64,7 @@ def declare_response_source_pipeline(
             "control_state_metadata": projection.outputs["control_state_metadata"],
             "control_program_bank": control_program_bank,
             "control_program_bank_metadata": control_program_bank_metadata,
-            "matched_control_residuals": responses.outputs["matched_control_residuals"],
+            "response_program_panel": response_program_panel,
         },
         outputs=StageOutputs(
             population_responses=artifact(
@@ -106,8 +80,8 @@ def declare_response_source_pipeline(
         stage_id="fit_response_geometry",
         config=ResponseSplitConfig(partitions=partitions),
         inputs={
-            "matched_control_residuals": populations.outputs["population_responses"],
-            "matched_control_residual_cells": populations.outputs["mil_cell_residuals"],
+            "population_responses": populations.outputs["population_responses"],
+            "mil_cell_residuals": populations.outputs["mil_cell_residuals"],
         },
         outputs=StageOutputs(
             response_geometry=artifact("responses/response_geometry.pt", "validation"),
@@ -119,7 +93,6 @@ def declare_response_source_pipeline(
     return {
         "build_perturbation_splits": splits,
         "build_control_state_projection": projection,
-        "build_matched_control_residuals": responses,
         "build_response_populations": populations,
         "fit_response_geometry": geometry,
     }

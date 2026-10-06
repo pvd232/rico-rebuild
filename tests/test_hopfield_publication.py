@@ -26,7 +26,14 @@ def test_cloud_publication_rejects_unverified_candidate(
         patch("viper.execution.promote_run_to_cloud") as promote,
     ):
         with pytest.raises(RuntimeError, match="requires independent verification"):
-            execute(ROOT, "publication_test", confirm=confirm, publish_cloud=True)
+            execute(
+                ROOT,
+                "publication_test",
+                confirm=confirm,
+                publish_cloud=True,
+                model_inputs=ROOT
+                / "archive/configs/inputs/hopfield_filtered_ot_20261005.json",
+            )
         promote.assert_not_called()
 
 
@@ -36,9 +43,9 @@ def test_cloud_publication_uses_confirmed_candidate_without_historical_hash(
     """Publish the confirmed run without demanding an older model's checkpoint."""
     candidate = SimpleNamespace(status="succeeded", path=tmp_path / "resolved.yaml")
     confirmation = SimpleNamespace(status="verified", path=tmp_path / "benchmark.yaml")
-    reference = load_model_inputs(ROOT / "configs/inputs/hopfield.json", "hopfield")[
-        "responses"
-    ].run
+    reference = load_model_inputs(
+        ROOT / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
+    )["responses"].run
     with (
         patch("rico.commands.publish_hopfield_benchmark.plan"),
         patch("viper.execution.run", return_value=candidate),
@@ -47,7 +54,13 @@ def test_cloud_publication_uses_confirmed_candidate_without_historical_hash(
             "viper.execution.promote_run_to_cloud", return_value=reference
         ) as promote,
     ):
-        result = execute(ROOT, "publication_test", publish_cloud=True)
+        result = execute(
+            ROOT,
+            "publication_test",
+            publish_cloud=True,
+            model_inputs=ROOT
+            / "archive/configs/inputs/hopfield_filtered_ot_20261005.json",
+        )
     assert promote.call_args.args[:2] == (ROOT, candidate.path)
     assert result["independently_verified"] is True
     assert result["cloud_run"] == reference.model_dump(mode="json")

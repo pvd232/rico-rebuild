@@ -1,0 +1,79 @@
+{
+  "schema": "rico.model-pointer.v1",
+  "model_id": "direct_mil_control_zero_20261005",
+  "status": "FROZEN",
+  "configuration": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/stages/train_shared_program/spec.yaml",
+  "model_inputs": "configs/inputs/mil.json",
+  "source_commit": "2a35082cb5302c1ad66c1b4481d34c30feb98182",
+  "canonical_seed": 123464,
+  "canonical_TUNE_PD": 0.6644600244964234,
+  "canonical_HOLD_PD": 0.6241416640081178,
+  "split": {
+    "fit": 1703,
+    "tune": 82,
+    "hold": 272,
+    "unit": "perturbation genes",
+    "response_genes": 5000
+  },
+  "main_response_population": "All original treated cells; QC-selected controls",
+  "prior_fitting_population": "Current 1703-gene FIT partition",
+  "main_Joung_inputs": false,
+  "family64": {
+    "input_columns": 6757,
+    "output_columns": 64,
+    "sources": [
+      "HGNC groups",
+      "GO MF",
+      "GO BP",
+      "GO CC",
+      "UniProt keywords"
+    ],
+    "corum_source_columns": 0,
+    "consumers": [
+      "MIL teacher",
+      "MIL student",
+      "canonical proxies",
+      "Hopfield queries"
+    ]
+  },
+  "control_state_predictor": "Separate Family64 from annotation, physical PPI and CORUM; learned control conditioning retained, added expression correction is zero",
+  "selected_checkpoint": {
+    "sha256": "1dd0085cde114561d654d0ee5ace3f4f717636d3866bbfd9b6a3dbf609bb7905",
+    "bytes": 64479203,
+    "stored_at": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "f538a2643c00fd418bc502b381731722aead81b8b0067de1df1430b02b53c35d",
+      "path": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/artifacts/train_shared_program/model/training/model.pt"
+    }
+  },
+  "native_candidate": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/resolved.yaml",
+  "publication": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/publication.json",
+  "methods": "docs/ORIGINAL_SOURCE_MODELS.md",
+  "historical_pointer": "models/archive/direct_mil_distribution_control_20261005.json",
+  "development_limitation": "HOLD has informed model development; these scores are development results.",
+  "selected_pass": 9,
+  "completed_passes": 12,
+  "termination": "tune_plateau",
+  "control_prior_blocks": [
+    "annotation",
+    "ppi",
+    "corum"
+  ],
+  "control_Joung_inputs": false,
+  "control_correction": "zero",
+  "control_comparison": "experiments/control_correction_comparison_20261005/comparison_summary.json",
+  "frozen_on": "2026-10-05",
+  "selection_reason": "User selected zero correction as the final variant for both models.",
+  "measurement": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/attempts/1/measurements/evaluate_response.pearson_delta.jsonl",
+  "independently_verified": true,
+  "native_confirmation": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/benchmark.result.yaml",
+  "cloud_publication": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/cloud_run.ref.json",
+  "cloud_verification": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/benchmark.result.cloud.yaml",
+  "cloud_benchmark_reference": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/cloud_benchmark.ref.json",
+  "checkpoint_replay": "experiments/model_control_zero_checkpoint_replay_20261005/runs/mil/123464/comparison.json",
+  "training_record": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/artifacts/train_shared_program/training_record/training/training.json"
+}

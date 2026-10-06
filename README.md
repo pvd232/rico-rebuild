@@ -8,15 +8,16 @@ Hopfield uses Family64 queries and the FIT response bank.
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL | 123464 | 0.6644600245 | 0.6241416640 |
-| Hopfield | 123457 | 0.6573173052 | 0.6046831491 |
-| Hopfield | 123458 | 0.6522101846 | 0.6023923605 |
-| Hopfield | 123459 | 0.6497356571 | 0.6046316709 |
+| MIL | 123464 | 0.6630993783 | 0.6244887105 |
+| Hopfield | 123457 | 0.6510025445 | 0.6029313668 |
+| Hopfield | 123458 | 0.6483377777 | 0.6037712098 |
+| Hopfield | 123459 | 0.6527180546 | 0.6077985963 |
 
-Mean Hopfield HOLD: **0.6039023935**. MIL has an independently confirmed cloud
-checkpoint and existing exact TUNE/HOLD replay. Hopfield's three completed
-candidate runs retain immutable native checkpoints and saved selection records;
-their verification covers candidate execution. This freeze used saved results.
+Mean Hopfield HOLD: **0.6048337243**. Both models use all original FIT/TUNE
+cells for OT anchoring against the same 10,576 QC-selected controls, with zero
+added expression correction. The [completed experiment](experiments/treated_qc_ablation_20261006/README.md)
+retains the selected checkpoints and measurements. This adoption reused those
+results; independent replay and Viper confirmation were not run.
 HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·

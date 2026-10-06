@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import h5py
 import numpy as np
 import torch
 
@@ -16,7 +17,11 @@ from rico.domain.matched_control_residuals import (
     _sinkhorn_plan,
     _whiten_on_controls,
 )
-from rico.solvers.nnls import prepare_dense_nnls, solve_dense_nnls_tensor
+from rico.solvers.nnls import (
+    DenseNNLSKernel,
+    prepare_dense_nnls,
+    solve_dense_nnls_tensor,
+)
 
 
 def normalize_original_counts(values: np.ndarray) -> np.ndarray:
@@ -54,6 +59,65 @@ def population_responses(
     }
 
 
+def read_control_expression(
+    path: Path, rows: np.ndarray, genes: tuple[str, ...]
+) -> np.ndarray:
+    """Read dense Atlas blocks while preserving requested control and gene order."""
+    with FastH5ADLoader(path) as atlas:
+        gene_index = {str(name): row for row, name in enumerate(atlas.var_names)}
+        columns = np.asarray([gene_index[name] for name in genes], dtype=np.int64)
+    result = np.empty((len(rows), len(genes)), dtype=np.float32)
+    with h5py.File(path, "r") as archive:
+        matrix = archive["X"]
+        if isinstance(matrix, h5py.Group):
+            with FastH5ADLoader(path) as atlas:
+                return atlas.read_selected(row_idx=rows, gene_ids=genes).values
+        if not isinstance(matrix, h5py.Dataset):
+            raise ValueError("Atlas expression must be a dense dataset or sparse group")
+        for start in range(0, matrix.shape[0], 8192):
+            stop = min(start + 8192, matrix.shape[0])
+            selected = np.flatnonzero((rows >= start) & (rows < stop))
+            if len(selected):
+                block = np.asarray(matrix[start:stop], dtype=np.float32)
+                result[selected] = block[rows[selected] - start][:, columns]
+    return result
+
+
+def _restore_cell_states(
+    raw: FastH5ADLoader,
+    rows: np.ndarray,
+    columns: np.ndarray,
+    kernel: DenseNNLSKernel,
+    device: str,
+) -> tuple[dict[str, np.ndarray], float, float, bool]:
+    """Project missing FIT/TUNE cells in batches without admitting HOLD or controls."""
+    restored: dict[str, np.ndarray] = {}
+    kkt = update = 0.0
+    converged = True
+    for start in range(0, len(rows), 1024):
+        selected = rows[start : start + 1024]
+        expression = normalize_original_counts(
+            raw.read_selected(row_idx=selected, gene_ids=tuple(raw.var_names)).values
+        )
+        fitted = solve_dense_nnls_tensor(
+            torch.as_tensor(expression[:, columns], device=device),
+            kernel,
+            max_iterations=1500,
+            tolerance=1e-5,
+        )
+        restored.update(
+            zip(
+                raw.obs_names[selected].astype(str),
+                fitted.coefficients.cpu().numpy(),
+                strict=True,
+            )
+        )
+        kkt = max(kkt, float(fitted.maximum_kkt_violation.item()))
+        update = max(update, float(fitted.maximum_update.item()))
+        converged &= bool(fitted.converged.item())
+    return restored, kkt, update, converged
+
+
 @torch.no_grad()
 def build_response_populations(
     *,
@@ -63,25 +127,17 @@ def build_response_populations(
     control_state_metadata_path: Path,
     control_program_bank_path: Path,
     control_program_bank_metadata_path: Path,
-    matched_residuals_path: Path,
+    response_gene_ids: tuple[str, ...],
     partitions: PerturbationSplitOrder,
     cell_residuals_destination: Path,
     device: str,
 ) -> dict[str, np.ndarray]:
-    """Match original FIT cells to current controls, restoring only missing cell states."""
+    """Match every original FIT/TUNE treated cell to the QC-selected control donors."""
     state = _load_control_state(control_state_path, control_state_metadata_path)
     bank = _load_program_bank(
         control_program_bank_path, control_program_bank_metadata_path
     )
-    with np.load(matched_residuals_path, allow_pickle=False) as matched:
-        labels = matched["perturbation_labels"].astype(str)
-        row_by_name = {str(name): row for row, name in enumerate(labels)}
-        rows = np.asarray(
-            [row_by_name[name] for name in partitions.fit + partitions.tune]
-        )
-        genes = matched["response_gene_ids"].astype(str)
-        anchors = matched["matched_control_means"][rows].copy()
-        current = matched["treated_means"][rows].copy()
+    genes = np.asarray(response_gene_ids)
     control_mask = state.split_labels == "control"
     control_ids = state.cell_ids[control_mask]
     with FastH5ADLoader(slim_atlas_path) as slim:
@@ -89,35 +145,35 @@ def build_response_populations(
         control_rows = np.asarray(
             [index[str(name)] for name in control_ids], dtype=np.int64
         )
-        control_values = slim.read_selected(
-            row_idx=control_rows, gene_ids=tuple(genes)
-        ).values
+    control_values = read_control_expression(
+        slim_atlas_path, control_rows, response_gene_ids
+    )
     controls = torch.as_tensor(control_values, device=device)
     global_control_mean = control_values.astype(np.float64).mean(0)
     known = {str(name): row for row, name in enumerate(state.cell_ids)}
     kernel = prepare_dense_nnls(bank.programs, device=device)
-    means = []
-    cell_ids = []
-    cell_names = []
+    means, training_means, anchors = [], [], []
+    cell_ids, cell_names = [], []
     offsets = [0]
-    restored_count = 0
-    restored_kkt = 0.0
-    restored_update = 0.0
-    restored_converged = True
+    names = partitions.fit + partitions.tune
     with FastH5ADLoader(raw_atlas_path) as raw:
         raw_labels = raw.read_obs_column("gene").astype(str)
-        groups = [
-            np.flatnonzero(raw_labels == name)
-            for name in partitions.fit + partitions.tune
-        ]
+        groups = [np.flatnonzero(raw_labels == name) for name in names]
         if any(len(group) == 0 for group in groups):
             raise ValueError("Original atlas lacks a declared FIT or TUNE perturbation")
         gene_index = {str(name): row for row, name in enumerate(raw.var_names)}
         output_columns = np.asarray(
-            [gene_index[str(name)] for name in genes], dtype=np.int64
+            [gene_index[name] for name in response_gene_ids], dtype=np.int64
         )
         control_columns = np.asarray(
             [gene_index[name] for name in bank.gene_ids], dtype=np.int64
+        )
+        missing_rows = np.flatnonzero(
+            np.isin(raw_labels, names)
+            & np.asarray([str(cell) not in known for cell in raw.obs_names], dtype=bool)
+        )
+        restored, restored_kkt, restored_update, restored_converged = (
+            _restore_cell_states(raw, missing_rows, control_columns, kernel, device)
         )
         count = sum(len(group) for group in groups[: len(partitions.fit)])
         cells = np.lib.format.open_memmap(
@@ -126,42 +182,26 @@ def build_response_populations(
             dtype=np.float32,
             shape=(count, len(genes)),
         )
-        for group_index, (name, group) in enumerate(
-            zip(partitions.fit + partitions.tune, groups, strict=True)
-        ):
-            full = raw.read_selected(
-                row_idx=group, gene_ids=tuple(raw.var_names)
-            ).values
-            expression = normalize_original_counts(full)
+        for group_index, (name, group) in enumerate(zip(names, groups, strict=True)):
+            expression = normalize_original_counts(
+                raw.read_selected(row_idx=group, gene_ids=tuple(raw.var_names)).values
+            )
             output = expression[:, output_columns]
             means.append(output.astype(np.float64).mean(0))
-            if group_index >= len(partitions.fit):
-                continue
             ids = raw.obs_names[group].astype(str)
             shared = np.asarray(
                 [known.get(str(cell), -1) for cell in ids], dtype=np.int64
             )
+            if not np.any(shared >= 0):
+                raise ValueError(f"Control-predictor training population lacks {name}")
+            training_means.append(output[shared >= 0].astype(np.float64).mean(0))
             coefficients = np.empty((len(group), bank.programs.shape[1]), np.float32)
             coefficients[shared >= 0] = state.coefficients[shared[shared >= 0]]
             missing = np.flatnonzero(shared < 0)
             if len(missing):
-                restored = solve_dense_nnls_tensor(
-                    torch.as_tensor(
-                        expression[missing][:, control_columns], device=device
-                    ),
-                    kernel,
-                    max_iterations=1500,
-                    tolerance=1e-5,
+                coefficients[missing] = np.asarray(
+                    [restored[str(cell)] for cell in ids[missing]]
                 )
-                coefficients[missing] = restored.coefficients.cpu().numpy()
-                restored_count += len(missing)
-                restored_kkt = max(
-                    restored_kkt, float(restored.maximum_kkt_violation.item())
-                )
-                restored_update = max(
-                    restored_update, float(restored.maximum_update.item())
-                )
-                restored_converged &= bool(restored.converged.item())
             joined = np.concatenate((state.coefficients[control_mask], coefficients))
             whitened = _whiten_on_controls(
                 joined, np.arange(len(joined)) < len(control_ids), ridge=1e-4
@@ -175,15 +215,11 @@ def build_response_populations(
                 torch.full((len(control_ids),), 1.0 / len(control_ids), device=device),
                 MatchedControlTransportConfig(),
             ).plan
-            local = (
-                transport / transport.sum(1, keepdim=True).clamp_min(1e-30)
-            ) @ controls
-            anchor = torch.as_tensor(anchors[group_index], device=device)
-            residual = (
-                torch.as_tensor(output, device=device)
-                - local
-                - (anchor - local.mean(0))
-            )
+            weights = transport / transport.sum(1, keepdim=True).clamp_min(1e-30)
+            anchors.append((weights.mean(0) @ controls).cpu().numpy())
+            if group_index >= len(partitions.fit):
+                continue
+            residual = torch.as_tensor(output, device=device) - weights @ controls
             lo = offsets[-1]
             cells[lo : lo + len(group)] = residual.cpu().numpy()
             offsets.append(lo + len(group))
@@ -191,19 +227,23 @@ def build_response_populations(
             cell_names.extend([name] * len(group))
         cells.flush()
     result = population_responses(
-        np.asarray(means), current, anchors, global_control_mean
+        np.asarray(means),
+        np.asarray(training_means),
+        np.asarray(anchors),
+        global_control_mean,
     )
     result.update(
-        perturbation_labels=np.asarray(partitions.fit + partitions.tune),
+        perturbation_labels=np.asarray(names),
         split_labels=np.asarray(
             ["fit"] * len(partitions.fit) + ["tune"] * len(partitions.tune)
         ),
         response_gene_ids=genes,
+        matched_control_means=np.asarray(anchors),
         residual_cell_ids=np.asarray(cell_ids),
         residual_cell_perturbation_labels=np.asarray(cell_names),
         residual_cell_split_labels=np.full(len(cell_ids), "fit"),
         cell_offsets=np.asarray(offsets, dtype=np.int64),
-        restored_cell_count=np.asarray(restored_count, dtype=np.int64),
+        restored_cell_count=np.asarray(len(restored), dtype=np.int64),
         restored_maximum_kkt_violation=np.asarray(restored_kkt),
         restored_maximum_update=np.asarray(restored_update),
         restored_converged=np.asarray(restored_converged),

@@ -7,10 +7,12 @@ a model is adopted; the model pointers remain the checkpoint authority.
 Viper owns `BenchmarkSpec` and `BenchmarkResult`: fixed evaluation inputs,
 metrics, criteria, and candidate/confirmation comparisons. RICO maintains
 its index of adopted results in `current.json`.
-The frozen choice is zero correction for both models. MIL has an independently
-confirmed cloud checkpoint; the three Hopfield seeds refer to completed native
-run snapshots. Their mean HOLD score is recorded separately from the canonical
-seed score. Adoption requires an explicit model choice.
+The frozen choice uses all-treated FIT/TUNE OT anchoring and zero added control
+correction. MIL seed 123464 has HOLD **0.6244887105**; Hopfield's three-seed mean
+is **0.6048337243**. Seed 123457 remains the canonical Hopfield checkpoint.
+[Saved direct results](../experiments/treated_qc_ablation_20261006/results.json)
+supply these scores. Independent confirmation and replay have not been run for
+these checkpoints. Previous Viper declarations remain historical records.
 
 Native declarations retain Viper's required
 `benchmarks/<benchmark_id>.spec.yaml` path. Run results belong beside the

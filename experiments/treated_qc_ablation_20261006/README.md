@@ -29,17 +29,16 @@ Excluded-cell projections are batched into blocks of 1,024 and saved separately.
 GenePT, PPI112, process exposures, and regulatory features reuse their unchanged
 1703-FIT inputs from the existing dataset assembly.
 
-Run directly, without Viper:
+## Adoption
 
-```sh
-PYTHONPATH=src:. python tools/run_treated_qc_ablation.py \
-  --sources experiments/treated_qc_ablation_20261006/sources.json \
-  --output experiments/treated_qc_ablation_20261006
-```
-
-This is an exploratory ablation. It does not change the frozen benchmark or
-model pointers. HOLD is a development comparison because earlier model choices
-used these outcomes.
+All-treated OT anchoring was adopted as the baseline on October 6.
+The [current benchmark index](../../benchmarks/current.json) and model pointers
+identify these completed results. Adoption reused saved checkpoints and scores;
+it ran no training, replay or Viper confirmation. The comparison driver and
+filtered-anchor shifting code have been removed. Future reconstruction uses the
+[all-treated response builder](../../src/rico/domain/response_populations.py)
+without a filtered-anchor dependency. Historical source paths and measured
+comparison records retain their original identities.
 
 ## Results
 

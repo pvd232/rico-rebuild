@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 
 import pytest
-import yaml
 
 from rico.domain.mil.config import ModelConfig
 from rico.stages.mil.config import MILTrainConfig
@@ -73,26 +72,24 @@ def test_retired_mil_choices_are_rejected(
         MILTrainConfig.model_validate(stage_override)
 
 
-def test_current_benchmark_index_matches_confirmed_receipts() -> None:
-    """The discovery index identifies real model pointers and verified score records."""
+def test_current_benchmark_index_matches_saved_direct_measurements() -> None:
+    """Bind adopted scores to their saved experiment without inheriting old confirmations."""
     index = json.loads((ROOT / "benchmarks/current.json").read_text())
     assert set(index["models"]) == {"mil", "hopfield"}
-    for entry in index["models"].values():
+    for family, entry in index["models"].items():
         pointer = json.loads((ROOT / entry["model_pointer"]).read_text())
         assert pointer["model_id"] == entry["model_id"]
         assert pointer["configuration"] == entry["configuration"]
-        # These immutable receipts record the storage schema used by their runs.
-        result = yaml.safe_load((ROOT / entry["verification"]).read_text())
-        assert isinstance(result, dict)
-        assert result["status"] in ("verified", "passed")
-        assert result["artifacts"]
-        assert all(artifact["passed"] for artifact in result["artifacts"])
-        metric = next(m for m in result["metrics"] if m["metric_id"] == index["metric"])
-        assert metric["matched"]
-        assert metric["candidate_value"] == entry["HOLD_pearson_delta"]
-        specification = ROOT / result["benchmark"]["stored_at"]["path"]
-        declaration = yaml.safe_load(specification.read_text())
-        assert declaration["execution_count"] == 2
+        rows = json.loads((ROOT / entry["measurement"]).read_text())
+        row = next(
+            row
+            for row in rows
+            if row["model"] == family and row["seed"] == pointer["canonical_seed"]
+        )
+        assert row["HOLD"] == entry["HOLD_pearson_delta"]
+        assert row["TUNE"] == entry["TUNE_pearson_delta"]
+        assert entry["independently_verified"] is False
+        assert "verification" not in entry
     assert not any(
         p.name.startswith("cluster64") for p in (ROOT / "benchmarks").iterdir()
     )

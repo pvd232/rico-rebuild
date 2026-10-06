@@ -3,7 +3,7 @@
 The final MIL and Hopfield models share the same perturbation population,
 response genes, matched population responses and main Family64 representation.
 MIL additionally uses cell-level observations and biological evidence graphs.
-This inventory follows the saved October 5 zero-correction inputs and their
+This inventory follows the adopted October 6 all-treated OT inputs and their
 builders; the [model records](ORIGINAL_SOURCE_MODELS.md) identify the frozen results.
 The [semantic review](MODEL_INPUT_SEMANTICS.md) explains each of the 21 input names.
 
@@ -32,11 +32,12 @@ Control expression is adjusted for mitochondrial fraction and immediate-early
 gene score, then shifted to nonnegative values. Consensus nonnegative matrix
 factorization (cNMF) supplies a control-program bank. Projecting cells into that bank supplies control-state
 coordinates for optimal transport (OT), which matches treated cells to control
-cells with similar states. The saved population anchors come from the QC-selected
-treated population; the final response means include all original treated cells.
+cells with similar states. Both FIT and TUNE anchors use all original treated
+cells, matched to the fixed QC-selected controls.
 The training response is the treated mean minus its matched-control anchor.
 The evaluation target is the treated mean minus the global control mean.
-MIL also receives matched cell residuals, aligned to the population anchor.
+MIL also receives each treated cell’s expression minus its own OT-matched
+control expression.
 These operations are defined in the
 [control-program builder](../src/rico/domain/control_programs.py) and
 [response builder](../src/rico/domain/response_populations.py).
@@ -119,11 +120,12 @@ linked above.
 
 ## Assembled inputs and provenance
 
-The two saved source lists are the consolidated machine-readable references:
-[MIL](../experiments/control_correction_comparison_20261005/mil_zero.sources.json)
-and [Hopfield](../experiments/control_correction_comparison_20261005/hopfield_zero.sources.json).
-Each entry identifies its producing run, output name and storage location.
-The **six shared entries refer to exactly the same producing runs and outputs**:
+The current prepared input lists are [MIL](../configs/inputs/mil.json) and
+[Hopfield](../configs/inputs/hopfield.json). Their shared upstream inputs are
+listed in [shared_inputs.json](../experiments/treated_qc_ablation_20261006/shared_inputs.json).
+The original downloads, unchanged biological priors and training settings are
+identified in the [experiment source record](../experiments/treated_qc_ablation_20261006/sources.json).
+The **six shared entries refer to the same shared files**:
 
 | Shared entry | Derived input and use |
 |---|---|
@@ -141,25 +143,15 @@ cell projections and target coordinates; it is distinct from the signed
 210-program dictionary. The
 [MIL declaration](../src/rico/plans/mil_sources.py) enumerates the 15 current
 assembly inputs. The redundant `memberships` package copy has been removed;
-the annotation matrix remains upstream of Family64. Saved source lists retain
+the annotation matrix remains upstream of Family64. The experiment source record retains
 the original assembly references. MIL also records `benchmark_split` and
 `benchmark_truth` separately.
 
-Hopfield's source list adds `raw_atlas`, `slim_atlas` and `control_state` for
-benchmark-truth construction. Its
-[declaration](../src/rico/plans/hopfield_sources.py) separates those from the six
-model-dataset inputs. HOLD outcomes remain outside the training response bank;
-both final models use the same saved HOLD benchmark truth and gene order.
-
-The [MIL input configuration](../configs/inputs/mil.json) identifies the final
-zero-correction assembly. The [Hopfield model pointer](../models/asymmetric_hopfield.json)
-identifies the exact inputs in each saved run; the general
-[Hopfield input configuration](../configs/inputs/hopfield.json) still describes
-the earlier distribution-correction assembly. The
-[benchmark index](../benchmarks/current.json) identifies the final model records.
-
-Original downloads and derived outputs reside in their producing Viper run
-artifacts, including cloud storage references in the source lists. Repository
-`configs/inputs/` files describe those references; their local `inputs/…` paths
-describe where a consuming run materializes them. Large tensors are stored as
-artifacts rather than checked into Git.
+Benchmark truth remains separate from model-dataset inputs. Both models use
+the same saved HOLD outcomes and gene order. The current input configurations
+identify remote file locations; locally copied checkpoints and predictions are
+indexed in the [artifact record](../experiments/treated_qc_ablation_20261006/artifact_index.json).
+Full tensors remain on the stopped `rico-source-l4-uswest4c` VM’s persistent disk.
+The [benchmark index](../benchmarks/current.json) identifies the adopted scores
+and checkpoint pointers. Current files describe direct numerical execution;
+Viper publication commands require explicit native run references.

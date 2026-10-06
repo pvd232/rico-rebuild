@@ -54,8 +54,8 @@ def execute(
             variant(
                 "canonical",
                 stages=stages,
-                estimator=stages["build_matched_control_residuals"].outputs[
-                    "matched_control_residuals"
+                estimator=stages["build_response_populations"].outputs[
+                    "population_responses"
                 ],
             ),
         ),

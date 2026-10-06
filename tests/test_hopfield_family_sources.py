@@ -12,7 +12,9 @@ from rico.plans.model_inputs import DATASET_FILES, load_model_inputs
 def _inputs():
     """Bind the current original-source reconstruction without fetching its artifacts."""
     root = Path(__file__).resolve().parents[1]
-    inputs = load_model_inputs(root / "configs/inputs/hopfield.json", "hopfield")
+    inputs = load_model_inputs(
+        root / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
+    )
     return {name: inputs[name] for name in DATASET_FILES["hopfield"]}
 
 

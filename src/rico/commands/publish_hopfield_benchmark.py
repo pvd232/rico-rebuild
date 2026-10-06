@@ -27,7 +27,7 @@ def execute(
     confirm: bool = True,
     training_config: HopfieldTrainConfig | None = None,
     publish_cloud: bool = False,
-    model_inputs: Path = Path("configs/inputs/hopfield.json"),
+    model_inputs: Path,
 ) -> dict[str, object]:
     root = Path(root).resolve()
     source = read_git_source(root)
@@ -114,7 +114,7 @@ def main() -> None:
     parser.add_argument(
         "--model-inputs",
         type=Path,
-        default=Path("configs/inputs/hopfield.json"),
+        required=True,
         help="Artifact references from completed original-source reconstruction",
     )
     parser.add_argument("--experiment-id", required=True)

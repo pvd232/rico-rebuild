@@ -4,10 +4,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import anndata as ad
+import h5py
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 
+from rico.config import MatchedControlTransportConfig
 from rico.domain import response_populations as populations
 from rico.domain.control_state import PerturbationSplitOrder
 
@@ -31,33 +34,36 @@ def test_shared_model_targets_use_original_treated_means() -> None:
         )
 
 
-def test_original_cell_rebuild_restores_qc_excluded_fit_cells(
+def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Recover the second FIT cell and preserve HOLD exclusion through transport."""
+    """Transport both treated populations, retain QC controls and keep HOLD unread."""
     counts = np.asarray(
-        [[2, 1, 3], [1, 3, 2], [2, 4, 3], [8, 1, 1], [1, 7, 2], [np.nan] * 3],
+        [
+            [2, 1, 3],
+            [1, 3, 2],
+            [9, 1, 1],
+            [2, 4, 3],
+            [8, 1, 1],
+            [1, 7, 2],
+            [7, 2, 1],
+            [np.nan] * 3,
+        ],
         np.float32,
     )
-    names = ["c0", "c1", "f0", "f1", "t0", "h0"]
-    labels = ["non-targeting", "non-targeting", "F", "F", "T", "H"]
+    names = ["c0", "c1", "excluded_control", "f0", "f1", "t0", "t1", "h0"]
+    labels = ["non-targeting"] * 3 + ["F", "F", "T", "T", "H"]
     genes = ["g0", "g1", "g2"]
     observation = pd.DataFrame({"gene": labels}, index=pd.Index(names))
     variables = pd.DataFrame(index=pd.Index(genes))
-    raw = ad.AnnData(
-        counts,
-        obs=observation,
-        var=variables,
-    )
     raw_path = tmp_path / "raw.h5ad"
-    raw.write_h5ad(raw_path)
-    legal = np.asarray([0, 1, 2, 4], dtype=np.int64)
+    ad.AnnData(counts, obs=observation, var=variables).write_h5ad(raw_path)
+    legal = np.asarray([0, 1, 3, 5], dtype=np.int64)
     normalized = populations.normalize_original_counts(counts[legal])
-    slim = ad.AnnData(
-        normalized, obs=observation.iloc[legal].copy(), var=variables.copy()
-    )
     slim_path = tmp_path / "slim.h5ad"
-    slim.write_h5ad(slim_path)
+    ad.AnnData(
+        normalized, obs=observation.iloc[legal].copy(), var=variables.copy()
+    ).write_h5ad(slim_path)
     state = SimpleNamespace(
         cell_ids=np.asarray(names)[legal],
         split_labels=np.asarray(["control", "control", "fit", "tune"]),
@@ -66,15 +72,20 @@ def test_original_cell_rebuild_restores_qc_excluded_fit_cells(
     bank = SimpleNamespace(programs=np.eye(2, dtype=np.float32), gene_ids=("g0", "g1"))
     monkeypatch.setattr(populations, "_load_control_state", lambda *_: state)
     monkeypatch.setattr(populations, "_load_program_bank", lambda *_: bank)
-    matched_path = tmp_path / "matched.npz"
-    anchors = np.repeat(normalized[:2].mean(0, keepdims=True), 2, axis=0)
-    np.savez(
-        matched_path,
-        perturbation_labels=np.asarray(["F", "T"]),
-        response_gene_ids=np.asarray(genes),
-        matched_control_means=anchors,
-        treated_means=normalized[2:],
-    )
+    transported = []
+
+    def transport(
+        cost: torch.Tensor,
+        treated_weights: torch.Tensor,
+        control_weights: torch.Tensor,
+        config: MatchedControlTransportConfig,
+    ) -> SimpleNamespace:
+        """Assign each original treated cell a distinct observed control donor."""
+        assert cost.shape == (2, 2)
+        transported.append(cost)
+        return SimpleNamespace(plan=torch.eye(2))
+
+    monkeypatch.setattr(populations, "_sinkhorn_plan", transport)
     cells_path = tmp_path / "mil_cells.npy"
     result = populations.build_response_populations(
         raw_atlas_path=raw_path,
@@ -83,19 +94,51 @@ def test_original_cell_rebuild_restores_qc_excluded_fit_cells(
         control_state_metadata_path=tmp_path / "state.json",
         control_program_bank_path=tmp_path / "bank.npz",
         control_program_bank_metadata_path=tmp_path / "bank.json",
-        matched_residuals_path=matched_path,
+        response_gene_ids=tuple(genes),
         partitions=PerturbationSplitOrder(fit=("F",), tune=("T",), hold=("H",)),
         cell_residuals_destination=cells_path,
         device="cpu",
     )
+    assert len(transported) == 2
+    assert result["restored_cell_count"] == 2
     np.testing.assert_array_equal(result["residual_cell_ids"], ["f0", "f1"])
     np.testing.assert_array_equal(result["cell_offsets"], [0, 2])
-    historical = populations.normalize_original_counts(counts[2:4]).mean(0)
+    anchor = normalized[:2].mean(0)
+    all_treated = populations.normalize_original_counts(counts[3:7])
     np.testing.assert_allclose(
-        result["residuals"][0], historical - anchors[0], rtol=1e-6, atol=1e-6
+        result["matched_control_means"], np.stack([anchor, anchor]), atol=1e-6
     )
     np.testing.assert_allclose(
-        np.load(cells_path).mean(0), result["residuals"][0], rtol=1e-6, atol=1e-6
+        result["residuals"], all_treated.reshape(2, 2, 3).mean(1) - anchor, atol=1e-6
     )
-    assert not np.array_equal(result["residuals"][0], result["control_residuals"][0])
-    assert np.isfinite(np.load(cells_path)).all()
+    np.testing.assert_allclose(
+        result["control_residuals"], normalized[2:] - anchor, atol=1e-6
+    )
+    np.testing.assert_allclose(
+        np.load(cells_path), all_treated[:2] - normalized[:2], atol=1e-6
+    )
+    np.testing.assert_allclose(
+        np.load(cells_path).mean(0), result["residuals"][0], atol=1e-6
+    )
+    np.testing.assert_allclose(
+        result["global_control_truth"],
+        all_treated.reshape(2, 2, 3).mean(1)
+        - normalized[:2].astype(np.float64).mean(0),
+        atol=1e-6,
+    )
+    assert np.isfinite(result["residuals"]).all()
+
+
+def test_sequential_control_read_preserves_requested_order(tmp_path: Path) -> None:
+    """Read unsorted controls across dense blocks with a reversed gene axis."""
+    path = tmp_path / "atlas.h5ad"
+    values = np.arange(9000 * 3, dtype=np.float32).reshape(9000, 3)
+    with h5py.File(path, "w") as archive:
+        archive.create_dataset("X", data=values)
+        obs = archive.create_group("obs")
+        obs.create_dataset("_index", data=np.arange(9000).astype("S"))
+        var = archive.create_group("var")
+        var.create_dataset("_index", data=np.asarray(["a", "b", "c"], dtype="S"))
+    rows = np.asarray([8999, 2, 8191, 8192], dtype=np.int64)
+    observed = populations.read_control_expression(path, rows, ("c", "a"))
+    np.testing.assert_array_equal(observed, values[rows][:, [2, 0]])

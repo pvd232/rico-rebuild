@@ -7,7 +7,7 @@ from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.config import ControlStateProjectionConfig, MatchedControlTransportConfig
+from rico.config import ControlStateProjectionConfig
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.data.response_truth import build_hold_truth
 from rico.domain.control_programs import write_deterministic_npz
@@ -16,10 +16,7 @@ from rico.domain.control_state import (
     build_control_state_projection,
     write_control_state_projection,
 )
-from rico.domain.matched_control_residuals import (
-    build_matched_control_residuals,
-    write_matched_control_residuals,
-)
+from rico.domain.gene_panels import ResponseProgramPanel
 from rico.domain.mil.serialization import save_tensor_file
 from rico.domain.response_geometry import build_response_geometry
 from rico.domain.response_populations import build_response_populations
@@ -61,6 +58,9 @@ def benchmark_truth(context: StageContext[BuildConfig]) -> None:
 @build(config=ResponseSplitConfig)
 def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
     """Rebuild shared model responses from all original treated cells."""
+    panel = ResponseProgramPanel.model_validate_json(
+        context.inputs["response_program_panel"].read_bytes()
+    )
     result = build_response_populations(
         raw_atlas_path=context.inputs["raw_atlas"],
         slim_atlas_path=context.inputs["slim_atlas"],
@@ -70,7 +70,7 @@ def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
         control_program_bank_metadata_path=context.inputs[
             "control_program_bank_metadata"
         ],
-        matched_residuals_path=context.inputs["matched_control_residuals"],
+        response_gene_ids=tuple(gene.ensembl_gene_id for gene in panel.genes),
         partitions=context.config.partitions,
         cell_residuals_destination=context.outputs["mil_cell_residuals"],
         device="cuda",
@@ -82,8 +82,8 @@ def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
 def response_geometry(context: StageContext[ResponseSplitConfig]) -> None:
     """Persist the FIT response basis and teacher cell pool before downstream fitting."""
     result = build_response_geometry(
-        context.inputs["matched_control_residuals"],
-        context.inputs["matched_control_residual_cells"],
+        context.inputs["population_responses"],
+        context.inputs["mil_cell_residuals"],
         context.config.partitions,
         device="cuda",
     )
@@ -136,25 +136,5 @@ def control_state(context: StageContext[ControlStateProjectionConfig]) -> None:
     write_control_state_projection(
         context.outputs["control_state"],
         context.outputs["control_state_metadata"],
-        result,
-    )
-
-
-@build(config=MatchedControlTransportConfig)
-def matched_responses(context: StageContext[MatchedControlTransportConfig]) -> None:
-    """Persist matched-control means and cell residuals for FIT and TUNE cells."""
-    result = build_matched_control_residuals(
-        context.inputs["slim_atlas"],
-        context.inputs["control_state"],
-        context.inputs["control_state_metadata"],
-        context.inputs["response_program_panel"],
-        context.inputs["perturbation_splits"],
-        context.config,
-        device="cuda",
-    )
-    write_matched_control_residuals(
-        context.outputs["matched_control_residuals"],
-        context.outputs["matched_control_residual_cells"],
-        context.outputs["matched_control_residuals_metadata"],
         result,
     )

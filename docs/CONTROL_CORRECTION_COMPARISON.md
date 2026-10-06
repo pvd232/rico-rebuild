@@ -47,7 +47,10 @@ uses 6,757 annotation columns, 128 physical-PPI coordinates and 128 CORUM
 coordinates. Its complete run graph has passed cloud verification.
 Model comparators: [current benchmark index](../benchmarks/current.json).
 
-## Measured results
+## October 5 measured results
+
+These measurements precede the adopted all-treated OT baseline. Current
+checkpoints and scores are listed in [methods and results](ORIGINAL_SOURCE_MODELS.md).
 
 | Correction | MIL HOLD, seed 123464 | Hopfield HOLD, mean of three seeds |
 |---|---:|---:|
@@ -67,8 +70,8 @@ their measured values; the choice includes the lower Hopfield mean.
 
 The [twelve-run summary](../experiments/control_correction_comparison_20261005/comparison_summary.json)
 contains per-seed scores and saved prediction hashes. The earlier distribution
-models have independent confirmation and exact TUNE/HOLD replay. The frozen MIL
-zero model also has those existing checks. The three frozen Hopfield zero runs
+models have independent confirmation and exact TUNE/HOLD replay. The October 5 MIL
+zero model also has those existing checks. The three October 5 Hopfield zero runs
 have successful candidate measurements and saved selection records. Their
 saved checks cover candidate execution; independent confirmation and replay
 remain outside that verification. Freezing the models ran neither

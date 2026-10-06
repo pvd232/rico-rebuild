@@ -1,178 +1,80 @@
 {
-  "responses": {
-    "run": {
-      "sha256": "733eaaa75ab2fdc4b5e5636fe8c31faede74a77274edec828aa213b15ffd6a33",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "48a435f1024a87713767a8f6914d666daa79e0799a93c2d416a837b565d79eb7",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M47892Y7RKBQBV58K3PT0MFM/resolved.yaml"
-      },
-      "kind": "resolved_run"
-    },
-    "artifact": {
-      "stage_id": "build_hopfield_dataset",
-      "artifact_name": "responses"
-    },
-    "path": "inputs/hopfield/responses.pt",
-    "data_role": "validation"
+  "schema": "rico.direct-model-inputs.v1",
+  "model": "hopfield",
+  "experiment": "experiments/treated_qc_ablation_20261006",
+  "shared_inputs": "experiments/treated_qc_ablation_20261006/shared_inputs.json",
+  "storage": {
+    "project": "mantra-477901",
+    "instance": "rico-source-l4-uswest4c",
+    "zone": "us-west4-c",
+    "full_inputs": "stopped VM persistent disk",
+    "local": "checkpoints, predictions and selected JSON records"
   },
-  "queries": {
-    "run": {
-      "sha256": "733eaaa75ab2fdc4b5e5636fe8c31faede74a77274edec828aa213b15ffd6a33",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "48a435f1024a87713767a8f6914d666daa79e0799a93c2d416a837b565d79eb7",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M47892Y7RKBQBV58K3PT0MFM/resolved.yaml"
-      },
-      "kind": "resolved_run"
+  "ot_treated_population": "all original FIT and TUNE cells",
+  "control_cells": 10576,
+  "control_correction": "zero",
+  "files": {
+    "responses": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/responses.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/responses.pt",
+      "data_role": "validation"
     },
-    "artifact": {
-      "stage_id": "build_hopfield_dataset",
-      "artifact_name": "queries"
+    "queries": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/queries.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/queries.pt",
+      "data_role": "validation"
     },
-    "path": "inputs/hopfield/queries.pt",
-    "data_role": "validation"
-  },
-  "validation": {
-    "run": {
-      "sha256": "733eaaa75ab2fdc4b5e5636fe8c31faede74a77274edec828aa213b15ffd6a33",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "48a435f1024a87713767a8f6914d666daa79e0799a93c2d416a837b565d79eb7",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M47892Y7RKBQBV58K3PT0MFM/resolved.yaml"
-      },
-      "kind": "resolved_run"
+    "validation": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/validation.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/validation.pt",
+      "data_role": "validation"
     },
-    "artifact": {
-      "stage_id": "build_hopfield_dataset",
-      "artifact_name": "validation"
+    "family": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/selected_family.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/selected_family.pt",
+      "data_role": "validation"
     },
-    "path": "inputs/hopfield/validation.pt",
-    "data_role": "validation"
-  },
-  "split": {
-    "run": {
-      "sha256": "733eaaa75ab2fdc4b5e5636fe8c31faede74a77274edec828aa213b15ffd6a33",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "48a435f1024a87713767a8f6914d666daa79e0799a93c2d416a837b565d79eb7",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M47892Y7RKBQBV58K3PT0MFM/resolved.yaml"
-      },
-      "kind": "resolved_run"
+    "split": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/split.json",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/split.json",
+      "data_role": "validation",
+      "sha256": "e8ae9a66809fedef05348d29d56529c7887f9b2769185a1c2e944984f7e7b5dc",
+      "bytes": 31295
     },
-    "artifact": {
-      "stage_id": "build_hopfield_dataset",
-      "artifact_name": "split"
+    "catalog": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/catalog.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/catalog.pt",
+      "data_role": "validation"
     },
-    "path": "inputs/hopfield/split.json",
-    "data_role": "validation"
-  },
-  "family": {
-    "run": {
-      "sha256": "733eaaa75ab2fdc4b5e5636fe8c31faede74a77274edec828aa213b15ffd6a33",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "48a435f1024a87713767a8f6914d666daa79e0799a93c2d416a837b565d79eb7",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M47892Y7RKBQBV58K3PT0MFM/resolved.yaml"
-      },
-      "kind": "resolved_run"
+    "fit_data": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/fit_data.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/fit_data.pt",
+      "data_role": "validation"
     },
-    "artifact": {
-      "stage_id": "build_hopfield_dataset",
-      "artifact_name": "family"
+    "keys": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/keys.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/keys.pt",
+      "data_role": "validation"
     },
-    "path": "inputs/hopfield/family.pt",
-    "data_role": "validation"
-  },
-  "catalog": {
-    "run": {
-      "sha256": "733eaaa75ab2fdc4b5e5636fe8c31faede74a77274edec828aa213b15ffd6a33",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "48a435f1024a87713767a8f6914d666daa79e0799a93c2d416a837b565d79eb7",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M47892Y7RKBQBV58K3PT0MFM/resolved.yaml"
-      },
-      "kind": "resolved_run"
+    "teacher": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/teacher.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/teacher.pt",
+      "data_role": "validation"
     },
-    "artifact": {
-      "stage_id": "build_hopfield_dataset",
-      "artifact_name": "catalog"
+    "calibration": {
+      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/calibration.json",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/calibration.json",
+      "data_role": "validation",
+      "sha256": "52d384dc94f9d02f18056a5e108bdd8383bf563f4ea4b999e027603f98033548",
+      "bytes": 233
     },
-    "path": "inputs/hopfield/catalog.json",
-    "data_role": "validation"
-  },
-  "benchmark_split": {
-    "run": {
-      "sha256": "40f05dc04031b67f3e4a7bee2b16b0bc8c0017e2492014490a90b8a035065df4",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "6d0174cac4e20a5f0313d12a7720f4f73c59366b04f74871bb3365b83e30dc9c",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M46T08AKJ774F7EC5EX660JC/resolved.yaml"
-      },
-      "kind": "resolved_run"
+    "benchmark_split": {
+      "remote_path": "/home/machina/rico-source-rebuild-20261005/.viper/workspaces/01M46TDWWND5HKB08NTKQPRD4D/attempt-5/inputs/evaluate_hopfield/test/hopfield/benchmark_split.npz",
+      "data_role": "benchmark"
     },
-    "artifact": {
-      "stage_id": "build_benchmark_truth",
-      "artifact_name": "split"
-    },
-    "path": "inputs/hopfield/benchmark_split.npz",
-    "data_role": "benchmark"
-  },
-  "benchmark_truth": {
-    "run": {
-      "sha256": "40f05dc04031b67f3e4a7bee2b16b0bc8c0017e2492014490a90b8a035065df4",
-      "bytes": 1004,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "6d0174cac4e20a5f0313d12a7720f4f73c59366b04f74871bb3365b83e30dc9c",
-        "path": "experiments/model_hopfield_1703_source_rebuild/runs/canonical/01M46T08AKJ774F7EC5EX660JC/resolved.yaml"
-      },
-      "kind": "resolved_run"
-    },
-    "artifact": {
-      "stage_id": "build_benchmark_truth",
-      "artifact_name": "truth"
-    },
-    "path": "inputs/hopfield/benchmark_truth.npz",
-    "data_role": "benchmark"
+    "benchmark_truth": {
+      "remote_path": "/home/machina/rico-source-rebuild-20261005/.viper/workspaces/01M46TDWWND5HKB08NTKQPRD4D/attempt-5/inputs/evaluate_hopfield/scoring_truth/hopfield/benchmark_truth.npz",
+      "data_role": "benchmark"
+    }
   }
 }

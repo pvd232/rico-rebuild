@@ -53,7 +53,6 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
     assert tuple(stages) == (
         "build_perturbation_splits",
         "build_control_state_projection",
-        "build_matched_control_residuals",
         "build_response_populations",
         "fit_response_geometry",
     )
@@ -77,15 +76,16 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
         projection.spec.inputs["perturbation_splits"]
         == stages["build_perturbation_splits"].outputs["perturbation_splits"]
     )
-    responses = stages["build_matched_control_residuals"]
+    responses = stages["build_response_populations"]
     assert responses.spec.inputs["control_state"] == projection.outputs["control_state"]
-    assert (
-        responses.spec.outputs["matched_control_residual_cells"].data_role
-        == "validation"
-    )
+    assert responses.spec.outputs["mil_cell_residuals"].data_role == "validation"
     assert "hold_truth" not in responses.spec.inputs
+    assert (
+        responses.spec.inputs["response_program_panel"]
+        == sources["response_program_panel"]
+    )
+    assert "matched_control_residuals" not in responses.spec.inputs
     for stage_id in (
-        "build_matched_control_residuals",
         "build_response_populations",
         "fit_response_geometry",
     ):

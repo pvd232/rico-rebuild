@@ -21,7 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize("model", ("mil", "hopfield"))
 def test_sources_are_portable_reconstruction_references(model: ModelName) -> None:
     """Bind final assemblies instead of downloads of historical prepared bundles."""
-    inputs = load_model_inputs(ROOT / f"configs/inputs/{model}.json", model)
+    inputs = load_model_inputs(
+        ROOT / f"archive/configs/inputs/{model}_filtered_ot_20261005.json", model
+    )
     for name, value in inputs.items():
         assert isinstance(value.run.stored_at, GcsFileRef)
         if name in DATASET_FILES[model]:
@@ -34,7 +36,9 @@ def test_sources_are_portable_reconstruction_references(model: ModelName) -> Non
 
 def test_missing_source_fails_before_constructing_model_plan(tmp_path: Path):
     """Require every reconstructed component before execution can begin."""
-    inputs = json.loads((ROOT / "configs/inputs/mil.json").read_text())
+    inputs = json.loads(
+        (ROOT / "archive/configs/inputs/mil_filtered_ot_20261005.json").read_text()
+    )
     del inputs["dependency"]
     path = tmp_path / "inputs.json"
     path.write_text(json.dumps(inputs))
@@ -44,7 +48,9 @@ def test_missing_source_fails_before_constructing_model_plan(tmp_path: Path):
 
 def test_mil_uses_shared_family_and_requires_download_ancestry():
     """Keep the assembled Family64 and exclude HOLD truth from the training graph."""
-    inputs = load_model_inputs(ROOT / "configs/inputs/mil.json", "mil")
+    inputs = load_model_inputs(
+        ROOT / "archive/configs/inputs/mil_filtered_ot_20261005.json", "mil"
+    )
     stages, training, _ = declare_training_pipeline(
         {
             name: inputs[name]
@@ -72,7 +78,9 @@ def test_mil_uses_shared_family_and_requires_download_ancestry():
 )
 def test_reconstructed_inputs_reject_role_changes(tmp_path: Path, name: str, role: str):
     """Reject evaluation inputs in training and benchmark-truth downgrades."""
-    inputs = json.loads((ROOT / "configs/inputs/mil.json").read_text())
+    inputs = json.loads(
+        (ROOT / "archive/configs/inputs/mil_filtered_ot_20261005.json").read_text()
+    )
     inputs[name]["data_role"] = role
     path = tmp_path / "inputs.json"
     path.write_text(json.dumps(inputs))
@@ -85,7 +93,9 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reuse_truth: bool
 ) -> None:
     """Reuse exact benchmark references while excluding the raw-Atlas truth stage."""
-    current = load_model_inputs(ROOT / "configs/inputs/hopfield.json", "hopfield")
+    current = load_model_inputs(
+        ROOT / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
+    )
     benchmark = {name: current[name] for name in ("benchmark_split", "benchmark_truth")}
     destination = tmp_path / "run/resolved.yaml"
     destination.parent.mkdir()

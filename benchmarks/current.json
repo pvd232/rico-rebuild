@@ -1,28 +1,31 @@
 {
   "schema": "rico.current-benchmarks.v1",
   "metric": "pearson_delta",
+  "status": "FROZEN",
+  "ot_treated_population": "all original FIT and TUNE cells",
+  "control_correction": "zero",
+  "selection_reason": "User adopted all-treated OT anchoring as the baseline. Saved direct measurements; no independent replay or Viper confirmation. HOLD scores are development results.",
   "models": {
     "mil": {
+      "model_id": "direct_mil_all_treated_ot_20261006",
+      "configuration": "experiments/treated_qc_ablation_20261006/sources.json",
+      "model_inputs": "configs/inputs/mil.json",
+      "measurement": "experiments/treated_qc_ablation_20261006/results.json",
+      "independently_verified": false,
       "model_pointer": "models/direct_mil.json",
-      "model_id": "direct_mil_control_zero_20261005",
-      "configuration": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/stages/train_shared_program/spec.yaml",
-      "measurement": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/attempts/1/measurements/evaluate_response.pearson_delta.jsonl",
-      "HOLD_pearson_delta": 0.6241416640081178,
-      "independently_verified": true,
-      "verification": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/benchmark.result.yaml",
-      "cloud_verification": "experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/benchmark.result.cloud.yaml"
+      "HOLD_pearson_delta": 0.6244887105305881,
+      "TUNE_pearson_delta": 0.6630993782634516
     },
     "hopfield": {
-      "model_pointer": "models/asymmetric_hopfield.json",
-      "model_id": "asymmetric_hopfield_control_zero_20261005",
-      "configuration": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/stages/train_hopfield/spec.yaml",
-      "measurement": "experiments/hopfield_control_no_joung_zero_20261005/runs/expanded/01M47AVRVRQAA2TJ5AH6P63RT7/attempts/1/measurements/evaluate_hopfield.pearson_delta.jsonl",
-      "HOLD_pearson_delta": 0.6046831491347185,
+      "model_id": "asymmetric_hopfield_all_treated_ot_20261006",
+      "configuration": "experiments/treated_qc_ablation_20261006/sources.json",
+      "model_inputs": "configs/inputs/hopfield.json",
+      "measurement": "experiments/treated_qc_ablation_20261006/results.json",
       "independently_verified": false,
-      "mean_HOLD_pearson_delta": 0.6039023935264615
+      "model_pointer": "models/asymmetric_hopfield.json",
+      "HOLD_pearson_delta": 0.6029313668314609,
+      "TUNE_pearson_delta": 0.6510025444850446,
+      "mean_HOLD_pearson_delta": 0.6048337243184457
     }
-  },
-  "status": "FROZEN",
-  "control_correction": "zero",
-  "selection_reason": "Final model choice requested by the user; scores are development results."
+  }
 }

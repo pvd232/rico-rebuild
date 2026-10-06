@@ -12,7 +12,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIRMED_MODELS = (
-    "direct_mil.json",
+    "archive/direct_mil_filtered_ot_20261005.json",
     "archive/direct_mil_distribution_control_20261005.json",
     "archive/asymmetric_hopfield_distribution_control_20261005.json",
 )
@@ -41,26 +41,16 @@ def test_current_model_pointers_resolve_local_records(
     fields = [
         "configuration",
         "model_inputs",
-        "native_candidate",
-        "publication",
         "methods",
-        "historical_pointer",
         "measurement",
+        "runtime",
+        "artifact_index",
+        "input_comparison",
     ]
-    if model["independently_verified"]:
-        fields.extend(
-            (
-                "native_confirmation",
-                "cloud_publication",
-                "cloud_verification",
-                "cloud_benchmark_reference",
-                "checkpoint_replay",
-            )
-        )
-    else:
-        assert model["status"] == "FROZEN"
-        assert "native_confirmation" not in model
-        assert "checkpoint_replay" not in model
+    assert model["independently_verified"] is False
+    assert model["status"] == "FROZEN"
+    assert "native_confirmation" not in model
+    assert "checkpoint_replay" not in model
     for field in fields:
         assert (ROOT / model[field]).is_file(), (filename, field, model[field])
 
@@ -141,70 +131,43 @@ def test_current_cloud_records_bind_confirmed_checkpoints(filename: str) -> None
     "family,filename",
     [("mil", "direct_mil.json"), ("hopfield", "asymmetric_hopfield.json")],
 )
-def test_frozen_zero_models_bind_saved_measurements(family: str, filename: str) -> None:
-    """Bind the final choice to completed runs and keep confirmation claims separate."""
+def test_frozen_all_treated_models_bind_saved_measurements(
+    family: str, filename: str
+) -> None:
+    """Use the completed all-treated scores, checkpoints and TUNE-selected policies."""
     model = json.loads((ROOT / "models" / filename).read_text())
-    summary = json.loads((ROOT / model["control_comparison"]).read_text())
     index = json.loads((ROOT / "benchmarks/current.json").read_text())
+    rows = json.loads((ROOT / model["measurement"]).read_text())
+    artifacts = json.loads((ROOT / model["artifact_index"]).read_text())
+    inputs = json.loads((ROOT / model["model_inputs"]).read_text())
     assert model["status"] == index["status"] == "FROZEN"
     assert model["control_correction"] == index["control_correction"] == "zero"
-    assert summary["retained_correction"] == "zero"
+    assert model["ot_treated_cells"] == 253188
+    assert model["ot_control_cells"] == inputs["control_cells"] == 10576
     assert model["control_prior_blocks"] == ["annotation", "ppi", "corum"]
     assert model["control_Joung_inputs"] is False
+    assert inputs["schema"] == "rico.direct-model-inputs.v1"
+    assert inputs["ot_treated_population"] == "all original FIT and TUNE cells"
     assert index["models"][family]["model_id"] == model["model_id"]
-    sources = json.loads(
-        (
-            ROOT
-            / f"experiments/control_correction_comparison_20261005/{family}_zero.sources.json"
-        ).read_text()
-    )
-    assert sources["control_components"]["artifact"]["artifact_name"] == "zero"
     for record in model.get("seeds", [model]):
         row = next(
-            r
-            for r in summary["runs"]
-            if r["model"] == family
-            and r["arm"] == "zero"
-            and r["seed"] == record["canonical_seed"]
+            row
+            for row in rows
+            if row["model"] == family and row["seed"] == record["canonical_seed"]
         )
-        assert row["TUNE_pearson_delta"] == record["canonical_TUNE_PD"]
-        assert row["HOLD_pearson_delta"] == record["canonical_HOLD_PD"]
-        assert row["candidate"] == record["native_candidate"]
-        run_path = ROOT / record["native_candidate"]
-        run = yaml.safe_load(run_path.read_text())
-        assert run["status"] == "succeeded"
-        attempt_path = (
-            run_path.parent / f"attempts/{run['successful_attempt_id']}/resolved.yaml"
-        )
-        attempt = yaml.safe_load(attempt_path.read_text())
-        assert attempt["status"] == "succeeded"
-        publication = json.loads((ROOT / record["publication"]).read_text())
-        assert publication["independently_verified"] == record["independently_verified"]
-        measurements = [
-            json.loads(line)
-            for line in (ROOT / record["measurement"]).read_text().splitlines()
-        ]
-        assert measurements[-1]["value"] == pytest.approx(
-            record["canonical_HOLD_PD"], abs=1e-7
-        )
+        assert row["TUNE"] == record["canonical_TUNE_PD"]
+        assert row["HOLD"] == record["canonical_HOLD_PD"]
+        checkpoint = record["selected_checkpoint"]
+        expected = artifacts[checkpoint["path"]]
+        assert checkpoint["sha256"] == expected["sha256"]
+        assert checkpoint["bytes"] == expected["bytes"]
+        assert checkpoint["remote_path"] == expected["path"]
         if family == "hopfield":
-            checkpoint = record["selected_checkpoint"]
-            stage = next(
-                s
-                for s in attempt["resolved_stages"]
-                if s["stage_id"] == "train_hopfield"
-            )
-            assert checkpoint["stage"] == stage
-            spec = yaml.safe_load((ROOT / record["configuration"]).read_text())
-            assert checkpoint["path"] == spec["outputs"]["model"]["path"]
-            assert checkpoint["artifact_name"] == "model"
             policy = json.loads((ROOT / record["selection"]).read_text())["policy"]
             assert policy["epoch"] == record["selected_epoch"]
             assert policy["topk"] == record["top_k"]
             assert policy["regime"] == record["retrieval_policy"]
-            assert (ROOT / record["model_inputs"]).is_file()
     if family == "hopfield":
-        assert model["mean_HOLD_PD"] == summary["HOLD_means"]["hopfield/zero"]
-        assert (
-            index["models"][family]["mean_HOLD_pearson_delta"] == model["mean_HOLD_PD"]
-        )
+        expected_mean = sum(row["HOLD"] for row in rows if row["model"] == family) / 3
+        assert model["mean_HOLD_PD"] == expected_mean
+        assert index["models"][family]["mean_HOLD_pearson_delta"] == expected_mean

@@ -1,0 +1,165 @@
+{
+  "checks": {
+    "pyright": {
+      "command": [
+        "pyright",
+        "src",
+        "src/rico/commands/publish_hopfield_benchmark.py",
+        "src/rico/commands/publish_mil_benchmark.py",
+        "src/rico/commands/rebuild_response_sources.py",
+        "src/rico/domain/matched_control_residuals.py",
+        "src/rico/domain/response_populations.py",
+        "src/rico/plans/response_sources.py",
+        "src/rico/stages/response_sources.py",
+        "tests/test_active_model_packages.py",
+        "tests/test_control_comparison_driver.py",
+        "tests/test_hopfield_family_sources.py",
+        "tests/test_hopfield_publication.py",
+        "tests/test_model_input_sources.py",
+        "tests/test_repository_layout.py",
+        "tests/test_response_populations.py",
+        "tests/test_response_sources.py",
+        "tools/run_control_correction_comparison.py"
+      ],
+      "exit_code": 0,
+      "seconds": 11.170985666998604
+    },
+    "pytest": {
+      "command": [
+        "pytest",
+        "-q",
+        "tests/test_response_populations.py",
+        "tests/test_response_sources.py",
+        "tests/test_active_model_packages.py",
+        "tests/test_repository_layout.py",
+        "tests/test_model_input_sources.py",
+        "tests/test_hopfield_family_sources.py",
+        "tests/test_hopfield_publication.py",
+        "tests/test_control_comparison_driver.py",
+        "tests/test_artifact_registry.py"
+      ],
+      "exit_code": 0,
+      "seconds": 8.35344037500181
+    },
+    "format": {
+      "command": [
+        "ruff",
+        "format",
+        "--check",
+        "src/rico/commands/publish_hopfield_benchmark.py",
+        "src/rico/commands/publish_mil_benchmark.py",
+        "src/rico/commands/rebuild_response_sources.py",
+        "src/rico/domain/matched_control_residuals.py",
+        "src/rico/domain/response_populations.py",
+        "src/rico/plans/response_sources.py",
+        "src/rico/stages/response_sources.py",
+        "tests/test_active_model_packages.py",
+        "tests/test_control_comparison_driver.py",
+        "tests/test_hopfield_family_sources.py",
+        "tests/test_hopfield_publication.py",
+        "tests/test_model_input_sources.py",
+        "tests/test_repository_layout.py",
+        "tests/test_response_populations.py",
+        "tests/test_response_sources.py",
+        "tools/run_control_correction_comparison.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.03680529200210003
+    },
+    "targeted_ruff": {
+      "command": [
+        "ruff",
+        "check",
+        "src/rico/commands/publish_hopfield_benchmark.py",
+        "src/rico/commands/publish_mil_benchmark.py",
+        "src/rico/commands/rebuild_response_sources.py",
+        "src/rico/domain/matched_control_residuals.py",
+        "src/rico/domain/response_populations.py",
+        "src/rico/plans/response_sources.py",
+        "src/rico/stages/response_sources.py",
+        "tests/test_active_model_packages.py",
+        "tests/test_control_comparison_driver.py",
+        "tests/test_hopfield_family_sources.py",
+        "tests/test_hopfield_publication.py",
+        "tests/test_model_input_sources.py",
+        "tests/test_repository_layout.py",
+        "tests/test_response_populations.py",
+        "tests/test_response_sources.py",
+        "tools/run_control_correction_comparison.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.01653812499716878
+    }
+  },
+  "repair_history": [
+    {
+      "check": "initial target Ruff import and unused-import fixes",
+      "exit_code": 0,
+      "findings_fixed": 16
+    },
+    {
+      "check": "initial Pyright",
+      "exit_code": 1,
+      "findings": 8,
+      "repair": "Narrow HDF5 dataset type; mark cell masks boolean; annotate the transport test parameters."
+    }
+  ],
+  "scopes": {
+    "active": {
+      "files": 271,
+      "ruff": {
+        "exit_code": 0,
+        "findings": 0,
+        "seconds": 0.014893833998939954,
+        "command": [
+          "ruff",
+          "check",
+          "--output-format",
+          "json",
+          "src/rico/__init__.py"
+        ]
+      },
+      "pyrefly": {
+        "exit_code": 0,
+        "findings": 0,
+        "seconds": 2.9262120840066927,
+        "command": [
+          "pyrefly",
+          "check",
+          "--output-format",
+          "json"
+        ]
+      }
+    },
+    "archive": {
+      "files": 48,
+      "ruff": {
+        "exit_code": 1,
+        "findings": 629,
+        "seconds": 0.033830000000307336,
+        "command": [
+          "ruff",
+          "check",
+          "--output-format",
+          "json",
+          "archive/reports/direct_mil_gap/regulatory_gpu_resident/plot_training.py"
+        ]
+      },
+      "pyrefly": {
+        "exit_code": 1,
+        "findings": 528,
+        "seconds": 2.333152291997976,
+        "command": [
+          "pyrefly",
+          "check",
+          "--output-format",
+          "json"
+        ]
+      }
+    }
+  },
+  "scope": "All-treated OT baseline adoption; filtered-anchor producer and shifting driver removed; existing checkpoint files reused.",
+  "affected_tests": 49,
+  "archived_findings": "Unchanged from treated-qc-ablation-20261006: Ruff 629, Pyrefly 528; both scans failed with exit 1.",
+  "source_quality_and_measurements": "No training, prediction replay or Viper execution was run."
+}

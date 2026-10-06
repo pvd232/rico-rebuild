@@ -1,3 +1,9 @@
+> The current baseline was adopted from completed direct execution. Its input
+> lists in `configs/inputs/mil.json` and `configs/inputs/hopfield.json` describe
+> file locations, rather than Viper run references. The native examples below
+> require explicit native input references from a completed reconstruction.
+> See [current models](ORIGINAL_SOURCE_MODELS.md) for adopted checkpoints and scores.
+
 # Model pipelines and Viper ownership
 
 The [final models](ORIGINAL_SOURCE_MODELS.md) use zero added expression
@@ -67,8 +73,9 @@ retains its separate Family64 and CORUM inputs.
 
 The response basis, Interaction112, regulatory topology, mechanism evidence,
 gene axes, cell pool and control checkpoint come from the original-source plans.
-The model commands consume those completed run artifacts through
-`configs/inputs/mil.json` and `configs/inputs/hopfield.json`.
+Native model commands consume explicit Viper run references supplied with
+`--model-inputs`. The adopted input lists in `configs/inputs/` identify the
+completed direct baseline.
 
 ### Coupled architectural components
 
@@ -231,10 +238,10 @@ the references below identify their assembled outputs.
 
 [`configs/inputs/mil.json`](../configs/inputs/mil.json) and
 [`configs/inputs/hopfield.json`](../configs/inputs/hopfield.json) reference the
-completed original-source assemblies in Viper Cloud. Their download ancestry
-runs through Atlas, GEARS and the biological priors. Both assemblies use all
-original treated cells, QC-selected controls and the same 1,703-gene FIT
-population. Joung is excluded from both main models and the control predictor.
+completed direct all-treated OT assemblies on the stopped GPU VM’s persistent
+disk. Their source records trace Atlas, GEARS and the biological priors. Both
+assemblies use all original FIT/TUNE treated cells for OT, QC-selected controls
+and the same 1,703-gene FIT population. Joung is excluded from both main models and the control predictor.
 
 Both models consume the shared 6,757-column annotation fit as 64 Family64
 coordinates. MIL training uses those assembled coordinates directly. Its complete
@@ -248,12 +255,12 @@ requests and receipts. In the declared project environment:
 ```bash
 export RICO_DATA_TOKEN="$(gcloud auth print-access-token)"
 python -m rico.commands.publish_mil_benchmark \
-  --model-inputs configs/inputs/mil.json \
+  --model-inputs path/to/native-mil-input-references.json \
   --config configs/shared_program_modern_baseline.json \
   --experiment-id mil_components
 
 python -m rico.commands.publish_hopfield_benchmark \
-  --model-inputs configs/inputs/hopfield.json \
+  --model-inputs path/to/native-hopfield-input-references.json \
   --seed 123457 --experiment-id hopfield_components
 ```
 

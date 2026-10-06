@@ -40,7 +40,7 @@ def run(
         (root / "configs/shared_program_modern_baseline.json").read_bytes()
     )
     saved_hopfield = load_model_inputs(
-        root / "configs/inputs/hopfield.json", "hopfield"
+        root / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
     )
     benchmark_inputs = {
         name: saved_hopfield[name] for name in ("benchmark_split", "benchmark_truth")

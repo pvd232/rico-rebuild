@@ -16,10 +16,15 @@ def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Restart a completed comparison without repeating assembly or training."""
-    configs = tmp_path / "configs/inputs"
+    configs = tmp_path / "configs"
     configs.mkdir(parents=True)
-    for name in ("inputs/hopfield.json", "shared_program_modern_baseline.json"):
-        shutil.copyfile(ROOT / "configs" / name, tmp_path / "configs" / name)
+    shutil.copyfile(
+        ROOT / "configs/shared_program_modern_baseline.json",
+        configs / "shared_program_modern_baseline.json",
+    )
+    historical = Path("archive/configs/inputs/hopfield_filtered_ot_20261005.json")
+    (tmp_path / historical).parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / historical, tmp_path / historical)
     controls = tmp_path / "controls.json"
     controls.write_text(
         json.dumps(

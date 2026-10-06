@@ -2,9 +2,9 @@
 
 The [inventory](MODEL_INPUT_INVENTORY.md) identifies sources and artifacts.
 This review explains their contents, transformations and model uses, following
-the final [MIL](../experiments/control_correction_comparison_20261005/mil_zero.sources.json)
-and [Hopfield](../experiments/control_correction_comparison_20261005/hopfield_zero.sources.json)
-source bindings. It reviews definitions and consumers; it makes no new
+the current [MIL](../configs/inputs/mil.json)
+and [Hopfield](../configs/inputs/hopfield.json) input lists and the
+[shared source record](../experiments/treated_qc_ablation_20261006/sources.json). It reviews definitions and consumers; it makes no new
 performance or ablation claim.
 
 There are 1,703 FIT, 82 TUNE and 272 HOLD intervention genes. Each predicted
@@ -30,7 +30,7 @@ The slim H5AD contains QC-selected cells on the `log1p` CP10K expression scale.
 It supplies selected controls and initial treated-cell states for matching.
 Its treated rows are a subset of the original population. Reconstruction
 returns to raw counts to include excluded treated cells and restores missing
-FIT state projections. The control reference remains QC-selected: retaining
+FIT and TUNE state projections. The control reference remains QC-selected: retaining
 all treated cells does not imply retaining all controls.
 [Atlas builder](../src/rico/domain/atlas.py),
 [population reconstruction](../src/rico/domain/response_populations.py).
@@ -65,13 +65,13 @@ define optimal-transport matching of treated cells to controls. The artifact
 also identifies the controls used for the global mean. These observed
 coordinates are distinct from the gene-level control predictor's predictions.
 [Projection](../src/rico/domain/control_state.py),
-[matching](../src/rico/domain/matched_control_residuals.py).
+[matching](../src/rico/domain/response_populations.py).
 
 ### 6. `population_responses`: matched effects and scoring outcomes
 
 The artifact contains **1,785 × 5,000** FIT/TUNE arrays with three meanings:
 
-- `residuals`: original treated mean minus its matched-control anchor.
+- `residuals`: original treated mean minus its all-treated OT control anchor.
 - `global_control_truth`: original treated mean minus the global control mean.
 - `control_residuals`: QC-treated mean minus the matched-control anchor,
   retained for the separate control fit.

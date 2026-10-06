@@ -26,7 +26,7 @@ def execute(
     propagation_depth: int = 0,
     confirm: bool = True,
     train_config: MILTrainConfig | None = None,
-    model_inputs: Path = Path("configs/inputs/mil.json"),
+    model_inputs: Path,
 ) -> dict[str, object]:
     if propagation_depth != 0:
         raise ValueError("MIL uses direct process activities with propagation depth 0")
@@ -109,7 +109,7 @@ def main() -> None:
     p.add_argument(
         "--model-inputs",
         type=Path,
-        default=Path("configs/inputs/mil.json"),
+        required=True,
         help="Artifact references from completed original-source reconstruction",
     )
     p.add_argument("--experiment-id", default="mil_components")
