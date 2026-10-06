@@ -18,7 +18,6 @@ DATASET_FILES: dict[ModelName, dict[str, str]] = {
         "manifest": "manifest.json",
         "tune_truth": "tune_truth.npz",
         "catalog": "gene_catalog.json",
-        "memberships": "memberships.npz",
     },
     "hopfield": {
         "responses": "responses.pt",

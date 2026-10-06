@@ -46,7 +46,7 @@ These operations are defined in the
 | Original input | Transformation and resulting input | Consumer |
 |---|---|---|
 | HGNC complete set, retrieved **2026-09-17** | Join symbols, aliases, Ensembl, Entrez and UniProt identifiers into the canonical 2,057-gene catalog. HGNC gene groups also supply annotation memberships. | Both models; identity joins for every prior. |
-| **33 saved UniProt REST responses** | Join GO molecular function, biological process, cellular component and selected keyword memberships. Combined with HGNC groups, these form **6,757 binary annotation columns**. | Shared main Family64; separate control Family64; membership matrix retained in the MIL package. |
+| **33 saved UniProt REST responses** | Join GO molecular function, biological process, cellular component and selected keyword memberships. Combined with HGNC groups, these form **6,757 binary annotation columns**. | Shared main Family64; separate control Family64. |
 
 The [gene-catalog plan](../src/rico/plans/identifiers.py) defines identity
 construction. The [UniProt source list](../configs/priors/uniprot_feature_sources.json)
@@ -134,13 +134,16 @@ The **six shared entries refer to exactly the same producing runs and outputs**:
 | `dictionary` | FIT-fitted signed **210-program** response dictionary. Hopfield consumes its coefficients and decoder; MIL uses its coefficient scale in the gene-space MSE scale. |
 | `control_components` | Retained control predictor plus zero added expression shifts, consumed as described above. |
 
-MIL additionally binds `response_geometry`, `cell_pool`, `memberships`,
+MIL additionally binds `response_geometry`, `cell_pool`,
 `ppi112`, `genept`, `signed_edges`, `unsigned_edges`, `depmap`, `process`
 and `regulatory`. Response geometry supplies the FIT-fitted response frame,
 cell projections and target coordinates; it is distinct from the signed
 210-program dictionary. The
-[MIL declaration](../src/rico/plans/mil_sources.py) enumerates all 16 assembly
-inputs. MIL also records `benchmark_split` and `benchmark_truth` separately.
+[MIL declaration](../src/rico/plans/mil_sources.py) enumerates the 15 current
+assembly inputs. The redundant `memberships` package copy has been removed;
+the annotation matrix remains upstream of Family64. Saved source lists retain
+the original assembly references. MIL also records `benchmark_split` and
+`benchmark_truth` separately.
 
 Hopfield's source list adds `raw_atlas`, `slim_atlas` and `control_state` for
 benchmark-truth construction. Its

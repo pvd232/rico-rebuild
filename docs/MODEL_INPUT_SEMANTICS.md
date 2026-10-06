@@ -117,10 +117,10 @@ and 453 keywords**. A one records an assigned membership; a zero records no
 assignment, without establishing biological absence. GO covers molecular
 function, biological process and cellular component. The keyword vocabulary
 excludes terms shared by more than 30% of catalog genes. These memberships
-supply the main and control Family64 fits. MIL's assembly copies the matrix
-into its dataset package; its current model stages do not consume that copy
-as a separate annotation graph. Its active contribution reaches the network
-through the fitted coordinates.
+supply the main and control Family64 fits. The redundant copy has been removed
+from MIL's dataset assembly and current input configuration. The matrix remains
+an upstream source for fitting those coordinates; it contributes to the network
+through them. Historical run records retain their original input lists.
 [Annotation builder](../src/rico/stages/priors/modern_annotations.py),
 [membership rules](../src/rico/priors/modern_annotations.py).
 The [assembly](../src/rico/domain/mil/source_inputs.py) and

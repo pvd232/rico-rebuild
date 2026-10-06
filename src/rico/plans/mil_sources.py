@@ -26,7 +26,6 @@ SOURCE_FILES = frozenset(
         "process",
         "cell_pool",
         "catalog",
-        "memberships",
     }
 )
 

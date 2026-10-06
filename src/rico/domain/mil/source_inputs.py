@@ -291,7 +291,7 @@ def assemble_mil_inputs(
     PreparedResponseData.from_payload(payload)
     save_tensor_file(outputs["response_data"], payload)
     save_tensor_file(outputs["dependency"], state)
-    for name in ("cell_pool", "catalog", "memberships"):
+    for name in ("cell_pool", "catalog"):
         shutil.copyfile(inputs[name], outputs[name])
     with outputs["tune_truth"].open("wb") as stream:
         np.savez_compressed(

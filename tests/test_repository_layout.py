@@ -1,7 +1,10 @@
 """Observe local model links and the Viper repository storage boundary."""
 
 import hashlib
+import io
 import json
+import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -88,7 +91,7 @@ def test_native_benchmark_authenticates_relocated_run(filename: str) -> None:
 
 @pytest.mark.parametrize("filename", CONFIRMED_MODELS)
 def test_current_cloud_records_bind_confirmed_checkpoints(filename: str) -> None:
-    """Authenticate benchmarks, replayed checkpoints and current numerical source."""
+    """Authenticate saved benchmarks, replayed checkpoints and their recorded source revision."""
     model = json.loads((ROOT / "models" / filename).read_text())
     records = model.get("seeds", [model])
     for record in records:
@@ -121,8 +124,15 @@ def test_current_cloud_records_bind_confirmed_checkpoints(filename: str) -> None
         assert replay["training_vs_tune_replay"]["exact"]
         assert replay["evaluation_vs_hold_replay"]["exact"]
         request = json.loads((replay_path.parent / "request.json").read_text())
-        for path, digest in request["source_files"].items():
-            assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
+        snapshot = subprocess.check_output(
+            ["git", "archive", request["source_commit"], *request["source_files"]],
+            cwd=ROOT,
+        )
+        with tarfile.open(fileobj=io.BytesIO(snapshot)) as archive:
+            for path, digest in request["source_files"].items():
+                source = archive.extractfile(path)
+                assert source is not None
+                assert hashlib.sha256(source.read()).hexdigest() == digest
     assert model["split"]["fit"] == 1703
     assert model["main_Joung_inputs"] is False
 

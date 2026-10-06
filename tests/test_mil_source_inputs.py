@@ -139,7 +139,6 @@ def sources(tmp_path: Path) -> SourceFixture:
             "farthest": {i: torch.tensor([i]) for i in range(20)},
         },
     )
-    inputs["memberships"].write_bytes(b"retained-annotations")
     return inputs, outputs, response
 
 
@@ -155,6 +154,7 @@ def test_mil_assembly_aligns_priors_and_hides_query_response(
         "dependency", outputs["dependency"], manifest, device="cpu"
     )
     family = torch.load(inputs["family"], weights_only=True)["family"]
+    assert "student_family" in state and "proxy_family" in state
     assert torch.equal(state["family"], family)
     assert torch.equal(state["family"], state["student_family"])
     assert torch.equal(state["family"], state["proxy_family"])
@@ -173,7 +173,7 @@ def test_mil_assembly_aligns_priors_and_hides_query_response(
     poisoned[0] += 1000
     after = data.episodes.prepare(roots, hidden, poisoned)
     torch.testing.assert_close(before["seed"], after["seed"], rtol=0, atol=0)
-    for name in ("cell_pool", "catalog", "memberships"):
+    for name in ("cell_pool", "catalog"):
         assert file_sha256(inputs[name]) == file_sha256(outputs[name])
     with np.load(outputs["tune_truth"]) as truth:
         np.testing.assert_array_equal(
