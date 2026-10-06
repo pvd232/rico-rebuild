@@ -1,0 +1,83 @@
+{
+  "metric": "pearson_delta",
+  "rows": [
+    {
+      "model": "hopfield",
+      "seed": 123457,
+      "TUNE": 0.6510025444850446,
+      "HOLD": 0.6029313668314609,
+      "policy": {
+        "epoch": 40,
+        "topk": 300,
+        "regime": "fixed_070",
+        "tune_PD": 0.6510025262832642
+      },
+      "baseline_TUNE": 0.6573173052123504,
+      "baseline_HOLD": 0.6046831491347185,
+      "delta_TUNE": -0.006314760727305857,
+      "delta_HOLD": -0.0017517823032576763
+    },
+    {
+      "model": "hopfield",
+      "seed": 123458,
+      "TUNE": 0.6483377776575787,
+      "HOLD": 0.6037712098327239,
+      "policy": {
+        "epoch": 40,
+        "topk": 800,
+        "regime": "fixed_070",
+        "tune_PD": 0.648337721824646
+      },
+      "baseline_TUNE": 0.6522101845559921,
+      "baseline_HOLD": 0.6023923605155898,
+      "delta_TUNE": -0.003872406898413394,
+      "delta_HOLD": 0.0013788493171341676
+    },
+    {
+      "model": "hopfield",
+      "seed": 123459,
+      "TUNE": 0.6527180545746276,
+      "HOLD": 0.6077985962911522,
+      "policy": {
+        "epoch": 50,
+        "topk": 1600,
+        "regime": "fixed_055",
+        "tune_PD": 0.6527180671691895
+      },
+      "baseline_TUNE": 0.6497356570525893,
+      "baseline_HOLD": 0.604631670929076,
+      "delta_TUNE": 0.002982397522038327,
+      "delta_HOLD": 0.0031669253620761895
+    },
+    {
+      "model": "mil",
+      "seed": 123464,
+      "TUNE": 0.6630993782634516,
+      "HOLD": 0.6244887105305881,
+      "baseline_TUNE": 0.6644600244964234,
+      "baseline_HOLD": 0.6241416640081178,
+      "delta_TUNE": -0.0013606462329718294,
+      "delta_HOLD": 0.00034704652247030676
+    }
+  ],
+  "means": {
+    "mil": {
+      "TUNE": 0.6630993782634516,
+      "HOLD": 0.6244887105305881,
+      "baseline_TUNE": 0.6644600244964234,
+      "baseline_HOLD": 0.6241416640081178,
+      "delta_TUNE": -0.0013606462329718294,
+      "delta_HOLD": 0.00034704652247030676
+    },
+    "hopfield": {
+      "TUNE": 0.6506861255724169,
+      "HOLD": 0.6048337243184457,
+      "baseline_TUNE": 0.6530877156069773,
+      "baseline_HOLD": 0.6039023935264615,
+      "delta_TUNE": -0.002401590034560308,
+      "delta_HOLD": 0.000931330791984227
+    }
+  },
+  "exploratory": true,
+  "frozen_pointers_changed": false
+}
