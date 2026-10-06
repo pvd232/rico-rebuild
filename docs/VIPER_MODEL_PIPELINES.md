@@ -1,8 +1,10 @@
 # Model pipelines and Viper ownership
 
 The [final models](ORIGINAL_SOURCE_MODELS.md) use zero added expression
-correction and retain learned control conditioning. The graphs below also
-describe the distribution and direct-ridge comparison variants.
+correction. MIL retains learned control conditioning; Hopfield uses Family64
+queries and the FIT response bank. The [input inventory](MODEL_INPUT_INVENTORY.md)
+traces their source data. The graphs below also describe the distribution and
+direct-ridge comparison variants.
 
 The current recipes have explicit artifact graphs in
 [`rico.plans.mil`](../src/rico/plans/mil.py) and

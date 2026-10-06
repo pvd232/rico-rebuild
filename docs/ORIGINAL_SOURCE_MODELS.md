@@ -8,6 +8,9 @@ settings. HOLD has informed development, so these are development scores.
 
 ## Inputs
 
+The [input inventory](MODEL_INPUT_INVENTORY.md) connects every original source
+to its transformation and shared or model-specific use.
+
 Original Atlas, GEARS and prior downloads supply both models. Both retain all
 original treated cells for the included perturbations and QC-selected controls.
 OT matching remains part of response construction. Zero correction removes the
@@ -17,8 +20,9 @@ Joung is excluded from both final models.
 Main Family64 maps **6,757 annotation columns to 64 coordinates**, shared by
 MIL's teacher, student and proxies and Hopfield's queries. GenePT and PPI112
 use the current 1,703-gene FIT population. The separate control predictor retains its annotation, physical-PPI and CORUM
-fits and learned control conditioning. The frozen models set only its added
-expression correction to zero.
+fits and learned control conditioning for MIL. Hopfield reads only the expression
+shifts from the shared control artifact. Both models set that added correction
+to zero.
 
 The [MIL inputs](../configs/inputs/mil.json) bind its zero-correction assembly.
 The [Hopfield pointer](../models/asymmetric_hopfield.json) binds the exact stored

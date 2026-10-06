@@ -3,7 +3,8 @@
 Both models rebuild their inputs from original Atlas, GEARS and prior downloads.
 They use **1,703 FIT / 82 TUNE / 272 HOLD perturbation genes**, all original
 treated cells and QC-selected controls. Both final models exclude Joung and use
-**zero added expression correction**, retaining learned control conditioning.
+**zero added expression correction**. MIL retains learned control conditioning;
+Hopfield uses Family64 queries and the FIT response bank.
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
@@ -19,6 +20,7 @@ their verification covers candidate execution. This freeze used saved results.
 HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·
+[Input inventory](docs/MODEL_INPUT_INVENTORY.md) ·
 [MIL model](models/direct_mil.json) ·
 [Hopfield model](models/asymmetric_hopfield.json) ·
 [Current benchmarks](benchmarks/current.json) ·
