@@ -175,7 +175,9 @@ class PriorSourceCatalog(SourceModel):
     """Retain the ordered primitive sources needed by one reconstruction boundary."""
 
     schema_version: Literal[1] = 1
-    scope: Literal["hopfield_family64", "hopfield_family64_graph_sources"]
+    scope: Literal["model_priors"] = Field(
+        description="HGNC, interaction, complex and curated regulation sources used by the final models."
+    )
     sources: tuple[PrimitiveSource, ...] = Field(
         min_length=1,
         description="Primitive sources in deterministic execution order.",

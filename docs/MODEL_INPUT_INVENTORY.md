@@ -5,6 +5,7 @@ response genes, matched population responses and main Family64 representation.
 MIL additionally uses cell-level observations and biological evidence graphs.
 This inventory follows the saved October 5 zero-correction inputs and their
 builders; the [model records](ORIGINAL_SOURCE_MODELS.md) identify the frozen results.
+The [semantic review](MODEL_INPUT_SEMANTICS.md) explains each of the 21 input names.
 
 ## Shared population and expression data
 
@@ -45,7 +46,7 @@ These operations are defined in the
 | Original input | Transformation and resulting input | Consumer |
 |---|---|---|
 | HGNC complete set, retrieved **2026-09-17** | Join symbols, aliases, Ensembl, Entrez and UniProt identifiers into the canonical 2,057-gene catalog. HGNC gene groups also supply annotation memberships. | Both models; identity joins for every prior. |
-| **33 saved UniProt REST responses** | Join GO molecular function, biological process, cellular component and selected keyword memberships. Combined with HGNC groups, these form **6,757 binary annotation columns**. | Shared main Family64; separate control Family64; MIL annotation graph. |
+| **33 saved UniProt REST responses** | Join GO molecular function, biological process, cellular component and selected keyword memberships. Combined with HGNC groups, these form **6,757 binary annotation columns**. | Shared main Family64; separate control Family64; membership matrix retained in the MIL package. |
 
 The [gene-catalog plan](../src/rico/plans/identifiers.py) defines identity
 construction. The [UniProt source list](../configs/priors/uniprot_feature_sources.json)
@@ -103,7 +104,7 @@ Joung perturbation responses are excluded from both branches.
 | Original input | Transformation and resulting input |
 |---|---|
 | GenePT, Zenodo record **10030426**, `data_embedding.zip` | Saved GPT-3.5 gene embeddings: join symbols, normalize vectors, fit PCA on covered FIT genes and produce 64-coordinate text features. These are external model outputs. [Source](../configs/inputs/genept_source.json), [builder](../src/rico/priors/genept.py). |
-| DoRothEA/OmniPath and CollecTRI, retrieved **2026-09-17** | Compile curated directed regulation into signed activation/inhibition edges and unsigned edges where sign is unresolved. [Bindings](../configs/inputs/mil_regulation_source_artifacts.json), [builder](../src/rico/stages/priors/curated_regulation.py). |
+| DoRothEA/OmniPath and CollecTRI, retrieved **2026-09-17** | Compile curated directed regulation into a broad unsigned adjacency and a stricter signed activation/inhibition graph. The two graphs overlap. [Bindings](../configs/inputs/mil_regulation_source_artifacts.json), [builder](../src/rico/stages/priors/curated_regulation.py). |
 | DepMap **24Q4 Public**, file **51064667** | Join exact Entrez IDs; calculate positive gene-effect correlations across external cell lines; emit coessentiality edges. [Source](../configs/inputs/depmap_source.json), [builder](../src/rico/priors/depmap.py). |
 | Reactome **97** BioPAX, MitoCarta **3.0**, CORUM v12 and saved Ensembl **116** transcript-parent lookups | Compile reaction roles, complex membership and mitochondrial pathway membership; fit process-sharing features on FIT interventions. [Downloads](../configs/inputs/process_sources.json), [builder](../src/rico/priors/process_exposures.py). |
 | ENCODE **ENCFF431MXT** enhancer–gene links and **ENCFF286VQG** cCREs | Build genomic region–gene topology, measured accessibility/acetylation features and cCRE support. [Sources](../configs/inputs/regulatory_evidence_sources.json), [builder](../src/rico/priors/regulatory_evidence.py). |
@@ -112,8 +113,9 @@ Joung perturbation responses are excluded from both branches.
 The reconstruction downloads the saved GenePT embeddings, AlphaGenome outputs
 and Ensembl lookup responses. It rebuilds their RICO transformations; generating
 those upstream model outputs or lookup responses again is outside this rebuild.
-The broader prior catalog also contains historical sources; catalog membership
-alone does not establish use by a final model.
+The prior catalog contains the 11 current HGNC, interaction, complex and curated
+regulation sources. The remaining downloads are defined in the source manifests
+linked above.
 
 ## Assembled inputs and provenance
 

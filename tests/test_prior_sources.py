@@ -18,7 +18,6 @@ from rico.config import (
     PriorSourceRestoreConfig,
 )
 from rico.http import _persisted_response_headers, transfer_form_post
-from rico.plans.priors.joung import declare_joung_tfatlas_experiment
 from rico.plans.priors.sources import (
     declare_catalog_source_experiment,
     declare_form_post_source_file,
@@ -76,7 +75,7 @@ def _source(*files: PrimitiveSourceFile) -> PrimitiveSource:
 def test_catalog_round_trip_preserves_shared_source_authority(tmp_path: Path) -> None:
     """Keep one source identity while naming every derived prior consumer."""
     catalog = PriorSourceCatalog(
-        scope="hopfield_family64_graph_sources",
+        scope="model_priors",
         sources=(_source(),),
     )
     destination = tmp_path / "catalog.json"
@@ -136,8 +135,8 @@ def test_hgnc_replay_preserves_original_response_and_provider_identity() -> None
     assert file.request.credentials is not None
 
 
-def test_retained_graph_source_catalog_is_valid() -> None:
-    """Keep every reviewed baseline and variant source executable."""
+def test_current_model_prior_catalog_is_valid() -> None:
+    """Acquire only the original priors consumed by the final model builders."""
     repository_root = Path(__file__).resolve().parents[1]
     catalog = load_prior_source_catalog(
         repository_root / "configs" / "priors" / "source_catalog.json"
@@ -145,13 +144,9 @@ def test_retained_graph_source_catalog_is_valid() -> None:
 
     assert tuple(source.source_id for source in catalog.sources) == (
         "corum",
-        "string",
-        "joung_tfatlas",
         "dorothea_omnipath",
         "collectri",
         "hgnc",
-        "jensen_compartments",
-        "msigdb_hallmark",
         "apid",
         "biogrid",
         "complex_portal",
@@ -160,7 +155,8 @@ def test_retained_graph_source_catalog_is_valid() -> None:
         "huri",
         "intact",
     )
-    assert sum(len(source.files) for source in catalog.sources) == 17
+    assert catalog.scope == "model_priors"
+    assert sum(len(source.files) for source in catalog.sources) == 11
     for source in catalog.sources:
         for source_file in source.files:
             if source_file.request.method == "GET":
@@ -168,27 +164,11 @@ def test_retained_graph_source_catalog_is_valid() -> None:
 
     declaration = declare_catalog_source_experiment(
         repository_root / "configs" / "priors" / "source_catalog.json",
-        "string",
+        "hgnc",
     )
     assert tuple(declaration.variants["canonical"].stages) == (
-        "download_string_aliases",
-        "download_string_links",
+        "download_hgnc_complete_set",
     )
-
-    joung = declare_joung_tfatlas_experiment(
-        repository_root / "configs" / "priors" / "source_catalog.json"
-    )
-    assert tuple(joung.variants["canonical"].stages) == (
-        "download_joung_tfatlas_differentiated_h5ad_gzip",
-        "download_joung_tfatlas_chip_targets",
-        "decompress_joung_tfatlas",
-    )
-    supplement = joung.variants["canonical"].stages[
-        "download_joung_tfatlas_chip_targets"
-    ]
-    assert isinstance(supplement.spec, DownloadSpecDraft)
-    assert "us.aws.cdn.hf.co" in supplement.spec.policy.allowed_hosts
-    assert "us.gcp.cdn.hf.co" in supplement.spec.policy.allowed_hosts
 
 
 def test_source_status_covers_every_pinned_source() -> None:
@@ -218,7 +198,7 @@ def test_rejects_duplicate_source_and_file_identities() -> None:
         _source(_file(), _file(filename="other.tsv"))
     with pytest.raises(ValueError, match="repeats a source_id"):
         PriorSourceCatalog(
-            scope="hopfield_family64_graph_sources",
+            scope="model_priors",
             sources=(_source(), _source()),
         )
 
