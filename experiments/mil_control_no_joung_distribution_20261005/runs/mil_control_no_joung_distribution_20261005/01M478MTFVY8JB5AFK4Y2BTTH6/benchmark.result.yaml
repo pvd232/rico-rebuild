@@ -1,0 +1,123 @@
+schema_version: 1
+benchmark:
+  sha256: 8b5388afaa5ba30918ba8bcd0c4e5c2e21840351599e3c8f6e4bc9d54fc812cc
+  bytes: 1169
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 79a20bff8b2e28fe86a84198a810f498249db47533f65174cc5a87e2179da0d7
+    path: benchmarks/mil_control_no_joung_distribution_20261005.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: 4bfe4c501514b075136b5d816d0998889c3992b308677d3e3e629a40e311f623
+  bytes: 1641
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: ff1eafd7638598baf6909efdfa38d01583d46e3d7784d9a98959fa52a4dcdb27
+    path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: 31f7c77697b9bd9316d261b238f419d82baa86c94b0c43f393d9045f4dadda37
+  bytes: 16204
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 65036e463ceb0f6b69e4ed3e5e10c641814ec160668d9d951d9458f4c8e99275
+    path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/attempts/3/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_shared_program
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: d58dd46100c00cefc677069f22741cd3f4075d4eb2c2bdb1adfeb2e308b4a693
+    resolved_spec:
+      sha256: 4334abc46bd30131318c80d4d58cb73b9871eabf811d47be990c5f2643572cbf
+      bytes: 1329270
+      path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/stages/train_shared_program/resolved.yaml
+  confirmation_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: 666fa75b582b6fd3aae57124cf9d1f635d7c5a170bbed21c882a225bbc10d049
+    resolved_spec:
+      sha256: 21de7a08e39a2829116b72f0d1393638523f7fb97c66819a91fda3fb86f49804
+      bytes: 1335119
+      path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/stages/train_shared_program/resolved.yaml
+  candidate_digest: 17abf373122cb08cf4a0312adbba104a5b56e7a5a457848639851009a2cd4a7e
+  confirmation_digest: 17abf373122cb08cf4a0312adbba104a5b56e7a5a457848639851009a2cd4a7e
+  passed: true
+- artifact:
+    stage_id: evaluate_response
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: d87521ed97b94dceb6d7cfa25988d8fa1eb65abf712f4aa6988c758fe9c1fbe4
+    resolved_spec:
+      sha256: bf215d943a648d913737ed8a9b28415e7acf523f5e77786f2e1dcc58e350c74c
+      bytes: 706932
+      path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/stages/evaluate_response/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: b758d36648749760f5305dc24b6bc0d721169c6c3ea6463a03be4b2188b8dfe2
+    resolved_spec:
+      sha256: d71f8016a6fc5cf275be48cb34af00e3ff856f98edc8f614102349e476c9182a
+      bytes: 706102
+      path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/stages/evaluate_response/resolved.yaml
+  candidate_digest: 2fa4b223aae8a022c2c9262476e25148abcac1b6eb26ed6bfafbb9c140a801e2
+  confirmation_digest: 2fa4b223aae8a022c2c9262476e25148abcac1b6eb26ed6bfafbb9c140a801e2
+  passed: true
+metrics:
+- metric_id: pearson_delta
+  candidate_verification:
+    sha256: e1d7368490dd6bdd6d3d07bcea7223e21d662ddea0c751fb6c9539578423d200
+    bytes: 20156
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: 593d9b26c4ebd28ddb521aa111f7a56bebbce4ce814ac6273d54103568e7a457
+      path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/attempts/2/metric_verification/evaluate_response.pearson_delta.yaml
+  confirmation_verification:
+    sha256: fb5e11a9a40c57078b689064d262758bfc87be237b1eb21fdbb7cc9f1a1ebec7
+    bytes: 20156
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: d6870ea6a52cacd095c71b2d5cb0fd12ee22b75142ee26a8d300b49535378456
+      path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/attempts/3/metric_verification/evaluate_response.pearson_delta.yaml
+  candidate_value: 0.6235700286971068
+  confirmation_value: 0.6235700286971068
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-06T00:37:42.536736Z'

@@ -1,0 +1,144 @@
+kind: eval
+schema_version: 2
+env: null
+metric_ids:
+- pearson_delta
+outputs:
+  predictions:
+    kind: file
+    path: experiments/mil_control_no_joung_zero_20261005/runs/mil_control_no_joung_zero_20261005/01M47B4EZT23BNQFHJWDTH8H4Q/artifacts/evaluate_response/predictions/evaluation/predictions.npz
+    relative_path: evaluation/predictions.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/mil/evaluation.py
+  symbol: evaluate_response
+  sha256: 316630956425a7442b539993a36e638ad4825eb3a969e9c76b51613182aecd96
+  bytes: 2861
+  dependencies:
+  - path: src/rico/domain/mil/config.py
+    sha256: aeaa661d7f025724777d71b659eddb58d4351b42a43aa0b6e0c97c6bfd6fea90
+    bytes: 1185
+  - path: src/rico/domain/mil/context.py
+    sha256: 75c444491f83fb9285aaa4e0fd09dc0eb36d5c2bda86a90f4b4d01575be43425
+    bytes: 1876
+  - path: src/rico/domain/mil/decoder.py
+    sha256: 69488bea1ff45f7c105f1315aad103f51a781fe7cf6299b4b18849f74aadf5b8
+    bytes: 10908
+  - path: src/rico/domain/mil/graph_encoder.py
+    sha256: c0b469aefd4945dcbcf464cce0ade83de59d119c8b7dbe03a0e25ecc55e2227c
+    bytes: 9945
+  - path: src/rico/domain/mil/inputs.py
+    sha256: d400aac7cd6ad60b55f924fd7170f884da488e5164d5a6eec2016dbf8b711459
+    bytes: 12625
+  - path: src/rico/domain/mil/model.py
+    sha256: e73105c303f52b0a3404d86c9940e054f1a4addc29a7aa59b9ed2519ac4d4143
+    bytes: 4959
+  - path: src/rico/domain/mil/programs.py
+    sha256: 51e2aeecc0b9c5ff1dec94c3b885d1c82fe13f9afbe0cd603d0e0321d61e9950
+    bytes: 5335
+  - path: src/rico/domain/mil/query.py
+    sha256: 4effb8ed2e4273b9c970e47a779f2c4d6ee11a2f349d41bb45ea917b27210aaa
+    bytes: 1732
+  - path: src/rico/domain/mil/retrieval.py
+    sha256: 6d277ca18aafffc8bab4f9b3bc818ff6892db8b4f4510c24018d62451f2cf708
+    bytes: 2532
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+  - path: src/rico/domain/mil/tensors.py
+    sha256: c5cb291b0e77bfb53d63a555e63a509be8b3054bdd3fe17a1f1b9829ef09f66c
+    bytes: 5470
+config_type:
+  owner: workspace
+  path: src/rico/stages/mil/config.py
+  symbol: ResponseEvalConfig
+  sha256: 31c4b1c68c61951ef640654fa8ec293144d3b7fae6208c48782c038106d2d9ec
+  bytes: 1375
+  definition_sha256: bbde8fa7699cbef086398bc93d7b21999f6428b0beab1e5b33ca16edaf92fb74
+  schema_sha256: cc3b8693902a56e1dc5c0222c099964a13031dcd012de46677139f0594d78edd
+reuse: never
+file_access: declared
+inputs:
+  response_data:
+    kind: stored
+    pointer:
+      sha256: f5fdcaf72a696482a2c6cbd3a4fe11299b20e20615c303c5052f2dfd844de165
+      bytes: 572
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-recovery-025030bb
+        store: .viper/store
+        store_id: 427a16aa1556a32a4f7190dab7f2f4dd
+        commit: ac780d9bf12a53c79b85931489f95c9bca5a715b856af95280b11b19214d8bfd
+        path: .viper/pointers/123d60b1f4430c72b878972742a656388698d6ff0e8387e57109ffec6e02a63a/build_mil_dataset/response_data.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/mil/response_data.pt
+    data_role: validation
+    materialization: attempt_workspace
+  manifest:
+    kind: stored
+    pointer:
+      sha256: 25afa597f9dbaa182488656bf86f2efc95e5cb8501e9437eadce25f13f63dba5
+      bytes: 567
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-recovery-025030bb
+        store: .viper/store
+        store_id: 427a16aa1556a32a4f7190dab7f2f4dd
+        commit: 8ea512a4fa5bb9940b461f259fe046d84018c74001cf27bc5f30a1886389c729
+        path: .viper/pointers/123d60b1f4430c72b878972742a656388698d6ff0e8387e57109ffec6e02a63a/build_mil_dataset/manifest.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/mil/manifest.json
+    data_role: validation
+    materialization: attempt_workspace
+  model:
+    kind: future
+    producer_stage_id: train_shared_program
+    name: model
+  test:
+    kind: stored
+    pointer:
+      sha256: 3eaa15c5a50d545f9faa5d7cc0899b753f3c1c191b75a178ea5dfc4bee7716b8
+      bytes: 545
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-recovery-025030bb
+        store: .viper/store
+        store_id: 427a16aa1556a32a4f7190dab7f2f4dd
+        commit: 4f99d322c0bf41bb32112bc149ce968e0455e1ff76327c91264abafcb9837bbe
+        path: .viper/pointers/5f157803694dbe09ccd90f7a2519bae03727ec317473f16e871ca68d139c2117/build_benchmark_truth/split.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/benchmark_split.npz
+    data_role: benchmark
+    materialization: attempt_workspace
+  scoring_truth:
+    kind: stored
+    pointer:
+      sha256: 7c73b9344395f98e1ec7831bb6c0c58a28971da036be96cf1461f736ba4f88ef
+      bytes: 545
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-recovery-025030bb
+        store: .viper/store
+        store_id: 427a16aa1556a32a4f7190dab7f2f4dd
+        commit: fd504de69dab7a297168a37cf58d12fce84214c6dc459d45de99bf8385de2993
+        path: .viper/pointers/5f157803694dbe09ccd90f7a2519bae03727ec317473f16e871ca68d139c2117/build_benchmark_truth/truth.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/benchmark_truth.npz
+    data_role: benchmark
+    materialization: attempt_workspace
+input_roots: download
+eval_id: response_hold
+objective:
+  metric_id: pearson_delta
+  direction: max
+split_inputs:
+- scoring_truth
+config:
+  schema_version: 2
+  split: hold

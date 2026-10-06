@@ -1,0 +1,65 @@
+{
+  "schema": "rico.model-pointer.v1",
+  "model_id": "direct_mil_original_sources_1703_20261005",
+  "status": "VERIFIED",
+  "configuration": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/stages/train_shared_program/spec.yaml",
+  "model_inputs": "configs/inputs/mil.json",
+  "source_commit": "0f306fd940f83bc73be0ebbcba5b54e07caa1283",
+  "canonical_seed": 123464,
+  "canonical_TUNE_PD": 0.6641122102811527,
+  "canonical_HOLD_PD": 0.6235783446252725,
+  "split": {
+    "fit": 1703,
+    "tune": 82,
+    "hold": 272,
+    "unit": "perturbation genes",
+    "response_genes": 5000
+  },
+  "main_response_population": "All original treated cells; QC-selected controls",
+  "prior_fitting_population": "Current 1703-gene FIT partition",
+  "main_Joung_inputs": false,
+  "family64": {
+    "input_columns": 6757,
+    "output_columns": 64,
+    "sources": [
+      "HGNC groups",
+      "GO MF",
+      "GO BP",
+      "GO CC",
+      "UniProt keywords"
+    ],
+    "corum_source_columns": 0,
+    "consumers": [
+      "MIL teacher",
+      "MIL student",
+      "canonical proxies",
+      "Hopfield queries"
+    ]
+  },
+  "control_state_predictor": "Dedicated branch with separate Family64, CORUM and the existing regulatory prior",
+  "selected_checkpoint": {
+    "sha256": "605dbf96dbd2915a8b74331263863b3ad5242e164531491f0184020fd92026a6",
+    "bytes": 64479203,
+    "stored_at": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "221f2cfd2fc62300f57a6f9ff30efc95c2fd0a49f5441aaab2a097df0a254676",
+      "path": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/artifacts/train_shared_program/model/training/model.pt"
+    }
+  },
+  "native_candidate": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/resolved.yaml",
+  "native_confirmation": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/benchmark.result.yaml",
+  "cloud_publication": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/cloud_run.ref.json",
+  "cloud_verification": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/benchmark.result.cloud.yaml",
+  "cloud_benchmark_reference": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/cloud_benchmark.ref.json",
+  "publication": "experiments/mil_original_sources_1703_20261005_s123464/runs/mil_original_sources_1703_20261005_s123464/01M46TPS957B7SS4A81H7B1Y40/publication.json",
+  "methods": "docs/archive/ORIGINAL_SOURCE_MODELS_MIXED_CONTROL_20261005.md",
+  "historical_pointer": "models/archive/direct_mil_20261004.json",
+  "development_limitation": "HOLD has informed model development; these scores are development results.",
+  "selected_pass": 9,
+  "completed_passes": 9,
+  "termination": "tune_plateau"
+}

@@ -1,0 +1,212 @@
+{
+  "inputs": {
+    "/home/machina/rico-control-review-20261005/experiments/model_control_modern_annotation_source_rebuild/runs/canonical/01M46S92AHH9H11GW3DY24P4C5/artifacts/fit_control_shifts/control_components/control/components.pt": {
+      "sha256": "8e37ac74ecf0e8c60c7c9de756e8853889b4c61e3227b3f61e7f57b10a270a8c",
+      "bytes": 85450721
+    },
+    "/home/machina/rico-control-review-20261005/experiments/model_control_no_joung_source_rebuild/runs/canonical/01M477TYXXA8175CCD9PSBWW8R/artifacts/fit_control_shifts/control_components/control/components.pt": {
+      "sha256": "7edfddb5cbede9fada2f165583a099a1f137d637656260c89ec13a0c32597ee9",
+      "bytes": 85450721
+    },
+    "/home/machina/rico-control-review-20261005/experiments/model_mil_1703_source_rebuild/runs/canonical/01M46TDNSYX05KZTXE98E1FBM7/artifacts/build_mil_dataset/response_data/dataset/response_data.pt": {
+      "sha256": "3ac16d62ae25c4ee46ad9ab3eae207550871f214daf573a8ec5ce60b64b864ae",
+      "bytes": 1979023572
+    },
+    "/home/machina/rico-control-review-20261005/experiments/model_mil_1703_source_rebuild/runs/canonical/01M478GF17E28MYB6TSAYVWQQT/artifacts/build_mil_dataset/response_data/dataset/response_data.pt": {
+      "sha256": "3ac16d62ae25c4ee46ad9ab3eae207550871f214daf573a8ec5ce60b64b864ae",
+      "bytes": 1979023572
+    },
+    "/home/machina/rico-control-review-20261005/experiments/model_mil_1703_source_rebuild/runs/canonical/01M46TDNSYX05KZTXE98E1FBM7/artifacts/build_mil_dataset/dependency/dataset/dependency.pt": {
+      "sha256": "fada0fc586dd38bb6ae088927a4664104c64a13794cce632c333500a525992c6",
+      "bytes": 53845794
+    },
+    "/home/machina/rico-control-review-20261005/experiments/model_mil_1703_source_rebuild/runs/canonical/01M478GF17E28MYB6TSAYVWQQT/artifacts/build_mil_dataset/dependency/dataset/dependency.pt": {
+      "sha256": "2b83d3f8bb18244c3571557f8629eb52887c0f8fcd77825abde88d315254913d",
+      "bytes": 53845794
+    },
+    "/home/machina/rico-control-review-20261005/experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/artifacts/hopfield_inputs/fit_data/fit.pt": {
+      "sha256": "632f8857ecefa499fbbce8f30de90977592fce78da26cb380d15c059088fe819",
+      "bytes": 142309329
+    },
+    "/home/machina/rico-control-review-20261005/experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/artifacts/hopfield_inputs/fit_data/fit.pt": {
+      "sha256": "632f8857ecefa499fbbce8f30de90977592fce78da26cb380d15c059088fe819",
+      "bytes": 142309329
+    },
+    "/home/machina/rico-control-review-20261005/experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/artifacts/hopfield_inputs/queries/queries.pt": {
+      "sha256": "908618e6ece9e743955534b47c330fa4b999f4469880c69ea9189189db93301c",
+      "bytes": 7328477
+    },
+    "/home/machina/rico-control-review-20261005/experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/artifacts/hopfield_inputs/queries/queries.pt": {
+      "sha256": "4e0405cb695aa3c6fd06a46ff5e28ce6f12661b0cc5e173d1e8cb6848eaa4736",
+      "bytes": 7328477
+    }
+  },
+  "comparisons": {
+    "shift": {
+      "tensors": 3,
+      "exact": false,
+      "differences": [
+        {
+          "path": "shift.fit",
+          "left_shape": [
+            1703,
+            5000
+          ],
+          "right_shape": [
+            1703,
+            5000
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 0.01071847602725029,
+          "rmse": 8.670403486446258e-05
+        },
+        {
+          "path": "shift.hold",
+          "left_shape": [
+            272,
+            5000
+          ],
+          "right_shape": [
+            272,
+            5000
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 0.008860933594405651,
+          "rmse": 0.00010176436984576057
+        },
+        {
+          "path": "shift.tune",
+          "left_shape": [
+            82,
+            5000
+          ],
+          "right_shape": [
+            82,
+            5000
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 0.005493340082466602,
+          "rmse": 0.00010228597796605554
+        }
+      ]
+    },
+    "hopfield_shift": {
+      "tensors": 3,
+      "exact": false,
+      "differences": [
+        {
+          "path": "hopfield_shift.hold",
+          "left_shape": [
+            272,
+            5000
+          ],
+          "right_shape": [
+            272,
+            5000
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 0.009986262768507004,
+          "rmse": 0.00011633253374308399
+        },
+        {
+          "path": "hopfield_shift.tune",
+          "left_shape": [
+            82,
+            5000
+          ],
+          "right_shape": [
+            82,
+            5000
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 0.006155407056212425,
+          "rmse": 0.000113450887497215
+        }
+      ]
+    },
+    "control": {
+      "tensors": 3,
+      "exact": false,
+      "differences": [
+        {
+          "path": "control.fit",
+          "left_shape": [
+            1703,
+            64
+          ],
+          "right_shape": [
+            1703,
+            64
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 1.6650962829589844,
+          "rmse": 0.06859032087684429
+        },
+        {
+          "path": "control.hold",
+          "left_shape": [
+            272,
+            64
+          ],
+          "right_shape": [
+            272,
+            64
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 0.9697136878967285,
+          "rmse": 0.06999414547307918
+        },
+        {
+          "path": "control.tune",
+          "left_shape": [
+            82,
+            64
+          ],
+          "right_shape": [
+            82,
+            64
+          ],
+          "left_dtype": "torch.float32",
+          "right_dtype": "torch.float32",
+          "finite": true,
+          "max_absolute_error": 0.6572957038879395,
+          "rmse": 0.06931577792128775
+        }
+      ]
+    },
+    "mil_response_data": {
+      "tensors": 4099,
+      "exact": true,
+      "differences": []
+    },
+    "mil_dependency_except_control": {
+      "tensors": 26,
+      "exact": true,
+      "differences": []
+    },
+    "hopfield_fit_data": {
+      "tensors": 7,
+      "exact": true,
+      "differences": []
+    },
+    "hopfield_queries_except_control": {
+      "tensors": 2,
+      "exact": true,
+      "differences": []
+    }
+  }
+}

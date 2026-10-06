@@ -40,7 +40,7 @@ Priors describe the perturbed gene, its molecular neighbors, its regulatory envi
 | GenePT | $2{,}057\times64$ gene-summary features | Adds text-derived gene information to graph nodes |
 | Regional profiles | Two $5{,}738\times317\times16$ AlphaGenome arrays, plus measured features and availability indicators | Conditions gene states on regulatory evidence |
 | Process memberships | 14,284 identifiers: 881 CORUM, 13,254 Reactome, and 149 mitochondrial pathways | Supplies signed process activity to the MIL response decoder |
-| Control-state priors | 6,757 annotation + 128 PPI + 256 GRN + 128 CORUM columns | Supplies the separate control Family64 and control-state predictor |
+| Control-state priors | 6,757 annotation + 128 physical PPI + 128 CORUM columns | Supplies the separate control Family64 and control-state predictor; mixed PPI/Joung diffusion is excluded |
 
 The annotation vocabulary contains **676 HGNC groups, 5,628 GO terms, and 453 UniProt keywords**. GO comprises 1,279 molecular-function, 3,372 biological-process, and 977 cellular-component terms. Binary zero means an association is absent from the source collection. The regulatory graph contains 6,377 region–gene links and 16,049 regulator–region associations. HGNC identifiers join perturbation records and priors; ordered Ensembl identifiers define the response-gene axis. [Input data][input-data].
 

@@ -1,0 +1,58 @@
+schema_version: 2
+attempt_id: 2
+purpose: benchmark_confirmation
+status: failed
+started_at: '2026-10-06T00:14:39.463790Z'
+completed_at: '2026-10-06T00:15:09.650540Z'
+resolved_stages: []
+invocations:
+- sha256: ea94fe1fc81f7d0ef74d5029eeaa66f15912cd56a91a961079115e30fba1e357
+  bytes: 1947
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 7b6ad4f8c8caa8d6eeaa93774023df661188fe6bb9d270cebf549f8423a4b59e
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/attempts/2/invocations/select_family64.yaml
+  kind: stage_invocation
+journal:
+  sha256: 9e49e8914fc5fd556a29a7a08c6b815efc3c0dfabc84cec73fd568c0ca854fb4
+  bytes: 722
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 5af43a4cec1d2b49774a65abf15f2e5f201936f25ad67773363354badcba39a4
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/attempts/2/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 5af43a4cec1d2b49774a65abf15f2e5f201936f25ad67773363354badcba39a4
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/attempts/2/logs/select_family64.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 5af43a4cec1d2b49774a65abf15f2e5f201936f25ad67773363354badcba39a4
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/attempts/2/logs/select_family64.stdout.log
+failure:
+  code: execution_failed
+  stage_id: select_family64
+  message: 'stage command exited with status 1: CalledProcessError: Command ''(''git'',
+    ''-C'', ''/home/machina/rico-control-review-20261005'', ''diff'', ''--quiet'',
+    ''025030bb646959daae237eba1dab510006b975d4'', ''--'', ''*.py'')'' returned non-zero
+    exit status 1.'
+  occurred_at: '2026-10-06T00:15:09.643313Z'

@@ -1,0 +1,79 @@
+schema_version: 2
+experiment_id: mil_control_no_joung_zero_20261005
+factors: []
+variant_ids:
+- mil_control_no_joung_zero_20261005
+replicates:
+- replicate_id: seed_123464
+  seed: 123464
+metrics:
+- schema_version: 1
+  metric_id: pearson_delta
+  implementation:
+    path: src/rico/metrics/pearson_delta.py
+    symbol: pearson_delta
+    sha256: a13e02e69bcccae5271bae90f5f2141820865e555d11df39c6b3aff96af4e867
+    bytes: 958
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: predictions
+    data_role: benchmark
+  comparator:
+    mode: exact
+    tolerance: 0.0
+- schema_version: 1
+  metric_id: reconstruction_mse
+  implementation:
+    path: src/rico/metrics/reconstruction_mse.py
+    symbol: reconstruction_mse
+    sha256: a12f0e9ce87120682a4f16bfc4b72cccebabf001fe95d472fdad1ab9e9107648
+    bytes: 851
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: predictions
+    data_role: validation
+  comparator:
+    mode: exact
+    tolerance: 0.0
+- schema_version: 1
+  metric_id: shared_program_objective
+  implementation:
+    path: src/rico/metrics/mil/measurements.py
+    symbol: mil_objective
+    sha256: 06f501bd7322e6d26012c02ab0864c00a16bde12b5fde42b515c2957ea52b420
+    bytes: 1288
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null

@@ -1,0 +1,93 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  family:
+    kind: file
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/artifacts/select_family64/family/family64.pt
+    relative_path: family64.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/hopfield/family.py
+  symbol: select_family64
+  sha256: 28ad38138b74b79098b4e77cd9bae9ae713a04a873e24ead3ee056e201d2b944
+  bytes: 1422
+  dependencies:
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+  - path: src/rico/identifiers.py
+    sha256: 8a9a570adecffaec3cd4e1076536455b6aa4aa940040f9dd8c5207f0979a9ef2
+    bytes: 4526
+  - path: src/rico/priors/family64_alignment.py
+    sha256: e07ff4314b994e5f385842addcce82803433414b59b95e9e06b9a68dd6796b17
+    bytes: 2224
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/family.py
+  symbol: FamilySelectionConfig
+  sha256: 28ad38138b74b79098b4e77cd9bae9ae713a04a873e24ead3ee056e201d2b944
+  bytes: 1422
+  definition_sha256: 3ce22b962225ad29caefaab2457591d56aa56ec23ca2dd459a2dd1b5482d8b4b
+  schema_sha256: e7bec6466d52878f1232d69d0ce53c73ada8629d932424aee35cfa512eaa739b
+reuse: verified
+file_access: declared
+inputs:
+  family:
+    kind: stored
+    pointer:
+      sha256: 8a112cb3cb4e6ef73371efb782fa244b0bb2232f7d2a1458c59e200dc77391c8
+      bytes: 573
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: c970df365499974bfff1eae63771f2e512c66e13b2e825fca857eb3446ddbaa8
+        path: .viper/pointers/f55a8fec441146207f2eae0b5569bd731900e1df07c0b225713e8beb3870f082/build_hopfield_dataset/family.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/family.pt
+    data_role: validation
+    materialization: attempt_workspace
+  split:
+    kind: stored
+    pointer:
+      sha256: 33c8738a7be59c4b789cda5967327cabf48870c6a8401e423ea8fd5514720fbd
+      bytes: 572
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: b0fa29a5892c005e15ca3391d4d5261c1a117a339da1ca2815011f33c210d325
+        path: .viper/pointers/f55a8fec441146207f2eae0b5569bd731900e1df07c0b225713e8beb3870f082/build_hopfield_dataset/split.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/split.json
+    data_role: validation
+    materialization: attempt_workspace
+  catalog:
+    kind: stored
+    pointer:
+      sha256: 6559cf936b480001b8e24779078c924cf7391491f3b62df40af27f9d82ddad3c
+      bytes: 574
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 576eadcc81465657e0a83e8afe72553512fd32ecb4dfc0dfc01343ee25a6b080
+        path: .viper/pointers/f55a8fec441146207f2eae0b5569bd731900e1df07c0b225713e8beb3870f082/build_hopfield_dataset/catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/catalog.json
+    data_role: validation
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  scale: 1.0

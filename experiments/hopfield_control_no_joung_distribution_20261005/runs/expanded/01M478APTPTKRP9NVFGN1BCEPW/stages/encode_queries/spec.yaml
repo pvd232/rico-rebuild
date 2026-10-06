@@ -1,0 +1,53 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  encoded_queries:
+    kind: file
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/artifacts/encode_queries/encoded_queries/queries.pt
+    relative_path: queries.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/hopfield/inference.py
+  symbol: encode_queries
+  sha256: 6c46f66a98fca3c002811d672e68c1d0778be6bc042dae1e138b844bcf7715c2
+  bytes: 4798
+  dependencies:
+  - path: src/rico/domain/hopfield/asymmetric/retrieval.py
+    sha256: 4ab8ea14d73d4609ff4219413a41d212b2baa52663580933fe6f3fda47e97ef5
+    bytes: 1727
+  - path: src/rico/domain/hopfield/model.py
+    sha256: 2dbd21b32eb23c0fa82eef54fa62534aa8dfa921238d420124630d382abbdf61
+    bytes: 1970
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+config_type:
+  owner: viper
+  path: config.py
+  symbol: EmbedConfig
+  sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+  bytes: 3614
+  definition_sha256: 5468b5c0691f3ebc5efb58a771653d58429efd2361ce2aef5a8fe47bffb43db2
+  schema_sha256: e0a574c7780810f9031460284613cb8095dc22d596c2f552222cd5083d4146a9
+reuse: verified
+file_access: declared
+inputs:
+  model:
+    kind: future
+    producer_stage_id: train_hopfield
+    name: model
+  queries:
+    kind: future
+    producer_stage_id: hopfield_inputs
+    name: queries
+input_roots: download
+objective: null
+config:
+  schema_version: 2

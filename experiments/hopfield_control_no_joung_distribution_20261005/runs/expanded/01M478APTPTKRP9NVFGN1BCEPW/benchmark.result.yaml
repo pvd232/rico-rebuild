@@ -1,0 +1,123 @@
+schema_version: 1
+benchmark:
+  sha256: d5238014695381bd76f3ccbbb848399bb72cc205ee3179e360b6bcf4fbdd7d94
+  bytes: 1174
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: e9f7137924dd9f57955a6fb35499822453ec387ec30b2a8e39c857196807266a
+    path: benchmarks/hopfield_control_no_joung_distribution_20261005.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: 04655152c4c66116862af0aea349bdaefe6218cb0c1234716971027e0647fdf3
+  bytes: 1069
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 687b03b657e4593905f211866bffc1b4fe581a037b17124f904fd182e4bd73d6
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: 8634516057a97635acb3067b5a8aaa854185c403e0e80e52f26059719598bcc0
+  bytes: 20565
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-control-review-20261005
+    store: .viper/store
+    store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+    commit: 54e7d04a3411f1fe390850860b79000843cf9e8f521dc6ceb4cc7cbd141a214c
+    path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/attempts/3/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_hopfield
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: 69c90a875edefa9f50a3e2be36e916f51520b191b53ef904679351060adefcbf
+    resolved_spec:
+      sha256: 473b9d7e5fda99da949095f35e525f072ddd39e8575292f078a107d2b9fba02b
+      bytes: 822809
+      path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/stages/train_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: 6fbacf6b7f8c911b8f57b3b56fc3e0b5b78278b54dc1ed998c3739c9bdaf74e7
+    resolved_spec:
+      sha256: a9bf0d73c5756f5add392d0253524ff9f0cda02ec0bb63658dd87db971c41116
+      bytes: 822809
+      path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/stages/train_hopfield/resolved.yaml
+  candidate_digest: e569e98e976adad0f9ec0c412ebd24484563a334f39be092fe0b10d35a822f2d
+  confirmation_digest: e569e98e976adad0f9ec0c412ebd24484563a334f39be092fe0b10d35a822f2d
+  passed: true
+- artifact:
+    stage_id: evaluate_hopfield
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: 102f7d89f90f528f196aed7c7cd4cc6f1cc4fe0e211d6025f5b38f5a8e4697b0
+    resolved_spec:
+      sha256: fc87eee1bcf279ef0c65a6fa65136c82438ab0683a2feda666aa8e7a752ee327
+      bytes: 585546
+      path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/stages/evaluate_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: 15c52f40a589cc7de9b0354d5eb775d450d2de47caa68203b32e7a08938d4298
+    resolved_spec:
+      sha256: 8da44eee712d990b3b47b429bef760d628c18fb6ad6bd1aa7f84140852896059
+      bytes: 585546
+      path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/stages/evaluate_hopfield/resolved.yaml
+  candidate_digest: e759f30008a9514f86d80fadb890630966f0d7b0001c34351acff55f718bc866
+  confirmation_digest: e759f30008a9514f86d80fadb890630966f0d7b0001c34351acff55f718bc866
+  passed: true
+metrics:
+- metric_id: pearson_delta
+  candidate_verification:
+    sha256: 6682d82de08b35a72b73dfd376187d91d7430e42540ff84e01c47a4df8e2360b
+    bytes: 20076
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: b0a923447dbdf5771f825b1309f14d65e0e45d0ca7575de37c4368e45be05815
+      path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/attempts/1/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  confirmation_verification:
+    sha256: bb6532ecd3b718ac00e5e296dc9fe2560aba5c776346dc11d302218f31c80c9e
+    bytes: 20076
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-control-review-20261005
+      store: .viper/store
+      store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+      commit: a9d813735fcd534d98b5485b5bf433f23956101508141830466cc0e129fefc21
+      path: experiments/hopfield_control_no_joung_distribution_20261005/runs/expanded/01M478APTPTKRP9NVFGN1BCEPW/attempts/3/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  candidate_value: 0.6060268955478579
+  confirmation_value: 0.6060268955478579
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-06T00:27:19.863477Z'

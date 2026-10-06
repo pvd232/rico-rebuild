@@ -1,0 +1,783 @@
+schema_version: 1
+metric_id: reconstruction_mse
+stage_id: initialize_cell_teacher
+measurement:
+  run_id: 01M478MTFVY8JB5AFK4Y2BTTH6
+  attempt_id: 3
+  stage_id: initialize_cell_teacher
+  metric_id: reconstruction_mse
+  value: 0.34749187676437343
+  measured_at: '2026-10-06T00:33:04.146650Z'
+  epoch: null
+  step: null
+production:
+  schema_version: 1
+  run_id: 01M478MTFVY8JB5AFK4Y2BTTH6
+  attempt_id: 3
+  metric_id: reconstruction_mse
+  stage_id: initialize_cell_teacher
+  purpose: measurement
+  implementation:
+    path: src/rico/metrics/reconstruction_mse.py
+    symbol: reconstruction_mse
+    sha256: a12f0e9ce87120682a4f16bfc4b72cccebabf001fe95d472fdad1ab9e9107648
+    bytes: 851
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  dependencies:
+  - dependency:
+      source: artifact
+      name: predictions
+      data_role: validation
+    files:
+    - sha256: 69e8574b2867909b465eda413d50b95ee30af2dda37b4d262e6dda4c41430570
+      bytes: 1627474
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 030ecd4c932742e1bd8f3e9cd8c89df8f560feaa46f4094903ed25c16abefa11
+        path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/artifacts/initialize_cell_teacher/predictions/teacher_reconstruction.npz
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONHASHSEED: '123464'
+    observed_controls:
+      backend: cuda
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_enabled: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+    generators:
+    - family: python
+      seed: 123464
+      name: null
+      device_index: null
+      state_sha256: 3cbb2c45a62e2824523378d815f4142d0a919fa1329cb987d6d3becbc92d2424
+    - family: numpy_legacy
+      seed: 123464
+      name: null
+      device_index: null
+      state_sha256: de0c510f9c953909fcd2ff5e9c11876a0b9a2b4b9a659790f58ed7fae5325d34
+    - family: torch_cpu
+      seed: 123464
+      name: null
+      device_index: null
+      state_sha256: 32e48b62ad35643219486969435766e235fbdc81403d057df2ee50959ceb3390
+    - family: torch_cuda
+      seed: 123464
+      name: null
+      device_index: 0
+      state_sha256: f1adb904a590cb577cb71125a6105dad3ebb8f4be4173974708cb872eb693d32
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 6.8.0-1069-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      kind: cuda
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.126.20
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+  python_env:
+    python_version: 3.13.15
+    distributions:
+    - name: anndata
+      version: 0.12.19
+    - name: annotated-types
+      version: 0.8.0
+    - name: anyio
+      version: 4.15.1
+    - name: array-api-compat
+      version: 1.15.0
+    - name: certifi
+      version: 2026.7.22
+    - name: cffi
+      version: 2.1.1
+    - name: charset-normalizer
+      version: 3.5.1
+    - name: click
+      version: 8.5.0
+    - name: cloudpickle
+      version: 3.1.2
+    - name: contourpy
+      version: 1.4.0
+    - name: cryptography
+      version: 50.0.1
+    - name: cuda-bindings
+      version: 13.4.3
+    - name: cuda-pathfinder
+      version: 1.8.2
+    - name: cuda-toolkit
+      version: 13.0.3.0
+    - name: cycler
+      version: 0.12.1
+    - name: donfig
+      version: 0.8.1.post1
+    - name: fast-array-utils
+      version: '1.5'
+    - name: filelock
+      version: 4.0.3
+    - name: fonttools
+      version: 4.65.0
+    - name: formulaic
+      version: 1.2.2
+    - name: fsspec
+      version: 2026.9.0
+    - name: google-api-core
+      version: 2.37.0
+    - name: google-auth
+      version: 2.58.0
+    - name: google-cloud-core
+      version: 2.7.0
+    - name: google-cloud-storage
+      version: 3.14.1
+    - name: google-crc32c
+      version: 1.8.0
+    - name: google-resumable-media
+      version: 2.10.2
+    - name: googleapis-common-protos
+      version: 1.75.3
+    - name: h11
+      version: 0.16.0
+    - name: h5py
+      version: 3.16.0
+    - name: hf-xet
+      version: 1.6.0
+    - name: httpcore
+      version: 1.0.9
+    - name: httpx
+      version: 0.28.1
+    - name: huggingface-hub
+      version: 1.32.0
+    - name: idna
+      version: '3.20'
+    - name: iniconfig
+      version: 2.3.0
+    - name: interface-meta
+      version: 2.0.1
+    - name: jinja2
+      version: 3.1.6
+    - name: joblib
+      version: 1.6.0
+    - name: kiwisolver
+      version: 1.5.1
+    - name: legacy-api-wrap
+      version: '1.5'
+    - name: llvmlite
+      version: 0.49.0
+    - name: markupsafe
+      version: 3.0.3
+    - name: matplotlib
+      version: 3.11.2
+    - name: mpmath
+      version: 1.3.0
+    - name: msgspec
+      version: 0.21.1
+    - name: narwhals
+      version: 2.26.0
+    - name: natsort
+      version: 8.4.0
+    - name: networkx
+      version: '3.7'
+    - name: nodeenv
+      version: 1.10.0
+    - name: numba
+      version: 0.67.0
+    - name: numcodecs
+      version: 0.16.5
+    - name: numpy
+      version: 2.5.3
+    - name: nvidia-cublas
+      version: 13.1.1.3
+    - name: nvidia-cuda-cupti
+      version: 13.0.85
+    - name: nvidia-cuda-nvrtc
+      version: 13.0.88
+    - name: nvidia-cuda-runtime
+      version: 13.0.96
+    - name: nvidia-cudnn-cu13
+      version: 9.24.0.43
+    - name: nvidia-cufft
+      version: 12.0.0.61
+    - name: nvidia-cufile
+      version: 1.15.1.6
+    - name: nvidia-curand
+      version: 10.4.0.35
+    - name: nvidia-cusolver
+      version: 12.0.4.66
+    - name: nvidia-cusparse
+      version: 12.6.3.3
+    - name: nvidia-cusparselt-cu13
+      version: 0.8.1
+    - name: nvidia-nccl-cu13
+      version: 2.30.7
+    - name: nvidia-nvjitlink
+      version: 13.4.92
+    - name: nvidia-nvshmem-cu13
+      version: 3.4.5
+    - name: nvidia-nvtx
+      version: 13.0.85
+    - name: opentelemetry-api
+      version: 1.44.0
+    - name: packaging
+      version: '26.3'
+    - name: pandas
+      version: 2.3.3
+    - name: patsy
+      version: 1.0.3
+    - name: pillow
+      version: 12.3.0
+    - name: pip
+      version: 26.2.1
+    - name: pluggy
+      version: 1.6.0
+    - name: proto-plus
+      version: 1.28.4
+    - name: protobuf
+      version: 7.36.1
+    - name: pyasn1
+      version: 0.6.4
+    - name: pyasn1-modules
+      version: 0.4.2
+    - name: pycparser
+      version: '3.0'
+    - name: pydantic
+      version: 2.13.5
+    - name: pydantic-core
+      version: 2.46.5
+    - name: pygments
+      version: 2.21.0
+    - name: pynndescent
+      version: 0.6.0
+    - name: pyparsing
+      version: 3.3.2
+    - name: pyright
+      version: 1.1.414
+    - name: pytest
+      version: 9.1.1
+    - name: python-dateutil
+      version: 2.9.0.post0
+    - name: pytz
+      version: 2026.3.post1
+    - name: pyyaml
+      version: 6.0.3
+    - name: requests
+      version: 2.34.2
+    - name: rico
+      version: 0.1.0
+    - name: ruff
+      version: 0.13.3
+    - name: scanpy
+      version: 1.12.4
+    - name: scikit-learn
+      version: 1.9.1
+    - name: scikit-misc
+      version: 0.5.2
+    - name: scipy
+      version: 1.18.1
+    - name: scverse-misc
+      version: 0.1.6
+    - name: seaborn
+      version: 0.13.2
+    - name: session-info2
+      version: 0.4.2
+    - name: setuptools
+      version: 84.0.0
+    - name: six
+      version: 1.17.0
+    - name: statsmodels
+      version: 0.15.0
+    - name: sympy
+      version: 1.14.0
+    - name: threadpoolctl
+      version: 3.7.0
+    - name: torch
+      version: 2.14.0
+    - name: torchdata
+      version: 0.11.0
+    - name: tqdm
+      version: 4.70.1
+    - name: triton
+      version: 3.8.0
+    - name: typing-extensions
+      version: 4.16.0
+    - name: typing-inspection
+      version: 0.4.4
+    - name: tzdata
+      version: '2026.4'
+    - name: umap-learn
+      version: 0.5.12
+    - name: urllib3
+      version: 2.8.0
+    - name: viper-provenance
+      version: 0.1.0a5
+    - name: wrapt
+      version: 2.4.1
+    - name: zarr
+      version: 3.4.0
+  value: 0.34749187676437343
+  started_at: '2026-10-06T00:33:01.940343Z'
+  completed_at: '2026-10-06T00:33:03.308373Z'
+  outcome: succeeded
+recomputation:
+  schema_version: 1
+  run_id: 01M478MTFVY8JB5AFK4Y2BTTH6
+  attempt_id: 3
+  metric_id: reconstruction_mse
+  stage_id: initialize_cell_teacher
+  purpose: verification
+  implementation:
+    path: src/rico/metrics/reconstruction_mse.py
+    symbol: reconstruction_mse
+    sha256: a12f0e9ce87120682a4f16bfc4b72cccebabf001fe95d472fdad1ab9e9107648
+    bytes: 851
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  dependencies:
+  - dependency:
+      source: artifact
+      name: predictions
+      data_role: validation
+    files:
+    - sha256: 69e8574b2867909b465eda413d50b95ee30af2dda37b4d262e6dda4c41430570
+      bytes: 1627474
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-review-20261005
+        store: .viper/store
+        store_id: 8b9e77274c70a8ae4f95c57c6d9816f3
+        commit: 030ecd4c932742e1bd8f3e9cd8c89df8f560feaa46f4094903ed25c16abefa11
+        path: experiments/mil_control_no_joung_distribution_20261005/runs/mil_control_no_joung_distribution_20261005/01M478MTFVY8JB5AFK4Y2BTTH6/artifacts/initialize_cell_teacher/predictions/teacher_reconstruction.npz
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONHASHSEED: '123464'
+    observed_controls:
+      backend: cuda
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_enabled: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+    generators:
+    - family: python
+      seed: 123464
+      name: null
+      device_index: null
+      state_sha256: 3cbb2c45a62e2824523378d815f4142d0a919fa1329cb987d6d3becbc92d2424
+    - family: numpy_legacy
+      seed: 123464
+      name: null
+      device_index: null
+      state_sha256: de0c510f9c953909fcd2ff5e9c11876a0b9a2b4b9a659790f58ed7fae5325d34
+    - family: torch_cpu
+      seed: 123464
+      name: null
+      device_index: null
+      state_sha256: 32e48b62ad35643219486969435766e235fbdc81403d057df2ee50959ceb3390
+    - family: torch_cuda
+      seed: 123464
+      name: null
+      device_index: 0
+      state_sha256: f1adb904a590cb577cb71125a6105dad3ebb8f4be4173974708cb872eb693d32
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 6.8.0-1069-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      kind: cuda
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.126.20
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+  python_env:
+    python_version: 3.13.15
+    distributions:
+    - name: anndata
+      version: 0.12.19
+    - name: annotated-types
+      version: 0.8.0
+    - name: anyio
+      version: 4.15.1
+    - name: array-api-compat
+      version: 1.15.0
+    - name: certifi
+      version: 2026.7.22
+    - name: cffi
+      version: 2.1.1
+    - name: charset-normalizer
+      version: 3.5.1
+    - name: click
+      version: 8.5.0
+    - name: cloudpickle
+      version: 3.1.2
+    - name: contourpy
+      version: 1.4.0
+    - name: cryptography
+      version: 50.0.1
+    - name: cuda-bindings
+      version: 13.4.3
+    - name: cuda-pathfinder
+      version: 1.8.2
+    - name: cuda-toolkit
+      version: 13.0.3.0
+    - name: cycler
+      version: 0.12.1
+    - name: donfig
+      version: 0.8.1.post1
+    - name: fast-array-utils
+      version: '1.5'
+    - name: filelock
+      version: 4.0.3
+    - name: fonttools
+      version: 4.65.0
+    - name: formulaic
+      version: 1.2.2
+    - name: fsspec
+      version: 2026.9.0
+    - name: google-api-core
+      version: 2.37.0
+    - name: google-auth
+      version: 2.58.0
+    - name: google-cloud-core
+      version: 2.7.0
+    - name: google-cloud-storage
+      version: 3.14.1
+    - name: google-crc32c
+      version: 1.8.0
+    - name: google-resumable-media
+      version: 2.10.2
+    - name: googleapis-common-protos
+      version: 1.75.3
+    - name: h11
+      version: 0.16.0
+    - name: h5py
+      version: 3.16.0
+    - name: hf-xet
+      version: 1.6.0
+    - name: httpcore
+      version: 1.0.9
+    - name: httpx
+      version: 0.28.1
+    - name: huggingface-hub
+      version: 1.32.0
+    - name: idna
+      version: '3.20'
+    - name: iniconfig
+      version: 2.3.0
+    - name: interface-meta
+      version: 2.0.1
+    - name: jinja2
+      version: 3.1.6
+    - name: joblib
+      version: 1.6.0
+    - name: kiwisolver
+      version: 1.5.1
+    - name: legacy-api-wrap
+      version: '1.5'
+    - name: llvmlite
+      version: 0.49.0
+    - name: markupsafe
+      version: 3.0.3
+    - name: matplotlib
+      version: 3.11.2
+    - name: mpmath
+      version: 1.3.0
+    - name: msgspec
+      version: 0.21.1
+    - name: narwhals
+      version: 2.26.0
+    - name: natsort
+      version: 8.4.0
+    - name: networkx
+      version: '3.7'
+    - name: nodeenv
+      version: 1.10.0
+    - name: numba
+      version: 0.67.0
+    - name: numcodecs
+      version: 0.16.5
+    - name: numpy
+      version: 2.5.3
+    - name: nvidia-cublas
+      version: 13.1.1.3
+    - name: nvidia-cuda-cupti
+      version: 13.0.85
+    - name: nvidia-cuda-nvrtc
+      version: 13.0.88
+    - name: nvidia-cuda-runtime
+      version: 13.0.96
+    - name: nvidia-cudnn-cu13
+      version: 9.24.0.43
+    - name: nvidia-cufft
+      version: 12.0.0.61
+    - name: nvidia-cufile
+      version: 1.15.1.6
+    - name: nvidia-curand
+      version: 10.4.0.35
+    - name: nvidia-cusolver
+      version: 12.0.4.66
+    - name: nvidia-cusparse
+      version: 12.6.3.3
+    - name: nvidia-cusparselt-cu13
+      version: 0.8.1
+    - name: nvidia-nccl-cu13
+      version: 2.30.7
+    - name: nvidia-nvjitlink
+      version: 13.4.92
+    - name: nvidia-nvshmem-cu13
+      version: 3.4.5
+    - name: nvidia-nvtx
+      version: 13.0.85
+    - name: opentelemetry-api
+      version: 1.44.0
+    - name: packaging
+      version: '26.3'
+    - name: pandas
+      version: 2.3.3
+    - name: patsy
+      version: 1.0.3
+    - name: pillow
+      version: 12.3.0
+    - name: pip
+      version: 26.2.1
+    - name: pluggy
+      version: 1.6.0
+    - name: proto-plus
+      version: 1.28.4
+    - name: protobuf
+      version: 7.36.1
+    - name: pyasn1
+      version: 0.6.4
+    - name: pyasn1-modules
+      version: 0.4.2
+    - name: pycparser
+      version: '3.0'
+    - name: pydantic
+      version: 2.13.5
+    - name: pydantic-core
+      version: 2.46.5
+    - name: pygments
+      version: 2.21.0
+    - name: pynndescent
+      version: 0.6.0
+    - name: pyparsing
+      version: 3.3.2
+    - name: pyright
+      version: 1.1.414
+    - name: pytest
+      version: 9.1.1
+    - name: python-dateutil
+      version: 2.9.0.post0
+    - name: pytz
+      version: 2026.3.post1
+    - name: pyyaml
+      version: 6.0.3
+    - name: requests
+      version: 2.34.2
+    - name: rico
+      version: 0.1.0
+    - name: ruff
+      version: 0.13.3
+    - name: scanpy
+      version: 1.12.4
+    - name: scikit-learn
+      version: 1.9.1
+    - name: scikit-misc
+      version: 0.5.2
+    - name: scipy
+      version: 1.18.1
+    - name: scverse-misc
+      version: 0.1.6
+    - name: seaborn
+      version: 0.13.2
+    - name: session-info2
+      version: 0.4.2
+    - name: setuptools
+      version: 84.0.0
+    - name: six
+      version: 1.17.0
+    - name: statsmodels
+      version: 0.15.0
+    - name: sympy
+      version: 1.14.0
+    - name: threadpoolctl
+      version: 3.7.0
+    - name: torch
+      version: 2.14.0
+    - name: torchdata
+      version: 0.11.0
+    - name: tqdm
+      version: 4.70.1
+    - name: triton
+      version: 3.8.0
+    - name: typing-extensions
+      version: 4.16.0
+    - name: typing-inspection
+      version: 0.4.4
+    - name: tzdata
+      version: '2026.4'
+    - name: umap-learn
+      version: 0.5.12
+    - name: urllib3
+      version: 2.8.0
+    - name: viper-provenance
+      version: 0.1.0a5
+    - name: wrapt
+      version: 2.4.1
+    - name: zarr
+      version: 3.4.0
+  value: 0.34749187676437343
+  started_at: '2026-10-06T00:33:06.457046Z'
+  completed_at: '2026-10-06T00:33:07.822576Z'
+  outcome: succeeded
+comparator:
+  mode: exact
+  tolerance: 0.0
+passed: true
+completed_at: '2026-10-06T00:33:08.633248Z'

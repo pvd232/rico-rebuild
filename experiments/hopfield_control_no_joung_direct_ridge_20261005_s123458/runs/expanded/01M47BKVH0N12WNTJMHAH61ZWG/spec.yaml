@@ -1,0 +1,326 @@
+schema_version: 2
+run_id: 01M47BKVH0N12WNTJMHAH61ZWG
+experiment_id: hopfield_control_no_joung_direct_ridge_20261005_s123458
+variant_id: expanded
+replicate_id: seed_123458
+benchmark_id: hopfield_control_no_joung_direct_ridge_20261005_s123458
+seed: 123458
+source:
+  kind: git
+  repository: https://github.com/pvd232/rico-rebuild.git
+  commit: 2a35082cb5302c1ad66c1b4481d34c30feb98182
+env:
+  kind: local
+  compute:
+    kind: cuda
+    model: NVIDIA L4
+    count: 1
+  lockfile:
+    kind: git
+    repository: https://github.com/pvd232/rico-rebuild.git
+    commit: 2a35082cb5302c1ad66c1b4481d34c30feb98182
+    path: pyproject.toml
+  python_env:
+    python_version: 3.13.15
+    distributions:
+    - name: anndata
+      version: 0.12.19
+    - name: annotated-types
+      version: 0.8.0
+    - name: anyio
+      version: 4.15.1
+    - name: array-api-compat
+      version: 1.15.0
+    - name: certifi
+      version: 2026.7.22
+    - name: cffi
+      version: 2.1.1
+    - name: charset-normalizer
+      version: 3.5.1
+    - name: click
+      version: 8.5.0
+    - name: cloudpickle
+      version: 3.1.2
+    - name: contourpy
+      version: 1.4.0
+    - name: cryptography
+      version: 50.0.1
+    - name: cuda-bindings
+      version: 13.4.3
+    - name: cuda-pathfinder
+      version: 1.8.2
+    - name: cuda-toolkit
+      version: 13.0.3.0
+    - name: cycler
+      version: 0.12.1
+    - name: donfig
+      version: 0.8.1.post1
+    - name: fast-array-utils
+      version: '1.5'
+    - name: filelock
+      version: 4.0.3
+    - name: fonttools
+      version: 4.65.0
+    - name: formulaic
+      version: 1.2.2
+    - name: fsspec
+      version: 2026.9.0
+    - name: google-api-core
+      version: 2.37.0
+    - name: google-auth
+      version: 2.58.0
+    - name: google-cloud-core
+      version: 2.7.0
+    - name: google-cloud-storage
+      version: 3.14.1
+    - name: google-crc32c
+      version: 1.8.0
+    - name: google-resumable-media
+      version: 2.10.2
+    - name: googleapis-common-protos
+      version: 1.75.3
+    - name: h11
+      version: 0.16.0
+    - name: h5py
+      version: 3.16.0
+    - name: hf-xet
+      version: 1.6.0
+    - name: httpcore
+      version: 1.0.9
+    - name: httpx
+      version: 0.28.1
+    - name: huggingface-hub
+      version: 1.32.0
+    - name: idna
+      version: '3.20'
+    - name: iniconfig
+      version: 2.3.0
+    - name: interface-meta
+      version: 2.0.1
+    - name: jinja2
+      version: 3.1.6
+    - name: joblib
+      version: 1.6.0
+    - name: kiwisolver
+      version: 1.5.1
+    - name: legacy-api-wrap
+      version: '1.5'
+    - name: llvmlite
+      version: 0.49.0
+    - name: markupsafe
+      version: 3.0.3
+    - name: matplotlib
+      version: 3.11.2
+    - name: mpmath
+      version: 1.3.0
+    - name: msgspec
+      version: 0.21.1
+    - name: narwhals
+      version: 2.26.0
+    - name: natsort
+      version: 8.4.0
+    - name: networkx
+      version: '3.7'
+    - name: nodeenv
+      version: 1.10.0
+    - name: numba
+      version: 0.67.0
+    - name: numcodecs
+      version: 0.16.5
+    - name: numpy
+      version: 2.5.3
+    - name: nvidia-cublas
+      version: 13.1.1.3
+    - name: nvidia-cuda-cupti
+      version: 13.0.85
+    - name: nvidia-cuda-nvrtc
+      version: 13.0.88
+    - name: nvidia-cuda-runtime
+      version: 13.0.96
+    - name: nvidia-cudnn-cu13
+      version: 9.24.0.43
+    - name: nvidia-cufft
+      version: 12.0.0.61
+    - name: nvidia-cufile
+      version: 1.15.1.6
+    - name: nvidia-curand
+      version: 10.4.0.35
+    - name: nvidia-cusolver
+      version: 12.0.4.66
+    - name: nvidia-cusparse
+      version: 12.6.3.3
+    - name: nvidia-cusparselt-cu13
+      version: 0.8.1
+    - name: nvidia-nccl-cu13
+      version: 2.30.7
+    - name: nvidia-nvjitlink
+      version: 13.4.92
+    - name: nvidia-nvshmem-cu13
+      version: 3.4.5
+    - name: nvidia-nvtx
+      version: 13.0.85
+    - name: opentelemetry-api
+      version: 1.44.0
+    - name: packaging
+      version: '26.3'
+    - name: pandas
+      version: 2.3.3
+    - name: patsy
+      version: 1.0.3
+    - name: pillow
+      version: 12.3.0
+    - name: pip
+      version: 26.2.1
+    - name: pluggy
+      version: 1.6.0
+    - name: proto-plus
+      version: 1.28.4
+    - name: protobuf
+      version: 7.36.1
+    - name: pyasn1
+      version: 0.6.4
+    - name: pyasn1-modules
+      version: 0.4.2
+    - name: pycparser
+      version: '3.0'
+    - name: pydantic
+      version: 2.13.5
+    - name: pydantic-core
+      version: 2.46.5
+    - name: pygments
+      version: 2.21.0
+    - name: pynndescent
+      version: 0.6.0
+    - name: pyparsing
+      version: 3.3.2
+    - name: pyright
+      version: 1.1.414
+    - name: pytest
+      version: 9.1.1
+    - name: python-dateutil
+      version: 2.9.0.post0
+    - name: pytz
+      version: 2026.3.post1
+    - name: pyyaml
+      version: 6.0.3
+    - name: requests
+      version: 2.34.2
+    - name: rico
+      version: 0.1.0
+    - name: ruff
+      version: 0.13.3
+    - name: scanpy
+      version: 1.12.4
+    - name: scikit-learn
+      version: 1.9.1
+    - name: scikit-misc
+      version: 0.5.2
+    - name: scipy
+      version: 1.18.1
+    - name: scverse-misc
+      version: 0.1.6
+    - name: seaborn
+      version: 0.13.2
+    - name: session-info2
+      version: 0.4.2
+    - name: setuptools
+      version: 84.0.0
+    - name: six
+      version: 1.17.0
+    - name: statsmodels
+      version: 0.15.0
+    - name: sympy
+      version: 1.14.0
+    - name: threadpoolctl
+      version: 3.7.0
+    - name: torch
+      version: 2.14.0
+    - name: torchdata
+      version: 0.11.0
+    - name: tqdm
+      version: 4.70.1
+    - name: triton
+      version: 3.8.0
+    - name: typing-extensions
+      version: 4.16.0
+    - name: typing-inspection
+      version: 0.4.4
+    - name: tzdata
+      version: '2026.4'
+    - name: umap-learn
+      version: 0.5.12
+    - name: urllib3
+      version: 2.8.0
+    - name: viper-provenance
+      version: 0.1.0a5
+    - name: wrapt
+      version: 2.4.1
+    - name: zarr
+      version: 3.4.0
+reproducibility:
+  determinism:
+    deterministic_algorithms: true
+    deterministic_warn_only: false
+    cudnn_deterministic: true
+    cudnn_benchmark: false
+    cublas_workspace_config: :4096:8
+  precision:
+    float32_matmul_precision: highest
+    cudnn_allow_tf32: false
+    autocast_enabled: false
+    autocast_dtype: null
+  parallelism:
+    process_count: 1
+    torch_intraop_threads: 1
+    torch_interop_threads: 1
+    dataloader:
+      workers: 0
+      prefetch_factor: null
+      persistent_workers: false
+      in_order: true
+  numpy_randomness:
+    generators: {}
+    capture_legacy_global: true
+execution_policy:
+  mode: reproducible
+  version: 1
+stages:
+- stage_id: select_family64
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/select_family64/spec.yaml
+  sha256: 51db4adf2396366060f67e88a238a29bb41a3e0b190b270dc09c461254e18f8a
+  bytes: 3558
+- stage_id: hopfield_inputs
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/hopfield_inputs/spec.yaml
+  sha256: c1cb80c41908c696a773c100f6eb4a087cfae42c41b8d8da42b51eaf9c1a251b
+  bytes: 3082
+- stage_id: donor_key_geometry
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/donor_key_geometry/spec.yaml
+  sha256: 074de7a3b1c15cb16dd51f6d43fdb9ec2ca4895bd65bdf0b72fcc1d0e87065d2
+  bytes: 1496
+- stage_id: response_teacher
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/response_teacher/spec.yaml
+  sha256: b72d2ad6acb1658a5f811786d54896e16b919eb67dea6fed7815540de119348b
+  bytes: 1499
+- stage_id: loss_calibration
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/loss_calibration/spec.yaml
+  sha256: 097ce486f563fa42fc86d414978390484efccac7cae922af2729f75a277606b9
+  bytes: 2068
+- stage_id: train_hopfield
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/train_hopfield/spec.yaml
+  sha256: cd53d42ca493bc3a6174c379dd501702d24e930e96866b25b72f19b7dca20257
+  bytes: 4529
+- stage_id: donor_memory
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/donor_memory/spec.yaml
+  sha256: 51ecee57a75aa5ef91f308a3949abd035e65cbd398581f615547410698cc46b0
+  bytes: 1786
+- stage_id: encode_queries
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/encode_queries/spec.yaml
+  sha256: 888de802d06dadb6b1807cfb4e0f6bd4639a825053cd7d3571ef0ce94861d773
+  bytes: 1726
+- stage_id: evaluate_hopfield
+  spec: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123458/runs/expanded/01M47BKVH0N12WNTJMHAH61ZWG/stages/evaluate_hopfield/spec.yaml
+  sha256: 6bb0e0c09081470913ef72783d7df2751974968a104a776e3ca997677cb4aaa8
+  bytes: 3190
+estimator:
+  stage_id: train_hopfield
+  artifact_name: model

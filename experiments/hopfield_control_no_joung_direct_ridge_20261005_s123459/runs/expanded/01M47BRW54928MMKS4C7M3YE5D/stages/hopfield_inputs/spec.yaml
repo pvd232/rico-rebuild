@@ -1,0 +1,84 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  fit_data:
+    kind: file
+    path: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123459/runs/expanded/01M47BRW54928MMKS4C7M3YE5D/artifacts/hopfield_inputs/fit_data/fit.pt
+    relative_path: fit.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+  queries:
+    kind: file
+    path: experiments/hopfield_control_no_joung_direct_ridge_20261005_s123459/runs/expanded/01M47BRW54928MMKS4C7M3YE5D/artifacts/hopfield_inputs/queries/queries.pt
+    relative_path: queries.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/hopfield/inputs.py
+  symbol: assemble_inputs
+  sha256: 70f080bbfab4878892dc94b633cde77dbf036e1d380c5a372c90de01cc0cadd3
+  bytes: 1718
+  dependencies:
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+  bytes: 3614
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  responses:
+    kind: stored
+    pointer:
+      sha256: b418937bffb34bfff7c9bf0aaf6399cb2fce0a1ef2dea85f27db0c7bcaade821
+      bytes: 578
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-recovery-025030bb
+        store: .viper/store
+        store_id: 427a16aa1556a32a4f7190dab7f2f4dd
+        commit: d8a234c820a9355abd915840e25e33add6dab67f75d06cc57a96fa41f20e2ae1
+        path: .viper/pointers/76b1327e11d918ac41fa52894d16218b278b09722e155c1059457d8a42eb5444/build_hopfield_dataset/responses.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/responses.pt
+    data_role: validation
+    materialization: attempt_workspace
+  queries:
+    kind: stored
+    pointer:
+      sha256: 6ed87dcf87d1d6e34b3532805c247a4b396d441371e1305154d1128ed54171e6
+      bytes: 576
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-control-recovery-025030bb
+        store: .viper/store
+        store_id: 427a16aa1556a32a4f7190dab7f2f4dd
+        commit: db5d86b69613a1c40169a9ce052e7921bab4b0761c368c094e886bbdbbbb142f
+        path: .viper/pointers/76b1327e11d918ac41fa52894d16218b278b09722e155c1059457d8a42eb5444/build_hopfield_dataset/queries.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/queries.pt
+    data_role: validation
+    materialization: attempt_workspace
+  family:
+    kind: future
+    producer_stage_id: select_family64
+    name: family
+input_roots: download
+config:
+  schema_version: 2

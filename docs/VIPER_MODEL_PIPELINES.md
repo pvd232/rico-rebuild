@@ -55,8 +55,8 @@ flowchart TD
 
 The annotation fit belongs to original-source reconstruction, before final
 model-input assembly. MIL receives the completed shared Family64 through its
-dependency artifact. It applies canonical proxy geometry without fitting a
-second Family64. Main Family64 excludes CORUM; the dedicated control predictor
+dependency artifact. It applies canonical proxy geometry to that shared fit.
+Main Family64 excludes CORUM; the dedicated control predictor
 retains its separate Family64 and CORUM inputs.
 
 The response basis, Interaction112, regulatory topology, mechanism evidence,
@@ -186,17 +186,16 @@ python -m rico.commands.rebuild_source_foundation \
 Both models use all original treated cells, including cells excluded by the
 atlas QC filter. They share matched-control response means and global-control
 scoring truth. QC-selected controls define the reference population. The
-control predictor retains its separate QC response targets and its existing
-Family64, PPI, regulatory and CORUM inputs; repairing that regulatory prior is
-separate work. Main Family64 uses only the complete 6,757-column HGNC and UniProt annotation
-design. Joung remains confined to the existing control regulatory prior.
+control predictor retains its separate QC response targets and Family64 from
+annotation, physical PPI and CORUM inputs. Mixed PPI/Joung diffusion is removed.
+Main Family64 uses the complete 6,757-column annotation design.
 
 The [shared Family64 stage](../src/rico/stages/priors/family.py) fits those
 annotations against the rebuilt FIT response coordinates. Its output contains
 the same 64 coordinates for teacher, student, proxy and Hopfield consumers.
 The stage accepts the annotation matrix, its source metadata, the gene catalog,
 the response geometry and the ordered partition. It requires download ancestry
-for each input. The separate control Family64 and its regulatory prior remain
+for each input. The separate control Family64 and its PPI and CORUM inputs remain
 outside this stage.
 
 ```bash
@@ -229,11 +228,11 @@ the references below identify their assembled outputs.
 completed original-source assemblies in Viper Cloud. Their download ancestry
 runs through Atlas, GEARS and the biological priors. Both assemblies use all
 original treated cells, QC-selected controls and the same 1,703-gene FIT
-population. Joung is excluded from both main models.
+population. Joung is excluded from both main models and the control predictor.
 
 Both models consume the shared 6,757-column annotation fit as 64 Family64
 coordinates. MIL training uses those assembled coordinates directly. Its complete
-control predictor retains separate Family64, CORUM and regulatory inputs.
+control predictor retains separate Family64, physical PPI and CORUM inputs.
 HOLD truth has the `benchmark` role and enters only the evaluation graph.
 
 Private storage credentials enter through `RICO_DATA_TOKEN`, authorized only for
@@ -261,9 +260,9 @@ portable. Downstream stages verify the original download ancestry.
 
 Each model command writes `publication.json` inside its candidate run. The default
 requests independent Viper benchmark confirmation; `--candidate-only` runs the
-candidate alone. Hopfield `--publish-cloud` additionally checks the adopted
-historical checkpoint and score before promotion; a new reconstruction requires
-its own comparison and release decision.
+candidate alone. Hopfield `--publish-cloud` promotes the candidate run graph
+after independent confirmation succeeds. The active model pointers link the
+complete published benchmark results and their cloud checkpoint references.
 
 For direct CUDA replay checks use `CUBLAS_WORKSPACE_CONFIG=:4096:8`. Native workers
 enforce their declared runtime policy. Historical measurements remain unchanged.

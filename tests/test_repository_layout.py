@@ -41,6 +41,7 @@ def test_current_model_pointers_resolve_local_records(
         "publication",
         "methods",
         "historical_pointer",
+        "checkpoint_replay",
     ):
         assert (ROOT / model[field]).is_file(), (filename, field, model[field])
 
@@ -71,7 +72,7 @@ def test_native_benchmark_authenticates_relocated_run(filename: str) -> None:
 
 @pytest.mark.parametrize("filename", ["direct_mil.json", "asymmetric_hopfield.json"])
 def test_current_cloud_records_bind_confirmed_checkpoints(filename: str) -> None:
-    """Authenticate saved cloud benchmark bytes and every adopted checkpoint."""
+    """Authenticate benchmarks, replayed checkpoints and current numerical source."""
     model = json.loads((ROOT / "models" / filename).read_text())
     records = model.get("seeds", [model])
     for record in records:
@@ -98,16 +99,13 @@ def test_current_cloud_records_bind_confirmed_checkpoints(filename: str) -> None
         )
         assert checkpoint == record["selected_checkpoint"]
         assert checkpoint["stored_at"]["kind"] == "gcs"
-        family = "mil" if filename == "direct_mil.json" else "hopfield"
-        seed = record["canonical_seed"]
-        replay = (
-            ROOT
-            / f"archive/reports/source_rebuild_20261005/model_replay_1703/runs/{family}/{seed}"
-        )
-        tune = json.loads((replay / "comparison.json").read_text())
-        hold = json.loads((replay / "hold_comparison.json").read_text())
-        assert checkpoint["sha256"] == tune["checkpoint_sha256"]
-        assert tune["training_vs_tune_replay"]["exact"]
-        assert hold["exact"]
+        replay_path = ROOT / record["checkpoint_replay"]
+        replay = json.loads(replay_path.read_text())
+        assert checkpoint["sha256"] == replay["checkpoint_sha256"]
+        assert replay["training_vs_tune_replay"]["exact"]
+        assert replay["evaluation_vs_hold_replay"]["exact"]
+        request = json.loads((replay_path.parent / "request.json").read_text())
+        for path, digest in request["source_files"].items():
+            assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
     assert model["split"]["fit"] == 1703
     assert model["main_Joung_inputs"] is False

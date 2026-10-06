@@ -3,8 +3,9 @@
 This comparison removes mixed PPI/Joung diffusion from the control predictor
 and measures the value of its expression correction. The saved OT-matched
 responses, cell population, gene axes, main Family64 and other model priors
-remain fixed. The retained models in `models/` still identify the verified
-Joung-containing control branch until new model results are adopted.
+remain fixed. The models in `models/` now use the independently confirmed clean
+distribution correction. The earlier control branch remains in archived model
+pointers for comparison.
 
 The clean control Family64 fits annotation, physical PPI and CORUM features
 against FIT control-response coordinates. The same Family64 supplies every
@@ -45,3 +46,35 @@ The [control fit](../experiments/model_control_no_joung_source_rebuild/runs/cano
 uses 6,757 annotation columns, 128 physical-PPI coordinates and 128 CORUM
 coordinates. Its complete run graph has passed cloud verification.
 Model comparators: [current benchmark index](../benchmarks/current.json).
+
+## Measured results
+
+| Correction | MIL HOLD, seed 123464 | Hopfield HOLD, mean of three seeds |
+|---|---:|---:|
+| Earlier mixed PPI/Joung control | 0.6235783446 | 0.6053337900 |
+| Clean distribution | 0.6235700287 | 0.6053335418 |
+| Clean direct ridge | 0.6234490338 | 0.6053432953 |
+| Clean zero correction | 0.6241416640 | 0.6039023935 |
+
+Direct ridge changes Hopfield's mean by 0.0000098 relative to the clean
+distribution. Two seeds improve and one declines; the mean gain reflects mixed
+per-seed effects. Zero correction lowers all three Hopfield HOLD scores.
+MIL's zero-correction result is higher for one seed. Its independent confirmation
+and cloud-checkpoint replay also passed; it remains a separate candidate.
+The active models retain distribution correction while removing
+mixed PPI/Joung evidence.
+
+The [twelve-run summary](../experiments/control_correction_comparison_20261005/comparison_summary.json)
+contains per-seed scores and saved prediction hashes. Independent confirmation
+and cloud-checkpoint replay passed for the four active models. Replay reproduced
+both TUNE and HOLD arrays exactly, with zero maximum absolute error.
+
+The [input comparison](../experiments/control_correction_comparison_20261005/input_comparison.json)
+found exact equality for all 4,099 MIL response tensors, all 26 non-control
+dependency tensors, all seven Hopfield FIT tensors and both non-control query
+tensors. Control features and shifts changed. The first Hopfield seed also
+retained identical learned encoder weights after removing the mixed block.
+
+The ablation removes both Joung and the PPI diffusion content in that mixed
+block. It establishes the effect of removing the block. Isolating Joung requires
+retaining the PPI diffusion content. All HOLD scores are development results.

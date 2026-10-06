@@ -1,0 +1,74 @@
+schema_version: 2
+experiment_id: hopfield_control_no_joung_zero_20261005
+factors: []
+variant_ids:
+- expanded
+replicates:
+- replicate_id: seed_123457
+  seed: 123457
+metrics:
+- schema_version: 1
+  metric_id: hopfield_objective
+  implementation:
+    path: src/rico/metrics/hopfield/measurements.py
+    symbol: hopfield_objective
+    sha256: fc80af9975049c68432488e326d4654c18efd3f761c32bf096ea43d320f44972
+    bytes: 1221
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null
+- schema_version: 1
+  metric_id: hopfield_selection_pearson
+  implementation:
+    path: src/rico/metrics/hopfield/measurements.py
+    symbol: hopfield_selection_pearson
+    sha256: fc80af9975049c68432488e326d4654c18efd3f761c32bf096ea43d320f44972
+    bytes: 1221
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null
+- schema_version: 1
+  metric_id: pearson_delta
+  implementation:
+    path: src/rico/metrics/pearson_delta.py
+    symbol: pearson_delta
+    sha256: a13e02e69bcccae5271bae90f5f2141820865e555d11df39c6b3aff96af4e867
+    bytes: 958
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: predictions
+    data_role: benchmark
+  comparator:
+    mode: exact
+    tolerance: 0.0

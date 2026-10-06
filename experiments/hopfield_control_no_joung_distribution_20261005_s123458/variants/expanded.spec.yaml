@@ -1,0 +1,53 @@
+schema_version: 2
+experiment_id: hopfield_control_no_joung_distribution_20261005_s123458
+variant_id: expanded
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: select_family64
+  config:
+    schema_version: 2
+    scale: 1.0
+- kind: build
+  stage_id: hopfield_inputs
+  config:
+    schema_version: 2
+- kind: embed
+  stage_id: donor_key_geometry
+  config:
+    schema_version: 2
+- kind: embed
+  stage_id: response_teacher
+  config:
+    schema_version: 2
+- kind: build
+  stage_id: loss_calibration
+  config:
+    schema_version: 2
+    hidden_dim: 384
+    latent_dim: 128
+    training_temperature: 0.075
+- kind: train
+  stage_id: train_hopfield
+  config:
+    schema_version: 2
+    seed: 123458
+    epochs: 180
+    hidden_dim: 384
+    latent_dim: 128
+    learning_rate: 0.0002
+    weight_decay: 0.001
+    training_temperature: 0.075
+- kind: embed
+  stage_id: donor_memory
+  config:
+    schema_version: 2
+- kind: embed
+  stage_id: encode_queries
+  config:
+    schema_version: 2
+- kind: eval
+  stage_id: evaluate_hopfield
+  config:
+    schema_version: 2
+    split: hold
