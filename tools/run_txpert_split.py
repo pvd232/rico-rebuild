@@ -33,7 +33,7 @@ from rico.domain.mil.teacher import ResidentCellPool
 from rico.domain.mil.training import TrainingRecipe, initialize_teacher, train
 from rico.domain.response_geometry import build_response_geometry
 from rico.loss.hopfield.objective import LossWeights
-from rico.metrics.pearson import pearson_delta
+from rico.metrics.pearson import pearson_delta_torch
 from rico.priors.control import fit_control_family
 from rico.priors.genept import fit_genept_identity
 from rico.priors.mil_identity import fit_interaction_identity
@@ -317,9 +317,9 @@ def train_hopfield(
     hold = output / "hold_predictions.npz"
     invoke(evaluate_hopfield, files, {"predictions": hold}, HopfieldEvalConfig())
     with np.load(hold) as scored:
-        hold_score = pearson_delta(scored["prediction"], scored["target"])
+        hold_score = pearson_delta_torch(scored["prediction"], scored["target"])
     with np.load(tune_path) as scored:
-        tune_score = pearson_delta(scored["prediction"], scored["target"])
+        tune_score = pearson_delta_torch(scored["prediction"], scored["target"])
     return {
         "model": "hopfield",
         "seed": config.seed,
@@ -381,7 +381,8 @@ def mil_inputs(
         manifest=output / "manifest.json",
         tune_truth=output / "tune_truth.npz",
     )
-    assemble_mil_inputs(inputs, files, device="cuda")
+    if not all(path.is_file() for path in files.values()):
+        assemble_mil_inputs(inputs, files, device="cuda")
     return files
 
 
@@ -444,7 +445,7 @@ def train_mil(
         def score(prediction: torch.Tensor, target: torch.Tensor, epoch: int) -> float:
             """Keep the TUNE prediction belonging to the next checkpoint-selection decision."""
             selected["prediction"] = prediction.cpu().numpy()
-            return pearson_delta(selected["prediction"], target.cpu().numpy())
+            return pearson_delta_torch(selected["prediction"], target.cpu().numpy())
 
         def accept(payload: dict[str, object]) -> None:
             """Persist a better TUNE checkpoint immediately for later HOLD scoring."""
@@ -483,9 +484,9 @@ def train_mil(
         ResponseEvalConfig(),
     )
     with np.load(hold_path) as scored:
-        hold_score = pearson_delta(scored["prediction"], scored["target"])
+        hold_score = pearson_delta_torch(scored["prediction"], scored["target"])
     with np.load(output / "tune_predictions.npz") as scored:
-        tune_score = pearson_delta(scored["prediction"], scored["target"])
+        tune_score = pearson_delta_torch(scored["prediction"], scored["target"])
     return {"model": "mil", "seed": config.seed, "TUNE": tune_score, "HOLD": hold_score}
 
 
