@@ -15,7 +15,12 @@ def test_string_mapping_and_gene_edge_confidence(tmp_path: Path) -> None:
     """Exclude ambiguous proteins and weak edges; retain maximum duplicate confidence."""
     catalog = GeneCatalog(
         genes=tuple(
-            GeneIdentity(hgnc_id=f"HGNC:{i}", symbol=f"G{i}", biotype="protein")
+            GeneIdentity(
+                hgnc_id=f"HGNC:{i}",
+                symbol=f"G{i}",
+                biotype="protein",
+                aliases=(f"OLD{i}",),
+            )
             for i in range(1, 4)
         )
     )
@@ -40,7 +45,7 @@ def test_string_mapping_and_gene_edge_confidence(tmp_path: Path) -> None:
     path = string_matrix(
         tmp_path,
         catalog_path,
-        PerturbationSplitOrder(fit=("G1",), tune=("G2",), hold=("G3",)),
+        PerturbationSplitOrder(fit=("G1",), tune=("OLD2",), hold=("G3",)),
         output,
     )
     with np.load(path) as saved:

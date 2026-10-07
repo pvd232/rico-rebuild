@@ -61,7 +61,7 @@ def string_matrix(
     """Collapse mapped protein edges by maximum confidence into a weighted gene graph."""
     output.mkdir(parents=True, exist_ok=True)
     destination = output / "string.npz"
-    if destination.exists():
+    if destination.exists() and (output / "string.json").exists():
         return destination
     aliases = downloads / "9606.protein.aliases.v12.0.txt.gz"
     links = downloads / "9606.protein.links.v12.0.txt.gz"
@@ -86,7 +86,11 @@ def string_matrix(
     np.savez(destination, E=matrix, hgnc_ids=[gene.hgnc_id for gene in catalog.genes])
     mapped_rows = set(mapping.values())
     coverage: dict[str, Any] = {}
-    lookup = {gene.symbol: row for row, gene in enumerate(catalog.genes)}
+    lookup = {
+        label: row
+        for row, gene in enumerate(catalog.genes)
+        for label in (gene.symbol, *gene.aliases)
+    }
     for split in ("fit", "tune", "hold"):
         rows = [lookup[name] for name in getattr(partitions, split)]
         coverage[split] = {

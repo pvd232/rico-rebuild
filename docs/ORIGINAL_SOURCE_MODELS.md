@@ -20,28 +20,32 @@ filtered-treated anchor or recentering step.
 Main Family64 maps **6,757 annotation columns to 64 coordinates**, shared by
 MIL's teacher, student and proxies and Hopfield's queries. GenePT and PPI112
 use the 1,703-gene FIT population. The separate control predictor retains its
-annotation, physical-PPI and CORUM blocks, its QC-selected training population,
-and learned control conditioning for MIL. Hopfield reads the zero expression
+annotation, physical-PPI and CORUM blocks and learned control conditioning for MIL.
+Both Family64 fits now use the same all-treated response target and whitening
+frame. Existing control-cluster labels and decoder remain fixed; their observed
+cell targets still come from the QC-selected state projection. The
+[representation comparison](CONTROL_FAMILY64.md) gives the remaining differences. Hopfield reads the zero expression
 shifts. Joung is excluded from both models.
 
 The current [MIL inputs](../configs/inputs/mil.json) and
 [Hopfield inputs](../configs/inputs/hopfield.json) identify the adopted prepared
-files and their locations. The [shared input list](../experiments/treated_qc_ablation_20261006/shared_inputs.json)
-identifies response representations rebuilt in the completed experiment.
-Original source paths and training settings are retained in its
-[source record](../experiments/treated_qc_ablation_20261006/sources.json).
+files and their locations. The [MIL shared inputs](../experiments/control_target_repair_20261006/shared_inputs.json)
+retain the repaired control predictor alongside unchanged response geometry.
+[Hopfield shared inputs](../experiments/treated_qc_ablation_20261006/shared_inputs.json)
+remain unchanged. Original downloads and training settings are listed in the
+[MIL source record](../experiments/control_target_repair_20261006/sources.json).
 
 ## Frozen results
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL | 123464 | 0.6630993783 | 0.6244887105 |
+| MIL | 123464 | 0.6628857894 | 0.6243932867 |
 | Hopfield | 123457 | 0.6510025445 | 0.6029313668 |
 | Hopfield | 123458 | 0.6483377777 | 0.6037712098 |
 | Hopfield | 123459 | 0.6527180546 | 0.6077985963 |
 
 Mean Hopfield HOLD Pearson delta: **0.6048337243**. The canonical Hopfield seed
-remains **123457**. MIL selects pass **6** and completes **9** passes. Hopfield
+remains **123457**. MIL selects pass **6** and completes **8** passes. Hopfield
 selects epochs **40, 40 and 50**, with **300, 800 and 1,600** donors and policies
 `fixed_070`, `fixed_070` and `fixed_055`, respectively. Training temperature
 remains **0.075**.
@@ -56,12 +60,19 @@ have local copies under the experiment's `artifacts/` directory. Small training
 and selection records are tracked under `records/`.
 
 Full numerical inputs remain on the persistent disk of `rico-source-l4-uswest4c`
-in `us-west4-c`, under
-`/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/`.
-The [artifact index](../experiments/treated_qc_ablation_20261006/artifact_index.json)
-records retained file hashes and remote locations. The
-[input comparison](../experiments/treated_qc_ablation_20261006/input_comparison.json)
-confirms unchanged evaluation truth, perturbation order and FIT cell identities.
-Adoption reused completed direct measurements. No retraining, replay or Viper
-confirmation was performed, and older confirmation records do not apply to
-these checkpoints.
+in `us-west4-c`, under `/home/machina/rico-treated-qc-20261006/experiments/`.
+MIL uses `control_target_repair_20261006/artifacts/`; Hopfield retains
+`treated_qc_ablation_20261006/artifacts/`. The
+[MIL artifact index](../experiments/control_target_repair_20261006/artifact_index.json)
+and [Hopfield artifact index](../experiments/treated_qc_ablation_20261006/artifact_index.json)
+record hashes and remote locations. The
+[control-input comparison](../experiments/control_target_repair_20261006/input_comparison.json)
+confirms identical shared response targets, frames, main Family64, FIT cell pool,
+cluster targets and decoder. The
+[original OT comparison](../experiments/treated_qc_ablation_20261006/input_comparison.json)
+records unchanged evaluation truth, perturbation order and FIT cell identities.
+
+The control-target repair refit control conditioning and MIL while reusing OT
+matches and dictionary tensors. Hopfield was not retrained. No checkpoint replay
+or Viper confirmation was performed. Older confirmation records do not apply
+to these checkpoints.
