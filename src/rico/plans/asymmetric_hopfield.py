@@ -63,6 +63,7 @@ def declare_hopfield_training(
     config: HopfieldTrainConfig | None = None,
     family_scale: float = 1.0,
 ) -> tuple[tuple[StageDraft, ...], StageDraft, StageDraft, StageDraft]:
+    """Assemble FIT geometry and declare the shared encoder training stages."""
     config = config or HopfieldTrainConfig(training_temperature=0.075)
     required = {"responses", "queries", "validation", "family", "split", "catalog"}
     if set(inputs) != required:
@@ -132,6 +133,32 @@ def declare_hopfield_training(
         input_roots="download",
         reuse="verified",
     )
+    suffix, training, memory, encoded = declare_prepared_hopfield_training(
+        {
+            "fit_data": fit,
+            "queries": queries,
+            "validation": validation,
+            "keys": keys.outputs["keys"],
+            "teacher": teacher.outputs["teacher"],
+            "calibration": calibration.outputs["calibration"],
+        },
+        config=config,
+    )
+    return ((*prefix, keys, teacher, calibration, *suffix), training, memory, encoded)
+
+
+def declare_prepared_hopfield_training(
+    inputs: Mapping[str, StageInputDraft],
+    *,
+    config: HopfieldTrainConfig,
+) -> tuple[tuple[StageDraft, ...], StageDraft, StageDraft, StageDraft]:
+    """Train and encode from saved FIT tensors, teacher reference and calibration."""
+    required = {"fit_data", "queries", "validation", "keys", "teacher", "calibration"}
+    if set(inputs) != required:
+        raise ValueError("Prepared Hopfield input names differ")
+    fit, queries, validation = (
+        inputs[name] for name in ("fit_data", "queries", "validation")
+    )
     objective, selection = (
         measure(hopfield_objective),
         measure(hopfield_selection_pearson),
@@ -144,9 +171,9 @@ def declare_hopfield_training(
             "fit_data": fit,
             "queries": queries,
             "validation": validation,
-            "keys": keys.outputs["keys"],
-            "teacher": teacher.outputs["teacher"],
-            "calibration": calibration.outputs["calibration"],
+            "keys": inputs["keys"],
+            "teacher": inputs["teacher"],
+            "calibration": inputs["calibration"],
         },
         outputs=HopfieldTrainingOutputs(
             model=artifact("model.pt", "validation"),
@@ -168,7 +195,7 @@ def declare_hopfield_training(
         inputs={
             "model": training.outputs["model"],
             "fit_data": fit,
-            "keys": keys.outputs["keys"],
+            "keys": inputs["keys"],
         },
         outputs=StageOutputs(memory=artifact("memory.pt", "validation")),
         file_access="declared",
@@ -185,7 +212,7 @@ def declare_hopfield_training(
         reuse="verified",
     )
     return (
-        (*prefix, keys, teacher, calibration, training, memory, encoded),
+        (training, memory, encoded),
         training,
         memory,
         encoded,
@@ -200,9 +227,14 @@ def declare_hopfield(
     *,
     preset: str = "expanded",
     config: HopfieldTrainConfig | None = None,
+    prepared: bool = False,
 ) -> tuple[ExperimentDraft, BenchmarkDraft]:
+    """Declare encoder training and exact independent HOLD benchmarking."""
     config = config or HopfieldTrainConfig(training_temperature=0.075)
-    stages, training, memory, encoded = declare_hopfield_training(inputs, config=config)
+    declare_training = (
+        declare_prepared_hopfield_training if prepared else declare_hopfield_training
+    )
+    stages, training, memory, encoded = declare_training(inputs, config=config)
     metric = measure(
         pearson_delta,
         dependencies=(

@@ -1,0 +1,69 @@
+..F................................................                      [100%]
+=================================== FAILURES ===================================
+_________ test_prepared_training_retains_keys_teacher_and_calibration __________
+
+    def test_prepared_training_retains_keys_teacher_and_calibration() -> None:
+        """Use the supplied FIT fits directly and keep their download ancestry."""
+        source = _inputs()["responses"]
+        inputs = {
+            name: source
+            for name in (
+                "fit_data",
+                "queries",
+                "validation",
+                "keys",
+                "teacher",
+                "calibration",
+            )
+        }
+        stages, training, memory, encoded = declare_prepared_hopfield_training(
+            inputs, config=HopfieldTrainConfig(seed=123458)
+        )
+        assert [s.stage_id for s in stages] == [
+            "train_hopfield",
+            "donor_memory",
+            "encode_queries",
+        ]
+>       assert training.inputs == inputs
+               ^^^^^^^^^^^^^^^
+
+tests/test_hopfield_family_sources.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = StageDraft(spec=TrainSpecDraft(kind='train', outputs=StageOutputs[OutputDraft](model=OutputDraft(kind='file', path='mo...config=MetricConfig(schema_version=2), dependencies=(), comparator=None), direction='max')), stage_id='train_hopfield')
+item = 'inputs'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'StageDraft' object has no attribute 'inputs'
+
+.venv/lib/python3.13/site-packages/pydantic/main.py:1026: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_hopfield_family_sources.py::test_prepared_training_retains_keys_teacher_and_calibration
+1 failed, 50 passed in 6.61s

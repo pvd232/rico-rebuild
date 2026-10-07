@@ -6,9 +6,11 @@ import argparse
 import json
 from pathlib import Path
 
+from pydantic import TypeAdapter
 from viper import execution
 from viper._cloud import ViperCloudDestination
 from viper.authoring import plan
+from viper.benchmark import RunArtifactDraft
 from viper.references import GitFileRef
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
@@ -16,6 +18,20 @@ from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.model_inputs import load_model_inputs
 from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig
+
+
+def _load_prepared_inputs(
+    path: Path, names: tuple[str, ...]
+) -> dict[str, RunArtifactDraft]:
+    """Require all saved FIT inputs and separate benchmark split/truth references."""
+    acquired = TypeAdapter(dict[str, RunArtifactDraft]).validate_json(path.read_bytes())
+    if set(acquired) != set(names) | {"benchmark_split", "benchmark_truth"}:
+        raise ValueError("Prepared Hopfield artifact names differ")
+    for name, ref in acquired.items():
+        role = "validation" if name in names else "benchmark"
+        if ref.data_role != role:
+            raise ValueError("Prepared Hopfield artifact role differs: " + name)
+    return acquired
 
 
 def execute(
@@ -28,7 +44,9 @@ def execute(
     training_config: HopfieldTrainConfig | None = None,
     publish_cloud: bool = False,
     model_inputs: Path,
+    prepared: bool = False,
 ) -> dict[str, object]:
+    """Train and independently confirm source-assembled or saved prepared inputs."""
     root = Path(root).resolve()
     source = read_git_source(root)
     if preset != "expanded":
@@ -47,24 +65,24 @@ def execute(
         ),
         python_env=observe_python_env(),
     )
-    acquired = load_model_inputs(root / model_inputs, "hopfield")
+    names = (
+        ("fit_data", "queries", "validation", "keys", "teacher", "calibration")
+        if prepared
+        else ("responses", "queries", "validation", "family", "split", "catalog")
+    )
+    acquired = (
+        _load_prepared_inputs(root / model_inputs, names)
+        if prepared
+        else load_model_inputs(root / model_inputs, "hopfield")
+    )
     study, specification = declare_hopfield(
         experiment_id,
-        {
-            name: acquired[name]
-            for name in (
-                "responses",
-                "queries",
-                "validation",
-                "family",
-                "split",
-                "catalog",
-            )
-        },
+        {name: acquired[name] for name in names},
         acquired["benchmark_split"],
         acquired["benchmark_truth"],
         preset=preset,
         config=training_config,
+        prepared=prepared,
     )
     with git_source_environment(source):
         candidate = execution.run(
@@ -121,6 +139,11 @@ def main() -> None:
     parser.add_argument("--preset", choices=("expanded",), default="expanded")
     parser.add_argument("--seed", type=int, default=123457)
     parser.add_argument("--candidate-only", action="store_true")
+    parser.add_argument(
+        "--prepared",
+        action="store_true",
+        help="Use saved FIT tensors, keys, teacher and calibration",
+    )
     parser.add_argument("--publish-cloud", action="store_true")
     args = parser.parse_args()
     execute(
@@ -131,6 +154,7 @@ def main() -> None:
         confirm=not args.candidate_only,
         publish_cloud=args.publish_cloud,
         model_inputs=args.model_inputs,
+        prepared=args.prepared,
     )
 
 
