@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from collections.abc import Mapping
 from pathlib import Path
@@ -262,3 +263,24 @@ def test_prediction_checks_checkpoint_before_forward_and_keeps_truth_separate(
     with pytest.raises(FileExistsError):
         model_prediction.predict(index, output)
     assert len(calls) == 1
+
+
+def test_mil_prediction_sets_native_workspace_before_cuda_inputs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """GPU input loading must observe the native workspace before CUDA initializes."""
+    monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":16:8")
+    monkeypatch.setattr(model_prediction, "read_manifest", lambda _: {})
+
+    def gpu_inputs(*args: object) -> None:
+        """Observe startup controls at the boundary that first initializes CUDA."""
+        assert os.environ["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
+        raise RuntimeError("GPU input boundary reached")
+
+    monkeypatch.setattr(model_prediction, "load_response_data", gpu_inputs)
+    with pytest.raises(RuntimeError, match="GPU input boundary"):
+        model_prediction.mil_prediction(
+            Path("model.pt"),
+            {"manifest": Path("manifest.json"), "response_data": Path("data.pt")},
+            "hold",
+        )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ def mil_prediction(
     checkpoint: Path, files: Mapping[str, Path], split: str
 ) -> dict[str, np.ndarray]:
     """Use the evaluation stage's strict MIL reload and prediction operations."""
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     manifest = read_manifest(files["manifest"])
     data = load_response_data(files["response_data"], manifest)
     saved = torch.load(checkpoint, map_location="cuda", weights_only=True)
