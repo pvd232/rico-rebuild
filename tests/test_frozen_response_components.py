@@ -10,7 +10,7 @@ from torch.nn import functional as F
 from viper.config import EmbedConfig
 from viper.stages import StageContext
 
-from rico.stages.mil import response
+from rico.stages.mil import control, response
 
 
 @pytest.mark.parametrize("difference", [1e-7, 0.1])
@@ -62,3 +62,61 @@ def test_response_replay_preserves_frozen_values_and_rejects_changed_transform(
         saved = torch.load(destination, weights_only=True)
         assert torch.equal(saved["memory"], state["memory"])
         assert not torch.equal(saved["memory"], memory)
+
+
+@pytest.mark.parametrize("difference", [1e-7, 0.1])
+def test_control_replay_preserves_frozen_values_and_rejects_changed_predictor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, difference: float
+) -> None:
+    """Exercise the GPU stage on a CPU identity predictor with a known perturbation."""
+    family = torch.tensor([[0.0, 1.0], [1.0, 0.0]])
+    probabilities = family.softmax(1).numpy()
+    normalized = torch.from_numpy(
+        (probabilities - probabilities.mean(0)) / probabilities.std(0)
+    )
+    frozen = normalized + difference
+    state = {
+        "control_family": family,
+        "control_model": {},
+        "control": {"fit": frozen},
+        "shift": {"fit": torch.zeros(2)},
+    }
+    original_as_tensor = torch.as_tensor
+
+    def cpu_tensor(value: object, **kwargs: object) -> torch.Tensor:
+        return original_as_tensor(value)
+
+    monkeypatch.setattr(control, "_DistributionMLP", lambda *args: torch.nn.Identity())
+    monkeypatch.setattr(torch.nn.Module, "cuda", lambda self: self)
+    monkeypatch.setattr(torch, "as_tensor", cpu_tensor)
+    monkeypatch.setattr(control, "read_manifest", lambda path: {})
+    monkeypatch.setattr(
+        control,
+        "load_tensor_input",
+        lambda name, *args: (
+            {"data": {"split_rows": {"fit": torch.arange(2)}}}
+            if name == "response_data"
+            else state
+        ),
+    )
+    destination = tmp_path / "control.pt"
+    context = cast(
+        StageContext[EmbedConfig],
+        SimpleNamespace(
+            inputs={
+                name: tmp_path for name in ("manifest", "response_data", "dependency")
+            },
+            outputs={"control_components": destination},
+        ),
+    )
+    if difference == 0.1:
+        with pytest.raises(
+            ValueError, match="Frozen control predictor replay differs: fit"
+        ):
+            control.predict_control_state(context)
+        assert not destination.exists()
+    else:
+        control.predict_control_state(context)
+        saved = torch.load(destination, weights_only=True)
+        assert torch.equal(saved["control"]["fit"], frozen)
+        assert not torch.equal(saved["control"]["fit"], normalized)

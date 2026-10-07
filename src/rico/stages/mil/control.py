@@ -14,7 +14,11 @@ from rico.domain.mil.serialization import save_tensor_file
 
 @embed(config=EmbedConfig)
 def predict_control_state(context: StageContext[EmbedConfig]) -> None:
-    """Apply the retained MLP and FIT probability normalization; preserve frozen shifts."""
+    """Validate MLP replay within float32 rounding and retain frozen controls.
+
+    Preserve the saved standardized values after checking the predictor so
+    serialization and CUDA rounding cannot change the prepared training inputs.
+    """
     manifest = read_manifest(context.inputs["manifest"])
     payload = load_tensor_input(
         "response_data", context.inputs["response_data"], manifest
@@ -46,12 +50,16 @@ def predict_control_state(context: StageContext[EmbedConfig]) -> None:
         for s, p in probabilities.items()
     }
     for split, value in controls.items():
-        if not torch.equal(value, state["control"][split]):
-            raise ValueError("Frozen control predictor replay differs: " + split)
+        try:
+            torch.testing.assert_close(value, state["control"][split])
+        except AssertionError as error:
+            raise ValueError(
+                "Frozen control predictor replay differs: " + split
+            ) from error
     save_tensor_file(
         context.outputs["control_components"],
         dict(
-            control=controls,
+            control=state["control"],
             shift=state["shift"],
             control_family=state["control_family"],
         ),
