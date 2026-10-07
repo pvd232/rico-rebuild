@@ -6,9 +6,13 @@ references. Completed commands and training seeds are recorded immediately;
 `--resume` reuses those records instead of repeating their work.
 
 The integration was tested with small fixtures and the current saved checkpoints
-and predictions on CPU. No full dataset rebuild, fresh training or new GPU
-inference was performed for this change. The frozen models and benchmark records
-remain selected as before.
+and predictions on CPU. A subsequent fresh MIL run used the existing frozen
+prepared inputs, fitted a new teacher and predictor, and scored 0.6245667841450133
+on HOLD. Separate GPU checkpoint inference matched the training-stage predictions
+exactly; CPU evaluation reproduced the score. See the
+[run results](../experiments/fresh_training_20261007/results.json).
+Fresh source reconstruction and fresh Hopfield training were not exercised by
+this run. The frozen models and benchmark records remain selected as before.
 
 ## Check the current models without training
 

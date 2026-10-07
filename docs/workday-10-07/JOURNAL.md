@@ -4,7 +4,7 @@ Status: integration implemented under the user's revised scope: connect existing
 components and use lightweight smoke checks, without retraining. The executable
 recipe is [TURNKEY_MODEL_CLI.md](../TURNKEY_MODEL_CLI.md). The checklist below
 records the original, broader plan; unchecked numerical execution tasks are
-outside the revised acceptance test. No GPU was started.
+outside the original integration acceptance test.
 
 Implemented: control-builder wiring, STRING parser integration, automatic native
 reference handoffs, resumable orchestration, optional training, separate
@@ -13,8 +13,18 @@ connections. The CPU smoke check loads all four selected checkpoints and
 reproduces their saved HOLD scores. Full reports are retained under
 [archive/quality/turnkey-cli-20261007](../../archive/quality/turnkey-cli-20261007/).
 
-A fresh source-to-score run, control-bank refit and new GPU inference were not
-performed. Frozen model and benchmark pointers are unchanged.
+At the user's subsequent request, a fresh MIL teacher and predictor were trained
+on an L4 using the frozen prepared inputs. Acquisition, training and evaluation
+took 465.82 seconds. TUNE was 0.6628920542935494 and HOLD was
+0.6245667841450133; seven passes completed and pass six was selected.
+Separate checkpoint inference matched the native evaluation predictions exactly
+after correcting CUDA workspace setup to precede input loading. CPU scoring
+reproduced the HOLD result. See
+[results](../../experiments/fresh_training_20261007/results.json) and the
+[source checks](../../archive/quality/mil-full-training-20261007/summary.json).
+A fresh source-to-score run, control-bank refit, fresh Hopfield training and
+independent confirmation were not performed. Frozen model and benchmark pointers
+are unchanged.
 
 The outcome is one command that obtains the original source downloads, builds
 the shared inputs, trains MIL and Hopfield, selects checkpoints on TUNE, and
