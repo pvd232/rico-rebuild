@@ -1,0 +1,40 @@
+{
+  "pyright": {
+    "command": [
+      "pyright",
+      "src/rico/commands/certify_mil.py",
+      "tests/test_mil_certification.py"
+    ],
+    "exit_code": 0
+  },
+  "pytest": {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_mil_certification.py",
+      "tests/test_model_input_sources.py"
+    ],
+    "exit_code": 0
+  },
+  "ruff-format": {
+    "command": [
+      "ruff",
+      "format",
+      "--check",
+      "src/rico/commands/certify_mil.py",
+      "tests/test_mil_certification.py"
+    ],
+    "exit_code": 0
+  },
+  "ruff": {
+    "command": [
+      "ruff",
+      "check",
+      "src/rico/commands/certify_mil.py",
+      "tests/test_mil_certification.py"
+    ],
+    "exit_code": 0
+  }
+}

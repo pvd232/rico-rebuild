@@ -1,0 +1,55 @@
+F..............                                                          [100%]
+=================================== FAILURES ===================================
+________ test_bundle_declares_exact_bytes_and_separates_benchmark_files ________
+
+    def test_bundle_declares_exact_bytes_and_separates_benchmark_files() -> None:
+        """Keep native downloads byte-pinned and HOLD inputs outside validation roles."""
+>       declaration = declare_bundle(bundle(), "frozen_inputs")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mil_certification.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/rico/commands/certify_mil.py:80: in declare_bundle
+    download(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stage_id = 'download_mil_cell_pool'
+inputs = {'source': HttpRequestSpec(kind='http', method='GET', url=HttpUrl('https://storage.googleapis.com/bucket/cell_pool'), ...refix='Bearer ', authorized_origins=frozenset({HttpOrigin(scheme='https', host='storage.googleapis.com', port=443)})))}
+outputs = StageOutputs(file=OutputDraft(kind='file', path='cell_pool/cell_pool.bin', loader=<function load at 0x1101b13a0>, data_role='validation'))
+policy = HttpRetrievalPolicy(allowed_schemes=frozenset({'https'}), allowed_hosts=frozenset({'storage.googleapis.com'}), allowed_ports=frozenset({443}), accepted_statuses=frozenset({200}), max_redirects=0, max_body_bytes=100, timeout_seconds=21600.0)
+http = None, env = None
+
+    def download(
+        *,
+        stage_id: StageId | None = None,
+        inputs: dict[InputName, HttpRequestSpec],
+        outputs: StageOutputs[OutputDraft],
+        policy: HttpRetrievalPolicy,
+        http: HttpDraft | None = None,
+        env: EnvSpec | None = None,
+    ) -> StageDraft:
+        """Declare HTTP requests and their same-named file outputs.
+    
+        Omit http to use VIPER's built-in client, or supply a CustomHttpDraft.
+        The policy constrains retrieval in either case. Requests run during stage
+        execution; declaring the stage leaves the remote server untouched.
+        """
+        selected_http = BuiltinHttpImplementationSpec() if http is None else http
+        return StageDraft(
+            stage_id=stage_id,
+>           spec=DownloadSpecDraft(
+                inputs=inputs,
+                outputs=outputs,
+                policy=policy,
+                http=selected_http,
+                env=env,
+            ),
+        )
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for DownloadSpecDraft
+E         Value error, download input and output names must match [type=value_error, input_value={'inputs': {'source': Htt...d='httpx'), 'env': None}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+.venv/lib/python3.13/site-packages/viper/authoring.py:1290: ValidationError
+=========================== short test summary info ============================
+FAILED tests/test_mil_certification.py::test_bundle_declares_exact_bytes_and_separates_benchmark_files
+1 failed, 14 passed in 4.33s
