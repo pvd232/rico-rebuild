@@ -4,7 +4,7 @@
   "status": "FROZEN",
   "ot_treated_population": "all original FIT and TUNE cells",
   "control_correction": "zero",
-  "selection_reason": "User selected all-treated OT, aligned control Family64 supervision and STRING112 for MIL. Saved direct measurements; Viper certification is pending. HOLD scores are development results.",
+  "selection_reason": "User selected all-treated OT, aligned control Family64 supervision and STRING112 for MIL. Native MIL counterpart independently confirmed; original direct checkpoint remains selected. HOLD scores are development results.",
   "models": {
     "mil": {
       "model_id": "direct_mil_all_treated_control_aligned_string112_20261006",
@@ -16,7 +16,25 @@
       "HOLD_pearson_delta": 0.6245666905880851,
       "TUNE_pearson_delta": 0.662892055555348,
       "trial": "string112",
-      "verification_status": "pending Viper candidate and independent confirmation"
+      "verification_status": "Native counterpart independently confirmed; original direct checkpoint not independently confirmed.",
+      "native_benchmark": {
+        "status": "verified",
+        "independently_verified": true,
+        "seed": 123464,
+        "candidate": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml",
+        "confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml",
+        "verification": "experiments/mil_string112_certification_20261006/verification.json",
+        "measurement": "experiments/mil_string112_certification_20261006/results.json",
+        "checkpoint": {
+          "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt",
+          "sha256": "ecab7488f695bd74ae92784d69c1a0f612711d748cf1912e92d28a0a21c886ba",
+          "bytes": 64009065
+        },
+        "TUNE_pearson_delta": 0.6628920542935494,
+        "HOLD_pearson_delta": 0.6245667841450133,
+        "exact_training_reproduction_of_original": false,
+        "scope": "Prepared-input downloads, native training and independent full-pipeline confirmation. Original-source reconstruction retained separately."
+      }
     },
     "hopfield": {
       "model_id": "asymmetric_hopfield_all_treated_ot_20261006",

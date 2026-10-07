@@ -77,7 +77,13 @@ cluster targets and decoder. The
 records unchanged evaluation truth, perturbation order and FIT cell identities.
 
 The control-target repair refit control conditioning and MIL while reusing OT
-matches and dictionary tensors. Hopfield was not retrained. No checkpoint replay
-or Viper confirmation was performed. STRING112 is the frozen MIL choice;
-Viper certification is pending. Older confirmation records do not apply
-to these checkpoints.
+matches and dictionary tensors. Hopfield was not retrained. STRING112 is the
+frozen MIL choice. Its native Viper counterpart passed
+independent full-pipeline confirmation: TUNE **0.6628920543**, HOLD
+**0.6245667841**, with exact model and HOLD-prediction agreement between native
+executions. The original direct checkpoint remains selected and differs slightly
+from the native checkpoint; its exact reproduction has not been established.
+The [benchmark summary](STRING112_CERTIFICATION.md) links the official result
+and comparison. This confirmation covers prepared-input downloads and model
+execution, rather than a new original-source reconstruction. Hopfield has no
+new confirmation.

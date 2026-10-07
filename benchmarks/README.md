@@ -9,14 +9,19 @@ seed **123464**, TUNE **0.6628920556**, HOLD **0.6245666906**. Hopfield retains
 its all-treated OT checkpoints, with three-seed mean HOLD **0.6048337243** and
 canonical seed **123457**. Both use zero added expression correction.
 [Current methods](../docs/ORIGINAL_SOURCE_MODELS.md) describe these choices.
-These are saved development measurements. Viper certification is pending;
-historical confirmations do not certify the current checkpoints.
+These are saved development measurements. The native MIL counterpart passed
+[Viper independent confirmation](../docs/STRING112_CERTIFICATION.md), with HOLD
+**0.6245667841** and exact model/prediction agreement between native executions.
+The original direct checkpoint remains selected; the confirmation applies to the
+native checkpoint. Hopfield has no new confirmation.
 
 Viper owns `BenchmarkSpec` and `BenchmarkResult`: evaluation inputs, metrics,
 criteria and independent candidate/confirmation comparisons. Native declarations
 use `benchmarks/<benchmark_id>.spec.yaml`; execution results belong beside their
-producing runs under `experiments/`. Certification will create a declaration for
-the frozen model. No historical declaration is presented as its current benchmark.
+producing runs under `experiments/`. The current MIL declaration is
+[mil_string112_certification_20261006.spec.yaml](mil_string112_certification_20261006.spec.yaml).
+Its [official result](../experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml)
+records `status: verified`.
 
 Earlier declarations live in [archive/benchmarks](../archive/benchmarks/).
 The [cleanup inventory](../archive/migrations/string112-freeze-cleanup-20261006.json)

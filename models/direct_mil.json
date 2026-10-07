@@ -82,7 +82,7 @@
     "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/string_interactions_20261006/artifacts/string112/hold_predictions.npz"
   },
   "trial": "string112",
-  "verification_status": "pending Viper candidate and independent confirmation",
+  "verification_status": "Native counterpart independently confirmed; original direct checkpoint not independently confirmed.",
   "interaction_prior": {
     "source": "STRING",
     "version": "12.0",
@@ -97,5 +97,23 @@
     "path": "experiments/string_interactions_20261006/numerical-source.tar.gz",
     "sha256": "7d4980e4e542457d20035df3d3f1ada3004a054e2a1cf1e63b0e388e9312e577",
     "bytes": 251010
+  },
+  "native_benchmark": {
+    "status": "verified",
+    "independently_verified": true,
+    "seed": 123464,
+    "candidate": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml",
+    "confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml",
+    "verification": "experiments/mil_string112_certification_20261006/verification.json",
+    "measurement": "experiments/mil_string112_certification_20261006/results.json",
+    "checkpoint": {
+      "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt",
+      "sha256": "ecab7488f695bd74ae92784d69c1a0f612711d748cf1912e92d28a0a21c886ba",
+      "bytes": 64009065
+    },
+    "TUNE_pearson_delta": 0.6628920542935494,
+    "HOLD_pearson_delta": 0.6245667841450133,
+    "exact_training_reproduction_of_original": false,
+    "scope": "Prepared-input downloads, native training and independent full-pipeline confirmation. Original-source reconstruction retained separately."
   }
 }

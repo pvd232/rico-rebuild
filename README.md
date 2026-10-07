@@ -19,7 +19,10 @@ added expression correction. MIL uses STRING functional associations compressed
 to 112 coordinates and a separate control Family64 fitted to the shared
 all-treated response target. The [STRING experiment](experiments/string_interactions_20261006/README.md)
 and [Hopfield experiment](experiments/treated_qc_ablation_20261006/README.md)
-retain the selected checkpoints and measurements. Viper certification is pending.
+retain the selected checkpoints and measurements. The native MIL run passed
+Viper independent confirmation; see the
+[benchmark record](docs/STRING112_CERTIFICATION.md). The original direct
+checkpoint remains selected.
 HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·

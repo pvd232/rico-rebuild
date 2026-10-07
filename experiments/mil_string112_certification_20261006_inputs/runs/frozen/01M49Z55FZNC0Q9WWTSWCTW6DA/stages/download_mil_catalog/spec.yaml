@@ -1,0 +1,48 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/mil_string112_certification_20261006_inputs/runs/frozen/01M49Z55FZNC0Q9WWTSWCTW6DA/artifacts/download_mil_catalog/source/catalog/catalog.json
+    relative_path: catalog/catalog.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/rico-frozen-inputs/direct_mil_all_treated_control_aligned_string112_20261006/5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2/catalog.json
+    headers: {}
+    version: direct_mil_all_treated_control_aligned_string112_20261006
+    expected_body_sha256: 5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2
+    expected_body_bytes: 436464
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - storage.googleapis.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 0
+  max_body_bytes: 436464
+  timeout_seconds: 21600.0
