@@ -67,3 +67,10 @@ preserves every immutable local snapshot, including both executions and their
 original reference identities. Its stored SHA-256 and byte count were checked
 through ViperCloud. Restoring the archive at the recorded workspace path makes
 the original local references resolvable.
+
+The [promoted cloud run](../experiments/mil_string112_certification_20261006/cloud_run_reference.json)
+has a cloud-backed reference graph verified by Viper after publication.
+[Publication references](../experiments/mil_string112_certification_20261006/publication.json)
+identify the native checkpoint, predictions and byte-preserved benchmark result.
+The original benchmark result retains local snapshot references; the snapshot
+archive preserves their exact contents. Cloud promotion executed no model stages.
