@@ -125,10 +125,15 @@ linked above.
 
 The current prepared input lists are [MIL](../configs/inputs/mil.json) and
 [Hopfield](../configs/inputs/hopfield.json). Their shared upstream inputs are
-listed in [shared_inputs.json](../experiments/treated_qc_ablation_20261006/shared_inputs.json).
+listed for [MIL](../experiments/control_target_repair_20261006/shared_inputs.json)
+and [Hopfield](../experiments/treated_qc_ablation_20261006/shared_inputs.json).
 The original downloads, unchanged biological priors and training settings are
-identified in the [experiment source record](../experiments/treated_qc_ablation_20261006/sources.json).
-The **six shared entries refer to the same shared files**:
+identified in the [MIL source record](../experiments/control_target_repair_20261006/sources.json).
+These six upstream input names occur in both models. The response values, gene
+axes, main Family64 and dictionary tensors remain identical. MIL now uses the
+repaired control predictor and removes unused QC fields from its population and
+geometry packages; dictionary metadata records the changed population file hash.
+Hopfield retains its existing inputs and consumes only the zero control shift.
 
 | Shared entry | Derived input and use |
 |---|---|
@@ -153,8 +158,9 @@ the original assembly references. MIL also records `benchmark_split` and
 Benchmark truth remains separate from model-dataset inputs. Both models use
 the same saved HOLD outcomes and gene order. The current input configurations
 identify remote file locations; locally copied checkpoints and predictions are
-indexed in the [artifact record](../experiments/treated_qc_ablation_20261006/artifact_index.json).
-Full tensors remain on the stopped `rico-source-l4-uswest4c` VM’s persistent disk.
+indexed in the [MIL artifact record](../experiments/control_target_repair_20261006/artifact_index.json)
+and [Hopfield artifact record](../experiments/treated_qc_ablation_20261006/artifact_index.json).
+Full tensors remain on the `rico-source-l4-uswest4c` VM’s persistent disk.
 The [benchmark index](../benchmarks/current.json) identifies the adopted scores
 and checkpoint pointers. Current files describe direct numerical execution;
 Viper publication commands require explicit native run references.

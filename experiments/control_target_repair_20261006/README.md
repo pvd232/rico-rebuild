@@ -24,8 +24,8 @@ The initial assembly rejected the reused dictionary after removal of an unused
 QC array changed the population file hash. Every remaining population array was
 compared exactly before rebinding the dictionary's source reference. Its
 numerical tensors and the completed control fit were reused. The original
-response target difference reached 0.785656 in the whitened frame; the repaired
-fit uses the identical `family_target` tensor as main Family64.
+QC response target used its own whitening frame. The repaired fit uses the
+identical `family_target` tensor as main Family64.
 
 Full inputs remain on the L4 persistent disk at
 `/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/`.

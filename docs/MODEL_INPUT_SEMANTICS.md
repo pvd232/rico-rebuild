@@ -4,7 +4,7 @@ The [inventory](MODEL_INPUT_INVENTORY.md) identifies sources and artifacts.
 This review explains their contents, transformations and model uses, following
 the current [MIL](../configs/inputs/mil.json)
 and [Hopfield](../configs/inputs/hopfield.json) input lists and the
-[shared source record](../experiments/treated_qc_ablation_20261006/sources.json). It reviews definitions and consumers; it makes no new
+[MIL source record](../experiments/control_target_repair_20261006/sources.json). It reviews definitions and consumers; it makes no new
 performance or ablation claim.
 
 There are 1,703 FIT, 82 TUNE and 272 HOLD intervention genes. Each predicted
@@ -153,7 +153,10 @@ nonnegative control-program bank.
 ### 12. `control_components`: predicted context and zero correction
 
 The separate control Family64 combines annotation, physical-PPI and CORUM
-blocks against the FIT control target. A learned MLP predicts probabilities
+blocks against the same all-treated FIT response target and whitening frame
+as main Family64. Its PPI penalty multiplier is 0.125 and final scale is 1.4;
+[the comparison](CONTROL_FAMILY64.md) records the remaining differences.
+A learned MLP predicts probabilities
 over 64 control clusters. MIL standardizes them using FIT moments and retains
 them as conditioning features. The final artifact preserves this predictor
 while setting `shift` and `hopfield_shift` to zero. Hopfield reads those
