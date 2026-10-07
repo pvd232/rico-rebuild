@@ -1,8 +1,9 @@
-"""Donor retrieval with learned Family64 and Interaction112 prior weighting."""
+"""Donor retrieval with learned Family64 and interaction prior weighting."""
 
 from __future__ import annotations
 
 import math
+from typing import cast
 
 import torch
 from torch import nn
@@ -25,11 +26,15 @@ class PriorWeightedDonorRetrieval(nn.Module):
         super().__init__()
         self.core = core
         device = next(core.parameters()).device
-        self.matrix = nn.Parameter(torch.eye(304, device=device))
+        self.identity_width = cast(nn.Linear, core.student.body[0]).in_features
+        if self.identity_width <= 64:
+            raise ValueError("Retrieval requires Family64 and interaction coordinates")
+        width = 128 + self.identity_width
+        self.matrix = nn.Parameter(torch.eye(width, device=device))
         self.log_temperature = nn.Parameter(
             torch.tensor(math.log(0.115), device=device)
         )
-        self.register_buffer("eye", torch.eye(304, device=device))
+        self.register_buffer("eye", torch.eye(width, device=device))
         self.log_family_interaction_ratio = nn.Parameter(self.matrix.new_zeros(()))
 
     def query(self, identity: torch.Tensor, graph: GraphDescriptor) -> torch.Tensor:
@@ -37,11 +42,16 @@ class PriorWeightedDonorRetrieval(nn.Module):
 
     def scales(self) -> torch.Tensor:
         a = self.log_family_interaction_ratio
-        return torch.cat((torch.exp(a / 2).expand(64), torch.exp(-a / 2).expand(112)))
+        return torch.cat(
+            (
+                torch.exp(a / 2).expand(64),
+                torch.exp(-a / 2).expand(self.identity_width - 64),
+            )
+        )
 
     def embed(self, response: torch.Tensor, identity: torch.Tensor) -> torch.Tensor:
-        if response.shape[-1] != 128 or identity.shape[-1] != 176:
-            raise ValueError("Expected response128 and biological176")
+        if response.shape[-1] != 128 or identity.shape[-1] != self.identity_width:
+            raise ValueError("Expected response128 and the configured biological width")
         biology = F.normalize(identity * self.scales(), dim=1)
         value = torch.cat((F.normalize(response, dim=1), biology), 1)
         return F.normalize(F.linear(value, self.matrix), dim=1)

@@ -73,14 +73,16 @@ class PrivilegedTeacher(nn.Module):
 
 
 class CellResponseTeacher(nn.Module):
-    def __init__(self, response_width: int, seed: int) -> None:
+    """Condition cell attention on biological identity and 64 control probabilities."""
+
+    def __init__(self, response_width: int, seed: int, identity_width: int) -> None:
         super().__init__()
         seed_all(seed)
         self.encoder = PrivilegedTeacher(64, 128)
         with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
             torch.manual_seed(seed + 11)
             old = cast(nn.Linear, self.encoder.identity_query[0])
-            expanded = nn.Linear(176, old.out_features)
+            expanded = nn.Linear(identity_width, old.out_features)
             with torch.no_grad():
                 expanded.weight.zero_()
                 expanded.weight[:, :64].copy_(old.weight)
@@ -89,13 +91,13 @@ class CellResponseTeacher(nn.Module):
         self.encoder.cuda()
         with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
             old = cast(nn.Linear, self.encoder.identity_query[0])
-            expanded = nn.Linear(240, old.out_features, device="cuda")
+            expanded = nn.Linear(identity_width + 64, old.out_features, device="cuda")
             with torch.no_grad():
                 expanded.weight.zero_()
-                expanded.weight[:, :176].copy_(old.weight)
+                expanded.weight[:, :identity_width].copy_(old.weight)
                 expanded.bias.copy_(old.bias)
             self.encoder.identity_query[0] = expanded
-            self.gamma = nn.Linear(240, 128, device="cuda")
+            self.gamma = nn.Linear(identity_width + 64, 128, device="cuda")
             nn.init.zeros_(self.gamma.weight)
             nn.init.zeros_(self.gamma.bias)
         if response_width != 210:

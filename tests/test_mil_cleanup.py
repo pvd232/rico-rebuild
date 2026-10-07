@@ -2,13 +2,19 @@
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import pytest
 import torch
 
 from rico.domain.mil.config import ModelConfig
-from rico.domain.mil.context import configure_context, gene_context
+from rico.domain.mil.context import (
+    ContextCore,
+    ContextLayer,
+    configure_context,
+    gene_context,
+)
 from rico.domain.mil.decoder import FixedBasisDecoder
 from rico.domain.mil.graph_neighborhoods import pack_relation_edges
 from rico.domain.mil.inference import predict_split
@@ -21,8 +27,8 @@ from rico.domain.mil.model import construct_model
 from rico.domain.mil.optimization import optimizers
 from rico.domain.mil.programs import ProcessProgramEncoder
 from rico.domain.mil.query import RetrievalQuery
-from rico.domain.mil.stopping import stop_reason
-from rico.domain.mil.tensors import GraphPack, RegulatoryAssets
+from rico.domain.mil.stopping import StoppingPolicy, stop_reason
+from rico.domain.mil.tensors import GraphPack, RegulatoryAssets, ResponseContext
 from rico.stages.mil import MILTrainConfig
 
 
@@ -67,7 +73,7 @@ def test_decoder_initializes_from_response_inputs_and_has_fixed_basis():
     assert c.grad.abs().sum() > 0 and p.grad.abs().sum() > 0
     assert head.basis.grad is None
     head.constrain()
-    assert head.geometry()["max_factor_gain_error"] < 2e-5
+    assert head.geometry().get("max_factor_gain_error", float("inf")) < 2e-5
 
 
 @pytest.mark.parametrize("fields", [1])
@@ -107,7 +113,7 @@ def test_affine_context_can_add_new_gene_coordinates():
         mix_logit=torch.tensor(0.0),
     )
     core = SimpleNamespace(layers=[layer])
-    configure_context(core, "affine")
+    configure_context(cast(ContextCore, core), "affine")
     target = torch.zeros(2, 64)
     target[:, 0] = 1
     message = torch.randn(2, 12, 64)
@@ -117,19 +123,27 @@ def test_affine_context_can_add_new_gene_coordinates():
     r = torch.ones(2, 4) / 4
     gene = torch.ones(2, dtype=torch.bool)
     torch.testing.assert_close(
-        gene_context(layer, target, message, present, e, r, target, gene), target
+        gene_context(
+            cast(ContextLayer, layer), target, message, present, e, r, target, gene
+        ),
+        target,
     )
     layer.context_shift.data.fill_(0.1)
-    out = gene_context(layer, target, message, present, e, r, target, gene)
+    out = gene_context(
+        cast(ContextLayer, layer), target, message, present, e, r, target, gene
+    )
     assert out[:, 1:].abs().sum() > 0
 
 
 def test_early_termination_requires_matched_persistent_negative_evidence():
-    recipe = SimpleNamespace(
-        minimum_passes=16,
-        negative_margin=0.003,
-        plateau_patience=8,
-        reference_curve=(0.62,) * 32,
+    recipe = cast(
+        StoppingPolicy,
+        SimpleNamespace(
+            minimum_passes=16,
+            negative_margin=0.003,
+            plateau_patience=8,
+            reference_curve=(0.62,) * 32,
+        ),
     )
     assert stop_reason([0.60] * 15, recipe) is None
     reason = stop_reason([0.60] * 16, recipe)
@@ -157,7 +171,9 @@ def test_no_old_basis_or_terminal_imports_in_active_model():
             assert retired not in text
 
 
-def test_full_clean_constructor_optimizer_and_reload_cpu():
+@pytest.mark.parametrize("interaction_width", [112, 128])
+def test_full_clean_constructor_optimizer_and_reload_cpu(interaction_width: int):
+    """Construct, optimize and restore both supported interaction widths on CPU."""
     torch.manual_seed(601)
     d = torch.linalg.qr(torch.randn(160, 128)).Q
     empty = torch.empty(0, dtype=torch.long)
@@ -169,7 +185,7 @@ def test_full_clean_constructor_optimizer_and_reload_cpu():
         gene_count = 2
         values = torch.randn(2, 64)
         roots = {"fit": torch.tensor([0, 1])}
-        regulatory: RegulatoryAssets = dict(
+        regulatory: RegulatoryAssets = RegulatoryAssets(
             profiles=torch.randn(1, 317, 16),
             element_profiles=torch.randn(1, 317, 16),
             occupancy_profiles=torch.randn(1, 51),
@@ -207,12 +223,12 @@ def test_full_clean_constructor_optimizer_and_reload_cpu():
             )
 
     ep = Episodes()
-    features = torch.randn(2, 176)
+    features = torch.randn(2, 64 + interaction_width)
     g = graph_fixture()
     g["output_genes"] = np.array([str(i) for i in range(160)])
     env = ResponseEnvironment(
         fit={},
-        context=dict(
+        context=ResponseContext(
             graph={},
             perts={"fit": ["g", "q"]},
             decoder=d,

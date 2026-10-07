@@ -18,8 +18,9 @@ def fit_interaction_identity(
     partitions: PerturbationSplitOrder,
     *,
     device: str,
+    width: int = 112,
 ) -> dict[str, object]:
-    """Apply row normalization and FIT-fitted randomized PCA with 112 coordinates."""
+    """Apply row normalization and FIT-fitted randomized PCA at the requested width."""
     catalog = load_gene_catalog(catalog_path)
     labels = {
         label.casefold(): gene.hgnc_id
@@ -46,17 +47,19 @@ def fit_interaction_identity(
     scale = np.where(scale > 1e-6, scale, 1.0).astype(np.float32)
     standardized = (rows - mean) / scale
     values = torch.as_tensor(standardized, dtype=torch.float32, device=device)
-    if min(len(fit) - 1, values.shape[1]) < 112:
-        raise ValueError("MIL PPI identity requires 112 supported FIT coordinates")
+    if width <= 0 or min(len(fit) - 1, values.shape[1]) < width:
+        raise ValueError(
+            "MIL interaction identity width exceeds supported FIT coordinates"
+        )
     devices = [values.device.index or 0] if values.is_cuda else []
     with torch.random.fork_rng(devices=devices):
         torch.manual_seed(0)
         _, _, basis = torch.pca_lowrank(
-            values[: len(fit)], q=112, center=False, niter=2
+            values[: len(fit)], q=width, center=False, niter=2
         )
     basis = basis.clone()
     pivot = basis.abs().argmax(0)
-    sign = basis[pivot, torch.arange(112, device=values.device)].sign()
+    sign = basis[pivot, torch.arange(width, device=values.device)].sign()
     basis *= torch.where(sign < 0, -1.0, 1.0)[None]
     return {
         "features": (values @ basis).cpu(),

@@ -246,7 +246,7 @@ def initialize_teacher(
     if recipe.teacher_initial_epochs != 25:
         raise ValueError("Initial teacher training requires 25 epochs")
     seed_all(recipe.seed)
-    teacher = CellResponseTeacher(128, recipe.seed)
+    teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
     teacher_optimizer = torch.optim.AdamW(
         teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
     )
@@ -284,7 +284,7 @@ def restore_teacher(
     """Restore a completed initialization before constructing the coupled predictor."""
     if checkpoint["seed"] != recipe.seed or checkpoint["epochs"] != 25:
         raise ValueError("Teacher initialization configuration differs")
-    teacher = CellResponseTeacher(128, recipe.seed)
+    teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
     teacher.load_state_dict(checkpoint["teacher"], strict=True)
     teacher.eval()
     optimizer = torch.optim.AdamW(
@@ -324,7 +324,7 @@ def train(
     origin = tensor_sha256(state["basis"])
     if teacher_checkpoint is None:
         seed_all(recipe.seed)
-        teacher = CellResponseTeacher(128, recipe.seed)
+        teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
         teacher_optimizer = torch.optim.AdamW(
             teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
         )

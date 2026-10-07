@@ -75,7 +75,7 @@ def construct_model(
     architecture = architecture or ModelConfig()
     architecture.validate(program_rank)
     seed_all(seed + 23)
-    base = QueryBackbone(176, device=device)
+    base = QueryBackbone(data.identity.shape[1], device=device)
     with torch.no_grad():
         cast(nn.Linear, base.student.body[0]).weight[:, 64:].div_(
             data.interaction_scalar
