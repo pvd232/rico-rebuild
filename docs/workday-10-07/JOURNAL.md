@@ -22,9 +22,15 @@ after correcting CUDA workspace setup to precede input loading. CPU scoring
 reproduced the HOLD result. See
 [results](../../experiments/fresh_training_20261007/results.json) and the
 [source checks](../../archive/quality/mil-full-training-20261007/summary.json).
-A fresh source-to-score run, control-bank refit, fresh Hopfield training and
-independent confirmation were not performed. Frozen model and benchmark pointers
-are unchanged.
+A subsequent fresh Hopfield check trained seeds 123457–123459 from the current
+prepared inputs in `us-west1-a`. Training and separate TUNE/HOLD inference plus
+CPU evaluation took 82.39 seconds, excluding provisioning and input transfer.
+Mean HOLD was 0.6048336942166479. All six separate prediction arrays matched
+training evaluation exactly. See the
+[Hopfield results](../../experiments/hopfield_training_20261007/results.json) and
+[source checks](../../archive/quality/hopfield-training-20261007/REVIEW.md).
+Original-source reconstruction, control-bank refitting and independent
+confirmation remain unexercised. Frozen model and benchmark pointers are unchanged.
 
 The outcome is one command that obtains the original source downloads, builds
 the shared inputs, trains MIL and Hopfield, selects checkpoints on TUNE, and

@@ -11,8 +11,12 @@ prepared inputs, fitted a new teacher and predictor, and scored 0.62456678414501
 on HOLD. Separate GPU checkpoint inference matched the training-stage predictions
 exactly; CPU evaluation reproduced the score. See the
 [run results](../experiments/fresh_training_20261007/results.json).
-Fresh source reconstruction and fresh Hopfield training were not exercised by
-this run. The frozen models and benchmark records remain selected as before.
+A separate fresh Hopfield check trained all three seeds from the current
+prepared inputs. Mean HOLD was 0.6048336942166479; separate TUNE/HOLD checkpoint
+inference matched training evaluation exactly, and CPU scoring reproduced every
+HOLD result. See the [Hopfield results](../experiments/hopfield_training_20261007/results.json).
+Neither check rebuilt original-source inputs or performed independent
+confirmation. The frozen models and benchmark records remain selected as before.
 
 ## Check the current models without training
 

@@ -1,0 +1,11 @@
+import json
+import urllib.request
+from pathlib import Path
+
+request=urllib.request.Request('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',headers={'Metadata-Flavor':'Google'})
+with urllib.request.urlopen(request) as response: token=json.load(response)['access_token']
+for name,destination in [('current_inputs.tar.gz','hopfield-current-inputs.tar.gz'),('current_inputs.json','hopfield-current-inputs.json')]:
+ request=urllib.request.Request('https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/rico-validation/hopfield_training_20261007/'+name,headers={'Authorization':'Bearer '+token})
+ with urllib.request.urlopen(request,timeout=600) as response,Path('/tmp',destination).open('wb') as target:
+  while chunk:=response.read(8*1024*1024): target.write(chunk)
+ print(destination,Path('/tmp',destination).stat().st_size,flush=True)
