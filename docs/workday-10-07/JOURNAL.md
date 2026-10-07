@@ -29,8 +29,13 @@ Mean HOLD was 0.6048336942166479. All six separate prediction arrays matched
 training evaluation exactly. See the
 [Hopfield results](../../experiments/hopfield_training_20261007/results.json) and
 [source checks](../../archive/quality/hopfield-training-20261007/REVIEW.md).
-Original-source reconstruction, control-bank refitting and independent
-confirmation remain unexercised. Frozen model and benchmark pointers are unchanged.
+The subsequent [native Hopfield certification](../HOPFIELD_CERTIFICATION.md)
+independently confirmed all three seeds and reproduced the fresh checks'
+prediction arrays exactly. Those confirmed checkpoints now supply the current
+model and benchmark pointers. MIL retains its independently confirmed native
+checkpoint, whose bytes fresh training reproduced exactly. Original-source
+reconstruction and control-bank refitting through the orchestration command
+remain unexercised; the certification reused the completed representation fits.
 
 The outcome is one command that obtains the original source downloads, builds
 the shared inputs, trains MIL and Hopfield, selects checkpoints on TUNE, and

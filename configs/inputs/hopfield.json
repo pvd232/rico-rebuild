@@ -1,80 +1,78 @@
 {
   "schema": "rico.direct-model-inputs.v1",
   "model": "hopfield",
-  "experiment": "experiments/treated_qc_ablation_20261006",
+  "experiment": "experiments/hopfield_certification_20261007",
   "shared_inputs": "experiments/treated_qc_ablation_20261006/shared_inputs.json",
   "storage": {
     "project": "mantra-477901",
     "instance": "rico-source-l4-uswest4c",
     "zone": "us-west4-c",
-    "full_inputs": "stopped VM persistent disk",
-    "local": "checkpoints, predictions and selected JSON records"
+    "full_inputs": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared",
+    "input_archive": "experiments/hopfield_training_20261007/input_storage.json",
+    "native_archive": "experiments/hopfield_certification_20261007/snapshot_archive.json",
+    "local": "Prepared training inputs, selected checkpoints, predictions and native records"
   },
   "ot_treated_population": "all original FIT and TUNE cells",
   "control_cells": 10576,
   "control_correction": "zero",
   "files": {
-    "responses": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/responses.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/responses.pt",
-      "data_role": "validation"
+    "fit_data": {
+      "path": "experiments/hopfield_certification_20261007/prepared/fit_data.pt",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/fit_data.pt",
+      "data_role": "validation",
+      "sha256": "da57572e2bf4f877bb876067953d5e976b09eb559deedcf5d6438010cab350e8",
+      "bytes": 142309329
     },
     "queries": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/queries.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/queries.pt",
-      "data_role": "validation"
+      "path": "experiments/hopfield_certification_20261007/prepared/queries.pt",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/queries.pt",
+      "data_role": "validation",
+      "sha256": "d64563ed595e6665fc4381e822a55ec46e00e39beefd05ffe93d9797990bc41a",
+      "bytes": 7328477
     },
     "validation": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/validation.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/validation.pt",
-      "data_role": "validation"
-    },
-    "family": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/selected_family.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/selected_family.pt",
-      "data_role": "validation"
-    },
-    "split": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/split.json",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/split.json",
+      "path": "experiments/hopfield_certification_20261007/prepared/validation.pt",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/validation.pt",
       "data_role": "validation",
-      "sha256": "e8ae9a66809fedef05348d29d56529c7887f9b2769185a1c2e944984f7e7b5dc",
-      "bytes": 31295
-    },
-    "catalog": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/catalog.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/catalog.pt",
-      "data_role": "validation"
-    },
-    "fit_data": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/fit_data.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/fit_data.pt",
-      "data_role": "validation"
+      "sha256": "d041f29841d1b836aad5c61b48e6dcb025385deca86628adce3378b182163827",
+      "bytes": 1642601
     },
     "keys": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/keys.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/keys.pt",
-      "data_role": "validation"
+      "path": "experiments/hopfield_certification_20261007/prepared/keys.pt",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/keys.pt",
+      "data_role": "validation",
+      "sha256": "4aeae2f63124999cdd4ed7f70634cb2a138173c4a7ba0d9df2034be2a2db72b0",
+      "bytes": 672017
     },
     "teacher": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/teacher.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/teacher.pt",
-      "data_role": "validation"
+      "path": "experiments/hopfield_certification_20261007/prepared/teacher.pt",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/teacher.pt",
+      "data_role": "validation",
+      "sha256": "fe1803c62829fbeae1fc85017544130e7b06a512c691fc213bfe95dd7ef4fc9d",
+      "bytes": 11602537
     },
     "calibration": {
-      "path": "experiments/treated_qc_ablation_20261006/artifacts/hopfield/calibration.json",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/treated_qc_ablation_20261006/artifacts/hopfield/calibration.json",
+      "path": "experiments/hopfield_certification_20261007/prepared/calibration.json",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/calibration.json",
       "data_role": "validation",
       "sha256": "52d384dc94f9d02f18056a5e108bdd8383bf563f4ea4b999e027603f98033548",
       "bytes": 233
     },
     "benchmark_split": {
-      "remote_path": "/home/machina/rico-source-rebuild-20261005/.viper/workspaces/01M46TDWWND5HKB08NTKQPRD4D/attempt-5/inputs/evaluate_hopfield/test/hopfield/benchmark_split.npz",
-      "data_role": "benchmark"
+      "path": "experiments/hopfield_certification_20261007/prepared/benchmark_split.npz",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/benchmark_split.npz",
+      "data_role": "benchmark",
+      "sha256": "4050f9ca4f295682304f74809dd15c21bc1d134d730023ccf4f36d4aba7d2a35",
+      "bytes": 2342
     },
     "benchmark_truth": {
-      "remote_path": "/home/machina/rico-source-rebuild-20261005/.viper/workspaces/01M46TDWWND5HKB08NTKQPRD4D/attempt-5/inputs/evaluate_hopfield/scoring_truth/hopfield/benchmark_truth.npz",
-      "data_role": "benchmark"
+      "path": "experiments/hopfield_certification_20261007/prepared/benchmark_truth.npz",
+      "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007/prepared/benchmark_truth.npz",
+      "data_role": "benchmark",
+      "sha256": "340fc956b38dcd5190c4e54e7f55d044421393024e148fa6f4c241cf7e1b1ca7",
+      "bytes": 5098043
     }
-  }
+  },
+  "download_bundle": "configs/inputs/hopfield_frozen_bundle.json",
+  "prepared_downloads": "experiments/hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json"
 }

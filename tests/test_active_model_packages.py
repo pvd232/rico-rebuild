@@ -91,13 +91,9 @@ def test_current_benchmark_index_matches_saved_measurements() -> None:
         assert row["HOLD"] == entry["HOLD_pearson_delta"]
         assert row["TUNE"] == entry["TUNE_pearson_delta"]
         assert entry["independently_verified"] == pointer["independently_verified"]
-        if family == "mil":
-            assert entry["independently_verified"] is True
-            assert entry["verification"] == pointer["verification"]
-            assert entry["native_confirmation"] == pointer["native_confirmation"]
-        else:
-            assert entry["independently_verified"] is False
-            assert "verification" not in entry
+        assert entry["independently_verified"] is True
+        assert entry["verification"] == pointer["verification"]
+        assert entry["native_confirmation"] == pointer["native_confirmation"]
     assert not any(
         p.name.startswith("cluster64") for p in (ROOT / "benchmarks").iterdir()
     )

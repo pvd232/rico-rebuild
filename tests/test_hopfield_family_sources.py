@@ -14,7 +14,7 @@ from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 def _inputs():
-    """Bind the current original-source reconstruction without fetching its artifacts."""
+    """Inspect the declared references for the current original-source reconstruction."""
     root = Path(__file__).resolve().parents[1]
     inputs = load_model_inputs(
         root / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
@@ -23,7 +23,7 @@ def _inputs():
 
 
 def test_split_is_required_input():
-    """Reject a family source that has no declared perturbation partition."""
+    """Require a declared perturbation partition for every family source."""
     inputs = _inputs()
     del inputs["split"]
     with pytest.raises(ValueError, match="split"):

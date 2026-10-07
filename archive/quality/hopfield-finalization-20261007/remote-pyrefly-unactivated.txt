@@ -1,0 +1,224 @@
+ERROR Argument `numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]]` is not assignable to parameter `labels` with type `numpy.ndarray@2078:7-14` in function `targets` [bad-argument-type]
+   --> src/rico/domain/ctrl19_holdout.py:240:26
+    |
+240 |     target_fit = targets(fit_labels)
+    |                          ^^^^^^^^^^
+ERROR Argument `numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | numpy.ndarray@2078:7-14[tuple[Any, ...], numpy.dtype@1086:7-12[signedinteger[_64Bit]]]` is not assignable to parameter `labels` with type `numpy.ndarray@2078:7-14` in function `targets` [bad-argument-type]
+   --> src/rico/domain/ctrl19_holdout.py:241:27
+    |
+241 |     target_tune = targets(tune_labels)
+    |                           ^^^^^^^^^^^
+ERROR Returned type `tuple[numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14[tuple[Any, ...], numpy.dtype@1086:7-12[floating[_32Bit]]], dict[str, numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | numpy.ndarray@2078:7-14[tuple[int, int], numpy.dtype@1086:7-12[floating[_32Bit]]] | numpy.ndarray@2078:7-14[tuple[Any, ...], numpy.dtype@1086:7-12[floating[_32Bit]]] | numpy.ndarray@2078:7-14[tuple[Any, ...], numpy.dtype@1086:7-12[signedinteger[_64Bit]]]]]` is not assignable to declared return type `tuple[numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14, dict[str, numpy.ndarray@2078:7-14]]` [bad-return]
+   --> src/rico/domain/ctrl19_holdout.py:259:12
+    |
+259 |     return target_fit, target_tune, decoder, fitted
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+   ::: src/rico/domain/ctrl19_holdout.py:175:6
+    |
+175 | ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, np.ndarray]]:
+    |      ---------------------------------------------------------------- declared return type
+ERROR Cannot set item in `DataFrame` [unsupported-operation]
+   --> src/rico/domain/gene_panels.py:467:13
+    |
+467 |             var["chr"] = raw.read_var_column("chr")
+    |             ^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame.DataFrame.__setitem__` called with arguments: (Literal['chr'], ndarray)
+  Possible overloads:
+    (idx: Index | Series[int] | int | list[int] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[IndexType, IndexType] | tuple[IndexType, int] | tuple[int, IndexType] | tuple[int, int], value: DataFrame | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[tuple[Any, ...], dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: Series[builtins.bool] | int | integer[Unknown] | list[builtins.bool] | list[ScalarT] | ndarray[Any, dtype[numpy.bool]] | signedinteger[_8Bit] | signedinteger[Any] | signedinteger[Unknown] | slice[Any, Any, Any] | str | str_ | unsignedinteger[Unknown] | tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], value: DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None [closest match]
+    (idx: tuple[tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], Hashable], value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: DataFrame | IndexOpsMixin, value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+  Argument `numpy.ndarray@2078:7-14` is not assignable to parameter `value` with type `DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | str | timedelta | timedelta64 | None` in function `pandas.core.frame.DataFrame.__setitem__`
+ERROR Cannot index into `_iLocIndexerFrame[DataFrame]` [bad-index]
+   --> src/rico/domain/gene_panels.py:497:26
+    |
+497 |             eligible_var=var.iloc[eligible_indices].copy(),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame._iLocIndexerFrame.__getitem__` called with arguments: (ndarray[tuple[int], dtype[signedinteger[_NBitIntP]]])
+  Possible overloads:
+    (key: tuple[int, int]) -> Scalar [closest match]
+    (key: IndexingInt) -> Series
+    (key: tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], int]) -> Series
+    (key: tuple[int, Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]]) -> Series
+    (key: Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]] | tuple[slice[Any, Any, Any]]) -> DataFrame
+  Argument `ndarray[tuple[int], dtype[signedinteger[_NBitIntP]]]` is not assignable to parameter `key` with type `tuple[int, int]` in function `pandas.core.frame._iLocIndexerFrame.__getitem__`
+ERROR Cannot index into `ndarray[tuple[Any, ...], dtype[floating[_32Bit]]]` [bad-index]
+   --> src/rico/priors/regulatory_evidence.py:118:11
+    |
+118 |     fit = values[edges.gene.isin(fit_genes)]
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `numpy.ndarray.__getitem__` called with arguments: (Series[bool])
+  Possible overloads:
+    (key: ndarray[tuple[Any, ...], dtype[numpy.bool | integer]] | tuple[ndarray[tuple[Any, ...], dtype[numpy.bool | integer]], ...], /) -> ndarray[tuple[Any, ...], dtype[floating[_32Bit]]] [closest match]
+    (key: SupportsIndex | tuple[SupportsIndex, ...], /) -> Any
+    (key: _ToIndices, /) -> ndarray[tuple[Any, ...], dtype[floating[_32Bit]]]
+    (key: str, /) -> ndarray
+    (key: list[str], /) -> ndarray[tuple[Any, ...], dtype[void]]
+  Argument `Series[builtins.bool]` is not assignable to parameter `key` with type `ndarray[tuple[Any, ...], dtype[numpy.bool | integer]] | tuple[ndarray[tuple[Any, ...], dtype[numpy.bool | integer]], ...]` in function `numpy.ndarray.__getitem__`
+ERROR Argument `numpy.ndarray@2078:7-14[tuple[int], numpy.dtype@1086:7-12[signedinteger[_NBitIntP]]]` is not assignable to parameter `value` with type `Index | Sequence[Unknown] | Series | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[tuple[int], numpy.dtype@752:7-12[Any]] | str | timedelta | timedelta64 | None` in function `pandas.core.frame.DataFrame.insert` [bad-argument-type]
+   --> src/rico/priors/regulatory_evidence.py:143:33
+    |
+143 |     regions.insert(0, "region", np.arange(len(regions)))
+    |                                 ^^^^^^^^^^^^^^^^^^^^^^^
+ERROR Argument `DataFrame` is not assignable to parameter `a2` with type `Buffer | _NestedSequence[bytes | complex | str] | _NestedSequence[_SupportsArray[dtype]] | _SupportsArray[dtype] | bytes | complex | str` in function `numpy._core.numeric.array_equal` [bad-argument-type]
+  --> src/rico/priors/regulatory_profiles.py:76:46
+   |
+76 |             archive["context_bounds"][rows], regions[["profile_start", "profile_end"]]
+   |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  `DataFrame.__buffer__` has type `Series`, which is not consistent with `(flags: int, /) -> memoryview` in `Buffer.__buffer__` (the type of read-write attributes cannot be changed)
+ERROR Cannot index into `_iLocIndexerFrame[DataFrame]` [bad-index]
+  --> tests/test_response_populations.py:61:25
+   |
+61 |         normalized, obs=observation.iloc[legal].copy(), var=variables.copy()
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame._iLocIndexerFrame.__getitem__` called with arguments: (ndarray[tuple[int], dtype[signedinteger[_64Bit]]])
+  Possible overloads:
+    (key: tuple[int, int]) -> Scalar [closest match]
+    (key: IndexingInt) -> Series
+    (key: tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], int]) -> Series
+    (key: tuple[int, Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]]) -> Series
+    (key: Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]] | tuple[slice[Any, Any, Any]]) -> DataFrame
+  Argument `ndarray[tuple[int], dtype[signedinteger[_64Bit]]]` is not assignable to parameter `key` with type `tuple[int, int]` in function `pandas.core.frame._iLocIndexerFrame.__getitem__`
+ERROR Keyword argument `hgnc_id` with type `numpy.ndarray@2078:7-14` is not assignable to parameter `**kwargs` with type `((DataFrame) -> ExtensionArray | Index | Sequence[Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | Series | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | range | str | timedelta | timedelta64 | None) | ExtensionArray | Index | Sequence[Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | Series | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | range | str | timedelta | timedelta64 | None` in function `pandas.core.frame.DataFrame.assign` [bad-argument-type]
+   --> tools/build_mil_regulatory_assets.py:132:21
+    |
+132 |               hgnc_id=np.asarray(
+    |  _____________________^
+133 | |                 [
+134 | |                     resolve(str(n), str(e))
+135 | |                     for n, e in zip(frame.TargetGene, frame[ecol])
+136 | |                 ],
+137 | |                 dtype=object,
+138 | |             )
+    | |_____________^
+ERROR Cannot set item in `DataFrame` [unsupported-operation]
+   --> tools/build_mil_regulatory_assets.py:190:5
+    |
+190 |     rframe["cache_gene_index"] = assigned
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame.DataFrame.__setitem__` called with arguments: (Literal['cache_gene_index'], ndarray)
+  Possible overloads:
+    (idx: Index | Series[int] | int | list[int] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[IndexType, IndexType] | tuple[IndexType, int] | tuple[int, IndexType] | tuple[int, int], value: DataFrame | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[tuple[Any, ...], dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: Series[builtins.bool] | int | integer[Unknown] | list[builtins.bool] | list[ScalarT] | ndarray[Any, dtype[numpy.bool]] | signedinteger[_8Bit] | signedinteger[Any] | signedinteger[Unknown] | slice[Any, Any, Any] | str | str_ | unsignedinteger[Unknown] | tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], value: DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None [closest match]
+    (idx: tuple[tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], Hashable], value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: DataFrame | IndexOpsMixin, value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+  Argument `numpy.ndarray@2078:7-14` is not assignable to parameter `value` with type `DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | str | timedelta | timedelta64 | None` in function `pandas.core.frame.DataFrame.__setitem__`
+ERROR Cannot set item in `DataFrame` [unsupported-operation]
+   --> tools/build_mil_regulatory_assets.py:191:5
+    |
+191 |     rframe["AG_available"] = assigned >= 0
+    |     ^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame.DataFrame.__setitem__` called with arguments: (Literal['AG_available'], ndarray[tuple[Any, ...], dtype[numpy.bool]])
+  Possible overloads:
+    (idx: Index | Series[int] | int | list[int] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[IndexType, IndexType] | tuple[IndexType, int] | tuple[int, IndexType] | tuple[int, int], value: DataFrame | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[tuple[Any, ...], dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: Series[builtins.bool] | int | integer[Unknown] | list[builtins.bool] | list[ScalarT] | ndarray[Any, dtype[numpy.bool]] | signedinteger[_8Bit] | signedinteger[Any] | signedinteger[Unknown] | slice[Any, Any, Any] | str | str_ | unsignedinteger[Unknown] | tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], value: DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None [closest match]
+    (idx: tuple[tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], Hashable], value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: DataFrame | IndexOpsMixin, value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+  Argument `numpy.ndarray@2078:7-14[tuple[Any, ...], numpy.dtype@1086:7-12[numpy.bool]]` is not assignable to parameter `value` with type `DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | str | timedelta | timedelta64 | None` in function `pandas.core.frame.DataFrame.__setitem__`
+ERROR Cannot set item in `DataFrame` [unsupported-operation]
+   --> tools/build_mil_regulatory_assets.py:211:5
+    |
+211 |     rframe["ccre_overlap"] = overlap
+    |     ^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame.DataFrame.__setitem__` called with arguments: (Literal['ccre_overlap'], ndarray)
+  Possible overloads:
+    (idx: Index | Series[int] | int | list[int] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[IndexType, IndexType] | tuple[IndexType, int] | tuple[int, IndexType] | tuple[int, int], value: DataFrame | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[tuple[Any, ...], dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: Series[builtins.bool] | int | integer[Unknown] | list[builtins.bool] | list[ScalarT] | ndarray[Any, dtype[numpy.bool]] | signedinteger[_8Bit] | signedinteger[Any] | signedinteger[Unknown] | slice[Any, Any, Any] | str | str_ | unsignedinteger[Unknown] | tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], value: DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None [closest match]
+    (idx: tuple[tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], Hashable], value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+    (idx: DataFrame | IndexOpsMixin, value: ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | ndarray[Any, dtype[Any]] | str | timedelta | timedelta64 | None) -> None
+  Argument `numpy.ndarray@2078:7-14` is not assignable to parameter `value` with type `DataFrame | ExtensionArray | IndexOpsMixin | Mapping[Hashable, NAType | NaTType | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | str | timedelta | timedelta64] | NAType | NaTType | Sequence[Scalar] | Sequence[Sequence[Scalar]] | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[Any, numpy.dtype@752:7-12[Any]] | str | timedelta | timedelta64 | None` in function `pandas.core.frame.DataFrame.__setitem__`
+ERROR Returned type `tuple[numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14[tuple[Any, ...], numpy.dtype@1086:7-12[signedinteger[_64Bit]]], numpy.ndarray@2078:7-14[tuple[Any, ...], numpy.dtype@1086:7-12[signedinteger[_64Bit]]], numpy.ndarray@1555:7-14[tuple[int, int], numpy.dtype@752:7-12[Any]], numpy.ndarray@2078:7-14]` is not assignable to declared return type `tuple[numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14, numpy.ndarray@2078:7-14]` [bad-return]
+   --> tools/build_mil_regulatory_assets.py:219:12
+    |
+219 |     return assigned, fit_covered, fit_regions, measured, overlap
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+   ::: tools/build_mil_regulatory_assets.py:176:6
+    |
+176 | ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    |      ----------------------------------------------------------------- declared return type
+ERROR Argument `numpy.ndarray@2078:7-14[tuple[int], numpy.dtype@1086:7-12[signedinteger[_NBitIntP]]]` is not assignable to parameter `value` with type `Index | Sequence[Unknown] | Series | Timedelta | Timestamp | bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | numpy.ndarray@1555:7-14[tuple[int], numpy.dtype@752:7-12[Any]] | str | timedelta | timedelta64 | None` in function `pandas.core.frame.DataFrame.insert` [bad-argument-type]
+   --> tools/build_mil_regulatory_assets.py:330:32
+    |
+330 |     rframe.insert(0, "region", np.arange(len(regions)))
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^
+ERROR Cannot index into `ndarray[tuple[Any, ...], dtype[floating[_32Bit]]]` [bad-index]
+   --> tools/build_mil_regulatory_assets.py:411:11
+    |
+411 |     emu = eraw[edges.gene.isin(fit_set)].mean(0)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `numpy.ndarray.__getitem__` called with arguments: (Series[bool])
+  Possible overloads:
+    (key: ndarray[tuple[Any, ...], dtype[numpy.bool | integer]] | tuple[ndarray[tuple[Any, ...], dtype[numpy.bool | integer]], ...], /) -> ndarray[tuple[Any, ...], dtype[floating[_32Bit]]] [closest match]
+    (key: SupportsIndex | tuple[SupportsIndex, ...], /) -> Any
+    (key: _ToIndices, /) -> ndarray[tuple[Any, ...], dtype[floating[_32Bit]]]
+    (key: str, /) -> ndarray
+    (key: list[str], /) -> ndarray[tuple[Any, ...], dtype[void]]
+  Argument `Series[builtins.bool]` is not assignable to parameter `key` with type `ndarray[tuple[Any, ...], dtype[numpy.bool | integer]] | tuple[ndarray[tuple[Any, ...], dtype[numpy.bool | integer]], ...]` in function `numpy.ndarray.__getitem__`
+ERROR Cannot index into `ndarray[tuple[Any, ...], dtype[floating[_32Bit]]]` [bad-index]
+   --> tools/build_mil_regulatory_assets.py:412:22
+    |
+412 |     esd = np.maximum(eraw[edges.gene.isin(fit_set)].std(0), 1e-6)
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `numpy.ndarray.__getitem__` called with arguments: (Series[bool])
+  Possible overloads:
+    (key: ndarray[tuple[Any, ...], dtype[numpy.bool | integer]] | tuple[ndarray[tuple[Any, ...], dtype[numpy.bool | integer]], ...], /) -> ndarray[tuple[Any, ...], dtype[floating[_32Bit]]] [closest match]
+    (key: SupportsIndex | tuple[SupportsIndex, ...], /) -> Any
+    (key: _ToIndices, /) -> ndarray[tuple[Any, ...], dtype[floating[_32Bit]]]
+    (key: str, /) -> ndarray
+    (key: list[str], /) -> ndarray[tuple[Any, ...], dtype[void]]
+  Argument `Series[builtins.bool]` is not assignable to parameter `key` with type `ndarray[tuple[Any, ...], dtype[numpy.bool | integer]] | tuple[ndarray[tuple[Any, ...], dtype[numpy.bool | integer]], ...]` in function `numpy.ndarray.__getitem__`
+ERROR Cannot index into `_LocIndexerFrame[DataFrame]` [bad-index]
+   --> tools/mil_regulatory_promoters.py:183:16
+    |
+183 |     for row in edges.loc[remove_edge].to_dict("records"):
+    |                ^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame._LocIndexerFrame.__getitem__` called with arguments: (ndarray)
+  Possible overloads:
+    (idx: tuple[((DataFrame) -> ScalarT) | Timestamp | int | str | str_ | tuple[Scalar, ...], int | str | str_ | tuple[Scalar, ...]]) -> Scalar [closest match]
+    (idx: ((DataFrame) -> ScalarT) | tuple[((DataFrame) -> Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | list[HashableT] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | ScalarT) | Index | SequenceNotStr[Timestamp | float | str] | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], ScalarT | None] | None) -> Series
+    (idx: Scalar) -> DataFrame | Series
+    (idx: tuple[Scalar, slice[Any, Any, Any]]) -> DataFrame | Series
+    (key: ((DataFrame) -> Index | Sequence[Hashable] | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]) | Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | list[HashableT] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[((...) -> Unknown) | Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | list[HashableT] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[IndexOpsMixin | Sequence[Scalar] | Series[builtins.bool] | Timedelta | Timestamp | builtins.bool | bytes | complex | complexfloating[Unknown, Unknown] | date | datetime | datetime64 | float | floating[Unknown] | int | integer[Unknown] | list[builtins.bool] | ndarray[Any, dtype[numpy.bool]] | slice[Any, Any, Any] | str | timedelta | timedelta64, ...], ((...) -> Unknown) | Index | Iterable[HashableT] | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]]) -> DataFrame
+  Argument `ndarray` is not assignable to parameter `idx` with type `tuple[((DataFrame) -> @_) | Timestamp | int | str | str_ | tuple[Scalar, ...], int | str | str_ | tuple[Scalar, ...]]` in function `pandas.core.frame._LocIndexerFrame.__getitem__`
+ERROR Cannot index into `_iLocIndexerFrame[DataFrame]` [bad-index]
+   --> tools/mil_regulatory_promoters.py:259:15
+    |
+259 |     regions = regions.iloc[keep_regions].copy()
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame._iLocIndexerFrame.__getitem__` called with arguments: (ndarray)
+  Possible overloads:
+    (key: tuple[int, int]) -> Scalar [closest match]
+    (key: IndexingInt) -> Series
+    (key: tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], int]) -> Series
+    (key: tuple[int, Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]]) -> Series
+    (key: Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]] | tuple[slice[Any, Any, Any]]) -> DataFrame
+  Argument `ndarray` is not assignable to parameter `key` with type `tuple[int, int]` in function `pandas.core.frame._iLocIndexerFrame.__getitem__`
+ERROR Cannot index into `_iLocIndexerFrame[DataFrame]` [bad-index]
+   --> tools/mil_regulatory_promoters.py:261:13
+    |
+261 |     edges = edges.iloc[keep_edges].copy()
+    |             ^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame._iLocIndexerFrame.__getitem__` called with arguments: (ndarray[tuple[int], dtype[signedinteger[_NBitIntP]]])
+  Possible overloads:
+    (key: tuple[int, int]) -> Scalar [closest match]
+    (key: IndexingInt) -> Series
+    (key: tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], int]) -> Series
+    (key: tuple[int, Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]]) -> Series
+    (key: Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]] | tuple[slice[Any, Any, Any]]) -> DataFrame
+  Argument `ndarray[tuple[int], dtype[signedinteger[_NBitIntP]]]` is not assignable to parameter `key` with type `tuple[int, int]` in function `pandas.core.frame._iLocIndexerFrame.__getitem__`
+ERROR Cannot index into `_iLocIndexerFrame[DataFrame]` [bad-index]
+   --> tools/mil_regulatory_promoters.py:263:17
+    |
+263 |     occupancy = occupancy.iloc[keep_occupancy].copy()
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  No matching overload found for function `pandas.core.frame._iLocIndexerFrame.__getitem__` called with arguments: (ndarray[tuple[int], dtype[signedinteger[_NBitIntP]]])
+  Possible overloads:
+    (key: tuple[int, int]) -> Scalar [closest match]
+    (key: IndexingInt) -> Series
+    (key: tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], int]) -> Series
+    (key: tuple[int, Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]]) -> Series
+    (key: Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any] | tuple[Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any], Index | Series[builtins.bool] | Series[int] | list[builtins.bool] | list[int] | ndarray[Any, dtype[numpy.bool]] | ndarray[Any, dtype[integer[Unknown]]] | slice[Any, Any, Any]] | tuple[slice[Any, Any, Any]]) -> DataFrame
+  Argument `ndarray[tuple[int], dtype[signedinteger[_NBitIntP]]]` is not assignable to parameter `key` with type `tuple[int, int]` in function `pandas.core.frame._iLocIndexerFrame.__getitem__`
+ INFO 21 errors (39 warnings not shown)

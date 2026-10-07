@@ -47,12 +47,9 @@ def test_current_model_pointers_resolve_local_records(
         "artifact_index",
         "input_comparison",
     ]
-    assert model["independently_verified"] is (filename == "direct_mil.json")
+    assert model["independently_verified"] is True
     assert model["status"] == "FROZEN"
-    if filename == "direct_mil.json":
-        fields.extend(["native_candidate", "native_confirmation", "verification"])
-    else:
-        assert "native_confirmation" not in model
+    fields.extend(["native_candidate", "native_confirmation", "verification"])
     assert "checkpoint_replay" not in model
     for field in fields:
         assert (ROOT / model[field]).is_file(), (filename, field, model[field])
@@ -106,6 +103,47 @@ def test_current_mil_checkpoint_matches_independent_native_confirmation() -> Non
     )
     assert previous["independently_verified"] is False
     assert verification["exact_training_reproduction"] is False
+
+
+def test_current_hopfield_seeds_match_independent_native_confirmations() -> None:
+    """Authenticate all three selected checkpoints and their confirmed HOLD scores."""
+    model = json.loads((ROOT / "models/asymmetric_hopfield.json").read_text())
+    verification = json.loads((ROOT / model["verification"]).read_text())
+    assert verification["status"] == "verified"
+    assert verification["independently_verified"] is True
+    assert [s["canonical_seed"] for s in model["seeds"]] == [123457, 123458, 123459]
+    for selected, measured in zip(model["seeds"], verification["seeds"], strict=True):
+        native = yaml.safe_load((ROOT / selected["native_confirmation"]).read_text())
+        candidate = (ROOT / selected["native_candidate"]).read_bytes()
+        assert native["status"] == "verified"
+        assert len(candidate) == native["run"]["bytes"]
+        assert hashlib.sha256(candidate).hexdigest() == native["run"]["sha256"]
+        assert all(
+            a["passed"] and a["candidate_digest"] == a["confirmation_digest"]
+            for a in native["artifacts"]
+        )
+        metric = next(m for m in native["metrics"] if m["metric_id"] == "pearson_delta")
+        assert metric["matched"]
+        assert metric["candidate_value"] == metric["confirmation_value"]
+        assert metric["candidate_value"] == selected["canonical_HOLD_PD"]
+        assert measured["exact_standalone_inference"] is True
+        assert measured["direct_comparison"]["tune"]["exact"] is True
+        assert measured["direct_comparison"]["hold"]["exact"] is True
+        publication = json.loads(
+            (ROOT / selected["native_benchmark"]["publication"]).read_text()
+        )
+        assert publication["all_cloud_files_verified"] is True
+        assert publication["run_graph_verified_after_promotion"] is True
+        for field in ("selected_checkpoint", "tune_predictions", "hold_predictions"):
+            artifact = selected[field]
+            raw = (ROOT / artifact["path"]).read_bytes()
+            published = publication["files"][artifact["path"]]
+            assert len(raw) == artifact["bytes"] == published["bytes"]
+            assert hashlib.sha256(raw).hexdigest() == artifact["sha256"]
+            assert artifact["sha256"] == published["sha256"]
+            assert artifact["stored_at"] == published["stored_at"]
+            assert artifact["stored_at"]["kind"] == "gcs"
+    assert model["mean_HOLD_PD"] == verification["mean_HOLD"]
 
 
 def test_historical_mil_checkpoint_keeps_its_producing_run_identity() -> None:

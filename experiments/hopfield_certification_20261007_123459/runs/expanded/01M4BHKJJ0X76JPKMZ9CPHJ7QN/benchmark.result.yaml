@@ -1,0 +1,123 @@
+schema_version: 1
+benchmark:
+  sha256: b26244532523b287ffb5dc3e7e428857213ebb8906a066b702399a0a1af37500
+  bytes: 1189
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-hopfield-cert-20261007
+    store: .viper/store
+    store_id: dc2b473624419e848069aee825c73b13
+    commit: c8fe9b4536126fca6ff606d543d5014c4f4f7ecab007def4c72a44350051190d
+    path: benchmarks/hopfield_certification_20261007_123459.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: bc99eb69f0afd7df5cfa2db564391d3c8cbc1a05b6bd746d0ec2131f63a3d1b6
+  bytes: 1049
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-hopfield-cert-20261007
+    store: .viper/store
+    store_id: dc2b473624419e848069aee825c73b13
+    commit: f65365b8b3e0cc5be9b6dac28ce93dc82a29bac3f063c09850590b8ab32014ac
+    path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: 9be9bdfc57fd13dea7a68207241300b9a29dab977c9b79b4f67a2e1146fcbf9f
+  bytes: 10446
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-hopfield-cert-20261007
+    store: .viper/store
+    store_id: dc2b473624419e848069aee825c73b13
+    commit: 713da495b9c6caf26f4f6300a57c9484f9cf7475dd76be8ff2cb9dd350d090a1
+    path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/attempts/2/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_hopfield
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-hopfield-cert-20261007
+      store: .viper/store
+      store_id: dc2b473624419e848069aee825c73b13
+      commit: 94dbe12b287dd9f46138e2fe508797e946b5303421c3c4675820423bff4a9630
+    resolved_spec:
+      sha256: d18d2b79d971b650199dbe04c76def13f658c031ba72551b3d148ac651d36adf
+      bytes: 39078
+      path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/stages/train_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-hopfield-cert-20261007
+      store: .viper/store
+      store_id: dc2b473624419e848069aee825c73b13
+      commit: 419997ec110f132076fe9b95094be5adc2313126c009d768b848064901a4dcbc
+    resolved_spec:
+      sha256: 478eae2824f6fcb1b397d0f84eb40429624ac71ba244fdeb7e3ce097039d09bc
+      bytes: 39078
+      path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/stages/train_hopfield/resolved.yaml
+  candidate_digest: ad9dac52e673ef42409465e98652e9b08ba2842a6099e98b7113dbf01054ee3b
+  confirmation_digest: ad9dac52e673ef42409465e98652e9b08ba2842a6099e98b7113dbf01054ee3b
+  passed: true
+- artifact:
+    stage_id: evaluate_hopfield
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-hopfield-cert-20261007
+      store: .viper/store
+      store_id: dc2b473624419e848069aee825c73b13
+      commit: 1de86ec16db080cb5d5e70944eac9ba9e24fd7387a1bd66ecd68eb3e3966d193
+    resolved_spec:
+      sha256: 0a8086010bf61e887d08e3ddbf0929c5ad3c84c26354cfbac70ce97ae2ed5792
+      bytes: 69545
+      path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/stages/evaluate_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-hopfield-cert-20261007
+      store: .viper/store
+      store_id: dc2b473624419e848069aee825c73b13
+      commit: 5fb873757e865c07cc42bed18a54eb5c8adcbbb9c5be2e1888cd9b2d005106f7
+    resolved_spec:
+      sha256: 689b715a219700892185c53c31c8df2996ae07d3f1913c71c162f8c57d750b28
+      bytes: 69545
+      path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/stages/evaluate_hopfield/resolved.yaml
+  candidate_digest: fbc3f3a7d594ad93da98881073bfe905ff67fc7584d9ff76b6b30308dcec6f05
+  confirmation_digest: fbc3f3a7d594ad93da98881073bfe905ff67fc7584d9ff76b6b30308dcec6f05
+  passed: true
+metrics:
+- metric_id: pearson_delta
+  candidate_verification:
+    sha256: 0da26eb1ce9d9f3f4a1e6b7fdcfe0631b2b7e8a5b74d4d1f6e16ae1e3901483f
+    bytes: 20218
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-hopfield-cert-20261007
+      store: .viper/store
+      store_id: dc2b473624419e848069aee825c73b13
+      commit: b4e936a46c4fd1212b2f51c7779383dcdbfa4137ecf1f80addacfdd62f7d7d4d
+      path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/attempts/1/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  confirmation_verification:
+    sha256: f08b638f8915d74d2e71ec119c3c52e16abceaf437e379b83ac3b9fcc01f550d
+    bytes: 20218
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-hopfield-cert-20261007
+      store: .viper/store
+      store_id: dc2b473624419e848069aee825c73b13
+      commit: ecbc7dc97eb7947e47e0ca9e6cc93a3c4dea33553686423455eea49a756ca1e2
+      path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/attempts/2/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  candidate_value: 0.6077985934874782
+  confirmation_value: 0.6077985934874782
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-07T16:04:42.073477Z'

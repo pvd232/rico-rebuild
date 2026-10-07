@@ -1,0 +1,93 @@
+kind: eval
+schema_version: 2
+env: null
+metric_ids:
+- pearson_delta
+outputs:
+  predictions:
+    kind: file
+    path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/artifacts/evaluate_hopfield/predictions/predictions.npz
+    relative_path: predictions.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/hopfield/inference.py
+  symbol: evaluate_hopfield
+  sha256: 6c46f66a98fca3c002811d672e68c1d0778be6bc042dae1e138b844bcf7715c2
+  bytes: 4798
+  dependencies:
+  - path: src/rico/domain/hopfield/asymmetric/retrieval.py
+    sha256: 4ab8ea14d73d4609ff4219413a41d212b2baa52663580933fe6f3fda47e97ef5
+    bytes: 1727
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/config.py
+  symbol: HopfieldEvalConfig
+  sha256: d96bf870dbd0e58f6f25b7e14bf12d3b2e237e9ba2dbed20d90a6eb7ae5cf892
+  bytes: 706
+  definition_sha256: 02a8c9767fc5f7c057cc95d7db951d6b7da68e92b4719e7de7046a74eabbdef4
+  schema_sha256: 9bbbd3a722337ae8d4e9c13a359d0bc2be65e3041201746539df486639904bcf
+reuse: never
+file_access: declared
+inputs:
+  model:
+    kind: future
+    producer_stage_id: train_hopfield
+    name: model
+  memory:
+    kind: future
+    producer_stage_id: donor_memory
+    name: memory
+  encoded_queries:
+    kind: future
+    producer_stage_id: encode_queries
+    name: encoded_queries
+  test:
+    kind: stored
+    pointer:
+      sha256: 5f4a6a35836d0831f178653f0161319ca47f99df3614128da57c78852b0bfb98
+      bytes: 584
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: 35fa23cffa8778121c04b4a03f2148b996464f5a7ace32da618b322975385b1a
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_benchmark_split/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/benchmark_split/benchmark_split.npz
+    data_role: benchmark
+    materialization: attempt_workspace
+  scoring_truth:
+    kind: stored
+    pointer:
+      sha256: 68ba19974531279ed2391c45702ee4977d6f659f4d8fe90a597dd795530bbc85
+      bytes: 584
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: 4723327d54f1226d9a4a1e6168013437cb31daf61d8f86e5da49055c5fbd9e65
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_benchmark_truth/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/benchmark_truth/benchmark_truth.npz
+    data_role: benchmark
+    materialization: attempt_workspace
+input_roots: download
+eval_id: hopfield_hold
+objective:
+  metric_id: pearson_delta
+  direction: max
+split_inputs:
+- scoring_truth
+config:
+  schema_version: 2
+  split: hold

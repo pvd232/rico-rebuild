@@ -9,20 +9,21 @@ Hopfield uses Family64 queries and the FIT response bank.
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
 | MIL · STRING112 | 123464 | 0.6628920543 | 0.6245667841 |
-| Hopfield | 123457 | 0.6510025445 | 0.6029313668 |
-| Hopfield | 123458 | 0.6483377777 | 0.6037712098 |
-| Hopfield | 123459 | 0.6527180546 | 0.6077985963 |
+| Hopfield | 123457 | 0.6510025397 | 0.6029312756 |
+| Hopfield | 123458 | 0.6483377789 | 0.6037712136 |
+| Hopfield | 123459 | 0.6527180537 | 0.6077985935 |
 
-Mean Hopfield HOLD: **0.6048337243**. Both models use all original FIT/TUNE
+Mean Hopfield HOLD: **0.6048336942**. Both models use all original FIT/TUNE
 cells for OT anchoring against the same 10,576 QC-selected controls, with zero
 added expression correction. MIL uses STRING functional associations compressed
 to 112 coordinates and a separate control Family64 fitted to the shared
 all-treated response target. The [MIL model record](models/direct_mil.json)
 and [Hopfield model record](models/asymmetric_hopfield.json)
-identify the selected checkpoints and measurements. The native MIL run passed
-Viper independent confirmation; see the
-[benchmark record](docs/STRING112_CERTIFICATION.md). The independently confirmed
-native checkpoint is the current MIL model.
+identify the selected checkpoints and measurements. MIL and all three Hopfield
+seeds passed Viper independent confirmation. The current checkpoints are those
+confirmed native runs; separate checkpoint inference matches their saved
+predictions exactly. See the [MIL benchmark](docs/STRING112_CERTIFICATION.md)
+and [Hopfield benchmarks](docs/HOPFIELD_CERTIFICATION.md).
 HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·

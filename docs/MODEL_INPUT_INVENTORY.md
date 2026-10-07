@@ -166,9 +166,15 @@ the original assembly references. MIL also records `benchmark_split` and
 Benchmark truth remains separate from model-dataset inputs. Both models use
 the same saved HOLD outcomes and gene order. The current input configurations
 identify remote file locations; locally copied checkpoints and predictions are
-indexed in the [MIL artifact record](../experiments/control_target_repair_20261006/artifact_index.json)
-and [Hopfield artifact record](../experiments/treated_qc_ablation_20261006/artifact_index.json).
+indexed in the [MIL artifact record](../experiments/mil_string112_certification_20261006/artifact_index.json)
+and [Hopfield artifact record](../experiments/hopfield_certification_20261007/artifact_index.json).
 Full tensors remain on the `rico-source-l4-uswest4c` VM’s persistent disk.
 The [benchmark index](../benchmarks/current.json) identifies the adopted scores
-and checkpoint pointers. Current files describe direct numerical execution;
-Viper publication commands require explicit native run references.
+and checkpoint pointers. Both models select independently confirmed native
+checkpoints. Hopfield's current manifest lists six prepared training inputs:
+`fit_data`, `queries`, `validation`, `keys`, `teacher`, and `calibration`, plus
+separate benchmark split and truth. The tensors retain the shared upstream fits
+described above. Its [download bundle](../configs/inputs/hopfield_frozen_bundle.json)
+records immutable cloud objects and expected hashes; its
+[acquisition record](../experiments/hopfield_certification_20261007/acquisition.json)
+links the native download run and input references used for certification.

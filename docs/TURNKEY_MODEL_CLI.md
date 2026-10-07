@@ -15,8 +15,33 @@ A separate fresh Hopfield check trained all three seeds from the current
 prepared inputs. Mean HOLD was 0.6048336942166479; separate TUNE/HOLD checkpoint
 inference matched training evaluation exactly, and CPU scoring reproduced every
 HOLD result. See the [Hopfield results](../experiments/hopfield_training_20261007/results.json).
-Neither check rebuilt original-source inputs or performed independent
-confirmation. The frozen models and benchmark records remain selected as before.
+Those fresh checks reused the original-source representation fits. A subsequent
+native Viper run independently confirmed all three Hopfield seeds and reproduced
+the fresh checks' prediction arrays exactly. These confirmed checkpoints are now
+current. MIL retains its previously confirmed native checkpoint; fresh MIL
+training reproduced its checkpoint bytes exactly. See the
+[Hopfield certification](HOPFIELD_CERTIFICATION.md) and
+[MIL certification](STRING112_CERTIFICATION.md).
+
+## Independently confirm training from the current prepared inputs
+
+On a configured L4 host with the retained Viper store available, use the saved
+download-run references and a new experiment ID:
+
+```bash
+.venv/bin/python -m rico.commands.publish_hopfield_benchmark \
+  --prepared \
+  --model-inputs experiments/hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json \
+  --experiment-id hopfield_new_confirmation_123457 \
+  --seed 123457 --publish-cloud
+```
+
+Repeat with seeds `123458` and `123459` and distinct experiment IDs for the
+three-seed comparison. This trains the encoder, selects on TUNE, evaluates HOLD,
+and independently executes the declared model pipeline. Prepared keys, teacher,
+calibration and upstream fits are reused. The
+[archive reference](../experiments/hopfield_certification_20261007/snapshot_archive.json)
+identifies the complete store and runtime needed to restore these input references.
 
 ## Check the current models without training
 
@@ -162,4 +187,6 @@ bundle must first be split by the existing benchmark preparation stage.
 
 [Validation reports](../archive/quality/turnkey-cli-20261007/) distinguish fixture
 integration from the CPU check of existing outputs. A new original-source
-numerical execution and new prediction parity comparison remain unperformed.
+numerical execution through the orchestration command remains unperformed.
+Fresh prepared-input training and exact checkpoint inference have been exercised
+for both models; current native benchmark confirmations are linked above.

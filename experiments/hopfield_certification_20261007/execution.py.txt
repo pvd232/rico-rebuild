@@ -1,0 +1,418 @@
+"""Certify the current saved-input Hopfield recipe and retain every completed run."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import yaml
+from google.auth.compute_engine import Credentials
+from google.auth.transport.requests import Request
+from google.cloud.storage import Client
+from viper import execution
+from viper._cloud import GcsRepository, ViperCloudDestination
+from viper.artifacts import StageArtifactRef
+from viper.authoring import download, experiment, plan, replicate, run_artifact, variant
+from viper.cloud import ViperCloud
+from viper.http import HttpRequestSpec, HttpRetrievalPolicy
+from viper.outputs import StageOutputs, output
+
+from rico.artifact_loaders.path_file import load as load_file
+from rico.commands.certify_mil import compare_predictions, write
+from rico.commands.model_pipeline import _one_file
+from rico.commands.model_prediction import evaluate
+from rico.commands.prior_source import build_environment
+from rico.commands.publish_hopfield_benchmark import execute as publish
+from rico.domain.hopfield.model import configure_reproducible_torch
+from rico.domain.mil.serialization import file_sha256
+from rico.priors.sources import PrimitiveSourceFile
+from rico.repository import git_source_environment, read_git_source
+from rico.stages.hopfield.config import HopfieldTrainConfig
+
+root = Path.cwd()
+out = root / "experiments/hopfield_certification_20261007"
+out.mkdir(parents=True, exist_ok=True)
+configure_reproducible_torch(123457, torch.device("cuda"))
+source = read_git_source(root)
+write(
+    out / "runtime.json",
+    {
+        "source_commit": source.commit,
+        "python": sys.version,
+        "torch": torch.__version__,
+        "cuda": torch.version.cuda,
+        "gpu": torch.cuda.get_device_name(0),
+        "instance": "rico-source-l4-uswest4c",
+        "zone": "us-west4-c",
+        "packages": subprocess.check_output(
+            [sys.executable, "-m", "pip", "freeze"], text=True
+        ).splitlines(),
+        "CUBLAS_WORKSPACE_CONFIG": os.environ.get("CUBLAS_WORKSPACE_CONFIG"),
+    },
+)
+token_credentials = Credentials()
+token_credentials.refresh(Request())
+os.environ["RICO_DATA_TOKEN"] = token_credentials.token
+client = Client(project="mantra-477901", credentials=token_credentials)
+bucket = client.bucket("mantra-mlfg-prod-uscentral1-8e7a")
+index = json.loads(
+    (root / "experiments/hopfield_training_20261007/input_index.json").read_bytes()
+)
+reference_root = root / "experiments/hopfield_training_20261007"
+if not (reference_root / "artifacts/123457/model.pt").exists():
+    saved = json.loads((reference_root / "snapshot_archive.json").read_bytes())
+    archive = Path("/tmp/hopfield-reference-run.tar.gz")
+    if not archive.exists():
+        bucket.blob(
+            "rico-validation/hopfield_training_20261007/run.tar.gz",
+            generation=saved["generation"],
+        ).download_to_filename(archive)
+    assert file_sha256(archive) == saved["sha256"]
+    with tarfile.open(archive) as retained:
+        for member in retained.getmembers():
+            if not member.isfile():
+                continue
+            if "/prepared/" not in member.name and (
+                not "/artifacts/" in member.name
+                or Path(member.name).name
+                not in {"model.pt", "tune_predictions.npz", "hold_predictions.npz"}
+            ):
+                continue
+            target = root / member.name
+            assert target.resolve().is_relative_to(root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with retained.extractfile(member) as data, target.open("wb") as destination:
+                shutil.copyfileobj(data, destination)
+prepared = out / "prepared"
+prepared.mkdir(exist_ok=True)
+for name, entry in index["files"].items():
+    restored = reference_root / entry["bundle_path"]
+    if restored.exists() and not (prepared / restored.name).exists():
+        shutil.copy2(restored, prepared / restored.name)
+if not all(
+    (prepared / Path(v["bundle_path"]).name).exists() for v in index["files"].values()
+):
+    archive = Path("/tmp/hopfield-current-inputs.tar.gz")
+    if not archive.exists():
+        bucket.blob(
+            "rico-validation/hopfield_training_20261007/current_inputs.tar.gz"
+        ).download_to_filename(archive)
+    assert file_sha256(archive) == index["bundle_sha256"]
+    with tarfile.open(archive) as saved:
+        saved.extractall(out, filter="data")
+files = {
+    name: prepared / Path(v["bundle_path"]).name for name, v in index["files"].items()
+}
+credentials = {
+    "kind": "env",
+    "variable": "RICO_DATA_TOKEN",
+    "header": "authorization",
+    "prefix": "Bearer ",
+    "authorized_origins": [
+        {"scheme": "https", "host": "storage.googleapis.com", "port": 443}
+    ],
+}
+bundle = {}
+for name, path in files.items():
+    assert file_sha256(path) == index["files"][name]["sha256"], name
+    object_name = (
+        "rico-frozen-inputs/asymmetric_hopfield_all_treated_ot_20261007/"
+        + index["files"][name]["sha256"]
+        + "/"
+        + path.name
+    )
+    blob = bucket.blob(object_name)
+    if not blob.exists():
+        blob.metadata = {"sha256": index["files"][name]["sha256"]}
+        blob.upload_from_filename(path, if_generation_match=0, timeout=600)
+    bundle[name] = {
+        "file_id": name,
+        "filename": path.name,
+        "media_type": "application/octet-stream",
+        "sha256": index["files"][name]["sha256"],
+        "bytes": path.stat().st_size,
+        "request": {
+            "method": "GET",
+            "url": "https://storage.googleapis.com/" + bucket.name + "/" + object_name,
+            "credentials": credentials,
+        },
+    }
+write(
+    out / "bundle.json",
+    {
+        "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
+        "files": bundle,
+        "original_source_records": [
+            "experiments/treated_qc_ablation_20261006/shared_inputs.json",
+            "experiments/hopfield_training_20261007/input_index.json",
+        ],
+    },
+)
+settings = json.loads(
+    (root / "experiments/hopfield_training_20261007/configuration.json").read_bytes()
+)
+write(
+    out / "sources.json",
+    {
+        "hopfield_config": settings["123457"],
+        "seed_configurations": settings,
+        "prepared_bundle": "experiments/hopfield_certification_20261007/bundle.json",
+    },
+)
+acquisition = out / "acquisition.json"
+if acquisition.exists():
+    inputs_path = root / json.loads(acquisition.read_bytes())["model_inputs"]
+else:
+    stages = []
+    for name, spec in bundle.items():
+        file = PrimitiveSourceFile.model_validate(spec)
+        role = "benchmark" if name.startswith("benchmark_") else "validation"
+        stages.append(
+            download(
+                stage_id="download_hopfield_" + name,
+                inputs={
+                    "source": HttpRequestSpec(
+                        url=file.request.url,
+                        version="asymmetric_hopfield_all_treated_ot_20261007",
+                        expected_body_sha256=file.sha256,
+                        expected_body_bytes=file.bytes,
+                        credentials=file.request.credentials,
+                    )
+                },
+                outputs=StageOutputs.model_validate(
+                    {
+                        "source": output(
+                            path=name + "/" + file.filename,
+                            loader=load_file,
+                            data_role=role,
+                        )
+                    }
+                ),
+                policy=HttpRetrievalPolicy(
+                    allowed_schemes=frozenset({"https"}),
+                    allowed_hosts=frozenset({"storage.googleapis.com"}),
+                    allowed_ports=frozenset({443}),
+                    max_redirects=0,
+                    max_body_bytes=file.bytes,
+                    timeout_seconds=21600,
+                ),
+            )
+        )
+    study = experiment(
+        experiment_id="hopfield_certification_20261007_inputs",
+        variants=(
+            variant(
+                "frozen", stages=tuple(stages), estimator=stages[0].outputs["source"]
+            ),
+        ),
+        replicates=(replicate(seed=123457),),
+    )
+    source, env = build_environment(root)
+    with git_source_environment(source):
+        acquired = execution.run(
+            plan(experiment=study, source=source, env=env), repository_root=root
+        )
+    assert acquired.status == "succeeded", acquired.path
+    references = {
+        name: run_artifact(
+            acquired.reference,
+            StageArtifactRef(
+                stage_id="download_hopfield_" + name, artifact_name="source"
+            ),
+            path="inputs/hopfield/" + name + "/" + file["filename"],
+            data_role="benchmark" if name.startswith("benchmark_") else "validation",
+        ).model_dump(mode="json")
+        for name, file in bundle.items()
+    }
+    inputs_path = acquired.path.parent / "model_inputs.json"
+    write(inputs_path, references)
+    write(
+        acquisition,
+        {
+            "candidate": str(acquired.path),
+            "model_inputs": str(inputs_path.relative_to(root)),
+            "reference": acquired.reference.model_dump(mode="json"),
+        },
+    )
+print("ACQUIRED", str(inputs_path), flush=True)
+cloud = ViperCloud(root, GcsRepository(bucket=bucket.name, prefix="viper"))
+destination = ViperCloudDestination(owner="pvd232", workspace="rico_rebuild")
+results = []
+started = time.monotonic()
+for seed in (123457, 123458, 123459):
+    token_credentials.refresh(Request())
+    os.environ["RICO_DATA_TOKEN"] = token_credentials.token
+    directory = out / "records" / str(seed)
+    directory.mkdir(parents=True, exist_ok=True)
+    experiment_id = "hopfield_certification_20261007_" + str(seed)
+    if (directory / "candidate.json").exists():
+        candidate = json.loads((directory / "candidate.json").read_bytes())
+    else:
+        candidate = publish(
+            root,
+            experiment_id,
+            seed=seed,
+            confirm=False,
+            training_config=HopfieldTrainConfig.model_validate(settings[str(seed)]),
+            model_inputs=inputs_path,
+            prepared=True,
+        )
+        write(directory / "candidate.json", candidate)
+    run = (root / str(candidate["candidate"])).parent
+    checkpoint = _one_file(run / "artifacts/train_hopfield/model")
+    tune = _one_file(run / "artifacts/train_hopfield/predictions")
+    hold = _one_file(run / "artifacts/evaluate_hopfield/predictions")
+    selection = _one_file(run / "artifacts/train_hopfield/selection")
+    replay = {}
+    previous_root = (
+        root / "experiments/hopfield_training_20261007/artifacts" / str(seed)
+    )
+    if not previous_root.exists():
+        previous_root = Path(
+            "/home/machina/rico-hopfield-reference-20261007/artifacts"
+        ) / str(seed)
+    for split, actual in (("tune", tune), ("hold", hold)):
+        previous = previous_root / (split + "_predictions.npz")
+        try:
+            replay[split] = compare_predictions(previous, actual)
+        except AssertionError:
+            with (
+                np.load(previous, allow_pickle=False) as a,
+                np.load(actual, allow_pickle=False) as b,
+            ):
+                np.testing.assert_array_equal(a["target"], b["target"])
+                replay[split] = {
+                    "exact": False,
+                    "max_prediction_difference": float(
+                        np.max(np.abs(a["prediction"] - b["prediction"]))
+                    ),
+                }
+    write(directory / "direct_comparison.json", replay)
+    inference = {
+        "model": "hopfield",
+        "checkpoint": str(checkpoint),
+        "checkpoint_sha256": file_sha256(checkpoint),
+        "files": {name: str(files[name]) for name in ("fit_data", "queries", "keys")},
+    }
+    inference_path = directory / "inference.json"
+    write(inference_path, inference)
+    for split, expected in (("tune", tune), ("hold", hold)):
+        predicted = directory / (split + "_reload.npz")
+        if not predicted.exists():
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "rico.commands.model_pipeline",
+                    "predict",
+                    "--run",
+                    str(inference_path),
+                    "--split",
+                    split,
+                    "--output",
+                    str(predicted),
+                ],
+                check=True,
+            )
+        with (
+            np.load(expected, allow_pickle=False) as a,
+            np.load(predicted, allow_pickle=False) as b,
+        ):
+            for key in ("prediction", "perts", "genes"):
+                np.testing.assert_array_equal(a[key], b[key])
+    if (directory / "confirmation.json").exists():
+        confirmation = json.loads((directory / "confirmation.json").read_bytes())
+    else:
+        token_credentials.refresh(Request())
+        os.environ["RICO_DATA_TOKEN"] = token_credentials.token
+        with git_source_environment(source):
+            checked = execution.benchmark(
+                root,
+                run / "resolved.yaml",
+                root / "benchmarks" / (experiment_id + ".spec.yaml"),
+            )
+        confirmation = {
+            "status": checked.status,
+            "path": str(checked.path.relative_to(root)),
+        }
+        write(directory / "confirmation.json", confirmation)
+    assert confirmation["status"] == "verified", confirmation
+    if (directory / "publication.json").exists():
+        publication = json.loads((directory / "publication.json").read_bytes())
+    else:
+        with git_source_environment(source):
+            promoted = execution.promote_run_to_cloud(
+                root, run / "resolved.yaml", destination
+            )
+        paths = [
+            checkpoint,
+            tune,
+            hold,
+            selection,
+            run / "resolved.yaml",
+            root / confirmation["path"],
+        ]
+        published = cloud.resolved_files(
+            destination, {str(p.relative_to(root)): p for p in paths}
+        )
+        for ref in published.values():
+            cloud.verify_file(ref)
+        publication = {
+            "schema": "rico.native-publication.v1",
+            "all_cloud_files_verified": True,
+            "run_graph_verified_after_promotion": True,
+            "run": promoted.model_dump(mode="json"),
+            "files": {
+                name: ref.model_dump(mode="json") for name, ref in published.items()
+            },
+        }
+        write(directory / "publication.json", publication)
+    native = yaml.safe_load((root / confirmation["path"]).read_text())
+    metric = next(m for m in native["metrics"] if m["metric_id"] == "pearson_delta")
+    assert (
+        metric["matched"] and metric["candidate_value"] == metric["confirmation_value"]
+    )
+    picked = json.loads(selection.read_bytes())
+    from_score = evaluate(tune)
+    entry = {
+        "model": "hopfield",
+        "seed": seed,
+        "TUNE": from_score,
+        "HOLD": metric["candidate_value"],
+        "policy": picked["policy"],
+        "checkpoint": str(checkpoint.relative_to(root)),
+        "checkpoint_sha256": file_sha256(checkpoint),
+        "candidate": str((run / "resolved.yaml").relative_to(root)),
+        "confirmation": confirmation["path"],
+        "publication": str((directory / "publication.json").relative_to(root)),
+        "selection": str(selection.relative_to(root)),
+        "tune_predictions": str(tune.relative_to(root)),
+        "hold_predictions": str(hold.relative_to(root)),
+        "independently_verified": True,
+        "exact_standalone_inference": True,
+        "direct_comparison": replay,
+        "source_commit": source.commit,
+    }
+    write(directory / "verification.json", entry)
+    results.append(entry)
+    write(out / "results.json", results)
+    write(
+        out / "verification.json",
+        {
+            "status": "verified" if len(results) == 3 else "in_progress",
+            "independently_verified": len(results) == 3,
+            "seeds": results,
+            "mean_HOLD": float(np.mean([r["HOLD"] for r in results])),
+            "source_commit": source.commit,
+            "elapsed_seconds": time.monotonic() - started,
+            "scope": "Native downloads of the existing prepared inputs, fresh encoder training, exact standalone TUNE/HOLD inference, independent full-pipeline confirmation, verified cloud run publication. Original-source representation fits reused.",
+        },
+    )
+    print("VERIFIED_SEED", json.dumps(entry), flush=True)
+print("COMPLETE", flush=True)

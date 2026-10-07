@@ -4,7 +4,7 @@
   "status": "FROZEN",
   "ot_treated_population": "all original FIT and TUNE cells",
   "control_correction": "zero",
-  "selection_reason": "User selected the independently confirmed native MIL checkpoint with all-treated OT, aligned control Family64 and STRING112. Hopfield remains unchanged. HOLD scores are development results.",
+  "selection_reason": "User selected independently confirmed MIL and Hopfield checkpoints using all-treated OT and zero added expression correction. HOLD scores are development results.",
   "models": {
     "mil": {
       "model_id": "direct_mil_all_treated_control_aligned_string112_20261006",
@@ -69,15 +69,189 @@
       "native_confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml"
     },
     "hopfield": {
-      "model_id": "asymmetric_hopfield_all_treated_ot_20261006",
-      "configuration": "experiments/treated_qc_ablation_20261006/sources.json",
+      "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
+      "configuration": "experiments/hopfield_certification_20261007/sources.json",
       "model_inputs": "configs/inputs/hopfield.json",
-      "measurement": "experiments/treated_qc_ablation_20261006/results.json",
-      "independently_verified": false,
+      "measurement": "experiments/hopfield_certification_20261007/results.json",
+      "independently_verified": true,
       "model_pointer": "models/asymmetric_hopfield.json",
-      "HOLD_pearson_delta": 0.6029313668314609,
-      "TUNE_pearson_delta": 0.6510025444850446,
-      "mean_HOLD_pearson_delta": 0.6048337243184457
+      "HOLD_pearson_delta": 0.6029312755729538,
+      "TUNE_pearson_delta": 0.6510025396828003,
+      "mean_HOLD_pearson_delta": 0.6048336942166479,
+      "verification": "experiments/hopfield_certification_20261007/verification.json",
+      "verification_status": "All three Viper candidates and independent full-pipeline confirmations passed; separate TUNE/HOLD checkpoint inference matches exactly.",
+      "native_candidate": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/resolved.yaml",
+      "native_confirmation": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/benchmark.result.yaml",
+      "native_benchmark": {
+        "status": "verified",
+        "independently_verified": true,
+        "seed": 123457,
+        "candidate": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/resolved.yaml",
+        "confirmation": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/benchmark.result.yaml",
+        "verification": "experiments/hopfield_certification_20261007/records/123457/verification.json",
+        "publication": "experiments/hopfield_certification_20261007/records/123457/publication.json",
+        "measurement": "experiments/hopfield_certification_20261007/results.json",
+        "checkpoint": {
+          "path": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt",
+          "sha256": "7540614904addb4cc0b9f1e1582e455c551601e9a957b4714476ac2e2ba3ac78",
+          "bytes": 1091213,
+          "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt",
+          "stored_at": {
+            "kind": "gcs",
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "prefix": "viper",
+            "owner": "pvd232",
+            "workspace": "rico_rebuild",
+            "revision": "2baeb324dc11df8096e96c03e176b5f850537cb719c65e5710efd2ac793e92a6",
+            "path": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt"
+          }
+        },
+        "TUNE_pearson_delta": 0.6510025396828003,
+        "HOLD_pearson_delta": 0.6029312755729538,
+        "cloud_run": {
+          "sha256": "4020ffe10d474c6f3b5b728b7de02534402278a93b0f1145b13ed81c072537a3",
+          "bytes": 1011,
+          "stored_at": {
+            "kind": "gcs",
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "prefix": "viper",
+            "owner": "pvd232",
+            "workspace": "rico_rebuild",
+            "revision": "14826c4d54cb6fe1c09f8b948879567d1be520c1d9c28a66916dffc4408d3878",
+            "path": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/resolved.yaml"
+          },
+          "kind": "resolved_run"
+        },
+        "scope": "Native downloads of the existing prepared inputs, fresh encoder training, exact standalone TUNE/HOLD inference, independent full-pipeline confirmation, verified cloud run publication. Original-source representation fits reused."
+      },
+      "seed_benchmarks": [
+        {
+          "status": "verified",
+          "independently_verified": true,
+          "seed": 123457,
+          "candidate": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/resolved.yaml",
+          "confirmation": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/benchmark.result.yaml",
+          "verification": "experiments/hopfield_certification_20261007/records/123457/verification.json",
+          "publication": "experiments/hopfield_certification_20261007/records/123457/publication.json",
+          "measurement": "experiments/hopfield_certification_20261007/results.json",
+          "checkpoint": {
+            "path": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt",
+            "sha256": "7540614904addb4cc0b9f1e1582e455c551601e9a957b4714476ac2e2ba3ac78",
+            "bytes": 1091213,
+            "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt",
+            "stored_at": {
+              "kind": "gcs",
+              "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+              "prefix": "viper",
+              "owner": "pvd232",
+              "workspace": "rico_rebuild",
+              "revision": "2baeb324dc11df8096e96c03e176b5f850537cb719c65e5710efd2ac793e92a6",
+              "path": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt"
+            }
+          },
+          "TUNE_pearson_delta": 0.6510025396828003,
+          "HOLD_pearson_delta": 0.6029312755729538,
+          "cloud_run": {
+            "sha256": "4020ffe10d474c6f3b5b728b7de02534402278a93b0f1145b13ed81c072537a3",
+            "bytes": 1011,
+            "stored_at": {
+              "kind": "gcs",
+              "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+              "prefix": "viper",
+              "owner": "pvd232",
+              "workspace": "rico_rebuild",
+              "revision": "14826c4d54cb6fe1c09f8b948879567d1be520c1d9c28a66916dffc4408d3878",
+              "path": "experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/resolved.yaml"
+            },
+            "kind": "resolved_run"
+          },
+          "scope": "Native downloads of the existing prepared inputs, fresh encoder training, exact standalone TUNE/HOLD inference, independent full-pipeline confirmation, verified cloud run publication. Original-source representation fits reused."
+        },
+        {
+          "status": "verified",
+          "independently_verified": true,
+          "seed": 123458,
+          "candidate": "experiments/hopfield_certification_20261007_123458/runs/expanded/01M4BHCC349WRYGWDQ6E3KEEF7/resolved.yaml",
+          "confirmation": "experiments/hopfield_certification_20261007_123458/runs/expanded/01M4BHCC349WRYGWDQ6E3KEEF7/benchmark.result.yaml",
+          "verification": "experiments/hopfield_certification_20261007/records/123458/verification.json",
+          "publication": "experiments/hopfield_certification_20261007/records/123458/publication.json",
+          "measurement": "experiments/hopfield_certification_20261007/results.json",
+          "checkpoint": {
+            "path": "experiments/hopfield_certification_20261007_123458/runs/expanded/01M4BHCC349WRYGWDQ6E3KEEF7/artifacts/train_hopfield/model/model.pt",
+            "sha256": "dcddc125326f63cb536f953813e1efdeb502b989e1daf455dd62e41295017898",
+            "bytes": 1091213,
+            "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007_123458/runs/expanded/01M4BHCC349WRYGWDQ6E3KEEF7/artifacts/train_hopfield/model/model.pt",
+            "stored_at": {
+              "kind": "gcs",
+              "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+              "prefix": "viper",
+              "owner": "pvd232",
+              "workspace": "rico_rebuild",
+              "revision": "b479627a19f3ea7a117eceabc4be8b79572151754c4f07403e129162abcaa90e",
+              "path": "experiments/hopfield_certification_20261007_123458/runs/expanded/01M4BHCC349WRYGWDQ6E3KEEF7/artifacts/train_hopfield/model/model.pt"
+            }
+          },
+          "TUNE_pearson_delta": 0.6483377789314179,
+          "HOLD_pearson_delta": 0.6037712135895118,
+          "cloud_run": {
+            "sha256": "60ab2a0088147783052b652d94cced93b749cce66c6a9bba4658a2a6e4e475e2",
+            "bytes": 1011,
+            "stored_at": {
+              "kind": "gcs",
+              "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+              "prefix": "viper",
+              "owner": "pvd232",
+              "workspace": "rico_rebuild",
+              "revision": "3c54a530d42dbad276250176afd6a9d1ecd87b443b5ad7b274a51beefa58b8a0",
+              "path": "experiments/hopfield_certification_20261007_123458/runs/expanded/01M4BHCC349WRYGWDQ6E3KEEF7/resolved.yaml"
+            },
+            "kind": "resolved_run"
+          },
+          "scope": "Native downloads of the existing prepared inputs, fresh encoder training, exact standalone TUNE/HOLD inference, independent full-pipeline confirmation, verified cloud run publication. Original-source representation fits reused."
+        },
+        {
+          "status": "verified",
+          "independently_verified": true,
+          "seed": 123459,
+          "candidate": "experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/resolved.yaml",
+          "confirmation": "experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/benchmark.result.yaml",
+          "verification": "experiments/hopfield_certification_20261007/records/123459/verification.json",
+          "publication": "experiments/hopfield_certification_20261007/records/123459/publication.json",
+          "measurement": "experiments/hopfield_certification_20261007/results.json",
+          "checkpoint": {
+            "path": "experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/artifacts/train_hopfield/model/model.pt",
+            "sha256": "cf3b2353dccd710d8c2bf63c59d25fe2e85c2f2ba3a8a8d0c6fdc2c4d899a448",
+            "bytes": 1091213,
+            "remote_path": "/home/machina/rico-hopfield-cert-20261007/experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/artifacts/train_hopfield/model/model.pt",
+            "stored_at": {
+              "kind": "gcs",
+              "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+              "prefix": "viper",
+              "owner": "pvd232",
+              "workspace": "rico_rebuild",
+              "revision": "aacb084c45387393407ac4fe03a57c7ec2b07f8e04b5baa8c31d61e5dde9c3c1",
+              "path": "experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/artifacts/train_hopfield/model/model.pt"
+            }
+          },
+          "TUNE_pearson_delta": 0.6527180537429521,
+          "HOLD_pearson_delta": 0.6077985934874782,
+          "cloud_run": {
+            "sha256": "d1ecc4910d4c87337ae48a0d98daa19c0d0b3e37231afec3770f1568d5dc22c8",
+            "bytes": 1011,
+            "stored_at": {
+              "kind": "gcs",
+              "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+              "prefix": "viper",
+              "owner": "pvd232",
+              "workspace": "rico_rebuild",
+              "revision": "87833dcfc105dab348d29d2df200a088063c8d58f26589dd1b68a54df7012306",
+              "path": "experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/resolved.yaml"
+            },
+            "kind": "resolved_run"
+          },
+          "scope": "Native downloads of the existing prepared inputs, fresh encoder training, exact standalone TUNE/HOLD inference, independent full-pipeline confirmation, verified cloud run publication. Original-source representation fits reused."
+        }
+      ]
     }
   }
 }

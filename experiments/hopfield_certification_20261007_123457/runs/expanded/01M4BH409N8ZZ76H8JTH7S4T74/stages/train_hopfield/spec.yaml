@@ -1,0 +1,188 @@
+kind: train
+schema_version: 2
+env: null
+metric_ids:
+- hopfield_objective
+- hopfield_selection_pearson
+outputs:
+  model:
+    kind: file
+    path: experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt
+    relative_path: model.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+  resume_state:
+    kind: file
+    path: experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/resume_state/resume.pt
+    relative_path: resume.pt
+    loader:
+      path: src/rico/artifact_loaders/resume_state.py
+      symbol: load
+      sha256: 621ad2da0fc1d6cdde5deeeab7bd4162341be42c3f46d2f34134df62cdf70c2a
+      bytes: 324
+    data_role: validation
+  predictions:
+    kind: file
+    path: experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/predictions/tune_predictions.npz
+    relative_path: tune_predictions.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+  selection:
+    kind: file
+    path: experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/selection/selection.json
+    relative_path: selection.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/hopfield/training.py
+  symbol: train_encoder
+  sha256: 44085b64d9dde5f1f823fd1c12daf9f4a4d327b378bb06fcf12a196bb13c824a
+  bytes: 3748
+  dependencies:
+  - path: src/rico/domain/hopfield/asymmetric/retrieval.py
+    sha256: 4ab8ea14d73d4609ff4219413a41d212b2baa52663580933fe6f3fda47e97ef5
+    bytes: 1727
+  - path: src/rico/domain/hopfield/asymmetric/training.py
+    sha256: b84aa83016ee0cb953c2a9e2320dd8a6b3e613f4a304917d454bb3dc45f5af93
+    bytes: 6595
+  - path: src/rico/domain/hopfield/model.py
+    sha256: 2dbd21b32eb23c0fa82eef54fa62534aa8dfa921238d420124630d382abbdf61
+    bytes: 1970
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+  - path: src/rico/loss/hopfield/objective.py
+    sha256: 5874ea4aca5f6c41b0c41e55875ee2ad3854ce3e3a21cb7ae0f3e95b6547e672
+    bytes: 4146
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/config.py
+  symbol: HopfieldTrainConfig
+  sha256: d96bf870dbd0e58f6f25b7e14bf12d3b2e237e9ba2dbed20d90a6eb7ae5cf892
+  bytes: 706
+  definition_sha256: 165c65f06158aad5f5c3d26059e999d3cf3019bc0fa75541e92662e92f56efc7
+  schema_sha256: f28d30fdf5b43ca9993eb14604e14f57c0b35b6b999500816070d209a7e64abc
+reuse: never
+file_access: declared
+inputs:
+  fit_data:
+    kind: stored
+    pointer:
+      sha256: ffbb7e2bf7fa9f10f4ee2b3f22b26162629f0639b7815228ca05560100326da8
+      bytes: 577
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: f32a1c20d2249813e994086f1b0b1778850b666f03d545a46ee60c86c6770e26
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_fit_data/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/fit_data/fit_data.pt
+    data_role: validation
+    materialization: attempt_workspace
+  queries:
+    kind: stored
+    pointer:
+      sha256: 9de4c463cbcf4ae65fd23c5d3a99b5c1527ba77060bad8c5688dd19b5382d27e
+      bytes: 576
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: dc2c339f3467aa9e8b71206ad84610d7425d357db47db2c0cf539160101ac590
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_queries/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/queries/queries.pt
+    data_role: validation
+    materialization: attempt_workspace
+  validation:
+    kind: stored
+    pointer:
+      sha256: fc51eaac35cc37c1539da842dc75e087c5d92d78ddc68094e9d18d75f284ad58
+      bytes: 579
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: 081c214970da0f656a7ac22ebde5baaef8f8d17e27c62144814d045da4abf95f
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_validation/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/validation/validation.pt
+    data_role: validation
+    materialization: attempt_workspace
+  keys:
+    kind: stored
+    pointer:
+      sha256: edaa742226d9be1dc8f15f8a39d760409540cec0cb981f0eaf023a8069f6584e
+      bytes: 573
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: 068675be8ddf5db2d4d78c083224cb7f11521c9558149dba609d5b757c9a7e03
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_keys/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/keys/keys.pt
+    data_role: validation
+    materialization: attempt_workspace
+  teacher:
+    kind: stored
+    pointer:
+      sha256: 47f01502ae4da2cb83017b54841ba2d6dd6dd6726b7a6cf3e2422531070eaa77
+      bytes: 576
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: 8bbd47a46ceaeaa279e511b3190d2de31334195f595e6ce53b3504b2a0224be2
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_teacher/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/teacher/teacher.pt
+    data_role: validation
+    materialization: attempt_workspace
+  calibration:
+    kind: stored
+    pointer:
+      sha256: 9eac4e58dab085493e50dd41aad91e16f6fb54129df33a9fb593204c5381f776
+      bytes: 580
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-hopfield-cert-20261007
+        store: .viper/store
+        store_id: dc2b473624419e848069aee825c73b13
+        commit: eadd0219878ea27e389af8583720e1cb69ea2a6921e8eb1d38888c5be1ceb6a8
+        path: .viper/pointers/a166d7468fc16ffd22df8e5632d1576899d9ffe0d155f201f3fa4c46eff921e9/download_hopfield_calibration/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/calibration/calibration.json
+    data_role: validation
+    materialization: attempt_workspace
+input_roots: download
+objective:
+  metric_id: hopfield_selection_pearson
+  direction: max
+config:
+  schema_version: 2
+  seed: 123457
+  epochs: 180
+  hidden_dim: 384
+  latent_dim: 128
+  learning_rate: 0.0002
+  weight_decay: 0.001
+  training_temperature: 0.075
