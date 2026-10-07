@@ -11,10 +11,46 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from rico.domain.mil.serialization import save_tensor_file
+from rico.domain.mil.serialization import file_sha256, save_tensor_file
 from rico.stages.mil.config import MILTrainConfig
 from tools.run_full_control_ablation import prepare_shared
 from tools.run_txpert_split import mil_inputs, train_mil, write_json
+
+
+def reuse_dictionary(baseline_shared: Path, shared_dir: Path, population: Path) -> None:
+    """Reuse fitted tensors after checking every retained population array is unchanged."""
+    dictionary_path = shared_dir / "dictionary.pt"
+    population_hash = file_sha256(population)
+    dictionary = torch.load(
+        baseline_shared / "dictionary.pt", map_location="cpu", weights_only=True
+    )
+    with (
+        np.load(baseline_shared / "populations.npz", allow_pickle=False) as previous,
+        np.load(population, allow_pickle=False) as current,
+    ):
+        for name in current.files:
+            np.testing.assert_array_equal(current[name], previous[name])
+    if dictionary_path.exists():
+        retained = torch.load(dictionary_path, map_location="cpu", weights_only=True)
+    else:
+        retained = {}
+    if retained.get("population_sha256") != population_hash:
+        dictionary["population_sha256"] = population_hash
+        temporary = shared_dir / "dictionary.rebound.pt"
+        save_tensor_file(temporary, dictionary)
+        temporary.replace(dictionary_path)
+    write_json(
+        shared_dir.parent.parent / "dictionary_reuse.json",
+        {
+            "numerical_arrays_unchanged": True,
+            "removed_population_array": "control_residuals",
+            "previous_population_sha256": file_sha256(
+                baseline_shared / "populations.npz"
+            ),
+            "population_sha256": population_hash,
+            "dictionary_refitted": False,
+        },
+    )
 
 
 def main() -> None:
@@ -36,7 +72,7 @@ def main() -> None:
         payload["state"].pop("control_target", None)
         payload["state"].pop("control_frame", None)
         save_tensor_file(geometry, payload)
-    for name in ("cell_pool.pt", "family.pt", "dictionary.pt"):
+    for name in ("cell_pool.pt", "family.pt"):
         destination = shared_dir / name
         if not destination.exists():
             os.link(baseline_shared / name, destination)
@@ -51,6 +87,7 @@ def main() -> None:
                     if name != "control_residuals"
                 },
             )
+    reuse_dictionary(baseline_shared, shared_dir, population)
     source["population_responses"] = str(population)
     write_json(args.output / "sources.json", source)
     write_json(
