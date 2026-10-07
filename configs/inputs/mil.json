@@ -1,7 +1,7 @@
 {
   "schema": "rico.direct-model-inputs.v1",
   "model": "mil",
-  "experiment": "experiments/control_target_repair_20261006",
+  "experiment": "experiments/string_interactions_20261006",
   "shared_inputs": "experiments/control_target_repair_20261006/shared_inputs.json",
   "storage": {
     "project": "mantra-477901",
@@ -15,43 +15,43 @@
   "control_correction": "zero",
   "files": {
     "response_data": {
-      "path": "experiments/control_target_repair_20261006/artifacts/mil/response_data.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/response_data.pt",
+      "path": "experiments/string_interactions_20261006/artifacts/string112/response_data.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/string_interactions_20261006/artifacts/string112/response_data.pt",
       "data_role": "validation",
-      "sha256": "5283b8f2ff5a24de8dfafaee86d4f5cd7d6051c3d62226d731c0dd96a7a2d7cc",
-      "bytes": 1979023572
+      "sha256": "53fe9c400a9c56557661b902359cd2ce54c4545753a499ef20c9d726da989880",
+      "bytes": 1961317204
     },
     "dependency": {
-      "path": "experiments/control_target_repair_20261006/artifacts/mil/dependency.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/dependency.pt",
+      "path": "experiments/string_interactions_20261006/artifacts/string112/dependency.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/string_interactions_20261006/artifacts/string112/dependency.pt",
       "data_role": "validation",
       "sha256": "5184b4fa18f22801e70c52f42e1d2d9ccd895057a9bd50fab57b49c798289e6f",
       "bytes": 53375659
     },
     "cell_pool": {
-      "path": "experiments/control_target_repair_20261006/artifacts/mil/cell_pool.pt",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/cell_pool.pt",
+      "path": "experiments/string_interactions_20261006/artifacts/string112/cell_pool.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/string_interactions_20261006/artifacts/string112/cell_pool.pt",
       "data_role": "validation",
       "sha256": "eaeb7a24f00270bf7d93aca08ffde9cf2360389a1fcd3a85dc8a9e86254da237",
       "bytes": 63461678
     },
     "manifest": {
-      "path": "experiments/control_target_repair_20261006/artifacts/mil/manifest.json",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/manifest.json",
+      "path": "experiments/string_interactions_20261006/artifacts/string112/manifest.json",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/string_interactions_20261006/artifacts/string112/manifest.json",
       "data_role": "validation",
-      "sha256": "b24e9edff70eeab235d3f03921781a19e3361bdbb54cf2baa2a8f21dbb8ce7ba",
+      "sha256": "bd8f648bb00dd9dfc7e872b6e2ab1e5c3a63bfecac4db7c28efc145ae525b5d7",
       "bytes": 2084
     },
     "tune_truth": {
-      "path": "experiments/control_target_repair_20261006/artifacts/mil/tune_truth.npz",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/tune_truth.npz",
+      "path": "experiments/string_interactions_20261006/artifacts/string112/tune_truth.npz",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/string_interactions_20261006/artifacts/string112/tune_truth.npz",
       "data_role": "validation",
       "sha256": "badfc8e6304426a7bb270418bf4376f3f008769429e2eb89db95342bc3435712",
       "bytes": 1531132
     },
     "catalog": {
-      "path": "experiments/control_target_repair_20261006/artifacts/mil/catalog.json",
-      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/catalog.json",
+      "path": "experiments/string_interactions_20261006/artifacts/string112/catalog.json",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/string_interactions_20261006/artifacts/string112/catalog.json",
       "data_role": "validation",
       "sha256": "5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2",
       "bytes": 436464
@@ -65,5 +65,16 @@
       "data_role": "benchmark"
     }
   },
-  "control_family_target": "shared all-treated family_target"
+  "control_family_target": "shared all-treated family_target",
+  "trial": "string112",
+  "interaction_prior": {
+    "source": "STRING",
+    "version": "12.0",
+    "network": "human functional combined-score",
+    "minimum_score": 700,
+    "coordinates": 112,
+    "fusion": false,
+    "coverage": "experiments/string_interactions_20261006/graph/string.json",
+    "parser": "tools.run_string_interactions:string_matrix"
+  }
 }

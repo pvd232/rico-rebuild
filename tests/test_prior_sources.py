@@ -142,7 +142,7 @@ def test_current_model_prior_catalog_is_valid() -> None:
         repository_root / "configs" / "priors" / "source_catalog.json"
     )
 
-    assert tuple(source.source_id for source in catalog.sources) == (
+    assert {source.source_id for source in catalog.sources} == {
         "corum",
         "dorothea_omnipath",
         "collectri",
@@ -154,9 +154,20 @@ def test_current_model_prior_catalog_is_valid() -> None:
         "comppi_localizations",
         "huri",
         "intact",
-    )
+        "string",
+    }
     assert catalog.scope == "model_priors"
-    assert sum(len(source.files) for source in catalog.sources) == 11
+    interaction_sources = {
+        source.source_id
+        for source in catalog.sources
+        if "mil_ppi112" in source.consumers
+    }
+    assert interaction_sources == {"hgnc", "string"}
+    string = next(source for source in catalog.sources if source.source_id == "string")
+    assert string.version == "12.0"
+    assert string.parser.implementation == "tools.run_string_interactions:string_matrix"
+    assert string.parser.parameters["minimum_score"] == 700
+    assert sum(len(source.files) for source in catalog.sources) == 13
     for source in catalog.sources:
         for source_file in source.files:
             if source_file.request.method == "GET":

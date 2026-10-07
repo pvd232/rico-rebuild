@@ -98,4 +98,4 @@ All eight trained checkpoints and saved predictions replayed exactly in separate
 |[36659796544](https://github.com/pvd232/rico-rebuild/actions/runs/36659796544)|One-seed screen|8194d52c8ba28b22f4cc16f0e10d2dd9ec55fc88|362d6307eb8737924ec4b224da9a56285deaab185b22204a831c5ff1d0411b1d|
 |[36660238487](https://github.com/pvd232/rico-rebuild/actions/runs/36660238487)|Canonical seed confirmation|8194d52c8ba28b22f4cc16f0e10d2dd9ec55fc88|5121ab4b0cde1b09c19f1f21793a5de3fc037dddb27d419a650ee5e550230319|
 
-Machine-readable summary: [analysis.json](../../../../archive/reports/direct_mil_gap/joint_hetero/analysis.json). Design: [PROTOCOL.md](PROTOCOL.md). Evaluated manifest: [evaluated_mil_joint_hetero_2026-09-30.json](../../../../configs/evaluated_mil_joint_hetero_2026-09-30.json).
+Machine-readable summary: [analysis.json](../../../../archive/reports/direct_mil_gap/joint_hetero/analysis.json). Design: [PROTOCOL.md](PROTOCOL.md). Evaluated manifest: [evaluated_mil_joint_hetero_2026-09-30.json](../../../../archive/configs/evaluated_mil_joint_hetero_2026-09-30.json).

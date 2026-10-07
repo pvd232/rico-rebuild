@@ -2,7 +2,7 @@
 
 **One checkpoint per prediction. Ensembles are excluded.**
 
-The [frozen pin](../../../../configs/frozen_direct_mil_expanded_recovery_2026-09-29.json) contains exactly one model and one candidate. Receipt SHA256: `4a84ac881c1d676c8a131e98064612b240f4748a6718c31feb175a319d0a2d5f`.
+The [frozen pin](../../../../archive/configs/frozen_direct_mil_expanded_recovery_2026-09-29.json) contains exactly one model and one candidate. Receipt SHA256: `4a84ac881c1d676c8a131e98064612b240f4748a6718c31feb175a319d0a2d5f`.
 
 - Teacher seed: `123462`; student seed: `123461`.
 - Validation PD: **0.6618769705543432**; HOLD PD: **0.6187593159508893**.

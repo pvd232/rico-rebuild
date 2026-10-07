@@ -2,7 +2,7 @@
 
 > Teacher restoration completed: [full contract screen and confirmed raw210 follow-up](TEACHER_RESTORATION_RESULTS.md). Canonical HOLD **0.589169143**; mean HOLD **0.589480016**. Prior checkpoints remain pinned.
 
-Promoted candidate: [`response_complement146:none`](../../../configs/frozen_direct_mil_teacher_response210_candidate_2026-09-27.json). The teacher receives the full210-D cell-response information; the student retains its current176-D descriptor and is retrained against the resulting teacher keys. Canonical HOLD is **0.589303211**, versus **0.585620926** for the paired frozen reference.
+Promoted candidate: [`response_complement146:none`](../../../archive/configs/frozen_direct_mil_teacher_response210_candidate_2026-09-27.json). The teacher receives the full210-D cell-response information; the student retains its current176-D descriptor and is retrained against the resulting teacher keys. Canonical HOLD is **0.589303211**, versus **0.585620926** for the paired frozen reference.
 
 Canonical TUNE also increases: 0.367101382383 → 0.367111318054, delta **+0.000009935671**. The user waived the original+0.0002 screening cutoff and approved promotion of this TUNE-positive A/B. Both canonical TUNE and HOLD had been reported by that point. The original screening freeze remains unchanged; the promotion decision is recorded separately in the candidate config. This is a paired acceptance versus the reference, not a claim that this arm maximizes TUNE across all probes.
 

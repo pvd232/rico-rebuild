@@ -21,7 +21,7 @@ artifact graph is published to Viper Cloud; the independent comparison receipt
 is retained in this repository.
 
 [October 4 pointer](../models/archive/asymmetric_hopfield_20261004.json) ·
-[Frozen configuration](../configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json) ·
+[Frozen configuration](../archive/configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json) ·
 [Publication receipt](../archive/reports/hopfield_mil_family64_benchmark/publication.json) ·
 [Benchmark verification](../experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml).
 

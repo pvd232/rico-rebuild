@@ -1,6 +1,6 @@
 # Final RICO ablations and raw input training
 
-Prepared 1 October 2026 before new outcomes, incorporating the additional implementation notes supplied during planning. Status: final study plan; execution has not started. This protocol closes the current architecture search with thirteen planned configurations, a bounded confirmation step, and a complete rebuild of the selected pipeline. Its companion `configs/final_rico_ablation_plan_20261001.json` records the configuration matrix and numerical defaults.
+Prepared 1 October 2026 before new outcomes, incorporating the additional implementation notes supplied during planning. Status: final study plan; execution has not started. This protocol closes the current architecture search with thirteen planned configurations, a bounded confirmation step, and a complete rebuild of the selected pipeline. Its companion `archive/configs/final_rico_ablation_plan_20261001.json` records the configuration matrix and numerical defaults.
 
 The primary question is whether biological process programs improve the fully trained response predictor. Secondary questions concern process rank, sharing the expression subspace, grouping, early aggregation of program channels, AG-informed gene loadings and recurrent propagation. The final architecture will be one tested configuration. Any untested combination remains outside this study.
 

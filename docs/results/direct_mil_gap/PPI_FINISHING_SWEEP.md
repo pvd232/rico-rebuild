@@ -4,7 +4,7 @@ Selected `residual 025_e16_t0p25_f4p5` from Actions run 36377337958. Canonical H
 
 One PPI identity, the teacher keys, all 1427 FIT donor values, response basis/decoder, cluster control predictor, ctrl19 and gene shift stayed fixed. No old student predictions were training targets. Every trained student started from the same deterministic random initializer with its verified affine coordinate correction. No numerical experiment ran on the local machine.
 
-[Frozen candidate](../../../configs/frozen_direct_mil_single_ppi_finishing_candidate_2026-09-28.json) · [Every completed arm](ppi_dedup/ALL_ARMS.md) · [Original deduplication report](PPI_DEDUPLICATION.md)
+[Frozen candidate](../../../archive/configs/frozen_direct_mil_single_ppi_finishing_candidate_2026-09-28.json) · [Every completed arm](ppi_dedup/ALL_ARMS.md) · [Original deduplication report](PPI_DEDUPLICATION.md)
 
 | Seed | Previous clean HOLD | New TUNE | New Step02 HOLD | New Step03 HOLD | Paired Δ HOLD |
 |---|---:|---:|---:|---:|---:|
@@ -102,8 +102,8 @@ Similarity statistics describe the learned 64-D similarity output; student-query
 
 | Actions / receipts | Executed source | Viper revision | Rows | Verified files |
 |---|---|---|---:|---:|
-| [36376680880](https://github.com/pvd232/rico-rebuild/actions/runs/36376680880) / [receipts](../../../reports/direct_mil_gap/ppi_dedup/36376680880-1) | `a21421c23d94b77a67360b050d1ea53a86da237b` | `c6e7d161b0e3a96140057ef38e62ca4dc17cef80ea0ff5b2c52eefc6281edf3a` | 51 | 316 |
-| [36377337958](https://github.com/pvd232/rico-rebuild/actions/runs/36377337958) / [receipts](../../../reports/direct_mil_gap/ppi_dedup/36377337958-1) | `9d4f7ddb860590a8b0288e36e91d0a0447e5f6d2` | `b36633f15bd108cbda4f1653be5f45864477482b09b1bc655e14f84fb73b1272` | 63 | 402 |
+| [36376680880](https://github.com/pvd232/rico-rebuild/actions/runs/36376680880) / [receipts](../../../archive/reports/direct_mil_gap/ppi_dedup/36376680880-1) | `a21421c23d94b77a67360b050d1ea53a86da237b` | `c6e7d161b0e3a96140057ef38e62ca4dc17cef80ea0ff5b2c52eefc6281edf3a` | 51 | 316 |
+| [36377337958](https://github.com/pvd232/rico-rebuild/actions/runs/36377337958) / [receipts](../../../archive/reports/direct_mil_gap/ppi_dedup/36377337958-1) | `9d4f7ddb860590a8b0288e36e91d0a0447e5f6d2` | `b36633f15bd108cbda4f1653be5f45864477482b09b1bc655e14f84fb73b1272` | 63 | 402 |
 
 All parameter fits use FIT only; TUNE and HOLD do not supply gradients or regression targets. No FIT+TUNE refit. Prior HOLD evaluations guide development selection by explicit user authorization. Each new arm’s predictions are frozen before its own HOLD scoring. Step02 and Step03 HOLD are equal because no new readout layer is added.
 

@@ -8,7 +8,7 @@
 | --- | --- |
 | `src/rico/experiments/direct_mil_context_repair_panel.py` | `ab56378205468792e40029bd6349c34edb0b61014679602b9ab3bdfef7468a97` |
 | `.github/workflows/direct-mil-context-repair-panel.yml` | `bb190972937b25fce5366b7dcf1ef880c4b4d984ad8645656203e03cdbd59adb` |
-| `configs/direct_mil_context_repair_decision_2026-09-25.json` | `893ace42c4de856580276a2ca1fb647bb3cbdc6fbf65a52f1fb2a98fee311aa4` |
+| `archive/configs/direct_mil_context_repair_decision_2026-09-25.json` | `893ace42c4de856580276a2ca1fb647bb3cbdc6fbf65a52f1fb2a98fee311aa4` |
 | `src/rico/experiments/direct_mil_context_repair_model.py` | `c0449c6bfda3ebb84edbbdd83ae1faaed901197005f0b00f8ba7de323066eaaf` |
 
 The constructor/selector utility has its own completed independent review in `direct_mil_context_repair_model_review_2026-09-25.md`. This pass additionally reviews its integration contracts. The immutable panel remains `5821c20cec7d87406af98eb747b5004a611102fb4bbc56be105eaae74a000f46`, with its previously reviewed source/input dependency checks. Baseline manifest `9adc83ffbe8a43fba540494addc444959f019c6d62c8fd6cca34458e9f09bc3c` and TUNE freeze `0ceaff79cec2fd20504b20c07507b62f3eb23bd222cff8095901b32d490f14c4` are explicit anchors.

@@ -18,8 +18,11 @@ each cell's own matched control expression. The active rebuild has no
 filtered-treated anchor or recentering step.
 
 Main Family64 maps **6,757 annotation columns to 64 coordinates**, shared by
-MIL's teacher, student and proxies and Hopfield's queries. GenePT and PPI112
-use the 1,703-gene FIT population. The separate control predictor retains its
+MIL's teacher, student and proxies and Hopfield's queries. GenePT and STRING112
+use the 1,703-gene FIT population. STRING v12.0 functional associations replace
+the provider union in MIL retrieval features and interaction-neighbor selection.
+Edges retain combined scores ≥700; the separate control PPI128/CORUM128 inputs
+remain unchanged. The separate control predictor retains its
 annotation, physical-PPI and CORUM blocks and learned control conditioning for MIL.
 Both Family64 fits now use the same all-treated response target and whitening
 frame. Existing control-cluster labels and decoder remain fixed; their observed
@@ -33,19 +36,20 @@ files and their locations. The [MIL shared inputs](../experiments/control_target
 retain the repaired control predictor alongside unchanged response geometry.
 [Hopfield shared inputs](../experiments/treated_qc_ablation_20261006/shared_inputs.json)
 remain unchanged. Original downloads and training settings are listed in the
-[MIL source record](../experiments/control_target_repair_20261006/sources.json).
+[MIL source record](../experiments/string_interactions_20261006/sources.json)
+and [STRING settings and coverage](../experiments/string_interactions_20261006/graph/string.json).
 
 ## Frozen results
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL | 123464 | 0.6628857894 | 0.6243932867 |
+| MIL · STRING112 | 123464 | 0.6628920556 | 0.6245666906 |
 | Hopfield | 123457 | 0.6510025445 | 0.6029313668 |
 | Hopfield | 123458 | 0.6483377777 | 0.6037712098 |
 | Hopfield | 123459 | 0.6527180546 | 0.6077985963 |
 
 Mean Hopfield HOLD Pearson delta: **0.6048337243**. The canonical Hopfield seed
-remains **123457**. MIL selects pass **6** and completes **8** passes. Hopfield
+remains **123457**. MIL selects pass **6** and completes **7** passes. Hopfield
 selects epochs **40, 40 and 50**, with **300, 800 and 1,600** donors and policies
 `fixed_070`, `fixed_070` and `fixed_055`, respectively. Training temperature
 remains **0.075**.
@@ -61,9 +65,9 @@ and selection records are tracked under `records/`.
 
 Full numerical inputs remain on the persistent disk of `rico-source-l4-uswest4c`
 in `us-west4-c`, under `/home/machina/rico-treated-qc-20261006/experiments/`.
-MIL uses `control_target_repair_20261006/artifacts/`; Hopfield retains
+MIL uses `string_interactions_20261006/artifacts/string112/`; Hopfield retains
 `treated_qc_ablation_20261006/artifacts/`. The
-[MIL artifact index](../experiments/control_target_repair_20261006/artifact_index.json)
+[MIL artifact index](../experiments/string_interactions_20261006/artifact_index.json)
 and [Hopfield artifact index](../experiments/treated_qc_ablation_20261006/artifact_index.json)
 record hashes and remote locations. The
 [control-input comparison](../experiments/control_target_repair_20261006/input_comparison.json)
@@ -74,5 +78,6 @@ records unchanged evaluation truth, perturbation order and FIT cell identities.
 
 The control-target repair refit control conditioning and MIL while reusing OT
 matches and dictionary tensors. Hopfield was not retrained. No checkpoint replay
-or Viper confirmation was performed. Older confirmation records do not apply
+or Viper confirmation was performed. STRING112 is the frozen MIL choice;
+Viper certification is pending. Older confirmation records do not apply
 to these checkpoints.

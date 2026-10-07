@@ -157,7 +157,7 @@ The full CSV and archive preserve regressions as well as improvements.
   `e15640a8c629bb81609fbbe194c0b76f21c80b8f`.
 * [L4 run36550500694](https://github.com/pvd232/rico-rebuild/actions/runs/36550500694): success.
   Four frozen-core scorers plus exactly one fresh student; no teacher refit.
-* [Candidate receipt](../../../configs/frozen_direct_mil_balanced304_candidate_2026-09-29.json)
+* [Candidate receipt](../../../archive/configs/frozen_direct_mil_balanced304_candidate_2026-09-29.json)
   pins the fresh C model, input frame, teacher keys, learned ratio and all prediction hashes.
 * [Verification](../../../archive/reports/direct_mil_integration_staged/runs/36550500694/runner_verification.json): all five checkpoints replay
   with maximum prediction error0; screen cores and input hashes remain exact.
@@ -166,7 +166,7 @@ The full CSV and archive preserve regressions as well as improvements.
 * Viper snapshot `dc20f11face6e9e7651dbe0602e401e495cc6bd5e7b99089ae206fe370dc4eeb`:
  92 files,245061772 bytes; all cloud files verified. Prefix
  `experiments/direct_mil_press_graph/36550500694/`.
-* [Raw run receipts](../../../reports/direct_mil_integration_staged/runs/36550500694), [plot data](../../../archive/reports/direct_mil_integration_staged/balance_diagnostic_data.json)
+* [Raw run receipts](../../../archive/reports/direct_mil_integration_staged/runs/36550500694), [plot data](../../../archive/reports/direct_mil_integration_staged/balance_diagnostic_data.json)
   and `tools/plot_balance_diagnostics.py` reproduce these diagnostics without training.
 
 HOLD remains a development endpoint: prior HOLD outcomes informed this hypothesis.

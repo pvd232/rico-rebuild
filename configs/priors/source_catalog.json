@@ -107,7 +107,8 @@
         "mil_curated_regulation",
         "mil_depmap",
         "mil_process_exposures",
-        "mil_regulatory_evidence"
+        "mil_regulatory_evidence",
+        "mil_ppi112"
       ],
       "files": [
         {
@@ -157,7 +158,6 @@
     {
       "consumers": [
         "ppi_union",
-        "mil_ppi112",
         "control_ppi_spectral"
       ],
       "files": [
@@ -198,7 +198,6 @@
     {
       "consumers": [
         "ppi_union",
-        "mil_ppi112",
         "control_ppi_spectral"
       ],
       "files": [
@@ -237,7 +236,6 @@
     {
       "consumers": [
         "ppi_union",
-        "mil_ppi112",
         "control_ppi_spectral"
       ],
       "files": [
@@ -274,7 +272,6 @@
     {
       "consumers": [
         "ppi_union",
-        "mil_ppi112",
         "control_ppi_spectral"
       ],
       "files": [
@@ -316,7 +313,6 @@
     {
       "consumers": [
         "ppi_union",
-        "mil_ppi112",
         "control_ppi_spectral"
       ],
       "files": [
@@ -358,7 +354,6 @@
     {
       "consumers": [
         "ppi_union",
-        "mil_ppi112",
         "control_ppi_spectral"
       ],
       "files": [
@@ -395,7 +390,6 @@
     {
       "consumers": [
         "ppi_union",
-        "mil_ppi112",
         "control_ppi_spectral"
       ],
       "files": [
@@ -428,6 +422,59 @@
         }
       ],
       "version": "historical_current_2026_07_17"
+    },
+    {
+      "consumers": [
+        "mil_ppi112"
+      ],
+      "files": [
+        {
+          "bytes": 19777800,
+          "file_id": "aliases",
+          "filename": "9606.protein.aliases.v12.0.txt.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "restore_uri": null,
+            "url": "https://stringdb-downloads.org/download/protein.aliases.v12.0/9606.protein.aliases.v12.0.txt.gz"
+          },
+          "sha256": "b65f730b993ed0c1bd72edf4565d3d425db42861101b29699704810e8f125680"
+        },
+        {
+          "bytes": 83164437,
+          "file_id": "links",
+          "filename": "9606.protein.links.v12.0.txt.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "restore_uri": null,
+            "url": "https://stringdb-downloads.org/download/protein.links.v12.0/9606.protein.links.v12.0.txt.gz"
+          },
+          "sha256": "3e22f32572211aa341d5b4bd08d30c32e693e294603202120936872f87719d4f"
+        }
+      ],
+      "parser": {
+        "implementation": "tools.run_string_interactions:string_matrix",
+        "parameters": {
+          "minimum_score": 700,
+          "duplicate_gene_edges": "maximum confidence",
+          "undirected": true,
+          "self_edges": false
+        }
+      },
+      "provider": "STRING Consortium",
+      "source_id": "string",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-npz",
+          "role": "functional_association_graph"
+        }
+      ],
+      "version": "12.0"
     }
   ]
 }

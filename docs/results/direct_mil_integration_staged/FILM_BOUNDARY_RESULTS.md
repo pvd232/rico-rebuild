@@ -105,8 +105,8 @@ conditioning boundaries and the user-authorized selection rule were verified.
 Viper snapshot `eba93d1dfb868249c876d945ec4cfb52cccf5486e9225587b712f587f66c7788`:
 47 files,98338115 bytes, all cloud files verified. Prefix
 `experiments/direct_mil_press_graph/36556922999/`.
-[Candidate and selection receipt](../../../configs/direct_mil_film_boundary_candidate_2026-09-29.json),
-[raw gradients and replay receipts](../../../reports/direct_mil_integration_staged/runs/36556922999),
+[Candidate and selection receipt](../../../archive/configs/direct_mil_film_boundary_candidate_2026-09-29.json),
+[raw gradients and replay receipts](../../../archive/reports/direct_mil_integration_staged/runs/36556922999),
 [per-perturbation and biological-family errors](../../../archive/reports/direct_mil_integration_staged/runs/36556922999/error_profiles.zip).
 
 This closes the restricted-FiLM implementation test for the canonical seed.

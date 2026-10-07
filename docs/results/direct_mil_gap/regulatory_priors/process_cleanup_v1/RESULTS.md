@@ -91,7 +91,7 @@ No full predictor retraining or upstream rebuild was performed. All intervals ar
 
 ## Decision and next architecture
 
-Keep the successful learned programs and AG context. Carry the terminal-disabled configuration forward as an explicit simplification candidate, preserving the original checkpoint as the reference. The candidate configuration and checkpoint hash are in [the configuration receipt](../../../../../configs/process_program_cleanup_candidate_20260930.json).
+Keep the successful learned programs and AG context. Carry the terminal-disabled configuration forward as an explicit simplification candidate, preserving the original checkpoint as the reference. The candidate configuration and checkpoint hash are in [the configuration receipt](../../../../../archive/configs/process_program_cleanup_candidate_20260930.json).
 
 Retain the compiled TF, AG and RNA evidence as source assets. The tests show that their existing thirteen-channel readout contributes little alongside the new programs. They do not show that the underlying annotations lack useful information. A promising next integration is to condition the learned transcriptional program map with AG/TF context and RNA-processing programs with RNA evidence, using the same audited source registry.
 

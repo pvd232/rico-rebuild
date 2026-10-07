@@ -47,8 +47,7 @@ def main() -> None:
         }
         experiment_id = model + "_download_plan_" + source.commit[:8]
         if model == "mil":
-            for name in ("catalog", "memberships"):
-                inputs.pop(name)
+            inputs.pop("catalog")
             config = MILTrainConfig(
                 **json.loads(
                     Path("configs/shared_program_modern_baseline.json").read_text()

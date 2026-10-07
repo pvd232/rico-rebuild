@@ -46,6 +46,6 @@ ViperCloud revision **0098625c8af7ea5e68ae8184c3e54b7af4e66a84d6daf957fdbc7bd36e
 - [Control penalty selection](../../../archive/reports/direct_mil_gap/current_readout/current-readout-36280677658-1/control_selection.json)
 - [Replay verification](../../../archive/reports/direct_mil_gap/current_readout/current-readout-36280677658-1/runner_verification.json)
 - [ViperCloud receipt](../../../archive/reports/direct_mil_gap/current_readout/current-readout-36280677658-1/cloud_results.ref.json)
-- [Separately pinned selected candidate](../../../configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json)
+- [Separately pinned selected candidate](../../../archive/configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json)
 
 The original 0.574751 checkpoint/configuration is unchanged. The separately pinned adopted candidate preserves the cluster predictor and changes only the final gene-shift penalty from 1000 to 10000. Calibration and routes are excluded. This adoption decision does not change the original experiment selection record or establish a three-seed gain.

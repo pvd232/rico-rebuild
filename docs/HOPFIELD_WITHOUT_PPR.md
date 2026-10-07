@@ -7,7 +7,7 @@
 The current Family64 producer accepts exactly gene_family (8,810 columns),
 ppi_spectral (128 columns), and corum (128 columns). The raw design is
 [2057,9066]. Source files and the canonical gene catalog have pinned SHA-256
-hashes of their exact stored bytes in configs/hopfield_family_sources.json.
+hashes of their exact stored bytes in archive/configs/hopfield_family_sources.json.
 
 The 256-column diffusion prior is absent from the source declaration and
 regression design. Source scaling, ridge coefficients, and output scaling are

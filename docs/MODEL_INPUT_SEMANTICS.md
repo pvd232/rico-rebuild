@@ -4,7 +4,7 @@ The [inventory](MODEL_INPUT_INVENTORY.md) identifies sources and artifacts.
 This review explains their contents, transformations and model uses, following
 the current [MIL](../configs/inputs/mil.json)
 and [Hopfield](../configs/inputs/hopfield.json) input lists and the
-[MIL source record](../experiments/control_target_repair_20261006/sources.json). It reviews definitions and consumers; it makes no new
+[MIL source record](../experiments/string_interactions_20261006/sources.json). It reviews definitions and consumers; it makes no new
 performance or ablation claim.
 
 There are 1,703 FIT, 82 TUNE and 272 HOLD intervention genes. Each predicted
@@ -170,14 +170,16 @@ are distinct from observed per-cell control-program coefficients.
 
 ### 13. `ppi112`: compressed interaction profiles
 
-The union preserves six provider-specific adjacency blocks, provider presence,
-log degree and ComPPI localization features. Row normalization, FIT column
+STRING v12.0 human functional associations supply a weighted gene-by-gene graph.
+Combined scores ≥700 become weights divided by 1,000; duplicate gene pairs use
+the maximum confidence, and self edges are omitted. Row normalization, FIT column
 standardization and FIT-fitted PCA yield 112 coordinates per gene. MIL combines
-them with Family64 into a **176-coordinate identity** and uses PPI112 cosine
-neighbors in its graph. A coordinate is a compressed profile, not a binding
-probability. The providers are BioGRID, IntAct, HuRI, APID, Complex Portal and
-ComPPI; STRING is absent from the current build.
-[Union](../src/rico/priors/interactions.py),
+them with Family64 into a **176-coordinate identity** and uses cosine top-four
+interaction neighbors in its graph. A coordinate is a compressed association
+profile; the original STRING score expresses confidence rather than effect size.
+STRING replaces the provider-union features without concatenating them. The
+separate control PPI128/CORUM128 inputs remain unchanged.
+[STRING construction and coverage](../experiments/string_interactions_20261006/README.md),
 [PPI112 fit](../src/rico/priors/mil_identity.py),
 [MIL use](../src/rico/domain/mil/source_inputs.py).
 

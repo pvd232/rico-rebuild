@@ -17,8 +17,9 @@ STRING112 improves HOLD by 0.0001734039 over the repaired baseline. STRING128
 adds only 0.0000185658 over STRING112. Increasing the current-provider representation
 to 128 lowers HOLD by 0.0035692203. These are single-seed development comparisons;
 they do not establish a reliable advantage across seeds. Retain 112 coordinates
-unless another requirement justifies the extra width. The adopted benchmark
-pointers remain on the repaired control-target baseline.
+unless another requirement justifies the extra width. The user adopted STRING112;
+the [MIL pointer](../../models/direct_mil.json) and [benchmark index](../../benchmarks/current.json)
+now identify that checkpoint. Viper certification remains pending.
 
 ## Source and transformation
 

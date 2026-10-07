@@ -27,7 +27,7 @@ selection files and predictions are frozen before scoring new HOLD outcomes.
 
 ## Portable catalog runtime
 
-[Bundle receipt](../../../configs/direct_mil_balanced304_inference_bundle_2026-09-29.json)
+[Bundle receipt](../../../archive/configs/direct_mil_balanced304_inference_bundle_2026-09-29.json)
 pins both bundles in Viper snapshot
 `ca8fd82d035220aafeb96d753fe173628ed9cf6679c3bebd2fa3dd59d6dcd864`.
 The complete verified result is33 files,200046945 bytes. Prefix

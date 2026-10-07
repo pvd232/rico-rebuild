@@ -14,4 +14,4 @@ These stages expose the asymmetric Hopfield model through declared artifacts.
 [The plan](../../plans/asymmetric_hopfield.py) connects the stages.
 [The numerical model](../../domain/hopfield/asymmetric/README.md) owns retrieval
 and training equations. Historical adapters reside in
-[tools/migrations](../../../../tools/migrations).
+[historical conversions](../../../../archive/source/historical_model_inputs_20261006/tools/migrations).

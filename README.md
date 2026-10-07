@@ -8,16 +8,18 @@ Hopfield uses Family64 queries and the FIT response bank.
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL | 123464 | 0.6630993783 | 0.6244887105 |
+| MIL · STRING112 | 123464 | 0.6628920556 | 0.6245666906 |
 | Hopfield | 123457 | 0.6510025445 | 0.6029313668 |
 | Hopfield | 123458 | 0.6483377777 | 0.6037712098 |
 | Hopfield | 123459 | 0.6527180546 | 0.6077985963 |
 
 Mean Hopfield HOLD: **0.6048337243**. Both models use all original FIT/TUNE
 cells for OT anchoring against the same 10,576 QC-selected controls, with zero
-added expression correction. The [completed experiment](experiments/treated_qc_ablation_20261006/README.md)
-retains the selected checkpoints and measurements. This adoption reused those
-results; independent replay and Viper confirmation were not run.
+added expression correction. MIL uses STRING functional associations compressed
+to 112 coordinates and a separate control Family64 fitted to the shared
+all-treated response target. The [STRING experiment](experiments/string_interactions_20261006/README.md)
+and [Hopfield experiment](experiments/treated_qc_ablation_20261006/README.md)
+retain the selected checkpoints and measurements. Viper certification is pending.
 HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·
@@ -80,8 +82,9 @@ Production H5AD reads use the shared `rico.data.fast_h5ad.FastH5ADLoader`. It
 preserves requested row and gene order, reports missing genes explicitly, and
 uses the retained MANTRA column-first path for dense cell selections.
 
-Current prior preparation is described in [MIL_CODE_MAP.md](docs/MIL_CODE_MAP.md)
-and [Family64 methods](docs/FAMILY64_NO_CORUM_METHODS.md). Historical experiment
+Current inputs and model choices are described in the
+[input inventory](docs/MODEL_INPUT_INVENTORY.md) and
+[methods](docs/ORIGINAL_SOURCE_MODELS.md). Historical experiment
 methods, reviews, and release notes are preserved under [archive/](archive).
 [ARCHIVE_MAP.json](archive/migrations/ARCHIVE_MAP.json) records their original and current paths.
 [STAGE_LAYOUT.json](STAGE_LAYOUT.json) and

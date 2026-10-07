@@ -1,0 +1,49 @@
+{
+  "pyright": {
+    "command": [
+      "pyright",
+      "tools/validation/preflight_model_plans.py",
+      "tests/test_prior_sources.py",
+      "tests/test_active_model_packages.py",
+      "tests/test_repository_layout.py"
+    ],
+    "exit_code": 0
+  },
+  "pytest": {
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_repository_layout.py",
+      "tests/test_active_model_packages.py",
+      "tests/test_prior_sources.py",
+      "tests/test_model_input_sources.py",
+      "tests/test_string_interactions.py"
+    ],
+    "exit_code": 0
+  },
+  "ruff-format": {
+    "command": [
+      "ruff",
+      "format",
+      "--check",
+      "tools/validation/preflight_model_plans.py",
+      "tests/test_prior_sources.py",
+      "tests/test_active_model_packages.py",
+      "tests/test_repository_layout.py"
+    ],
+    "exit_code": 0
+  },
+  "ruff": {
+    "command": [
+      "ruff",
+      "check",
+      "tools/validation/preflight_model_plans.py",
+      "tests/test_prior_sources.py",
+      "tests/test_active_model_packages.py",
+      "tests/test_repository_layout.py"
+    ],
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "schema": "rico.direct-model-inputs.v1",
+  "model": "mil",
+  "experiment": "experiments/control_target_repair_20261006",
+  "shared_inputs": "experiments/control_target_repair_20261006/shared_inputs.json",
+  "storage": {
+    "project": "mantra-477901",
+    "instance": "rico-source-l4-uswest4c",
+    "zone": "us-west4-c",
+    "full_inputs": "VM persistent disk",
+    "local": "checkpoints, predictions and selected JSON records"
+  },
+  "ot_treated_population": "all original FIT and TUNE cells",
+  "control_cells": 10576,
+  "control_correction": "zero",
+  "files": {
+    "response_data": {
+      "path": "experiments/control_target_repair_20261006/artifacts/mil/response_data.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/response_data.pt",
+      "data_role": "validation",
+      "sha256": "5283b8f2ff5a24de8dfafaee86d4f5cd7d6051c3d62226d731c0dd96a7a2d7cc",
+      "bytes": 1979023572
+    },
+    "dependency": {
+      "path": "experiments/control_target_repair_20261006/artifacts/mil/dependency.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/dependency.pt",
+      "data_role": "validation",
+      "sha256": "5184b4fa18f22801e70c52f42e1d2d9ccd895057a9bd50fab57b49c798289e6f",
+      "bytes": 53375659
+    },
+    "cell_pool": {
+      "path": "experiments/control_target_repair_20261006/artifacts/mil/cell_pool.pt",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/cell_pool.pt",
+      "data_role": "validation",
+      "sha256": "eaeb7a24f00270bf7d93aca08ffde9cf2360389a1fcd3a85dc8a9e86254da237",
+      "bytes": 63461678
+    },
+    "manifest": {
+      "path": "experiments/control_target_repair_20261006/artifacts/mil/manifest.json",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/manifest.json",
+      "data_role": "validation",
+      "sha256": "b24e9edff70eeab235d3f03921781a19e3361bdbb54cf2baa2a8f21dbb8ce7ba",
+      "bytes": 2084
+    },
+    "tune_truth": {
+      "path": "experiments/control_target_repair_20261006/artifacts/mil/tune_truth.npz",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/tune_truth.npz",
+      "data_role": "validation",
+      "sha256": "badfc8e6304426a7bb270418bf4376f3f008769429e2eb89db95342bc3435712",
+      "bytes": 1531132
+    },
+    "catalog": {
+      "path": "experiments/control_target_repair_20261006/artifacts/mil/catalog.json",
+      "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/catalog.json",
+      "data_role": "validation",
+      "sha256": "5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2",
+      "bytes": 436464
+    },
+    "benchmark_split": {
+      "remote_path": "/home/machina/rico-source-rebuild-20261005/.viper/workspaces/01M46TDWWND5HKB08NTKQPRD4D/attempt-5/inputs/evaluate_hopfield/test/hopfield/benchmark_split.npz",
+      "data_role": "benchmark"
+    },
+    "benchmark_truth": {
+      "remote_path": "/home/machina/rico-source-rebuild-20261005/.viper/workspaces/01M46TDWWND5HKB08NTKQPRD4D/attempt-5/inputs/evaluate_hopfield/scoring_truth/hopfield/benchmark_truth.npz",
+      "data_role": "benchmark"
+    }
+  },
+  "control_family_target": "shared all-treated family_target"
+}

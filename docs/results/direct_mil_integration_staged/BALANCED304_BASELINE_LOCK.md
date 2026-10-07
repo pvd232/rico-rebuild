@@ -35,8 +35,8 @@ and is not an inference value head. Teacher and student are not jointly updated.
 
 ## Authoritative receipts
 
-* [Go-forward pointer](../../../configs/direct_mil_merged_go_forward.json).
-* [Frozen baseline receipt](../../../configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json).
+* [Go-forward pointer](../../../archive/configs/direct_mil_merged_go_forward.json).
+* [Frozen baseline receipt](../../../archive/configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json).
 * Frozen receipt SHA256: 0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87.
 * Model SHA256: 2843bd9fcab150b1c21c2daba8142a8a323e3fc5ac1b15640007d4efbe921197.
 * [Lock verification](../../../archive/reports/direct_mil_integration_staged/balanced304_baseline_lock.json).

@@ -1,26 +1,24 @@
 # Benchmarks
 
-[Current models](current.json) links the adopted MIL and Hopfield models to their
-saved results, verification status and HOLD Pearson scores. Update this index when
-a model is adopted; the model pointers remain the checkpoint authority.
+[Current models](current.json) identifies the frozen MIL and Hopfield checkpoints,
+their measurements and verification status. Model pointers remain the checkpoint
+authority.
 
-Viper owns `BenchmarkSpec` and `BenchmarkResult`: fixed evaluation inputs,
-metrics, criteria, and candidate/confirmation comparisons. RICO maintains
-its index of adopted results in `current.json`.
-The frozen choice uses all-treated FIT/TUNE OT anchoring and zero added control
-correction. MIL seed 123464 has HOLD **0.6244887105**; Hopfield's three-seed mean
-is **0.6048337243**. Seed 123457 remains the canonical Hopfield checkpoint.
-[Saved direct results](../experiments/treated_qc_ablation_20261006/results.json)
-supply these scores. Independent confirmation and replay have not been run for
-these checkpoints. Previous Viper declarations remain historical records.
+MIL uses all-treated OT, aligned control Family64 supervision and STRING112:
+seed **123464**, TUNE **0.6628920556**, HOLD **0.6245666906**. Hopfield retains
+its all-treated OT checkpoints, with three-seed mean HOLD **0.6048337243** and
+canonical seed **123457**. Both use zero added expression correction.
+[Current methods](../docs/ORIGINAL_SOURCE_MODELS.md) describe these choices.
+These are saved development measurements. Viper certification is pending;
+historical confirmations do not certify the current checkpoints.
 
-Native declarations retain Viper's required
-`benchmarks/<benchmark_id>.spec.yaml` path. Run results belong beside the
-producing run under `experiments/`. The retained
-[MIL specification](family64_no_corum_publication_20261004.spec.yaml) identifies
-the published evaluation contract. Native execution writes the Hopfield
-specification here when materializing its current plan.
+Viper owns `BenchmarkSpec` and `BenchmarkResult`: evaluation inputs, metrics,
+criteria and independent candidate/confirmation comparisons. Native declarations
+use `benchmarks/<benchmark_id>.spec.yaml`; execution results belong beside their
+producing runs under `experiments/`. Certification will create a declaration for
+the frozen model. No historical declaration is presented as its current benchmark.
 
-Superseded Cluster64 declarations, the old `sota.yaml`, and its copied run result
-are preserved in [archive/benchmarks](../archive/benchmarks/). Their bytes and
-published storage references remain unchanged.
+Earlier declarations live in [archive/benchmarks](../archive/benchmarks/).
+The [cleanup inventory](../archive/migrations/string112-freeze-cleanup-20261006.json)
+records their destinations and unchanged hashes. Completed run records and
+published cloud references retain their original identities.

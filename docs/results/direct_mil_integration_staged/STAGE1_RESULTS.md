@@ -8,7 +8,7 @@ one-student-seed results; no multi-seed negative claim is made.
 Executed [run36536836028](https://github.com/pvd232/rico-rebuild/actions/runs/36536836028)
 on `mantra-rico-l4`, source commit `b5fc3c04c1c20f090083ac5c68c36b9c82bc5c2a`.
 The [protocol](STAGE1_PROTOCOL.md) was committed before the run. Baseline:
-[`frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json`](../../../configs/frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json).
+[`frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json`](../../../archive/configs/frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json).
 
 ## Matched canonical results
 

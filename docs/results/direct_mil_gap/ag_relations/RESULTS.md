@@ -86,7 +86,7 @@ Historical treated cells, current 5-MAD controls, 1703/82/272 split, 5000 genes,
 - [Canonical-seed confirmation: four checkpoints](https://github.com/pvd232/rico-rebuild/actions/runs/36643191914)
 - [Protocol](PROTOCOL.md)
 - [Verification and numerical evidence](../../../../archive/reports/direct_mil_gap/ag_relations/verification_summary.json)
-- [Pinned evaluated candidate](../../../../configs/evaluated_mil_typed_priors_2026-09-29.json)
+- [Pinned evaluated candidate](../../../../archive/configs/evaluated_mil_typed_priors_2026-09-29.json)
 
 Viper revisions (bucket mantra-mlfg-prod-uscentral1-8e7a; owner pvd232; workspace rico_rebuild):
 

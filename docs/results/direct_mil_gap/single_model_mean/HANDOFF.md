@@ -3,7 +3,7 @@
 Independent nine-model mean HOLD PD: **0.618545476026739**. Target 0.619 is not reached.
 Selected single model: **0.620284754103725 HOLD PD**, **0.662122683943449 validation PD**.
 
-Receipt: `configs/frozen_direct_mil_single_mean_2026-09-29.json`
+Receipt: `archive/configs/frozen_direct_mil_single_mean_2026-09-29.json`
 Receipt SHA256: `bc556a18ea60d24d9bf22f7a29def001c6eab488b36155d487971c871eb5abbf`
 Numerical source commit: `fdf2fd3bff7d333875fe84d218829cfc32a484bf`
 Student seed: `123461`; teacher seed: `123462`.

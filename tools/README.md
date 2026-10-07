@@ -22,3 +22,7 @@ model implementations or independent prototype training pipelines.
 [Validation reports](../archive/quality/active-quality-20261004/README.md)
 include every active tool alongside source and tests. Historical source
 snapshots are checked separately.
+
+The retired bundle converter lives in
+[the historical source archive](../archive/source/historical_model_inputs_20261006/tools/migrations/).
+Current model commands use original-source reconstruction artifacts.

@@ -4,8 +4,8 @@ The user approved freezing `teacher25_H0p3_student16` on 2026-09-29.
 Canonical seed123460: **HOLD0.5907602484196287; TUNE0.36663203299193164**.
 This is the baseline for subsequent merged-model comparisons.
 
-Authoritative [frozen receipt](../../../configs/frozen_direct_mil_merged_calibrated_baseline_2026-09-29.json)
-and [go-forward pointer](../../../configs/direct_mil_merged_go_forward.json) pin the
+Authoritative [frozen receipt](../../../archive/configs/frozen_direct_mil_merged_calibrated_baseline_2026-09-29.json)
+and [go-forward pointer](../../../archive/configs/direct_mil_merged_go_forward.json) pin the
 student, teacher, FIT key bank, predictions, upstream inputs and both verified
 Viper snapshots. The receipt records the explicit user choice after viewing HOLD;
 it does not relabel this model as the strict maximum-TUNE winner. It remains a

@@ -44,7 +44,7 @@ Retain each arm's best TUNE checkpoint. Seal predictions before separately scori
 
 K32 and K256 input integration passed: exact cached/fresh graph parity, query-response exclusion, valid fresh teacher and predictor construction. The training integration also checks nonzero basis/activity gradients, changed Family64 after a basis update, orthogonality retraction and preservation of64 decoder hidden units. Checkpoints retain the full dependency state and optimizer state. Individual execution stages have90-second timeouts, and jobs have explicit wall-time limits.
 
-Machine-readable protocol: `configs/full_basis_dependency_sweep_20261001.json`.
+Machine-readable protocol: `archive/configs/full_basis_dependency_sweep_20261001.json`.
 
 ## Reference clarification before HOLD access
 

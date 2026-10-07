@@ -106,12 +106,12 @@ learning. These runs do not establish that the64D bottleneck is necessary.
   outcomes. Each run froze its TUNE choice before reading its own HOLD results.
 * Initial Viper revisionbf09032ea2c8fea4fb98b65a9c690a2df1717cbbcd8365599e10b01b7c5aa72a;
   follow-up revisionea3cbbb7920ef3931036e52c2165715a8be297b8775a3962bc7f950b85e810f2.
-* The [candidate receipt](../../../configs/frozen_direct_mil_direct304_candidate_2026-09-29.json)
+* The [candidate receipt](../../../archive/configs/frozen_direct_mil_direct304_candidate_2026-09-29.json)
   pins the0.3x model and references the preserved0.1x alternative. The original
   merged baseline receipt and its go-forward pointer remain unchanged.
 * Raw receipts, complete per-epoch diagnostics, loss traces, clipping counts,
   first-step optimizer-update magnitudes and cold-replay verification are in
-  [the initial run](../../../reports/direct_mil_integration_staged/runs/36545885541) and [the follow-up](../../../reports/direct_mil_integration_staged/runs/36546296062).
+  [the initial run](../../../archive/reports/direct_mil_integration_staged/runs/36545885541) and [the follow-up](../../../archive/reports/direct_mil_integration_staged/runs/36546296062).
   [Plot data](../../../archive/reports/direct_mil_integration_staged/direct304_diagnostic_data.json) and the repository plotting script
   reproduce the figure without training.
 

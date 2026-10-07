@@ -11,7 +11,7 @@ measurements, and artifacts.
 | `tools/` | Migration, inspection, and research utilities. |
 | `configs/` | Authored model parameters and prior-source catalogs. |
 | `inputs/` | External data and restored input files. |
-| `benchmarks/` | Evaluation specifications and benchmark records. |
+| `benchmarks/` | Current model index and active evaluation specifications. Historical declarations live under `archive/benchmarks/`. |
 | `experiments/` | Experiment declarations and Viper runs. |
 | `models/` | Model pointers linking configuration, checkpoints, and verification. |
 | `docs/` | Explanations, research reports, and presentation files. |
@@ -56,11 +56,16 @@ reference or establish a new Viper run.
 The root migration's file destinations and hashes are recorded in
 [the migration inventory](../archive/migrations/root-layout-20261004.json).
 The retired root directories have no redirects or compatibility aliases.
+The [STRING112 cleanup inventory](../archive/migrations/string112-freeze-cleanup-20261006.json)
+records byte-identical moves of retired model configurations and benchmark
+declarations. Superseded model implementations remain under `archive/source/`;
+completed experiment source snapshots and execution records retain their locations.
 
 ## Documentation
 
-[MIL methods](FAMILY64_NO_CORUM_METHODS.md), [MIL code map](MIL_CODE_MAP.md), and
-[Hopfield release](FROZEN_MODEL.md) describe the current models.
+[Current methods](ORIGINAL_SOURCE_MODELS.md) and the
+[input inventory](MODEL_INPUT_INVENTORY.md) describe the frozen models. Earlier
+MIL methods, code maps and Hopfield releases remain historical documentation.
 [Source archive map](../archive/migrations/ARCHIVE_MAP.json) and
 [prior and domain layout](../archive/migrations/PRIORS_DOMAIN_LAYOUT.json)
 retain the source cleanup records.

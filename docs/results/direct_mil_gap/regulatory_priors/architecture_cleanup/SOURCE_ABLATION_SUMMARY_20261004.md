@@ -3,7 +3,7 @@
 The selected baseline removes the frozen CORUM contribution from the direct
 student query and query/donor identity similarity. The user promoted it after
 positive matched TUNE changes on seeds 123464 and 123461. Its frozen receipt is
-`configs/frozen_corum_student_removed_baseline_2026-10-04.json`.
+`archive/configs/frozen_corum_student_removed_baseline_2026-10-04.json`.
 
 All comparisons below use seed 123464 and reuse the completed baseline. Each
 candidate starts from that baseline independently. Every fit selected pass 6,

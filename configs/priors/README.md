@@ -1,10 +1,11 @@
 # Current model priors
 
-[source_catalog.json](source_catalog.json) declares the 11 original prior
+[source_catalog.json](source_catalog.json) declares the 12 original prior
 sources consumed by the final model reconstruction: HGNC, CORUM,
 DoRothEA/OmniPath, CollecTRI, BioGRID, IntAct, HuRI, APID, Complex Portal and the
-two ComPPI sources. Each source retains its release identity, exact download
-request, expected bytes and SHA-256, current consumers and parsing owner.
+two ComPPI sources, plus STRING v12.0 for MIL interaction features. Each source
+retains its release identity, exact download request, expected bytes and SHA-256,
+current consumers and parsing owner.
 
 Viper requires download requests and verified retrieval receipts for stages
 that declare `input_roots="download"`. The catalogue is a RICO convention;
@@ -18,10 +19,10 @@ The [input inventory](../../docs/MODEL_INPUT_INVENTORY.md) connects all sources
 to the 21 assembled inputs; the
 [semantic review](../../docs/MODEL_INPUT_SEMANTICS.md) explains their meanings.
 
-STRING, Joung, Jensen COMPARTMENTS and MSigDB are absent from the current model
-source bindings. Their former catalogue entries remain in Git history and
-historical run snapshots. Removing them changes future source declarations,
-while preserving the frozen models and their artifacts.
+STRING replaces the provider union in MIL interaction features at 112 coordinates.
+The direct-provider sources remain required by the separate control predictor.
+Joung, Jensen COMPARTMENTS and MSigDB are absent from current model bindings;
+their historical catalogue entries remain in Git history and run snapshots.
 
 [uniprot_feature_sources.json](uniprot_feature_sources.json) records the exact
 33 UniProt responses used to build the annotation memberships. Their hashes

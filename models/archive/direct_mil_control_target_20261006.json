@@ -1,0 +1,84 @@
+{
+  "schema": "rico.model-pointer.v1",
+  "status": "FROZEN",
+  "split": {
+    "fit": 1703,
+    "tune": 82,
+    "hold": 272,
+    "unit": "perturbation genes",
+    "response_genes": 5000
+  },
+  "main_response_population": "All original treated cells; QC-selected controls",
+  "prior_fitting_population": "Current 1703-gene FIT partition",
+  "main_Joung_inputs": false,
+  "family64": {
+    "input_columns": 6757,
+    "output_columns": 64,
+    "sources": [
+      "HGNC groups",
+      "GO MF",
+      "GO BP",
+      "GO CC",
+      "UniProt keywords"
+    ],
+    "corum_source_columns": 0,
+    "consumers": [
+      "MIL teacher",
+      "MIL student",
+      "canonical proxies",
+      "Hopfield queries"
+    ]
+  },
+  "control_state_predictor": "Separate annotation/PPI/CORUM Family64 fitted to the shared all-treated response target; existing control clusters retained; learned MIL conditioning with zero expression correction",
+  "methods": "docs/ORIGINAL_SOURCE_MODELS.md",
+  "development_limitation": "HOLD has informed model development; these scores are development results.",
+  "control_prior_blocks": [
+    "annotation",
+    "ppi",
+    "corum"
+  ],
+  "control_Joung_inputs": false,
+  "control_correction": "zero",
+  "model_id": "direct_mil_all_treated_control_target_20261006",
+  "configuration": "experiments/control_target_repair_20261006/sources.json",
+  "configuration_key": "mil_config",
+  "model_inputs": "archive/configs/inputs/mil_control_target_20261006.json",
+  "source_commit": "28ae774612eba939ce43ae4294aa87ef8f1c040c",
+  "source_base": "24b2065b4734b153de6582cc2e26f39b9c1f4d40",
+  "runtime": "experiments/control_target_repair_20261006/runtime.json",
+  "canonical_seed": 123464,
+  "ot_treated_population": "All original FIT and TUNE treated cells",
+  "ot_treated_cells": 253188,
+  "ot_control_cells": 10576,
+  "measurement": "experiments/control_target_repair_20261006/results.json",
+  "artifact_index": "experiments/control_target_repair_20261006/artifact_index.json",
+  "input_comparison": "experiments/control_target_repair_20261006/input_comparison.json",
+  "independently_verified": false,
+  "frozen_on": "2026-10-06",
+  "selection_reason": "User adopted shared all-treated OT response supervision for the separate control Family64; added expression correction remains zero.",
+  "checkpoint_storage": "Local checkpoints and predictions; full numerical inputs on the rico-source-l4-uswest4c persistent disk.",
+  "canonical_TUNE_PD": 0.662885789379924,
+  "canonical_HOLD_PD": 0.6243932867254544,
+  "selected_checkpoint": {
+    "path": "experiments/control_target_repair_20261006/artifacts/mil/model.pt",
+    "sha256": "033e6f328b91b2cdc52246b06c9c4a310af5e18389b9cea1c226be34e7c1e15a",
+    "bytes": 64009065,
+    "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/model.pt"
+  },
+  "selected_pass": 6,
+  "completed_passes": 8,
+  "termination_reason": "tune_plateau",
+  "training_record": "experiments/control_target_repair_20261006/records/mil/training.json",
+  "tune_predictions": {
+    "path": "experiments/control_target_repair_20261006/artifacts/mil/tune_predictions.npz",
+    "sha256": "df7943778bf2c5f5a12ff1565c6526c61d9242bf0c73b15e725b64266ca07343",
+    "bytes": 3280518,
+    "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/tune_predictions.npz"
+  },
+  "hold_predictions": {
+    "path": "experiments/control_target_repair_20261006/artifacts/mil/hold_predictions.npz",
+    "sha256": "a7304d21243578f9a3b719efe498c3b91f5637116623b01847115c1aca71f69e",
+    "bytes": 10185237,
+    "remote_path": "/home/machina/rico-treated-qc-20261006/experiments/control_target_repair_20261006/artifacts/mil/hold_predictions.npz"
+  }
+}

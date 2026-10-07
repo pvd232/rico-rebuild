@@ -5,7 +5,7 @@
 The active Hopfield graph consumes independent response, query, validation,
 Family64, catalog and split artifacts. The split is applied by `select_family64`;
 `assemble_inputs` checks identity order before constructing model inputs.
-Historical conversion is in `tools/migrations/hopfield_inputs.py`. The three-source
+Historical conversion is in `archive/source/historical_model_inputs_20261006/tools/migrations/hopfield_inputs.py`. The three-source
 ablation and superseded transfer runners are archived.
 
 MIL numerical implementation remains in `src/rico/domain/mil/`.

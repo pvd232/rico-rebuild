@@ -4,7 +4,7 @@ Status: runner availability and local Google Cloud authentication restored on 20
 
 ## Immutable reference
 
-Use `configs/frozen_direct_mil_modern_family_candidate_2026-09-27.json`, executed source `c024b25d2a92b511161f4e95361f19fe298a43d7`, run `36307344349`, Viper revision `e7676f01836e4f1777d86a03ecfff50f723dea34beb5be55a8556ea5f5c8a862`.
+Use `archive/configs/frozen_direct_mil_modern_family_candidate_2026-09-27.json`, executed source `c024b25d2a92b511161f4e95361f19fe298a43d7`, run `36307344349`, Viper revision `e7676f01836e4f1777d86a03ecfff50f723dea34beb5be55a8556ea5f5c8a862`.
 
 Canonical seed123460: TUNE0.36710138238318596, HOLD0.5856209257676315. Three-seed mean TUNE0.3662014496671607, HOLD0.5873194526369344. These use historical-treated/current-controls truth. They are distinct from the immutable original0.574751 baseline under the original evaluation truth.
 

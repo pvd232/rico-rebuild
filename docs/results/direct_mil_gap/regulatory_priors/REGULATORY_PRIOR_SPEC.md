@@ -162,7 +162,7 @@ PROGENy and SPEED2 are response-derived. Off-the-shelf footprints remain outside
 
 ### Inherited inputs require the same audit
 
-The September 27 [prior registry](../../../../configs/direct_mil_prior_registry_2026-09-27.json) describes a superseded mixed-source branch. The current expanded Family64 is built from gene-family, CORUM and GO only, and its shared identity supplies the teacher's biological input. Joung must remain excluded from Setting A unless intentionally reintroduced under the new source policy; it is not an identified active dependency of current Family64.
+The September 27 [prior registry](../../../../archive/configs/direct_mil_prior_registry_2026-09-27.json) describes a superseded mixed-source branch. The current expanded Family64 is built from gene-family, CORUM and GO only, and its shared identity supplies the teacher's biological input. Joung must remain excluded from Setting A unless intentionally reintroduced under the new source policy; it is not an identified active dependency of current Family64.
 
 The [current heterogeneous protocol](../joint_hetero/PROTOCOL.md) does include DepMap functional relations. These need classification under the newly proposed strict cross-modality policy. That is separate from Family64's source composition. The control predictor also has an independently preserved upstream lineage; this review does not certify every historical control input.
 

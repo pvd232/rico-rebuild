@@ -74,6 +74,6 @@ Canonical ViperCloud revision **01d9cf70fd89de63389e33db042a6244b6c2e19e2e25fff1
 - [Three-seed measurements](../../../archive/reports/direct_mil_gap/response_population/response-population-seeds-36291936229-1/results.json)
 - [Mean-TUNE selection freeze](../../../archive/reports/direct_mil_gap/response_population/response-population-seeds-36291936229-1/tune_freeze.json)
 - [Response construction and hash](../../../archive/reports/direct_mil_gap/response_population/response-population-36291627460-1/response_build.json)
-- [Selected candidate](../../../configs/frozen_direct_mil_response_population_candidate_2026-09-26.json)
+- [Selected candidate](../../../archive/configs/frozen_direct_mil_response_population_candidate_2026-09-26.json)
 
 This tranche is complete. The next separate intervention is regeneration of the **current Family64 recipe from the restored FIT response coefficients**, with existing control predictions and ctrl19 still frozen. No descriptor regeneration was included here.

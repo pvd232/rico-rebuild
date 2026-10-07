@@ -4,17 +4,19 @@
   "status": "FROZEN",
   "ot_treated_population": "all original FIT and TUNE cells",
   "control_correction": "zero",
-  "selection_reason": "User adopted all-treated OT anchoring and repaired control Family64 supervision. Saved direct measurements without independent replay or Viper confirmation; HOLD scores are development results.",
+  "selection_reason": "User selected all-treated OT, aligned control Family64 supervision and STRING112 for MIL. Saved direct measurements; Viper certification is pending. HOLD scores are development results.",
   "models": {
     "mil": {
-      "model_id": "direct_mil_all_treated_control_target_20261006",
-      "configuration": "experiments/control_target_repair_20261006/sources.json",
+      "model_id": "direct_mil_all_treated_control_aligned_string112_20261006",
+      "configuration": "experiments/string_interactions_20261006/sources.json",
       "model_inputs": "configs/inputs/mil.json",
-      "measurement": "experiments/control_target_repair_20261006/results.json",
+      "measurement": "experiments/string_interactions_20261006/results.json",
       "independently_verified": false,
       "model_pointer": "models/direct_mil.json",
-      "HOLD_pearson_delta": 0.6243932867254544,
-      "TUNE_pearson_delta": 0.662885789379924
+      "HOLD_pearson_delta": 0.6245666905880851,
+      "TUNE_pearson_delta": 0.662892055555348,
+      "trial": "string112",
+      "verification_status": "pending Viper candidate and independent confirmation"
     },
     "hopfield": {
       "model_id": "asymmetric_hopfield_all_treated_ot_20261006",

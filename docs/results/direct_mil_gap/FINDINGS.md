@@ -63,7 +63,7 @@ Archived response-basis fitting uses FIT+TUNE observations. Archived completion 
 
 Every new arm freezes its checkpoint/configuration and prediction hashes before its new HOLD evaluation. The required immutable baseline replay is a separate prior gate. New FIT/readout refits do not certify their archived upstream inputs. Historical diagnostics are excluded from strict candidate selection.
 
-The strict TUNE-selected candidate changes only the training scorer, retaining current inference, loss, descriptors, teacher, memory, decoder and control shift. Canonical HOLD is **0.575200882**; three-seed mean is **0.574780247**, just **+0.000079246** over CURRENT. This is a small, seed-sensitive change, not a legal recovery of the historical 0.60 result. It is pinned separately in [frozen_direct_mil_gap_candidate_2026-09-26.json](../../../configs/frozen_direct_mil_gap_candidate_2026-09-26.json).
+The strict TUNE-selected candidate changes only the training scorer, retaining current inference, loss, descriptors, teacher, memory, decoder and control shift. Canonical HOLD is **0.575200882**; three-seed mean is **0.574780247**, just **+0.000079246** over CURRENT. This is a small, seed-sensitive change, not a legal recovery of the historical 0.60 result. It is pinned separately in [frozen_direct_mil_gap_candidate_2026-09-26.json](../../../archive/configs/frozen_direct_mil_gap_candidate_2026-09-26.json).
 
 The crossed seed/perturbation bootstrap interval for the strict candidate mean gain is **[-0.000654686,+0.000795892]**, including zero. These are descriptive intervals for three seeds and a fixed teacher/split, without selection uncertainty.
 

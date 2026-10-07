@@ -84,7 +84,9 @@ def test_current_benchmark_index_matches_saved_direct_measurements() -> None:
         row = next(
             row
             for row in rows
-            if row["model"] == family and row["seed"] == pointer["canonical_seed"]
+            if row["model"] == family
+            and row["seed"] == pointer["canonical_seed"]
+            and row.get("trial") == entry.get("trial")
         )
         assert row["HOLD"] == entry["HOLD_pearson_delta"]
         assert row["TUNE"] == entry["TUNE_pearson_delta"]

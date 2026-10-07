@@ -21,10 +21,10 @@ with maximum error0. Select the frozen_baseline bundle, not the separately
 archived TUNE-selected calibration. All prior frozen receipts remain immutable.
 The restricted-FiLM checkpoint remains an archived experiment.
 
-[Final freeze decision](../../../configs/direct_mil_full240_final_freeze_2026-09-29.json),
-[go-forward pointer](../../../configs/direct_mil_merged_go_forward.json),
+[Final freeze decision](../../../archive/configs/direct_mil_full240_final_freeze_2026-09-29.json),
+[go-forward pointer](../../../archive/configs/direct_mil_merged_go_forward.json),
 [seed validation](BALANCED_VALIDATION_RESULTS.md), and
-[bundle receipt](../../../configs/direct_mil_balanced304_inference_bundle_2026-09-29.json).
+[bundle receipt](../../../archive/configs/direct_mil_balanced304_inference_bundle_2026-09-29.json).
 
 HOLD remains development evidence. The0.595 goal was not reached. The bundle
 is for the pinned catalog; no service deployment is claimed. Branch merge

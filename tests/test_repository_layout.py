@@ -153,7 +153,9 @@ def test_frozen_all_treated_models_bind_saved_measurements(
         row = next(
             row
             for row in rows
-            if row["model"] == family and row["seed"] == record["canonical_seed"]
+            if row["model"] == family
+            and row["seed"] == record["canonical_seed"]
+            and row.get("trial") == model.get("trial")
         )
         assert row["TUNE"] == record["canonical_TUNE_PD"]
         assert row["HOLD"] == record["canonical_HOLD_PD"]

@@ -12,7 +12,7 @@ All numbers below use the already adopted **historical_treated_current_controls_
 
 These scores must not be subtracted from the original 0.574751 freeze as though only the identity changed. That older score used a different evaluation population and predates other accepted stack changes. The same-population historical endpoint is 0.608486435; the current reference's remaining gap is 0.018230752. This tranche recovers none of that gap in an eligible clean model.
 
-The reference config is [frozen_direct_mil_ppi_only_source_candidate_2026-09-27.json](../../../configs/frozen_direct_mil_ppi_only_source_candidate_2026-09-27.json). Canonical checkpoint and prediction arrays replayed exactly before the experiments. Numerical work ran only in Actions on the L4.
+The reference config is [frozen_direct_mil_ppi_only_source_candidate_2026-09-27.json](../../../archive/configs/frozen_direct_mil_ppi_only_source_candidate_2026-09-27.json). Canonical checkpoint and prediction arrays replayed exactly before the experiments. Numerical work ran only in Actions on the L4.
 
 ## Source ownership and rebuild status
 
@@ -100,7 +100,7 @@ We did not spend paired-seed repeats on the clean candidates because their losse
 
 ## Provenance, failures and disposition
 
-Full source commits, Actions IDs, Viper snapshots, input/checkpoint hashes and HOLD-prediction hashes are in the [investigation manifest](../../../configs/direct_mil_identity_migration_investigation_2026-09-27.json) and the records below. Every published snapshot has all-file verification.
+Full source commits, Actions IDs, Viper snapshots, input/checkpoint hashes and HOLD-prediction hashes are in the [investigation manifest](../../../archive/configs/direct_mil_identity_migration_investigation_2026-09-27.json) and the records below. Every published snapshot has all-file verification.
 
 - [36354176239](https://github.com/pvd232/rico-rebuild/actions/runs/36354176239): `fa10b5f90749cbe0322d60c9aee271b7d431c884`; Viper `53f6b760e3d12032aa5ea744699fe40944a0c11ef9e1a40a89d42ed74a039ccc`; [cloud receipt](../../../archive/reports/direct_mil_gap/identity_migration/sources_v1/cloud_results.ref.json).
 - [36354635190](https://github.com/pvd232/rico-rebuild/actions/runs/36354635190): `a5607ad0fbddaebb98605ffb011deec8723e3b37`; Viper `fa8e26dee1b1ea6b442134eb87c043f99718d366c50fb6f4bb65ceac85a389d9`; [cloud receipt](../../../archive/reports/direct_mil_gap/identity_migration/36354635190-1/cloud_results.ref.json).

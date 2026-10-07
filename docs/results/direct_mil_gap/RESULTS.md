@@ -80,7 +80,7 @@ Archived response-basis fitting uses FIT+TUNE observations. Archived completion 
 
 Every new arm freezes its checkpoint/configuration and prediction hashes before its new HOLD evaluation. The required immutable baseline replay is a separate prior gate. New FIT/readout refits do not certify their archived upstream inputs. Historical diagnostics are excluded from strict candidate selection.
 
-The strict TUNE-selected candidate changes only the training scorer, retaining current inference, loss, descriptors, teacher, memory, decoder and control shift. Canonical HOLD is **0.575200882**; three-seed mean is **0.574780247**, just **+0.000079246** over CURRENT. This is a small, seed-sensitive change, not a legal recovery of the historical 0.60 result. It is pinned separately in [frozen_direct_mil_gap_candidate_2026-09-26.json](../../../configs/frozen_direct_mil_gap_candidate_2026-09-26.json).
+The strict TUNE-selected candidate changes only the training scorer, retaining current inference, loss, descriptors, teacher, memory, decoder and control shift. Canonical HOLD is **0.575200882**; three-seed mean is **0.574780247**, just **+0.000079246** over CURRENT. This is a small, seed-sensitive change, not a legal recovery of the historical 0.60 result. It is pinned separately in [frozen_direct_mil_gap_candidate_2026-09-26.json](../../../archive/configs/frozen_direct_mil_gap_candidate_2026-09-26.json).
 
 The crossed seed/perturbation bootstrap interval for the strict candidate mean gain is **[-0.000654686,+0.000795892]**, including zero. These are descriptive intervals for three seeds and a fixed teacher/split, without selection uncertainty.
 
@@ -349,7 +349,7 @@ See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for dispatch, restoration, contract
 
 The full MIL response path has now been regenerated on the restored FIT treated population, including Family64 target SVD/ridge, the teacher response SVD64 and cell bags, teacher weights, and student weights. The approved control branch remains fixed. Canonical HOLD is **0.586394053** at the three-seed mean-TUNE-selected epoch 16; mean HOLD is **0.585916670**. The Family64-only intermediate arm reaches **0.588776315**, but the teacher-stage rebuild reduces HOLD by **0.002382262** conditional on that arm. Longer training does not improve mean TUNE. This is a completed rebuild, not a recovery of the historical 0.608486 result.
 
-See [ALIGNED_POPULATION_RESULTS.md](ALIGNED_POPULATION_RESULTS.md) for all 26 arm/checkpoint HOLD results, both evaluation contracts, loss/identity/retrieval diagnostics, full dependency boundaries and provenance. The candidate is pinned in [frozen_direct_mil_aligned_population_candidate_2026-09-27.json](../../../configs/frozen_direct_mil_aligned_population_candidate_2026-09-27.json). Actions run 36296604190 succeeded, fresh-process replay max error is 0.0, and all 177 ViperCloud files are verified.
+See [ALIGNED_POPULATION_RESULTS.md](ALIGNED_POPULATION_RESULTS.md) for all 26 arm/checkpoint HOLD results, both evaluation contracts, loss/identity/retrieval diagnostics, full dependency boundaries and provenance. The candidate is pinned in [frozen_direct_mil_aligned_population_candidate_2026-09-27.json](../../../archive/configs/frozen_direct_mil_aligned_population_candidate_2026-09-27.json). Actions run 36296604190 succeeded, fresh-process replay max error is 0.0, and all 177 ViperCloud files are verified.
 
 
 ## Teacher checkpoint audit correction — 2026-09-27
@@ -391,7 +391,7 @@ The canonical seed reaches 0.59; the three-seed mean does not. The mean advantag
 
 HOLD-guided development selection is explicitly authorized for this tranche. All parameter fitting remains FIT-only; no FIT+TUNE refit. Exact fresh-process prediction replay: maximum error 0.0 in all three Actions runs. This is a shared biological identity candidate, not a new deduplicated source stack or an untouched-test claim.
 
-Candidate: [frozen_direct_mil_shared_family_candidate_2026-09-28.json](../../../configs/frozen_direct_mil_shared_family_candidate_2026-09-28.json).
+Candidate: [frozen_direct_mil_shared_family_candidate_2026-09-28.json](../../../archive/configs/frozen_direct_mil_shared_family_candidate_2026-09-28.json).
 
 
 ## Single-PPI shared identity: 2026-09-28
@@ -407,11 +407,11 @@ Mean HOLD improves by 0.000600552, while canonical HOLD drops0.001060306 and rem
 
 Eight L4 Actions runs account for160 candidate result rows, including repeated recipes, scorer counterfactuals and prediction averages. Every run has exact fresh-process replay; the final standalone predictor replays all 6 archived models and40 scorer rows with maximum error0.0. All 255 final Viper files are verified. HOLD-guided development selection was authorized; no FIT+TUNE refit.
 
-[Full findings and diagnostics](PPI_DEDUPLICATION.md) · [All completed arms](ppi_dedup/ALL_ARMS.md) · [Frozen candidate](../../../configs/frozen_direct_mil_single_ppi_candidate_2026-09-28.json). The previous frozen pin is preserved.
+[Full findings and diagnostics](PPI_DEDUPLICATION.md) · [All completed arms](ppi_dedup/ALL_ARMS.md) · [Frozen candidate](../../../archive/configs/frozen_direct_mil_single_ppi_candidate_2026-09-28.json). The previous frozen pin is preserved.
 
 
 ## Single-PPI finishing sweep complete: 2026-09-28
 
 Selected `residual 025_e16_t0p25_f4p5`: canonical HOLD **0.589434833**, three-seed mean HOLD **0.588506627**, mean TUNE **0.365487155**. Canonical 0.59 target met: **False**; mean 0.59 target met: **False**. All identity inputs, teacher keys, response values/decoder and controls remain fixed. There are114 additional completed arm/seed rows, all with exact standalone replay and verified Viper snapshots. FIT-only parameter fitting and authorized HOLD development selection remain explicit.
 
-[Complete finishing report](PPI_FINISHING_SWEEP.md) · [Every arm](ppi_dedup/ALL_ARMS.md) · [Frozen candidate](../../../configs/frozen_direct_mil_single_ppi_finishing_candidate_2026-09-28.json).
+[Complete finishing report](PPI_FINISHING_SWEEP.md) · [Every arm](ppi_dedup/ALL_ARMS.md) · [Frozen candidate](../../../archive/configs/frozen_direct_mil_single_ppi_finishing_candidate_2026-09-28.json).

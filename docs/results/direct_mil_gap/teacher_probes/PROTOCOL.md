@@ -1,6 +1,6 @@
 # Targeted teacher-input probes, 2026-09-29
 
-Pinned baseline: `configs/frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json` at `120b508c5da2dce50053b09b8682786ec2db8748`. Mean HOLD0.5890486098; canonical seed123460 HOLD0.5895896177. HOLD is explicitly a development-selection metric. FIT alone fits parameters. TUNE provides a broad consistency check; no FIT+TUNE refit.
+Pinned baseline: `archive/configs/frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json` at `120b508c5da2dce50053b09b8682786ec2db8748`. Mean HOLD0.5890486098; canonical seed123460 HOLD0.5895896177. HOLD is explicitly a development-selection metric. FIT alone fits parameters. TUNE provides a broad consistency check; no FIT+TUNE refit.
 
 Fixed: restored202537 FIT treated cells;10576 current controls; unchanged shared biological identity176, response210 encoder/decoder/targets, all1427 donors, control predictor and gene shift. Teacher25 and student16, student LR0.001 and metric LR0.003, student scorerT0.2/family4. No repeated checkpoint/scorer/distillation/decay sweeps. Shared teacher seed123460; confirm promising arms with paired student seeds123460/61/62.
 

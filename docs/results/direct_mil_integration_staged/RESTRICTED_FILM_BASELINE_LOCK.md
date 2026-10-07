@@ -34,8 +34,8 @@ this baseline promotion.
 
 ## Artifacts and scope
 
-[Authoritative frozen receipt](../../../configs/frozen_direct_mil_restricted_film_baseline_2026-09-29.json)
-and [go-forward pointer](../../../configs/direct_mil_merged_go_forward.json).
+[Authoritative frozen receipt](../../../archive/configs/frozen_direct_mil_restricted_film_baseline_2026-09-29.json)
+and [go-forward pointer](../../../archive/configs/direct_mil_merged_go_forward.json).
 The original full240 frozen receipt and the original experiment selection
 receipt remain unchanged as historical records. The experiment results remain
 HOLD-informed development evidence. The 0.595 target has not been reached.

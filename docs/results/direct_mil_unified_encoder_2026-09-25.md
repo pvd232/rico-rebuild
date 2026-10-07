@@ -102,7 +102,7 @@ The remaining hypothesis is that generalization depends on preserving a transfer
 
 **Freeze, verification and provenance**
 
-The candidate is pinned in `configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json`. It records the original upstream freeze, precise score, epoch, fixed seed, checkpoint hash, cloud path and replay receipt. Its selection scope is this panel; it is not claimed to be the highest TUNE configuration over all historical experiments. No HOLD-based model substitution occurred in this panel.
+The candidate is pinned in `archive/configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json`. It records the original upstream freeze, precise score, epoch, fixed seed, checkpoint hash, cloud path and replay receipt. Its selection scope is this panel; it is not claimed to be the highest TUNE configuration over all historical experiments. No HOLD-based model substitution occurred in this panel.
 
 - Run: [36160635802](https://github.com/pvd232/rico-rebuild/actions/runs/36160635802), completed successfully on NVIDIA L4.
 - Executed source commit: `95187fabb09db342ab848f5c9c77c2a9c8eb4f2a`.

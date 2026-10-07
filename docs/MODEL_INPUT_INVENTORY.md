@@ -61,10 +61,17 @@ student and proxies, and Hopfield's queries. Main Family64 uses the annotation
 block alone. Its [builder](../src/rico/stages/priors/family.py) records the
 annotation, response-geometry and catalog identities.
 
-## Physical interactions and complexes
+## Functional associations, physical interactions and complexes
 
-The following downloads supply the physical-interaction union. The separate
-ComPPI localization file supports interpretation of its interaction records.
+MIL uses the STRING v12.0 human functional-association network for its interaction
+features. Exact HGNC and Ensembl identifiers and approved symbols map proteins to
+the gene catalog. Combined scores ≥700 become weights divided by 1,000; duplicate
+gene pairs take the maximum weight, with self edges omitted. The resulting
+undirected graph contains **43,135 gene pairs**. The [STRING record](../experiments/string_interactions_20261006/graph/string.json)
+retains source hashes and FIT/TUNE/HOLD coverage.
+
+The following downloads still supply the separate control predictor
+physical-interaction union. ComPPI localization features remain in that union.
 
 | Source | Recorded version |
 |---|---|
@@ -82,9 +89,10 @@ files and their identities; the
 identify the exact downloaded artifacts used by the
 [interaction builder](../src/rico/priors/interactions.py).
 
-The physical union supplies **PPI112** for MIL through row normalization and
-FIT-fitted PCA, and a separate **128-coordinate PPI representation** for control
-prediction through centered spectral compression. The
+STRING supplies **112 interaction coordinates** for MIL through row normalization,
+FIT-column standardization and FIT-fitted PCA. The provider union supplies a
+separate **128-coordinate PPI representation** for control prediction through
+centered spectral compression. The
 [MIL identity builder](../src/rico/priors/mil_identity.py) defines the former.
 CORUM supplies a separate
 **128-coordinate complex representation** for control prediction and complex
