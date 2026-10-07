@@ -1,0 +1,1 @@
+Repository-owned Python files are enumerated with git ls-files --cached --others --exclude-standard. The initial filesystem scan also included one immutable downloaded Mantra source file; its complete reports remain under including-downloaded-source/. That external input is not modified.

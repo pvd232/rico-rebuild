@@ -1,0 +1,152 @@
+.............FF                                                          [100%]
+=================================== FAILURES ===================================
+__________ test_hopfield_assembly_reuses_saved_benchmark_truth[False] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-machina/pytest-0/test_hopfield_assembly_reuses_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79ff4f30a650>
+reuse_truth = False
+
+    @pytest.mark.parametrize("reuse_truth", (False, True))
+    def test_hopfield_assembly_reuses_saved_benchmark_truth(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reuse_truth: bool
+    ) -> None:
+        """Reuse exact benchmark references while excluding the raw-Atlas truth stage."""
+        current = load_model_inputs(
+            ROOT / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
+        )
+        benchmark = {name: current[name] for name in ("benchmark_split", "benchmark_truth")}
+        destination = tmp_path / "run/resolved.yaml"
+        destination.parent.mkdir()
+    
+        def fake_run(draft: RunPlanDraft | Path, **kwargs: object) -> RunResult:
+            """Observe stage selection without fetching data or fitting a model."""
+            assert isinstance(draft, RunPlanDraft)
+            stages = draft.experiment.variants["canonical"].stages
+            assert list(stages) == (
+                ["build_hopfield_dataset"]
+                if reuse_truth
+                else ["build_hopfield_dataset", "build_benchmark_truth"]
+            )
+            return cast(
+                RunResult,
+                SimpleNamespace(
+                    status="succeeded", path=destination, reference=current["responses"].run
+                ),
+            )
+    
+        monkeypatch.setattr(rebuild_hopfield_inputs.execution, "run", fake_run)
+>       result = rebuild_hopfield_inputs.execute(
+            ROOT,
+            ROOT / "configs/inputs/control_comparison_hopfield.json",
+            benchmark_inputs=benchmark if reuse_truth else None,
+        )
+
+tests/test_model_input_sources.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/rico/commands/rebuild_hopfield_inputs.py:56: in execute
+    source, environment = build_environment(root)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+src/rico/commands/prior_source.py:37: in build_environment
+    source = read_git_source(root)
+             ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/machina/rico-string112-viper-20261006')
+
+    def read_git_source(root: Path) -> GitSource:
+        """Normalize an SSH transport URL for Viper while preserving Git configuration."""
+        root = resolve_root(root)
+        commit = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True
+        ).strip()
+        repository = subprocess.check_output(
+            ["git", "-C", str(root), "remote", "get-url", "origin"], text=True
+        ).strip()
+        scp_url = re.fullmatch(r"git@([^/:]+):(.+)", repository)
+        if scp_url is not None:
+            repository = f"https://{scp_url[1]}/{scp_url[2]}"
+>       return GitSource.model_validate({"repository": repository, "commit": commit})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for GitSource
+E       repository
+E         Input should be a valid URL, relative URL without a base [type=url_parsing, input_value='/home/machina/rico-source-rebuild-20261005', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.13/v/url_parsing
+
+src/rico/repository.py:28: ValidationError
+__________ test_hopfield_assembly_reuses_saved_benchmark_truth[True] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-machina/pytest-0/test_hopfield_assembly_reuses_1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79ff4f30aea0>
+reuse_truth = True
+
+    @pytest.mark.parametrize("reuse_truth", (False, True))
+    def test_hopfield_assembly_reuses_saved_benchmark_truth(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reuse_truth: bool
+    ) -> None:
+        """Reuse exact benchmark references while excluding the raw-Atlas truth stage."""
+        current = load_model_inputs(
+            ROOT / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
+        )
+        benchmark = {name: current[name] for name in ("benchmark_split", "benchmark_truth")}
+        destination = tmp_path / "run/resolved.yaml"
+        destination.parent.mkdir()
+    
+        def fake_run(draft: RunPlanDraft | Path, **kwargs: object) -> RunResult:
+            """Observe stage selection without fetching data or fitting a model."""
+            assert isinstance(draft, RunPlanDraft)
+            stages = draft.experiment.variants["canonical"].stages
+            assert list(stages) == (
+                ["build_hopfield_dataset"]
+                if reuse_truth
+                else ["build_hopfield_dataset", "build_benchmark_truth"]
+            )
+            return cast(
+                RunResult,
+                SimpleNamespace(
+                    status="succeeded", path=destination, reference=current["responses"].run
+                ),
+            )
+    
+        monkeypatch.setattr(rebuild_hopfield_inputs.execution, "run", fake_run)
+>       result = rebuild_hopfield_inputs.execute(
+            ROOT,
+            ROOT / "configs/inputs/control_comparison_hopfield.json",
+            benchmark_inputs=benchmark if reuse_truth else None,
+        )
+
+tests/test_model_input_sources.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/rico/commands/rebuild_hopfield_inputs.py:56: in execute
+    source, environment = build_environment(root)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+src/rico/commands/prior_source.py:37: in build_environment
+    source = read_git_source(root)
+             ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/machina/rico-string112-viper-20261006')
+
+    def read_git_source(root: Path) -> GitSource:
+        """Normalize an SSH transport URL for Viper while preserving Git configuration."""
+        root = resolve_root(root)
+        commit = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True
+        ).strip()
+        repository = subprocess.check_output(
+            ["git", "-C", str(root), "remote", "get-url", "origin"], text=True
+        ).strip()
+        scp_url = re.fullmatch(r"git@([^/:]+):(.+)", repository)
+        if scp_url is not None:
+            repository = f"https://{scp_url[1]}/{scp_url[2]}"
+>       return GitSource.model_validate({"repository": repository, "commit": commit})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for GitSource
+E       repository
+E         Input should be a valid URL, relative URL without a base [type=url_parsing, input_value='/home/machina/rico-source-rebuild-20261005', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.13/v/url_parsing
+
+src/rico/repository.py:28: ValidationError
+=========================== short test summary info ============================
+FAILED tests/test_model_input_sources.py::test_hopfield_assembly_reuses_saved_benchmark_truth[False]
+FAILED tests/test_model_input_sources.py::test_hopfield_assembly_reuses_saved_benchmark_truth[True]
+2 failed, 13 passed in 5.84s

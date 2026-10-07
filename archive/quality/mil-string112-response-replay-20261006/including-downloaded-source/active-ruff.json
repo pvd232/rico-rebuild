@@ -1,0 +1,203 @@
+[
+  {
+    "cell": null,
+    "code": "I001",
+    "end_location": {
+      "column": 13,
+      "row": 39
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from __future__ import annotations\n\nimport argparse\nimport hashlib\nimport json\nimport time\nfrom pathlib import Path\nfrom typing import List, Optional\n\nimport numpy as np\nimport scanpy as sc\nimport scipy.sparse as sp\nimport torch\n\n",
+          "end_location": {
+            "column": 1,
+            "row": 41
+          },
+          "location": {
+            "column": 1,
+            "row": 27
+          }
+        }
+      ],
+      "message": "Organize imports"
+    },
+    "location": {
+      "column": 1,
+      "row": 27
+    },
+    "message": "Import block is un-sorted or un-formatted",
+    "noqa_row": 27,
+    "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
+  },
+  {
+    "cell": null,
+    "code": "F401",
+    "end_location": {
+      "column": 12,
+      "row": 32
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "",
+          "end_location": {
+            "column": 1,
+            "row": 33
+          },
+          "location": {
+            "column": 1,
+            "row": 32
+          }
+        }
+      ],
+      "message": "Remove unused import: `time`"
+    },
+    "location": {
+      "column": 8,
+      "row": 32
+    },
+    "message": "`time` imported but unused",
+    "noqa_row": 32,
+    "url": "https://docs.astral.sh/ruff/rules/unused-import"
+  },
+  {
+    "cell": null,
+    "code": "I001",
+    "end_location": {
+      "column": 90,
+      "row": 47
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from mantra.sota.programs.discovery.cnmf import run_cnmf, save_cnmf_result\nfrom mantra.sota.programs.discovery.config import (\n    CNMFConfig,\n    CNMFResults,\n    CNMFViewConfig,\n)\n\n",
+          "end_location": {
+            "column": 1,
+            "row": 49
+          },
+          "location": {
+            "column": 1,
+            "row": 46
+          }
+        }
+      ],
+      "message": "Organize imports"
+    },
+    "location": {
+      "column": 1,
+      "row": 46
+    },
+    "message": "Import block is un-sorted or un-formatted",
+    "noqa_row": 46,
+    "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
+  },
+  {
+    "cell": null,
+    "code": "ANN001",
+    "end_location": {
+      "column": 12,
+      "row": 165
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": null,
+    "location": {
+      "column": 5,
+      "row": 165
+    },
+    "message": "Missing type annotation for function argument `X_delta`",
+    "noqa_row": 165,
+    "url": "https://docs.astral.sh/ruff/rules/missing-type-function-argument"
+  },
+  {
+    "cell": null,
+    "code": "ANN001",
+    "end_location": {
+      "column": 33,
+      "row": 181
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": null,
+    "location": {
+      "column": 32,
+      "row": 181
+    },
+    "message": "Missing type annotation for function argument `X`",
+    "noqa_row": 181,
+    "url": "https://docs.astral.sh/ruff/rules/missing-type-function-argument"
+  },
+  {
+    "cell": null,
+    "code": "ANN001",
+    "end_location": {
+      "column": 12,
+      "row": 191
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": null,
+    "location": {
+      "column": 5,
+      "row": 191
+    },
+    "message": "Missing type annotation for function argument `X_delta`",
+    "noqa_row": 191,
+    "url": "https://docs.astral.sh/ruff/rules/missing-type-function-argument"
+  },
+  {
+    "cell": null,
+    "code": "C901",
+    "end_location": {
+      "column": 43,
+      "row": 248
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": null,
+    "location": {
+      "column": 5,
+      "row": 248
+    },
+    "message": "`_build_delta_singlecell_moments_matrix` is too complex (11 > 10)",
+    "noqa_row": 248,
+    "url": "https://docs.astral.sh/ruff/rules/complex-structure"
+  },
+  {
+    "cell": null,
+    "code": "ANN001",
+    "end_location": {
+      "column": 10,
+      "row": 400
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": null,
+    "location": {
+      "column": 5,
+      "row": 400
+    },
+    "message": "Missing type annotation for function argument `dtype`",
+    "noqa_row": 400,
+    "url": "https://docs.astral.sh/ruff/rules/missing-type-function-argument"
+  },
+  {
+    "cell": null,
+    "code": "C901",
+    "end_location": {
+      "column": 9,
+      "row": 434
+    },
+    "filename": "/Users/machina/Developer/ChatGPT/rico-rebuild/experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py",
+    "fix": null,
+    "location": {
+      "column": 5,
+      "row": 434
+    },
+    "message": "`main` is too complex (32 > 10)",
+    "noqa_row": 434,
+    "url": "https://docs.astral.sh/ruff/rules/complex-structure"
+  }
+]

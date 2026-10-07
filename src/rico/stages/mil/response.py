@@ -17,7 +17,12 @@ from rico.domain.mil.serialization import save_tensor_file
 
 @embed(config=EmbedConfig)
 def response_coordinates(context: StageContext[EmbedConfig]) -> None:
-    """Materialize donor values, annotation targets, anchors, and graph observations."""
+    """Check the response transform and retain the frozen coordinate values.
+
+    Float32 matrix products can change rounding after tensor serialization.
+    Validate the transform at PyTorch's float32 tolerance, then preserve the
+    prepared coordinates so certification does not change the training inputs.
+    """
     manifest = read_manifest(context.inputs["manifest"])
     data = load_response_data(context.inputs["response_data"], manifest)
     state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
@@ -58,8 +63,8 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
         graph_values=state["graph_values"],
     )
     for name, value in components.items():
-        if not torch.equal(value, expected[name]):
-            raise ValueError(
-                "Frozen response transform no longer exactly reproduces " + name
-            )
-    save_tensor_file(context.outputs["response_components"], components)
+        try:
+            torch.testing.assert_close(value, expected[name])
+        except AssertionError as error:
+            raise ValueError("Frozen response transform differs: " + name) from error
+    save_tensor_file(context.outputs["response_components"], expected)
