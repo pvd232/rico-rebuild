@@ -1,4 +1,4 @@
-"""Fit the adopted MIL interaction coordinates from the rebuilt PPI union."""
+"""Fit the adopted MIL interaction coordinates from the declared STRING functional graph."""
 
 from __future__ import annotations
 
@@ -15,23 +15,48 @@ from viper.runtime import CUDAComputeSpec
 
 from rico.commands.prior_source import build_environment
 from rico.plans.mil import artifact
+from rico.plans.priors.sources import declare_catalog_source_experiment
 from rico.repository import git_source_environment
 from rico.stages.priors.mil_identity import interaction_identity
+from rico.stages.priors.string import string_interactions
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
     """Persist FIT-fitted PPI coordinates independently of model training."""
     root = root.resolve()
     payload = json.loads((root / source_inputs).read_bytes())
-    if set(payload) != {"ppi_union", "catalog", "partitions"}:
+    if set(payload) != {"catalog", "partitions"}:
         raise ValueError("MIL interaction reconstruction input names differ")
     inputs = {
         name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
     }
+    acquisition = declare_catalog_source_experiment(
+        root / "configs/priors/source_catalog.json", "string"
+    )
+    downloads = tuple(acquisition.variants["canonical"].stages.values())
+    graph = stage(
+        string_interactions,
+        stage_id="build_string_interactions",
+        inputs={
+            **inputs,
+            "aliases": acquisition.variants["canonical"]
+            .stages["download_string_aliases"]
+            .outputs["source"],
+            "links": acquisition.variants["canonical"]
+            .stages["download_string_links"]
+            .outputs["source"],
+        },
+        outputs=StageOutputs(
+            graph=artifact("priors/string.npz", "training"),
+            metadata=artifact("priors/string.json", "training"),
+        ),
+        input_roots="download",
+        reuse="verified",
+    )
     projection = stage(
         interaction_identity,
         stage_id="fit_mil_interaction_identity",
-        inputs=inputs,
+        inputs={**inputs, "interactions": graph.outputs["graph"]},
         outputs=StageOutputs(identity=artifact("priors/ppi112.pt", "training")),
         input_roots="download",
         reuse="verified",
@@ -41,7 +66,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         variants=(
             variant(
                 "canonical",
-                stages=(projection,),
+                stages=(*downloads, graph, projection),
                 estimator=projection.outputs["identity"],
             ),
         ),

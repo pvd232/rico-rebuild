@@ -1,0 +1,215 @@
+"""Run source reconstruction, optional training, checkpoint prediction and CPU scoring."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from rico.commands import publish_hopfield_benchmark, publish_mil_benchmark
+from rico.commands.model_prediction import evaluate, predict, smoke
+from rico.commands.rebuild_models import build_inputs, read_references, write_json
+from rico.domain.mil.serialization import file_sha256
+from rico.plans.model_inputs import ModelName
+from rico.stages.hopfield.config import HopfieldTrainConfig
+from rico.stages.mil.config import MILTrainConfig
+
+
+def _one_file(directory: Path) -> Path:
+    """Require one declared artifact file rather than guessing among candidates."""
+    files = [path for path in directory.rglob("*") if path.is_file()]
+    if len(files) != 1:
+        raise ValueError(
+            f"Expected one artifact file under {directory}; found {len(files)}"
+        )
+    return files[0].resolve()
+
+
+def inference_index(
+    root: Path, model: ModelName, candidate: Path, inputs: Path
+) -> dict[str, Any]:
+    """Locate native outputs needed to reload a checkpoint in another process."""
+    run = (root / candidate).parent
+    if model == "mil":
+        checkpoint = _one_file(run / "artifacts/train_shared_program/model")
+        references = read_references(inputs)
+        files = {}
+        for name in ("response_data", "manifest"):
+            ref = references[name]
+            producer = (root / str(ref.run.stored_at.path)).parent
+            files[name] = str(
+                _one_file(
+                    producer
+                    / "artifacts"
+                    / ref.artifact.stage_id
+                    / ref.artifact.artifact_name
+                )
+            )
+    else:
+        checkpoint = _one_file(run / "artifacts/train_hopfield/model")
+        files = {
+            "fit_data": str(_one_file(run / "artifacts/hopfield_inputs/fit_data")),
+            "queries": str(_one_file(run / "artifacts/hopfield_inputs/queries")),
+            "keys": str(_one_file(run / "artifacts/donor_key_geometry/keys")),
+        }
+    return {
+        "model": model,
+        "checkpoint": str(checkpoint),
+        "checkpoint_sha256": file_sha256(checkpoint),
+        "files": files,
+    }
+
+
+def _train(
+    root: Path, directory: Path, model: ModelName, inputs: Path
+) -> list[dict[str, Any]]:
+    """Call the existing training command and retain each completed seed immediately."""
+    pointer_name = "direct_mil" if model == "mil" else "asymmetric_hopfield"
+    pointer = json.loads((root / "models" / (pointer_name + ".json")).read_bytes())
+    settings = json.loads((root / pointer["configuration"]).read_bytes())[
+        model + "_config"
+    ]
+    seeds = (123464,) if model == "mil" else (123457, 123458, 123459)
+    results = []
+    for seed in seeds:
+        name = f"{directory.name}_{model}_{seed}"
+        record = directory / "records" / f"{model}_{seed}.json"
+        config = {**settings, "seed": seed}
+        signature = {"inputs": json.loads(inputs.read_bytes()), "config": config}
+        completed: dict[str, Any]
+        if record.exists():
+            completed = json.loads(record.read_bytes())
+            if completed["signature"] != signature:
+                raise ValueError(f"Training settings changed for {model}/{seed}")
+        else:
+            if model == "mil":
+                result = publish_mil_benchmark.execute(
+                    root,
+                    name,
+                    model_inputs=inputs,
+                    confirm=False,
+                    train_config=MILTrainConfig.model_validate(config),
+                )
+            else:
+                result = publish_hopfield_benchmark.execute(
+                    root,
+                    name,
+                    seed=seed,
+                    model_inputs=inputs,
+                    confirm=False,
+                    training_config=HopfieldTrainConfig.model_validate(config),
+                )
+            completed = {"signature": signature, "result": result}
+            write_json(record, completed)
+        inference = directory / "records" / f"{model}_{seed}_inference.json"
+        write_json(
+            inference,
+            inference_index(
+                root, model, Path(completed["result"]["candidate"]), inputs
+            ),
+        )
+        results.append({**completed["result"], "inference": str(inference)})
+    return results
+
+
+def run(
+    root: Path,
+    run_id: str,
+    model: str = "both",
+    *,
+    train: bool = False,
+    resume: bool = False,
+    refit_control_programs: bool = False,
+) -> Path:
+    """Build source-backed datasets and train only when explicitly requested."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", run_id):
+        raise ValueError(
+            "Run ID must contain 1-64 letters, digits, underscores or hyphens"
+        )
+    root = root.resolve()
+    directory = root / "experiments" / run_id
+    if directory.exists() and not resume:
+        raise ValueError("Run already exists; use --resume or a new run ID")
+    if model not in {"mil", "hopfield", "both"}:
+        raise ValueError("Expected mil, hopfield or both")
+    inputs = build_inputs(root, run_id, refit_control_programs=refit_control_programs)
+    models: tuple[ModelName, ...] = ("mil", "hopfield")
+    if model == "mil":
+        models = ("mil",)
+    elif model == "hopfield":
+        models = ("hopfield",)
+    result: dict[str, Any] = {
+        "model_inputs": {name: str(inputs[name]) for name in models}
+    }
+    write_json(directory / "pipeline.json", result)
+    if train:
+        for name in models:
+            result[name] = _train(root, directory, name, inputs[name])
+            write_json(directory / "pipeline.json", result)
+    return directory / "pipeline.json"
+
+
+def main() -> None:
+    """Expose reconstruction, explicit training, prediction, evaluation and CPU smoke checks."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    commands = parser.add_subparsers(dest="command", required=True)
+    reconstruction = commands.add_parser(
+        "run", help="Rebuild inputs; --train also fits new model weights"
+    )
+    reconstruction.add_argument(
+        "--model", choices=("mil", "hopfield", "both"), default="both"
+    )
+    reconstruction.add_argument("--run-id", required=True)
+    reconstruction.add_argument("--train", action="store_true")
+    reconstruction.add_argument("--resume", action="store_true")
+    reconstruction.add_argument("--refit-control-programs", action="store_true")
+    inference = commands.add_parser(
+        "predict", help="Reload one saved checkpoint using its inference index"
+    )
+    inference.add_argument(
+        "--run",
+        type=Path,
+        required=True,
+        help="Generated <model>_<seed>_inference.json",
+    )
+    inference.add_argument("--output", type=Path, required=True)
+    inference.add_argument("--split", choices=("tune", "hold"), default="hold")
+    scoring = commands.add_parser("evaluate", help="Score saved predictions on CPU")
+    scoring.add_argument("--predictions", type=Path, required=True)
+    scoring.add_argument("--truth", type=Path)
+    inspection = commands.add_parser(
+        "smoke", help="Check the frozen checkpoints and re-score saved outputs on CPU"
+    )
+    inspection.add_argument(
+        "--model", choices=("mil", "hopfield", "both"), default="both"
+    )
+    inspection.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.command == "run":
+        print(
+            run(
+                args.root,
+                args.run_id,
+                args.model,
+                train=args.train,
+                resume=args.resume,
+                refit_control_programs=args.refit_control_programs,
+            )
+        )
+    elif args.command == "predict":
+        print(predict(args.run, args.output, args.split))
+    elif args.command == "evaluate":
+        print(json.dumps({"pearson_delta": evaluate(args.predictions, args.truth)}))
+    else:
+        models = ("mil", "hopfield") if args.model == "both" else (args.model,)
+        report = smoke(args.root.resolve(), models)
+        if args.output:
+            write_json(args.output, report)
+        print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

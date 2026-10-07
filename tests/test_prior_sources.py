@@ -165,7 +165,7 @@ def test_current_model_prior_catalog_is_valid() -> None:
     assert interaction_sources == {"hgnc", "string"}
     string = next(source for source in catalog.sources if source.source_id == "string")
     assert string.version == "12.0"
-    assert string.parser.implementation == "tools.run_string_interactions:string_matrix"
+    assert string.parser.implementation == "rico.priors.string:string_matrix"
     assert string.parser.parameters["minimum_score"] == 700
     assert sum(len(source.files) for source in catalog.sources) == 13
     for source in catalog.sources:

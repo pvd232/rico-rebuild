@@ -1,8 +1,9 @@
-> The current baseline was adopted from completed direct execution. Its input
-> lists in `configs/inputs/mil.json` and `configs/inputs/hopfield.json` describe
-> file locations, rather than Viper run references. The native examples below
-> require explicit native input references from a completed reconstruction.
-> See [current models](ORIGINAL_SOURCE_MODELS.md) for adopted checkpoints and scores.
+> The [turnkey CLI](TURNKEY_MODEL_CLI.md) now connects the source reconstruction
+> commands and writes native model-input references automatically. It also
+> exposes checkpoint prediction, CPU evaluation and saved-output smoke checks.
+> [Current model records](../models/) identify the selected checkpoints;
+> MIL uses its independently confirmed native checkpoint. The lower-level
+> examples below remain available for individual stages and experiments.
 
 # Model pipelines and Viper ownership
 

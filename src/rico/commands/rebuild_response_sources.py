@@ -13,6 +13,7 @@ from viper.benchmark import RunArtifactDraft
 from viper.runtime import CUDAComputeSpec
 
 from rico.commands.prior_source import build_environment
+from rico.commands.rebuild_control_programs import execute as rebuild_control_programs
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.plans.response_sources import declare_response_source_pipeline
 from rico.repository import git_source_environment
@@ -22,13 +23,22 @@ def execute(
     root: Path,
     *,
     source_inputs: Path,
-    source_artifacts: Path,
+    source_artifacts: Path | None = None,
     partitions: Path,
     experiment_id: str = "model_response_source_rebuild",
 ) -> Path:
     """Run GPU projection and matching while retaining each measurement separately."""
     root = root.resolve()
     foundation = json.loads((root / source_inputs).read_bytes())
+    if source_artifacts is None:
+        bank_inputs = {
+            "raw_atlas": foundation["download_k562_gwps/raw_atlas"],
+            "slim_atlas": foundation["build_slim_atlas/slim_atlas"],
+            "panel": foundation["build_gene_panels/control_program_panel"],
+        }
+        request = (root / source_inputs).parent / "control_program_inputs.json"
+        request.write_text(json.dumps(bank_inputs, indent=2) + "\n")
+        source_artifacts = rebuild_control_programs(root, request)
     bank = json.loads((root / source_artifacts).read_bytes())
     stages = declare_response_source_pipeline(
         raw_atlas=RunArtifactDraft.model_validate(bank["raw_atlas"]),
@@ -92,7 +102,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--source-inputs", type=Path, required=True)
-    parser.add_argument("--source-artifacts", type=Path, required=True)
+    parser.add_argument(
+        "--source-artifacts",
+        type=Path,
+        help="Reuse a saved bank; omission builds it from the foundation outputs",
+    )
     parser.add_argument(
         "--partitions", type=Path, default=Path("configs/inputs/model_partition.json")
     )

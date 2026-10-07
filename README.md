@@ -30,7 +30,8 @@ HOLD has informed development; these are development scores.
 [MIL model](models/direct_mil.json) ·
 [Hopfield model](models/asymmetric_hopfield.json) ·
 [Current benchmarks](benchmarks/current.json) ·
-[Model pipelines](docs/VIPER_MODEL_PIPELINES.md).
+[Model pipelines](docs/VIPER_MODEL_PIPELINES.md) ·
+[Rebuild/train/predict/evaluate CLI](docs/TURNKEY_MODEL_CLI.md).
 
 Historical releases: [October 4 Hopfield](docs/FROZEN_MODEL.md),
 [October 4 MIL Family64](docs/FAMILY64_NO_CORUM_METHODS.md),

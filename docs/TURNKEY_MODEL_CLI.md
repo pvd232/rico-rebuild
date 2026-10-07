@@ -1,0 +1,157 @@
+# Rebuild, train, predict and evaluate
+
+`rico.commands.model_pipeline` connects the existing reconstruction and model
+commands. It writes downstream manifests from each command's returned Viper
+references. Completed commands and training seeds are recorded immediately;
+`--resume` reuses those records instead of repeating their work.
+
+The integration was tested with small fixtures and the current saved checkpoints
+and predictions on CPU. No full dataset rebuild, fresh training or new GPU
+inference was performed for this change. The frozen models and benchmark records
+remain selected as before.
+
+## Check the current models without training
+
+From the repository root, use the project's Python environment:
+
+```bash
+.venv/bin/python -m rico.commands.model_pipeline smoke
+```
+
+This verifies checkpoint and prediction hashes, loads weights on CPU, checks
+finite weights, and recomputes HOLD scores from saved predictions. Hopfield also
+loads its encoder state strictly. MIL checks the saved schema and state tensors;
+constructing its complete network requires the prepared inputs and CUDA.
+This command performs no new model forward passes.
+
+## Reconstruct inputs
+
+Run numerical reconstruction on a configured Linux CUDA host with the project
+environment, sufficient storage, and access to the source objects referenced in
+`configs/`. Viper uses the invoking host; this command does not provision a VM.
+
+```bash
+.venv/bin/python -m rico.commands.model_pipeline run \
+  --model both --run-id source_rebuild
+```
+
+The command obtains the source foundation, uses the existing control-program
+bank by default, and connects response reconstruction, main Family64, the
+separate control predictor, the response dictionary, MIL priors, and final
+assemblies. The shared benchmark truth is produced with Hopfield assembly.
+Both datasets are assembled; `--model` selects which result is returned and
+which models are trained when `--train` is supplied.
+
+Source definitions live in [the catalogue](../configs/priors/source_catalog.json),
+[UniProt downloads](../configs/priors/uniprot_feature_sources.json), and the
+original-source reference manifests in [configs/inputs](../configs/inputs/).
+The reference manifests identify retained source downloads and the saved bank;
+no manual editing of downstream manifests is required.
+
+To fit a new control-program bank as well, add `--refit-control-programs`.
+The response CLI also builds this bank when its `--source-artifacts` argument is
+omitted. Residualization and bank fitting call the existing numerical builders.
+Downloaded GenePT and regulatory-model outputs remain external source inputs;
+this command does not retrain their upstream models.
+
+The selected transformations remain all-treated OT against the QC-selected
+controls, separate main/control Family64, MIL STRING112, and zero added
+expression correction with MIL control conditioning retained. STRING replaces
+MIL's interaction-identity graph; the control predictor still uses its separate
+physical-interaction and CORUM blocks.
+
+## Train from the reconstructed inputs
+
+Training is explicit:
+
+```bash
+.venv/bin/python -m rico.commands.model_pipeline run \
+  --model both --run-id source_to_score --train --refit-control-programs
+```
+
+This requests a fresh control bank and new model weights. Omit
+`--refit-control-programs` to use the saved bank. MIL uses seed `123464`;
+Hopfield uses `123457`, `123458`, and `123459`. Training settings are read from
+the current model records' configuration files. Existing publishers select on
+TUNE and retain HOLD predictions and benchmark results. Independent confirmation
+is disabled for this command; it does not promote a new SOTA pointer.
+
+Resume an interrupted invocation with the same arguments and `--resume`:
+
+```bash
+.venv/bin/python -m rico.commands.model_pipeline run \
+  --model both --run-id source_to_score --train --refit-control-programs --resume
+```
+
+Changed configurations or named input bindings require a new run ID. JSON
+mapping order does not change those settings. A completed training seed is
+reused even if creating its inference index previously failed. An interruption
+inside a native command is handled by that command's verified stage reuse.
+
+## Predict from a saved checkpoint
+
+Each completed training seed receives an inference index:
+
+```bash
+.venv/bin/python -m rico.commands.model_pipeline predict \
+  --run experiments/source_to_score/records/mil_123464_inference.json \
+  --split hold --output experiments/source_to_score/mil_hold.npz
+
+.venv/bin/python -m rico.commands.model_pipeline predict \
+  --run experiments/source_to_score/records/hopfield_123457_inference.json \
+  --split hold --output experiments/source_to_score/hopfield_123457_hold.npz
+```
+
+Prediction requires CUDA and the prepared input files. It checks the checkpoint
+hash and uses the existing model construction and retrieval functions. MIL also
+checks the checkpoint's prepared-input manifest hash. The prediction file
+contains expression deltas, perturbation IDs, gene IDs, split and checkpoint
+hash. Prediction does not open scoring truth. Existing output files are rejected
+before a forward pass.
+
+These queries must already be represented in the prepared TUNE/HOLD inputs.
+Arbitrary new genes require corresponding prepared prior and query inputs.
+Inference indices contain local absolute paths; keep the producing run's files
+available on that host.
+
+## Evaluate saved predictions
+
+For native evaluation outputs containing both `prediction` and `target`:
+
+```bash
+.venv/bin/python -m rico.commands.model_pipeline evaluate \
+  --predictions /absolute/path/to/native/predictions.npz
+```
+
+For predictions created by `predict`, supply the matching split's benchmark
+truth file from the producing benchmark run:
+
+```bash
+.venv/bin/python -m rico.commands.model_pipeline evaluate \
+  --predictions experiments/source_to_score/mil_hold.npz \
+  --truth /absolute/path/to/hold_truth.npz
+```
+
+Evaluation checks perturbation and gene order, rejects nonfinite arrays, and
+computes the official Pearson delta implementation on CPU. It prints the score
+as JSON. TUNE and HOLD require their corresponding truth; the original truth
+bundle must first be split by the existing benchmark preparation stage.
+
+## Files produced
+
+- `experiments/<run-id>/pipeline.json`: final dataset manifests and completed
+  per-seed publication results, including their candidate run paths.
+- `experiments/<run-id>/records/reconstruction/`: configuration bindings,
+  each command's input/output references, and both final model-input manifests.
+- `experiments/<run-id>/records/<model>_<seed>.json`: completed training result
+  and its input/configuration binding.
+- `experiments/<run-id>/records/<model>_<seed>_inference.json`: checkpoint hash
+  and prepared files needed by the prediction command.
+- Native reconstruction/training directories under `experiments/`: resolved
+  runs, stage artifacts, attempts and benchmark records from the existing
+  commands. Those commands retain their established experiment names; the
+  caller's run ID owns the connecting records.
+
+[Validation reports](../archive/quality/turnkey-cli-20261007/) distinguish fixture
+integration from the CPU check of existing outputs. A new original-source
+numerical execution and new prediction parity comparison remain unperformed.

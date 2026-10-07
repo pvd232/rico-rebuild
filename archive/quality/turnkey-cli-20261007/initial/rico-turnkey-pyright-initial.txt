@@ -1,0 +1,19 @@
+/Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/model_pipeline.py
+  /Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/model_pipeline.py:137:37 - error: Type "tuple[Literal['mil'], Literal['hopfield']] | tuple[str]" is not assignable to declared type "tuple[ModelName, ...]"
+    Type "tuple[Literal['mil'], Literal['hopfield']] | tuple[str]" is not assignable to type "tuple[ModelName, ...]"
+      "tuple[str]" is not assignable to "tuple[ModelName, ...]"
+        Tuple entry 1 is incorrect type
+          Type "str" is not assignable to type "ModelName"
+            "str" is not assignable to type "Literal['mil']"
+            "str" is not assignable to type "Literal['hopfield']" (reportAssignmentType)
+/Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/model_prediction.py
+  /Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/model_prediction.py:56:42 - error: Argument of type "Literal['cuda']" cannot be assigned to parameter "device" of type "device" in function "configure_reproducible_torch"
+    "Literal['cuda']" is not assignable to "device" (reportArgumentType)
+  /Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/model_prediction.py:91:15 - error: Argument of type "ndarray[_AnyShape, dtype[Any]]" cannot be assigned to parameter "allow_pickle" of type "bool" in function "savez_compressed"
+    "ndarray[_AnyShape, dtype[Any]]" is not assignable to "bool" (reportArgumentType)
+/Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/rebuild_control_programs.py
+  /Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/rebuild_control_programs.py:78:9 - error: Argument of type "tuple[str, Any]" cannot be assigned to parameter "key" of type "str" in function "__setitem__"
+    "tuple[str, Any]" is not assignable to "str" (reportArgumentType)
+  /Users/machina/Developer/ChatGPT/rico-rebuild/src/rico/commands/rebuild_control_programs.py:80:83 - error: Argument of type "tuple[str, Any]" cannot be assigned to parameter "artifact_name" of type "ArtifactName" in function "__init__"
+    "tuple[str, Any]" is not assignable to "str" (reportArgumentType)
+5 errors, 0 warnings, 0 informations

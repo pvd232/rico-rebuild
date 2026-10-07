@@ -1,36 +1,49 @@
 # Overnight checklist: turnkey model CLI
 
-Status: planned. Execution and scheduling await a separate instruction. All tasks
-below remain unchecked. Baseline inspected on October 7, 2026, at commit
-`2ceb18d514ed89d1bc306830c7ac51ec2b6ced82`.
+Status: integration implemented under the user's revised scope: connect existing
+components and use lightweight smoke checks, without retraining. The executable
+recipe is [TURNKEY_MODEL_CLI.md](../TURNKEY_MODEL_CLI.md). The checklist below
+records the original, broader plan; unchecked numerical execution tasks are
+outside the revised acceptance test. No GPU was started.
+
+Implemented: control-builder wiring, STRING parser integration, automatic native
+reference handoffs, resumable orchestration, optional training, separate
+checkpoint prediction and CPU evaluation. Fixture tests exercise the command
+connections. The CPU smoke check loads all four selected checkpoints and
+reproduces their saved HOLD scores. Full reports are retained under
+[archive/quality/turnkey-cli-20261007](../../archive/quality/turnkey-cli-20261007/).
+
+A fresh source-to-score run, control-bank refit and new GPU inference were not
+performed. Frozen model and benchmark pointers are unchanged.
 
 The outcome is one command that obtains the original source downloads, builds
 the shared inputs, trains MIL and Hopfield, selects checkpoints on TUNE, and
 saves HOLD predictions and scores. Separate commands must reload a checkpoint
 for inference and evaluate saved predictions.
 
-## Proposed interface
+## Implemented interface
 
-These commands describe the intended interface; implementation of
-`model_pipeline` remains pending. Follow the existing `rico.commands` convention.
+The implementation follows the existing `rico.commands` convention. Training
+is opt-in; the commands below request it explicitly.
 
 ```bash
 python -m rico.commands.model_pipeline run \
   --model both \
   --run-id full_rebuild \
-  --rebuild-inputs
+  --train --refit-control-programs
 
 python -m rico.commands.model_pipeline predict \
-  --run /absolute/path/to/model/run \
-  --split hold
+  --run /absolute/path/to/records/mil_123464_inference.json \
+  --split hold --output /absolute/path/to/predictions.npz
 
 python -m rico.commands.model_pipeline evaluate \
   --predictions /absolute/path/to/predictions.npz \
   --truth /absolute/path/to/benchmark_truth.npz
 ```
 
-`--model` should accept `mil`, `hopfield`, or `both`. `--rebuild-inputs` selects
-the original-source reconstruction path. Verified, unchanged upstream artifacts
+`--model` accepts `mil`, `hopfield`, or `both`. Input reconstruction is the
+default; `--train` additionally fits model weights. Verified, unchanged upstream
+artifacts
 can be reused; an explicit `--refit-control-programs` option requests a new bank
 fit. A fresh training run initializes new model weights. An explicit resume
 option preserves completed measurements and continues an interrupted run.
@@ -233,8 +246,9 @@ Commit boundary: tested documentation, final checks and run summaries.
 ## Overnight budget and stopping rule
 
 The planning allowance is six hours for integration and checks; numerical
-rebuild/training time is additional and must be measured. The start time and
-overnight scheduling remain pending.
+rebuild/training time is additional and must be measured. The user subsequently
+authorized a smaller integration and smoke-test task; this original budget does
+not describe work performed.
 
 | Budget | Work | Deliverable |
 |---|---|---|

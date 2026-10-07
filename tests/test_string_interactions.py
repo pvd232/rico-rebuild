@@ -8,7 +8,7 @@ import numpy as np
 
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.identifiers import GeneCatalog, GeneIdentity
-from tools.run_string_interactions import string_matrix
+from rico.priors.string import string_matrix
 
 
 def test_string_mapping_and_gene_edge_confidence(tmp_path: Path) -> None:
@@ -43,7 +43,8 @@ def test_string_mapping_and_gene_edge_confidence(tmp_path: Path) -> None:
         )
     output = tmp_path / "graph"
     path = string_matrix(
-        tmp_path,
+        tmp_path / "9606.protein.aliases.v12.0.txt.gz",
+        tmp_path / "9606.protein.links.v12.0.txt.gz",
         catalog_path,
         PerturbationSplitOrder(fit=("G1",), tune=("OLD2",), hold=("G3",)),
         output,
