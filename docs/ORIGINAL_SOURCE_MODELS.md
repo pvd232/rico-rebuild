@@ -43,7 +43,7 @@ and [STRING settings and coverage](../experiments/string_interactions_20261006/g
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL · STRING112 | 123464 | 0.6628920556 | 0.6245666906 |
+| MIL · STRING112 | 123464 | 0.6628920543 | 0.6245667841 |
 | Hopfield | 123457 | 0.6510025445 | 0.6029313668 |
 | Hopfield | 123458 | 0.6483377777 | 0.6037712098 |
 | Hopfield | 123459 | 0.6527180546 | 0.6077985963 |
@@ -67,7 +67,7 @@ Full numerical inputs remain on the persistent disk of `rico-source-l4-uswest4c`
 in `us-west4-c`, under `/home/machina/rico-treated-qc-20261006/experiments/`.
 MIL uses `string_interactions_20261006/artifacts/string112/`; Hopfield retains
 `treated_qc_ablation_20261006/artifacts/`. The
-[MIL artifact index](../experiments/string_interactions_20261006/artifact_index.json)
+[MIL artifact index](../experiments/mil_string112_certification_20261006/artifact_index.json)
 and [Hopfield artifact index](../experiments/treated_qc_ablation_20261006/artifact_index.json)
 record hashes and remote locations. The
 [control-input comparison](../experiments/control_target_repair_20261006/input_comparison.json)
@@ -81,8 +81,10 @@ matches and dictionary tensors. Hopfield was not retrained. STRING112 is the
 frozen MIL choice. Its native Viper counterpart passed
 independent full-pipeline confirmation: TUNE **0.6628920543**, HOLD
 **0.6245667841**, with exact model and HOLD-prediction agreement between native
-executions. The original direct checkpoint remains selected and differs slightly
-from the native checkpoint; its exact reproduction has not been established.
+executions. The independently confirmed native checkpoint is the current MIL
+model. The earlier direct checkpoint is
+[archived](../models/archive/direct_mil_string112_direct_20261006.json); exact
+reproduction of that earlier checkpoint has not been established.
 The [benchmark summary](STRING112_CERTIFICATION.md) links the official result
 and comparison. This confirmation covers prepared-input downloads and model
 execution, rather than a new original-source reconstruction. Hopfield has no

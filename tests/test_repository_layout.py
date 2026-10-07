@@ -47,12 +47,65 @@ def test_current_model_pointers_resolve_local_records(
         "artifact_index",
         "input_comparison",
     ]
-    assert model["independently_verified"] is False
+    assert model["independently_verified"] is (filename == "direct_mil.json")
     assert model["status"] == "FROZEN"
-    assert "native_confirmation" not in model
+    if filename == "direct_mil.json":
+        fields.extend(["native_candidate", "native_confirmation", "verification"])
+    else:
+        assert "native_confirmation" not in model
     assert "checkpoint_replay" not in model
     for field in fields:
         assert (ROOT / model[field]).is_file(), (filename, field, model[field])
+
+
+def test_current_mil_checkpoint_matches_independent_native_confirmation() -> None:
+    """Bind the selected MIL checkpoint and scores to its exact native confirmation."""
+    model = json.loads((ROOT / "models/direct_mil.json").read_text())
+    native = yaml.safe_load((ROOT / model["native_confirmation"]).read_text())
+    verification = json.loads((ROOT / model["verification"]).read_text())
+    publication = json.loads(
+        (ROOT / model["native_benchmark"]["publication"]).read_text()
+    )
+    candidate = (ROOT / model["native_candidate"]).read_bytes()
+    assert native["status"] == verification["status"] == "verified"
+    assert len(candidate) == native["run"]["bytes"]
+    assert hashlib.sha256(candidate).hexdigest() == native["run"]["sha256"]
+    assert verification["candidate"] == model["native_candidate"]
+    assert verification["confirmation"] == model["native_confirmation"]
+    assert all(
+        artifact["passed"]
+        and artifact["candidate_digest"] == artifact["confirmation_digest"]
+        for artifact in native["artifacts"]
+    )
+    metric = next(m for m in native["metrics"] if m["metric_id"] == "pearson_delta")
+    assert metric["matched"]
+    assert metric["candidate_value"] == metric["confirmation_value"]
+    assert metric["candidate_value"] == model["canonical_HOLD_PD"]
+    assert (
+        model["canonical_TUNE_PD"]
+        == verification["training_comparison"]["tune"]["pearson_delta"]
+    )
+    assert publication["all_cloud_files_verified"]
+    assert publication["run_graph_verified_after_promotion"]
+    for field in ("selected_checkpoint", "tune_predictions", "hold_predictions"):
+        selected = model[field]
+        published = publication["files"][selected["path"]]
+        assert selected["sha256"] == published["sha256"]
+        assert selected["bytes"] == published["bytes"]
+        assert selected["stored_at"] == published["stored_at"]
+        assert selected["stored_at"]["kind"] == "gcs"
+    assert model["selected_checkpoint"]["sha256"] == verification["checkpoint_sha256"]
+    previous = json.loads((ROOT / model["previous_checkpoint"]).read_text())
+    assert (
+        previous["selected_checkpoint"]["sha256"]
+        == verification["reference_checkpoint_sha256"]
+    )
+    assert (
+        previous["selected_checkpoint"]["sha256"]
+        != model["selected_checkpoint"]["sha256"]
+    )
+    assert previous["independently_verified"] is False
+    assert verification["exact_training_reproduction"] is False
 
 
 def test_historical_mil_checkpoint_keeps_its_producing_run_identity() -> None:

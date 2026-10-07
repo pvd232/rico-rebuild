@@ -72,8 +72,8 @@ def test_retired_mil_choices_are_rejected(
         MILTrainConfig.model_validate(stage_override)
 
 
-def test_current_benchmark_index_matches_saved_direct_measurements() -> None:
-    """Bind adopted scores to their saved experiment without inheriting old confirmations."""
+def test_current_benchmark_index_matches_saved_measurements() -> None:
+    """Bind adopted scores and verification status to each model's saved records."""
     index = json.loads((ROOT / "benchmarks/current.json").read_text())
     assert set(index["models"]) == {"mil", "hopfield"}
     for family, entry in index["models"].items():
@@ -90,8 +90,14 @@ def test_current_benchmark_index_matches_saved_direct_measurements() -> None:
         )
         assert row["HOLD"] == entry["HOLD_pearson_delta"]
         assert row["TUNE"] == entry["TUNE_pearson_delta"]
-        assert entry["independently_verified"] is False
-        assert "verification" not in entry
+        assert entry["independently_verified"] == pointer["independently_verified"]
+        if family == "mil":
+            assert entry["independently_verified"] is True
+            assert entry["verification"] == pointer["verification"]
+            assert entry["native_confirmation"] == pointer["native_confirmation"]
+        else:
+            assert entry["independently_verified"] is False
+            assert "verification" not in entry
     assert not any(
         p.name.startswith("cluster64") for p in (ROOT / "benchmarks").iterdir()
     )

@@ -19,7 +19,10 @@ to 128 lowers HOLD by 0.0035692203. These are single-seed development comparison
 they do not establish a reliable advantage across seeds. Retain 112 coordinates
 unless another requirement justifies the extra width. The user adopted STRING112;
 the [MIL pointer](../../models/direct_mil.json) and [benchmark index](../../benchmarks/current.json)
-now identify that checkpoint. Viper certification remains pending.
+now select the independently confirmed native checkpoint for that configuration.
+The [Viper benchmark](../../docs/STRING112_CERTIFICATION.md) records its scores
+and confirmation. The direct checkpoint measured here is
+[archived](../../models/archive/direct_mil_string112_direct_20261006.json).
 
 ## Source and transformation
 

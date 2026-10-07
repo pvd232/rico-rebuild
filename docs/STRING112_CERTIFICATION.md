@@ -4,7 +4,10 @@
 Family64 and STRING112**, seed **123464**. Candidate and confirmation have
 identical model-artifact and HOLD-prediction digests and identical HOLD scores.
 The independent confirmation reran the complete six-stage model pipeline,
-including training.
+including training. The independently confirmed native checkpoint is the
+current MIL model. The
+[earlier direct checkpoint](../models/archive/direct_mil_string112_direct_20261006.json)
+is retained as a historical comparison.
 
 | Execution | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|
@@ -21,6 +24,7 @@ model development, so these remain development results.
 - [Official benchmark result](../experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml): artifact digests, metric values and `status: verified`.
 - [Verification summary](../experiments/mil_string112_certification_20261006/verification.json).
 - [Training comparison](../experiments/mil_string112_certification_20261006/training_comparison.json).
+- [Current checkpoint download catalogue](../configs/inputs/mil_frozen_bundle.json): the same eight inputs, associated with the selected native checkpoint.
 - [Prepared-input download catalogue](../experiments/mil_string112_certification_20261006/bundle.json): eight files with SHA-256 hashes, byte counts and authenticated download locations.
 - [Input acquisition](../experiments/mil_string112_certification_20261006/acquisition.json).
 - [Current model pointer](../models/direct_mil.json): the selected checkpoint and its verification status.

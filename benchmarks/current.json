@@ -4,19 +4,19 @@
   "status": "FROZEN",
   "ot_treated_population": "all original FIT and TUNE cells",
   "control_correction": "zero",
-  "selection_reason": "User selected all-treated OT, aligned control Family64 supervision and STRING112 for MIL. Native MIL counterpart independently confirmed; original direct checkpoint remains selected. HOLD scores are development results.",
+  "selection_reason": "User selected the independently confirmed native MIL checkpoint with all-treated OT, aligned control Family64 and STRING112. Hopfield remains unchanged. HOLD scores are development results.",
   "models": {
     "mil": {
       "model_id": "direct_mil_all_treated_control_aligned_string112_20261006",
       "configuration": "experiments/string_interactions_20261006/sources.json",
       "model_inputs": "configs/inputs/mil.json",
-      "measurement": "experiments/string_interactions_20261006/results.json",
-      "independently_verified": false,
+      "measurement": "experiments/mil_string112_certification_20261006/results.json",
+      "independently_verified": true,
       "model_pointer": "models/direct_mil.json",
-      "HOLD_pearson_delta": 0.6245666905880851,
-      "TUNE_pearson_delta": 0.662892055555348,
+      "HOLD_pearson_delta": 0.6245667841450133,
+      "TUNE_pearson_delta": 0.6628920542935494,
       "trial": "string112",
-      "verification_status": "Native counterpart independently confirmed; original direct checkpoint not independently confirmed.",
+      "verification_status": "Viper candidate and independent full-pipeline confirmation passed with exact model and HOLD-prediction agreement.",
       "native_benchmark": {
         "status": "verified",
         "independently_verified": true,
@@ -63,7 +63,10 @@
         },
         "publication": "experiments/mil_string112_certification_20261006/publication.json",
         "snapshot_archive": "experiments/mil_string112_certification_20261006/snapshot_archive.json"
-      }
+      },
+      "verification": "experiments/mil_string112_certification_20261006/verification.json",
+      "native_candidate": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml",
+      "native_confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml"
     },
     "hopfield": {
       "model_id": "asymmetric_hopfield_all_treated_ot_20261006",

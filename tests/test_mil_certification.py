@@ -1,5 +1,6 @@
 """Check frozen-input download declarations and exact prediction comparisons."""
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,26 @@ from rico.commands.certify_mil import (
 )
 from rico.plans.model_inputs import DATASET_FILES
 from rico.priors.sources import PrimitiveSourceFile
+
+
+def test_current_download_catalogue_identifies_selected_checkpoint() -> None:
+    """Use the verified checkpoint with unchanged prepared-input download identities."""
+    root = Path(__file__).resolve().parents[1]
+    model = json.loads((root / "models/direct_mil.json").read_text())
+    inputs = json.loads((root / model["model_inputs"]).read_text())
+    current = FrozenMILBundle.model_validate_json(
+        (root / inputs["storage"]["frozen_download_catalogue"]).read_bytes()
+    )
+    original = FrozenMILBundle.model_validate_json(
+        (
+            root / "experiments/mil_string112_certification_20261006/bundle.json"
+        ).read_bytes()
+    )
+    assert current.model_id == model["model_id"]
+    assert current.checkpoint_sha256 == model["selected_checkpoint"]["sha256"]
+    assert current.checkpoint_sha256 != original.checkpoint_sha256
+    assert current.files == original.files
+    assert current.original_source_records == original.original_source_records
 
 
 def bundle() -> FrozenMILBundle:

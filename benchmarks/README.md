@@ -5,15 +5,16 @@ their measurements and verification status. Model pointers remain the checkpoint
 authority.
 
 MIL uses all-treated OT, aligned control Family64 supervision and STRING112:
-seed **123464**, TUNE **0.6628920556**, HOLD **0.6245666906**. Hopfield retains
+seed **123464**, TUNE **0.6628920543**, HOLD **0.6245667841**. Hopfield retains
 its all-treated OT checkpoints, with three-seed mean HOLD **0.6048337243** and
 canonical seed **123457**. Both use zero added expression correction.
 [Current methods](../docs/ORIGINAL_SOURCE_MODELS.md) describe these choices.
 These are saved development measurements. The native MIL counterpart passed
 [Viper independent confirmation](../docs/STRING112_CERTIFICATION.md), with HOLD
 **0.6245667841** and exact model/prediction agreement between native executions.
-The original direct checkpoint remains selected; the confirmation applies to the
-native checkpoint. Hopfield has no new confirmation.
+The independently confirmed native checkpoint is the current MIL model.
+The earlier direct checkpoint is [archived](../models/archive/direct_mil_string112_direct_20261006.json).
+Hopfield has no new confirmation.
 
 Viper owns `BenchmarkSpec` and `BenchmarkResult`: evaluation inputs, metrics,
 criteria and independent candidate/confirmation comparisons. Native declarations
