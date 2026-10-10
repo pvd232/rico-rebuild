@@ -50,18 +50,22 @@ def predict_checkpoint(
     device: torch.device,
 ) -> dict[str, np.ndarray]:
     """Apply one saved encoder and policy to both ordered query splits."""
-    saved = torch.load(checkpoint, map_location=device, weights_only=True)
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     model = HopfieldEncoder(192, saved["hidden_dim"], saved["latent_dim"]).to(device)
     model.load_state_dict(saved["state_dict"], strict=True)
     model.eval()
+    donor_keys = donor_keys.to(device)
+    response_values = fit_data["values"].to(device)
     predictions = {}
     with torch.no_grad():
         donors = model(views(torch.zeros_like(donor_keys), donor_keys))
         for split in SPLITS:
-            query = model(views(queries["family_" + split]))
+            query = model(views(queries["family_" + split].to(device)))
             weights = calibrated_weights(query @ donors.T, saved["policy"])
             predictions[split] = (
-                (weights @ fit_data["values"] + queries["shift_" + split]).cpu().numpy()
+                (weights @ response_values + queries["shift_" + split].to(device))
+                .cpu()
+                .numpy()
             )
     return predictions
 
@@ -72,13 +76,13 @@ def predict_certified(context: StageContext[LocalPredictionConfig]) -> None:
     device = torch.device(str(context.config.device))
     configure_reproducible_torch(123457, device)
     fit_data = torch.load(
-        context.inputs["fit_data"], map_location=device, weights_only=True
+        context.inputs["fit_data"], map_location="cpu", weights_only=True
     )
     queries = torch.load(
-        context.inputs["queries"], map_location=device, weights_only=True
+        context.inputs["queries"], map_location="cpu", weights_only=True
     )
     donor_keys = torch.load(
-        context.inputs["keys"], map_location=device, weights_only=True
+        context.inputs["keys"], map_location="cpu", weights_only=True
     )["key"]
     destination = context.outputs["predictions"]
     destination.mkdir(parents=True, exist_ok=True)

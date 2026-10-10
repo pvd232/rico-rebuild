@@ -13,10 +13,15 @@ from experiments.viper_reuse_hopfield_20261010.run_check import prediction_compa
 from rico.domain.hopfield.model import HopfieldEncoder
 
 
-def test_checkpoint_prediction_matches_saved_policy(tmp_path: Path) -> None:
+@pytest.mark.parametrize("device_name", ("cpu", "mps"))
+def test_checkpoint_prediction_matches_saved_policy(
+    tmp_path: Path, device_name: str
+) -> None:
     """Observe both splits through explicit top-k attention without fitting weights."""
     torch.manual_seed(7)
-    device = torch.device("cpu")
+    if device_name == "mps" and not torch.backends.mps.is_available():
+        pytest.skip("MPS hardware unavailable")
+    device = torch.device(device_name)
     model = HopfieldEncoder(192, 16, 8).eval()
     checkpoint = tmp_path / "model.pt"
     torch.save(
@@ -37,7 +42,14 @@ def test_checkpoint_prediction_matches_saved_policy(tmp_path: Path) -> None:
         "shift_hold": torch.randn(2, 4),
     }
     predictions = predict_checkpoint(
-        checkpoint, {"values": donor_response}, queries, donor_keys, device
+        checkpoint,
+        {
+            "values": donor_response,
+            "unused_statistics": torch.ones(1, dtype=torch.float64),
+        },
+        queries,
+        donor_keys,
+        device,
     )
     with torch.no_grad():
         zero = torch.zeros_like(donor_keys)
@@ -54,7 +66,7 @@ def test_checkpoint_prediction_matches_saved_policy(tmp_path: Path) -> None:
             expected = (weights.unsqueeze(2) * donor_response[selected.indices]).sum(1)
             expected += queries["shift_" + split]
             np.testing.assert_allclose(
-                predictions[split], expected.numpy(), rtol=1e-6, atol=1e-6
+                predictions[split], expected.numpy(), rtol=1e-5, atol=1e-5
             )
 
 

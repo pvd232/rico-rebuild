@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
-import subprocess
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -33,7 +32,7 @@ from viper.authoring import (
 )
 from viper.evidence import VerificationPolicy
 from viper.outputs import StageOutputs, output
-from viper.references import GitFileRef, GitSource
+from viper.references import GitFileRef
 from viper.restoration import ArtifactRestoreSelector
 from viper.runtime import LocalEnvSpec, observe_python_env
 from viper.stages import ResolvedInternalSpec
@@ -49,6 +48,7 @@ from experiments.viper_reuse_hopfield_20261010.prediction_stage import (
 )
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
+from rico.repository import git_source_environment, read_git_source
 
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parents[1]
@@ -120,17 +120,7 @@ def run_check(label: str, device: Literal["cpu", "mps"], repeats: int) -> Path:
         raise FileExistsError(diagnostic)
     diagnostic.parent.mkdir(parents=True, exist_ok=True)
     inputs, models = certified_inputs(ROOT)
-    source = GitSource.model_validate(
-        {
-            "repository": "https://github.com/pvd232/rico-rebuild.git",
-            "commit": subprocess.run(
-                ("git", "-C", str(ROOT), "rev-parse", "HEAD"),
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout.strip(),
-        }
-    )
+    source = read_git_source(ROOT)
     prediction = stage(
         predict_certified,
         stage_id="predict_certified_hopfield",
@@ -178,9 +168,11 @@ def run_check(label: str, device: Literal["cpu", "mps"], repeats: int) -> Path:
     original_predictions: Path | None = None
     for index in range(repeats):
         started = time.perf_counter()
-        completed = execution.run(
-            plan(experiment=study, source=source, env=environment), repository_root=ROOT
-        )
+        with git_source_environment(source):
+            completed = execution.run(
+                plan(experiment=study, source=source, env=environment),
+                repository_root=ROOT,
+            )
         wall_seconds = time.perf_counter() - started
         run_directory = completed.path.parent
         stage_ref = completed.latest_attempt.resolved_stages[0]

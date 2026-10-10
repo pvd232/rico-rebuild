@@ -33,6 +33,17 @@ experiments/viper_reuse_hopfield_20261010`, the experiment pytest file, and fina
 non-mutating Ruff checks. Pyright reported zero errors; all three tests passed;
 both final Ruff checks passed.
 
+The first MPS attempt stopped while loading prepared inputs: unused float64
+statistics cannot be transferred to MPS. No model forward pass completed.
+The adapter now loads saved tensors on CPU and moves only the float32 tensors
+used by inference to the requested device. The regression test exercises both
+CPU and MPS with unused float64 statistics present. The runner now uses the
+repository's existing Git-source helpers to normalize SSH origins within the
+execution process, without changing the configured remote.
+
+After these repairs, Pyright reported zero errors, all four tests passed, both
+final Ruff checks passed, and the active-source Pyrefly scan reported zero errors.
+
 Repository-wide reports cover 289 active and 49 archived Python files. Active
 Ruff and Pyrefly passed with zero findings/errors. Archived Ruff failed with
 629 findings and archived Pyrefly failed with 528 errors. The archived files
