@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
+import subprocess
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -32,8 +33,7 @@ from viper.authoring import (
 )
 from viper.evidence import VerificationPolicy
 from viper.outputs import StageOutputs, output
-from viper.references import GitFileRef
-from viper.repository import read_source
+from viper.references import GitFileRef, GitSource
 from viper.restoration import ArtifactRestoreSelector
 from viper.runtime import LocalEnvSpec, observe_python_env
 from viper.stages import ResolvedInternalSpec
@@ -120,7 +120,17 @@ def run_check(label: str, device: Literal["cpu", "mps"], repeats: int) -> Path:
         raise FileExistsError(diagnostic)
     diagnostic.parent.mkdir(parents=True, exist_ok=True)
     inputs, models = certified_inputs(ROOT)
-    source = read_source(ROOT)
+    source = GitSource.model_validate(
+        {
+            "repository": "https://github.com/pvd232/rico-rebuild.git",
+            "commit": subprocess.run(
+                ("git", "-C", str(ROOT), "rev-parse", "HEAD"),
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip(),
+        }
+    )
     prediction = stage(
         predict_certified,
         stage_id="predict_certified_hopfield",
