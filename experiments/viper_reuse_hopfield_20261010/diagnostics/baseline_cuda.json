@@ -1,0 +1,1620 @@
+{
+  "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "device": "cuda",
+  "source_commit": "db4b4211d9462b2592abb5ceeb75286acd06c3bd",
+  "comparison_standard": "exact dtype, prediction bits, axes and CPU score; zero tolerance",
+  "scope": "checkpoint inference, input capture and complete run verification; no training",
+  "runs": [
+    {
+      "run": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J56FBW5KJ6R5QJPEX5CQAQ/resolved.yaml",
+      "reference": {
+        "sha256": "2b8e3c663287d0e0d5002c999b187c0e92fc819845b8c5f995957d0208232fbe",
+        "bytes": 1046,
+        "stored_at": {
+          "kind": "local",
+          "workspace": "/home/machina/rico-viper-parity-20261010",
+          "store": ".viper/store",
+          "store_id": "aaba899add8892859aa09da03c9b9eb0",
+          "commit": "a1eaa5df610cff6404eeff6bf145c21f0bd3fd4028a59f27ec8e8f64b95c0eac",
+          "path": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J56FBW5KJ6R5QJPEX5CQAQ/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "wall_seconds": 22.10185588300004,
+      "stage_reference": {
+        "stage_id": "predict_certified_hopfield",
+        "snapshot": {
+          "kind": "local",
+          "workspace": "/home/machina/rico-viper-parity-20261010",
+          "store": ".viper/store",
+          "store_id": "aaba899add8892859aa09da03c9b9eb0",
+          "commit": "19df5b6ebd7876838df6578f885fb5a86742775e8eb3224c1ebec3aa39377be5"
+        },
+        "resolved_spec": {
+          "sha256": "c5603c25c169ec585f423dc3df161d5b6234ca5d2552c8a3cf2f01bb8b308942",
+          "bytes": 17961,
+          "path": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J56FBW5KJ6R5QJPEX5CQAQ/stages/predict_certified_hopfield/resolved.yaml"
+        }
+      },
+      "verified": true,
+      "completion": {
+        "kind": "executed",
+        "source": {
+          "sha256": "267bcc2e49fe6e878ab2a200c9311310f39cd8ab4c5e7fec87c9358d0a441643",
+          "bytes": 4346,
+          "stored_at": {
+            "kind": "git",
+            "repository": "https://github.com/pvd232/rico-rebuild.git",
+            "commit": "db4b4211d9462b2592abb5ceeb75286acd06c3bd",
+            "path": "experiments/viper_reuse_hopfield_20261010/prediction_stage.py"
+          }
+        },
+        "env": {
+          "kind": "local",
+          "compute": {
+            "kind": "cuda",
+            "model": "NVIDIA L4",
+            "count": 1
+          },
+          "lockfile": {
+            "sha256": "0e0bf6bb1a441c895093a705dd27c53471f57473ac538cfc1cec8327950bb992",
+            "bytes": 1254,
+            "stored_at": {
+              "kind": "git",
+              "repository": "https://github.com/pvd232/rico-rebuild.git",
+              "commit": "db4b4211d9462b2592abb5ceeb75286acd06c3bd",
+              "path": "pyproject.toml"
+            }
+          },
+          "python_env": {
+            "python_version": "3.13.15",
+            "distributions": [
+              {
+                "name": "anndata",
+                "version": "0.12.19"
+              },
+              {
+                "name": "annotated-types",
+                "version": "0.8.0"
+              },
+              {
+                "name": "anyio",
+                "version": "4.15.1"
+              },
+              {
+                "name": "array-api-compat",
+                "version": "1.15.0"
+              },
+              {
+                "name": "certifi",
+                "version": "2026.7.22"
+              },
+              {
+                "name": "cffi",
+                "version": "2.1.1"
+              },
+              {
+                "name": "charset-normalizer",
+                "version": "3.5.1"
+              },
+              {
+                "name": "click",
+                "version": "8.5.0"
+              },
+              {
+                "name": "cloudpickle",
+                "version": "3.1.2"
+              },
+              {
+                "name": "contourpy",
+                "version": "1.4.0"
+              },
+              {
+                "name": "cryptography",
+                "version": "50.0.1"
+              },
+              {
+                "name": "cuda-bindings",
+                "version": "13.4.3"
+              },
+              {
+                "name": "cuda-pathfinder",
+                "version": "1.8.2"
+              },
+              {
+                "name": "cuda-toolkit",
+                "version": "13.0.3.0"
+              },
+              {
+                "name": "cycler",
+                "version": "0.12.1"
+              },
+              {
+                "name": "donfig",
+                "version": "0.8.1.post1"
+              },
+              {
+                "name": "fast-array-utils",
+                "version": "1.5"
+              },
+              {
+                "name": "filelock",
+                "version": "4.0.3"
+              },
+              {
+                "name": "fonttools",
+                "version": "4.65.0"
+              },
+              {
+                "name": "formulaic",
+                "version": "1.2.2"
+              },
+              {
+                "name": "fsspec",
+                "version": "2026.9.0"
+              },
+              {
+                "name": "google-api-core",
+                "version": "2.37.0"
+              },
+              {
+                "name": "google-auth",
+                "version": "2.58.0"
+              },
+              {
+                "name": "google-cloud-core",
+                "version": "2.7.0"
+              },
+              {
+                "name": "google-cloud-storage",
+                "version": "3.14.1"
+              },
+              {
+                "name": "google-crc32c",
+                "version": "1.8.0"
+              },
+              {
+                "name": "google-resumable-media",
+                "version": "2.10.2"
+              },
+              {
+                "name": "googleapis-common-protos",
+                "version": "1.75.3"
+              },
+              {
+                "name": "h11",
+                "version": "0.16.0"
+              },
+              {
+                "name": "h5py",
+                "version": "3.16.0"
+              },
+              {
+                "name": "hf-xet",
+                "version": "1.6.0"
+              },
+              {
+                "name": "httpcore",
+                "version": "1.0.9"
+              },
+              {
+                "name": "httpx",
+                "version": "0.28.1"
+              },
+              {
+                "name": "huggingface-hub",
+                "version": "1.32.0"
+              },
+              {
+                "name": "idna",
+                "version": "3.20"
+              },
+              {
+                "name": "iniconfig",
+                "version": "2.3.0"
+              },
+              {
+                "name": "interface-meta",
+                "version": "2.0.1"
+              },
+              {
+                "name": "jinja2",
+                "version": "3.1.6"
+              },
+              {
+                "name": "joblib",
+                "version": "1.6.0"
+              },
+              {
+                "name": "kiwisolver",
+                "version": "1.5.1"
+              },
+              {
+                "name": "legacy-api-wrap",
+                "version": "1.5"
+              },
+              {
+                "name": "llvmlite",
+                "version": "0.49.0"
+              },
+              {
+                "name": "markupsafe",
+                "version": "3.0.3"
+              },
+              {
+                "name": "matplotlib",
+                "version": "3.11.2"
+              },
+              {
+                "name": "mpmath",
+                "version": "1.3.0"
+              },
+              {
+                "name": "msgspec",
+                "version": "0.21.1"
+              },
+              {
+                "name": "narwhals",
+                "version": "2.26.0"
+              },
+              {
+                "name": "natsort",
+                "version": "8.4.0"
+              },
+              {
+                "name": "networkx",
+                "version": "3.7"
+              },
+              {
+                "name": "nodeenv",
+                "version": "1.10.0"
+              },
+              {
+                "name": "numba",
+                "version": "0.67.0"
+              },
+              {
+                "name": "numcodecs",
+                "version": "0.16.5"
+              },
+              {
+                "name": "numpy",
+                "version": "2.5.3"
+              },
+              {
+                "name": "nvidia-cublas",
+                "version": "13.1.1.3"
+              },
+              {
+                "name": "nvidia-cuda-cupti",
+                "version": "13.0.85"
+              },
+              {
+                "name": "nvidia-cuda-nvrtc",
+                "version": "13.0.88"
+              },
+              {
+                "name": "nvidia-cuda-runtime",
+                "version": "13.0.96"
+              },
+              {
+                "name": "nvidia-cudnn-cu13",
+                "version": "9.24.0.43"
+              },
+              {
+                "name": "nvidia-cufft",
+                "version": "12.0.0.61"
+              },
+              {
+                "name": "nvidia-cufile",
+                "version": "1.15.1.6"
+              },
+              {
+                "name": "nvidia-curand",
+                "version": "10.4.0.35"
+              },
+              {
+                "name": "nvidia-cusolver",
+                "version": "12.0.4.66"
+              },
+              {
+                "name": "nvidia-cusparse",
+                "version": "12.6.3.3"
+              },
+              {
+                "name": "nvidia-cusparselt-cu13",
+                "version": "0.8.1"
+              },
+              {
+                "name": "nvidia-nccl-cu13",
+                "version": "2.30.7"
+              },
+              {
+                "name": "nvidia-nvjitlink",
+                "version": "13.4.92"
+              },
+              {
+                "name": "nvidia-nvshmem-cu13",
+                "version": "3.4.5"
+              },
+              {
+                "name": "nvidia-nvtx",
+                "version": "13.0.85"
+              },
+              {
+                "name": "opentelemetry-api",
+                "version": "1.44.0"
+              },
+              {
+                "name": "packaging",
+                "version": "26.3"
+              },
+              {
+                "name": "pandas",
+                "version": "2.3.3"
+              },
+              {
+                "name": "patsy",
+                "version": "1.0.3"
+              },
+              {
+                "name": "pillow",
+                "version": "12.3.0"
+              },
+              {
+                "name": "pip",
+                "version": "26.2.1"
+              },
+              {
+                "name": "pluggy",
+                "version": "1.6.0"
+              },
+              {
+                "name": "proto-plus",
+                "version": "1.28.4"
+              },
+              {
+                "name": "protobuf",
+                "version": "7.36.1"
+              },
+              {
+                "name": "pyasn1",
+                "version": "0.6.4"
+              },
+              {
+                "name": "pyasn1-modules",
+                "version": "0.4.2"
+              },
+              {
+                "name": "pycparser",
+                "version": "3.0"
+              },
+              {
+                "name": "pydantic",
+                "version": "2.13.5"
+              },
+              {
+                "name": "pydantic-core",
+                "version": "2.46.5"
+              },
+              {
+                "name": "pygments",
+                "version": "2.21.0"
+              },
+              {
+                "name": "pynndescent",
+                "version": "0.6.0"
+              },
+              {
+                "name": "pyparsing",
+                "version": "3.3.2"
+              },
+              {
+                "name": "pyrefly",
+                "version": "1.3.2"
+              },
+              {
+                "name": "pyright",
+                "version": "1.1.414"
+              },
+              {
+                "name": "pytest",
+                "version": "9.1.1"
+              },
+              {
+                "name": "python-dateutil",
+                "version": "2.9.0.post0"
+              },
+              {
+                "name": "pytz",
+                "version": "2026.3.post1"
+              },
+              {
+                "name": "pyyaml",
+                "version": "6.0.3"
+              },
+              {
+                "name": "rdflib",
+                "version": "7.6.0"
+              },
+              {
+                "name": "requests",
+                "version": "2.34.2"
+              },
+              {
+                "name": "rico",
+                "version": "0.1.0"
+              },
+              {
+                "name": "ruff",
+                "version": "0.13.3"
+              },
+              {
+                "name": "scanpy",
+                "version": "1.12.4"
+              },
+              {
+                "name": "scikit-learn",
+                "version": "1.9.1"
+              },
+              {
+                "name": "scikit-misc",
+                "version": "0.5.2"
+              },
+              {
+                "name": "scipy",
+                "version": "1.18.1"
+              },
+              {
+                "name": "scverse-misc",
+                "version": "0.1.6"
+              },
+              {
+                "name": "seaborn",
+                "version": "0.13.2"
+              },
+              {
+                "name": "session-info2",
+                "version": "0.4.2"
+              },
+              {
+                "name": "setuptools",
+                "version": "84.0.0"
+              },
+              {
+                "name": "six",
+                "version": "1.17.0"
+              },
+              {
+                "name": "statsmodels",
+                "version": "0.15.0"
+              },
+              {
+                "name": "sympy",
+                "version": "1.14.0"
+              },
+              {
+                "name": "threadpoolctl",
+                "version": "3.7.0"
+              },
+              {
+                "name": "torch",
+                "version": "2.14.0"
+              },
+              {
+                "name": "torchdata",
+                "version": "0.11.0"
+              },
+              {
+                "name": "tqdm",
+                "version": "4.70.1"
+              },
+              {
+                "name": "triton",
+                "version": "3.8.0"
+              },
+              {
+                "name": "typing-extensions",
+                "version": "4.16.0"
+              },
+              {
+                "name": "typing-inspection",
+                "version": "0.4.4"
+              },
+              {
+                "name": "tzdata",
+                "version": "2026.4"
+              },
+              {
+                "name": "umap-learn",
+                "version": "0.5.12"
+              },
+              {
+                "name": "urllib3",
+                "version": "2.8.0"
+              },
+              {
+                "name": "viper-provenance",
+                "version": "0.1.0a5"
+              },
+              {
+                "name": "wrapt",
+                "version": "2.4.1"
+              },
+              {
+                "name": "zarr",
+                "version": "3.4.0"
+              }
+            ]
+          }
+        },
+        "execution_context": {
+          "host": {
+            "provider": "local",
+            "operating_system": "Linux",
+            "release": "6.8.0-1070-gcp",
+            "architecture": "x86_64"
+          },
+          "cpu": {
+            "architecture": "x86_64",
+            "model": "x86_64",
+            "instruction_features": [
+              "X86_V2",
+              "X86_V3",
+              "X86_V4"
+            ]
+          },
+          "backend": {
+            "kind": "cuda",
+            "gpu_devices": [
+              {
+                "ordinal": 0,
+                "model": "NVIDIA L4",
+                "compute_capability_major": 8,
+                "compute_capability_minor": 9,
+                "memory_bytes": 23659151360
+              }
+            ],
+            "nvidia_driver_version": "580.126.20",
+            "pytorch_cuda_version": "13.0",
+            "cudnn_version": "92400"
+          },
+          "numerical_runtime": {
+            "python_version": "3.13.15",
+            "pytorch_version": "2.14.0+cu130",
+            "numpy_version": "2.5.3",
+            "blas": {
+              "implementation": "scipy-openblas",
+              "version": "0.3.34.106.0"
+            },
+            "lapack": {
+              "implementation": "scipy-openblas",
+              "version": "0.3.34.106.0"
+            },
+            "native_thread_pools": [
+              {
+                "implementation": "pytorch_intraop",
+                "version": "2.14.0+cu130",
+                "threads": 1
+              },
+              {
+                "implementation": "pytorch_interop",
+                "version": "2.14.0+cu130",
+                "threads": 1
+              }
+            ]
+          }
+        },
+        "startup": {
+          "env": {
+            "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+            "CUDA_VISIBLE_DEVICES": "0",
+            "MKL_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+            "PYTHONHASHSEED": "123457"
+          },
+          "observed_controls": {
+            "backend": "cuda",
+            "deterministic_algorithms": true,
+            "deterministic_warn_only": false,
+            "cudnn_deterministic": true,
+            "cudnn_benchmark": false,
+            "cudnn_allow_tf32": false,
+            "float32_matmul_precision": "highest",
+            "torch_intraop_threads": 1,
+            "torch_interop_threads": 1,
+            "autocast_enabled": false,
+            "autocast_dtype": null
+          },
+          "reproducibility": {
+            "determinism": {
+              "deterministic_algorithms": true,
+              "deterministic_warn_only": false,
+              "cudnn_deterministic": true,
+              "cudnn_benchmark": false,
+              "cublas_workspace_config": ":4096:8"
+            },
+            "precision": {
+              "float32_matmul_precision": "highest",
+              "cudnn_allow_tf32": false,
+              "autocast_enabled": false,
+              "autocast_dtype": null
+            },
+            "parallelism": {
+              "process_count": 1,
+              "torch_intraop_threads": 1,
+              "torch_interop_threads": 1,
+              "dataloader": {
+                "workers": 0,
+                "prefetch_factor": null,
+                "persistent_workers": false,
+                "in_order": true
+              }
+            },
+            "numpy_randomness": {
+              "generators": {},
+              "capture_legacy_global": true
+            }
+          },
+          "generators": [
+            {
+              "family": "python",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "c0cdee1b0c50e8ebb5ab0f3b472413d2e8beb346c4eae07f97c47574ca2ae84e"
+            },
+            {
+              "family": "numpy_legacy",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "e147f9f3c6a327246421f2178c50a33424deca95f9928c6469ac9a3d7f241896"
+            },
+            {
+              "family": "torch_cpu",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "6077a15ecb69d4d36a50e66e2b9e2689253570f79d4ccfb33e3ca04280140b6e"
+            },
+            {
+              "family": "torch_cuda",
+              "seed": 123457,
+              "name": null,
+              "device_index": 0,
+              "state_sha256": "e0f71aff250ee2abf9b221c689430f7378d10ff921b506c849e3e38e2d6f8323"
+            }
+          ]
+        },
+        "invocation": {
+          "sha256": "0b41568c1c8b2f6ff959c54d2618092270b951b1a284da1c4dd0185b4e28452b",
+          "bytes": 4216,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/home/machina/rico-viper-parity-20261010",
+            "store": ".viper/store",
+            "store_id": "aaba899add8892859aa09da03c9b9eb0",
+            "commit": "5d76d37f53e49c43880e71203ff073b2e76b550889f81a4929f98c9008d453bb",
+            "path": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J56FBW5KJ6R5QJPEX5CQAQ/attempts/1/invocations/predict_certified_hopfield.yaml"
+          },
+          "kind": "stage_invocation"
+        },
+        "command": [
+          "python",
+          "-m",
+          "viper._workers.stages"
+        ]
+      },
+      "reuse_receipt": null,
+      "compute": {
+        "device": "cuda",
+        "compute_seconds": {
+          "123457": 0.520739084000013,
+          "123458": 0.02195583100001386,
+          "123459": 0.02330410199999733
+        }
+      },
+      "comparison": {
+        "123457_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6510025396828003,
+          "reference_pearson_delta": 0.6510025396828003,
+          "score_difference": 0.0,
+          "score_exact": true
+        },
+        "123457_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6029312755729538,
+          "reference_pearson_delta": 0.6029312755729538,
+          "score_difference": 0.0,
+          "score_exact": true
+        },
+        "123458_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6483377789314179,
+          "reference_pearson_delta": 0.6483377789314179,
+          "score_difference": 0.0,
+          "score_exact": true
+        },
+        "123458_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6037712135895118,
+          "reference_pearson_delta": 0.6037712135895118,
+          "score_difference": 0.0,
+          "score_exact": true
+        },
+        "123459_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6527180537429521,
+          "reference_pearson_delta": 0.6527180537429521,
+          "score_difference": 0.0,
+          "score_exact": true
+        },
+        "123459_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6077985934874782,
+          "reference_pearson_delta": 0.6077985934874782,
+          "score_difference": 0.0,
+          "score_exact": true
+        }
+      },
+      "mean_hold_pearson_delta": 0.6048336942166479,
+      "certification_parity": true,
+      "reuse_bytes_exact": true
+    },
+    {
+      "run": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J576NJ42XJNJ68KMM0RTDN/resolved.yaml",
+      "reference": {
+        "sha256": "5df50ba4ff13b649224e1af2a7b99b7eadc01054335ede068c7c3bc1b7da2583",
+        "bytes": 1046,
+        "stored_at": {
+          "kind": "local",
+          "workspace": "/home/machina/rico-viper-parity-20261010",
+          "store": ".viper/store",
+          "store_id": "aaba899add8892859aa09da03c9b9eb0",
+          "commit": "114e54ab4d5ebb5aa4e0b3ba107aedbf8805247940d1c473e7006883293cf0f1",
+          "path": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J576NJ42XJNJ68KMM0RTDN/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "wall_seconds": 18.833129679000024,
+      "stage_reference": {
+        "stage_id": "predict_certified_hopfield",
+        "snapshot": {
+          "kind": "local",
+          "workspace": "/home/machina/rico-viper-parity-20261010",
+          "store": ".viper/store",
+          "store_id": "aaba899add8892859aa09da03c9b9eb0",
+          "commit": "eb5032b67911cd34f7c59f698d61de9334804d894a997e6ffdc833bf33422a6a"
+        },
+        "resolved_spec": {
+          "sha256": "2c157b2ed4e0cb61aef8de97cbf6d0ee5c4e7281ac833ae5d8e700e3d225ac80",
+          "bytes": 17961,
+          "path": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J576NJ42XJNJ68KMM0RTDN/stages/predict_certified_hopfield/resolved.yaml"
+        }
+      },
+      "verified": true,
+      "completion": {
+        "kind": "executed",
+        "source": {
+          "sha256": "267bcc2e49fe6e878ab2a200c9311310f39cd8ab4c5e7fec87c9358d0a441643",
+          "bytes": 4346,
+          "stored_at": {
+            "kind": "git",
+            "repository": "https://github.com/pvd232/rico-rebuild.git",
+            "commit": "db4b4211d9462b2592abb5ceeb75286acd06c3bd",
+            "path": "experiments/viper_reuse_hopfield_20261010/prediction_stage.py"
+          }
+        },
+        "env": {
+          "kind": "local",
+          "compute": {
+            "kind": "cuda",
+            "model": "NVIDIA L4",
+            "count": 1
+          },
+          "lockfile": {
+            "sha256": "0e0bf6bb1a441c895093a705dd27c53471f57473ac538cfc1cec8327950bb992",
+            "bytes": 1254,
+            "stored_at": {
+              "kind": "git",
+              "repository": "https://github.com/pvd232/rico-rebuild.git",
+              "commit": "db4b4211d9462b2592abb5ceeb75286acd06c3bd",
+              "path": "pyproject.toml"
+            }
+          },
+          "python_env": {
+            "python_version": "3.13.15",
+            "distributions": [
+              {
+                "name": "anndata",
+                "version": "0.12.19"
+              },
+              {
+                "name": "annotated-types",
+                "version": "0.8.0"
+              },
+              {
+                "name": "anyio",
+                "version": "4.15.1"
+              },
+              {
+                "name": "array-api-compat",
+                "version": "1.15.0"
+              },
+              {
+                "name": "certifi",
+                "version": "2026.7.22"
+              },
+              {
+                "name": "cffi",
+                "version": "2.1.1"
+              },
+              {
+                "name": "charset-normalizer",
+                "version": "3.5.1"
+              },
+              {
+                "name": "click",
+                "version": "8.5.0"
+              },
+              {
+                "name": "cloudpickle",
+                "version": "3.1.2"
+              },
+              {
+                "name": "contourpy",
+                "version": "1.4.0"
+              },
+              {
+                "name": "cryptography",
+                "version": "50.0.1"
+              },
+              {
+                "name": "cuda-bindings",
+                "version": "13.4.3"
+              },
+              {
+                "name": "cuda-pathfinder",
+                "version": "1.8.2"
+              },
+              {
+                "name": "cuda-toolkit",
+                "version": "13.0.3.0"
+              },
+              {
+                "name": "cycler",
+                "version": "0.12.1"
+              },
+              {
+                "name": "donfig",
+                "version": "0.8.1.post1"
+              },
+              {
+                "name": "fast-array-utils",
+                "version": "1.5"
+              },
+              {
+                "name": "filelock",
+                "version": "4.0.3"
+              },
+              {
+                "name": "fonttools",
+                "version": "4.65.0"
+              },
+              {
+                "name": "formulaic",
+                "version": "1.2.2"
+              },
+              {
+                "name": "fsspec",
+                "version": "2026.9.0"
+              },
+              {
+                "name": "google-api-core",
+                "version": "2.37.0"
+              },
+              {
+                "name": "google-auth",
+                "version": "2.58.0"
+              },
+              {
+                "name": "google-cloud-core",
+                "version": "2.7.0"
+              },
+              {
+                "name": "google-cloud-storage",
+                "version": "3.14.1"
+              },
+              {
+                "name": "google-crc32c",
+                "version": "1.8.0"
+              },
+              {
+                "name": "google-resumable-media",
+                "version": "2.10.2"
+              },
+              {
+                "name": "googleapis-common-protos",
+                "version": "1.75.3"
+              },
+              {
+                "name": "h11",
+                "version": "0.16.0"
+              },
+              {
+                "name": "h5py",
+                "version": "3.16.0"
+              },
+              {
+                "name": "hf-xet",
+                "version": "1.6.0"
+              },
+              {
+                "name": "httpcore",
+                "version": "1.0.9"
+              },
+              {
+                "name": "httpx",
+                "version": "0.28.1"
+              },
+              {
+                "name": "huggingface-hub",
+                "version": "1.32.0"
+              },
+              {
+                "name": "idna",
+                "version": "3.20"
+              },
+              {
+                "name": "iniconfig",
+                "version": "2.3.0"
+              },
+              {
+                "name": "interface-meta",
+                "version": "2.0.1"
+              },
+              {
+                "name": "jinja2",
+                "version": "3.1.6"
+              },
+              {
+                "name": "joblib",
+                "version": "1.6.0"
+              },
+              {
+                "name": "kiwisolver",
+                "version": "1.5.1"
+              },
+              {
+                "name": "legacy-api-wrap",
+                "version": "1.5"
+              },
+              {
+                "name": "llvmlite",
+                "version": "0.49.0"
+              },
+              {
+                "name": "markupsafe",
+                "version": "3.0.3"
+              },
+              {
+                "name": "matplotlib",
+                "version": "3.11.2"
+              },
+              {
+                "name": "mpmath",
+                "version": "1.3.0"
+              },
+              {
+                "name": "msgspec",
+                "version": "0.21.1"
+              },
+              {
+                "name": "narwhals",
+                "version": "2.26.0"
+              },
+              {
+                "name": "natsort",
+                "version": "8.4.0"
+              },
+              {
+                "name": "networkx",
+                "version": "3.7"
+              },
+              {
+                "name": "nodeenv",
+                "version": "1.10.0"
+              },
+              {
+                "name": "numba",
+                "version": "0.67.0"
+              },
+              {
+                "name": "numcodecs",
+                "version": "0.16.5"
+              },
+              {
+                "name": "numpy",
+                "version": "2.5.3"
+              },
+              {
+                "name": "nvidia-cublas",
+                "version": "13.1.1.3"
+              },
+              {
+                "name": "nvidia-cuda-cupti",
+                "version": "13.0.85"
+              },
+              {
+                "name": "nvidia-cuda-nvrtc",
+                "version": "13.0.88"
+              },
+              {
+                "name": "nvidia-cuda-runtime",
+                "version": "13.0.96"
+              },
+              {
+                "name": "nvidia-cudnn-cu13",
+                "version": "9.24.0.43"
+              },
+              {
+                "name": "nvidia-cufft",
+                "version": "12.0.0.61"
+              },
+              {
+                "name": "nvidia-cufile",
+                "version": "1.15.1.6"
+              },
+              {
+                "name": "nvidia-curand",
+                "version": "10.4.0.35"
+              },
+              {
+                "name": "nvidia-cusolver",
+                "version": "12.0.4.66"
+              },
+              {
+                "name": "nvidia-cusparse",
+                "version": "12.6.3.3"
+              },
+              {
+                "name": "nvidia-cusparselt-cu13",
+                "version": "0.8.1"
+              },
+              {
+                "name": "nvidia-nccl-cu13",
+                "version": "2.30.7"
+              },
+              {
+                "name": "nvidia-nvjitlink",
+                "version": "13.4.92"
+              },
+              {
+                "name": "nvidia-nvshmem-cu13",
+                "version": "3.4.5"
+              },
+              {
+                "name": "nvidia-nvtx",
+                "version": "13.0.85"
+              },
+              {
+                "name": "opentelemetry-api",
+                "version": "1.44.0"
+              },
+              {
+                "name": "packaging",
+                "version": "26.3"
+              },
+              {
+                "name": "pandas",
+                "version": "2.3.3"
+              },
+              {
+                "name": "patsy",
+                "version": "1.0.3"
+              },
+              {
+                "name": "pillow",
+                "version": "12.3.0"
+              },
+              {
+                "name": "pip",
+                "version": "26.2.1"
+              },
+              {
+                "name": "pluggy",
+                "version": "1.6.0"
+              },
+              {
+                "name": "proto-plus",
+                "version": "1.28.4"
+              },
+              {
+                "name": "protobuf",
+                "version": "7.36.1"
+              },
+              {
+                "name": "pyasn1",
+                "version": "0.6.4"
+              },
+              {
+                "name": "pyasn1-modules",
+                "version": "0.4.2"
+              },
+              {
+                "name": "pycparser",
+                "version": "3.0"
+              },
+              {
+                "name": "pydantic",
+                "version": "2.13.5"
+              },
+              {
+                "name": "pydantic-core",
+                "version": "2.46.5"
+              },
+              {
+                "name": "pygments",
+                "version": "2.21.0"
+              },
+              {
+                "name": "pynndescent",
+                "version": "0.6.0"
+              },
+              {
+                "name": "pyparsing",
+                "version": "3.3.2"
+              },
+              {
+                "name": "pyrefly",
+                "version": "1.3.2"
+              },
+              {
+                "name": "pyright",
+                "version": "1.1.414"
+              },
+              {
+                "name": "pytest",
+                "version": "9.1.1"
+              },
+              {
+                "name": "python-dateutil",
+                "version": "2.9.0.post0"
+              },
+              {
+                "name": "pytz",
+                "version": "2026.3.post1"
+              },
+              {
+                "name": "pyyaml",
+                "version": "6.0.3"
+              },
+              {
+                "name": "rdflib",
+                "version": "7.6.0"
+              },
+              {
+                "name": "requests",
+                "version": "2.34.2"
+              },
+              {
+                "name": "rico",
+                "version": "0.1.0"
+              },
+              {
+                "name": "ruff",
+                "version": "0.13.3"
+              },
+              {
+                "name": "scanpy",
+                "version": "1.12.4"
+              },
+              {
+                "name": "scikit-learn",
+                "version": "1.9.1"
+              },
+              {
+                "name": "scikit-misc",
+                "version": "0.5.2"
+              },
+              {
+                "name": "scipy",
+                "version": "1.18.1"
+              },
+              {
+                "name": "scverse-misc",
+                "version": "0.1.6"
+              },
+              {
+                "name": "seaborn",
+                "version": "0.13.2"
+              },
+              {
+                "name": "session-info2",
+                "version": "0.4.2"
+              },
+              {
+                "name": "setuptools",
+                "version": "84.0.0"
+              },
+              {
+                "name": "six",
+                "version": "1.17.0"
+              },
+              {
+                "name": "statsmodels",
+                "version": "0.15.0"
+              },
+              {
+                "name": "sympy",
+                "version": "1.14.0"
+              },
+              {
+                "name": "threadpoolctl",
+                "version": "3.7.0"
+              },
+              {
+                "name": "torch",
+                "version": "2.14.0"
+              },
+              {
+                "name": "torchdata",
+                "version": "0.11.0"
+              },
+              {
+                "name": "tqdm",
+                "version": "4.70.1"
+              },
+              {
+                "name": "triton",
+                "version": "3.8.0"
+              },
+              {
+                "name": "typing-extensions",
+                "version": "4.16.0"
+              },
+              {
+                "name": "typing-inspection",
+                "version": "0.4.4"
+              },
+              {
+                "name": "tzdata",
+                "version": "2026.4"
+              },
+              {
+                "name": "umap-learn",
+                "version": "0.5.12"
+              },
+              {
+                "name": "urllib3",
+                "version": "2.8.0"
+              },
+              {
+                "name": "viper-provenance",
+                "version": "0.1.0a5"
+              },
+              {
+                "name": "wrapt",
+                "version": "2.4.1"
+              },
+              {
+                "name": "zarr",
+                "version": "3.4.0"
+              }
+            ]
+          }
+        },
+        "execution_context": {
+          "host": {
+            "provider": "local",
+            "operating_system": "Linux",
+            "release": "6.8.0-1070-gcp",
+            "architecture": "x86_64"
+          },
+          "cpu": {
+            "architecture": "x86_64",
+            "model": "x86_64",
+            "instruction_features": [
+              "X86_V2",
+              "X86_V3",
+              "X86_V4"
+            ]
+          },
+          "backend": {
+            "kind": "cuda",
+            "gpu_devices": [
+              {
+                "ordinal": 0,
+                "model": "NVIDIA L4",
+                "compute_capability_major": 8,
+                "compute_capability_minor": 9,
+                "memory_bytes": 23659151360
+              }
+            ],
+            "nvidia_driver_version": "580.126.20",
+            "pytorch_cuda_version": "13.0",
+            "cudnn_version": "92400"
+          },
+          "numerical_runtime": {
+            "python_version": "3.13.15",
+            "pytorch_version": "2.14.0+cu130",
+            "numpy_version": "2.5.3",
+            "blas": {
+              "implementation": "scipy-openblas",
+              "version": "0.3.34.106.0"
+            },
+            "lapack": {
+              "implementation": "scipy-openblas",
+              "version": "0.3.34.106.0"
+            },
+            "native_thread_pools": [
+              {
+                "implementation": "pytorch_intraop",
+                "version": "2.14.0+cu130",
+                "threads": 1
+              },
+              {
+                "implementation": "pytorch_interop",
+                "version": "2.14.0+cu130",
+                "threads": 1
+              }
+            ]
+          }
+        },
+        "startup": {
+          "env": {
+            "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+            "CUDA_VISIBLE_DEVICES": "0",
+            "MKL_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+            "PYTHONHASHSEED": "123457"
+          },
+          "observed_controls": {
+            "backend": "cuda",
+            "deterministic_algorithms": true,
+            "deterministic_warn_only": false,
+            "cudnn_deterministic": true,
+            "cudnn_benchmark": false,
+            "cudnn_allow_tf32": false,
+            "float32_matmul_precision": "highest",
+            "torch_intraop_threads": 1,
+            "torch_interop_threads": 1,
+            "autocast_enabled": false,
+            "autocast_dtype": null
+          },
+          "reproducibility": {
+            "determinism": {
+              "deterministic_algorithms": true,
+              "deterministic_warn_only": false,
+              "cudnn_deterministic": true,
+              "cudnn_benchmark": false,
+              "cublas_workspace_config": ":4096:8"
+            },
+            "precision": {
+              "float32_matmul_precision": "highest",
+              "cudnn_allow_tf32": false,
+              "autocast_enabled": false,
+              "autocast_dtype": null
+            },
+            "parallelism": {
+              "process_count": 1,
+              "torch_intraop_threads": 1,
+              "torch_interop_threads": 1,
+              "dataloader": {
+                "workers": 0,
+                "prefetch_factor": null,
+                "persistent_workers": false,
+                "in_order": true
+              }
+            },
+            "numpy_randomness": {
+              "generators": {},
+              "capture_legacy_global": true
+            }
+          },
+          "generators": [
+            {
+              "family": "python",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "c0cdee1b0c50e8ebb5ab0f3b472413d2e8beb346c4eae07f97c47574ca2ae84e"
+            },
+            {
+              "family": "numpy_legacy",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "e147f9f3c6a327246421f2178c50a33424deca95f9928c6469ac9a3d7f241896"
+            },
+            {
+              "family": "torch_cpu",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "6077a15ecb69d4d36a50e66e2b9e2689253570f79d4ccfb33e3ca04280140b6e"
+            },
+            {
+              "family": "torch_cuda",
+              "seed": 123457,
+              "name": null,
+              "device_index": 0,
+              "state_sha256": "e0f71aff250ee2abf9b221c689430f7378d10ff921b506c849e3e38e2d6f8323"
+            }
+          ]
+        },
+        "invocation": {
+          "sha256": "9b4cf6abc63a7e9837bb55a75d97746cbc229e36b0cd6001609b1f1eeecb2d41",
+          "bytes": 4216,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/home/machina/rico-viper-parity-20261010",
+            "store": ".viper/store",
+            "store_id": "aaba899add8892859aa09da03c9b9eb0",
+            "commit": "47cf7f5c8605a37e2e74519c098995d4c4bfefbd4299438ae4ced5aeeb9dc28d",
+            "path": "experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J576NJ42XJNJ68KMM0RTDN/attempts/1/invocations/predict_certified_hopfield.yaml"
+          },
+          "kind": "stage_invocation"
+        },
+        "command": [
+          "python",
+          "-m",
+          "viper._workers.stages"
+        ]
+      },
+      "reuse_receipt": null,
+      "compute": {
+        "device": "cuda",
+        "compute_seconds": {
+          "123457": 0.4545384949999516,
+          "123458": 0.022697945000004438,
+          "123459": 0.023486140999978034
+        }
+      },
+      "comparison": {
+        "123457_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6510025396828003,
+          "reference_pearson_delta": 0.6510025396828003,
+          "score_difference": 0.0,
+          "score_exact": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123457_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6029312755729538,
+          "reference_pearson_delta": 0.6029312755729538,
+          "score_difference": 0.0,
+          "score_exact": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6483377789314179,
+          "reference_pearson_delta": 0.6483377789314179,
+          "score_difference": 0.0,
+          "score_exact": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6037712135895118,
+          "reference_pearson_delta": 0.6037712135895118,
+          "score_difference": 0.0,
+          "score_exact": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6527180537429521,
+          "reference_pearson_delta": 0.6527180537429521,
+          "score_difference": 0.0,
+          "score_exact": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": true,
+          "prediction_dtype": "float32",
+          "reference_prediction_dtype": "float32",
+          "prediction_max_abs_difference": 0.0,
+          "pearson_delta": 0.6077985934874782,
+          "reference_pearson_delta": 0.6077985934874782,
+          "score_difference": 0.0,
+          "score_exact": true,
+          "reuse_file_bytes_exact": true
+        }
+      },
+      "mean_hold_pearson_delta": 0.6048336942166479,
+      "certification_parity": true,
+      "reuse_bytes_exact": true
+    }
+  ]
+}

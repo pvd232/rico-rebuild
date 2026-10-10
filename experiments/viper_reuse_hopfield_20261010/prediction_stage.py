@@ -4,7 +4,7 @@
 `predict_certified` is the Viper stage that writes immutable per-seed predictions.
 
 Execution: run through `python -m experiments.viper_reuse_hopfield_20261010.run_check
---label candidate --device mps` from the repository root. No training occurs.
+--label candidate --device mps` from the repository root. All weights stay frozen.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def predict_checkpoint(
 
 @build(config=LocalPredictionConfig)
 def predict_certified(context: StageContext[LocalPredictionConfig]) -> None:
-    """Persist six prediction files and synchronized compute time without fitting."""
+    """Persist six predictions from frozen weights and synchronized compute time."""
     device = torch.device(str(context.config.device))
     configure_reproducible_torch(123457, device)
     fit_data = torch.load(

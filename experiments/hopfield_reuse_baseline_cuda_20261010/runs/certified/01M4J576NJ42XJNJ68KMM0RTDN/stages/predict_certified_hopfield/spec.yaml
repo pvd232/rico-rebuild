@@ -1,0 +1,78 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  predictions:
+    kind: bundle
+    path: experiments/hopfield_reuse_baseline_cuda_20261010/runs/certified/01M4J576NJ42XJNJ68KMM0RTDN/artifacts/predict_certified_hopfield/predictions/predictions
+    relative_path: predictions
+    loader:
+      path: experiments/viper_reuse_hopfield_20261010/prediction_stage.py
+      symbol: load_predictions
+      sha256: 267bcc2e49fe6e878ab2a200c9311310f39cd8ab4c5e7fec87c9358d0a441643
+      bytes: 4346
+    data_role: validation
+implementation:
+  path: experiments/viper_reuse_hopfield_20261010/prediction_stage.py
+  symbol: predict_certified
+  sha256: 267bcc2e49fe6e878ab2a200c9311310f39cd8ab4c5e7fec87c9358d0a441643
+  bytes: 4346
+  dependencies:
+  - path: src/rico/domain/hopfield/asymmetric/retrieval.py
+    sha256: 4ab8ea14d73d4609ff4219413a41d212b2baa52663580933fe6f3fda47e97ef5
+    bytes: 1727
+  - path: src/rico/domain/hopfield/model.py
+    sha256: 2dbd21b32eb23c0fa82eef54fa62534aa8dfa921238d420124630d382abbdf61
+    bytes: 1970
+config_type:
+  owner: workspace
+  path: experiments/viper_reuse_hopfield_20261010/prediction_stage.py
+  symbol: LocalPredictionConfig
+  sha256: 267bcc2e49fe6e878ab2a200c9311310f39cd8ab4c5e7fec87c9358d0a441643
+  bytes: 4346
+  definition_sha256: c4dd918dd6e1180ac8b9aace84d1472716d89db825df863dded8926597ed3604
+  schema_sha256: c1e19627807301b9fc70ebe60a80ef7669b26cd63bd5137d26521c6b9637f7a4
+reuse: verified
+file_access: declared
+inputs:
+  fit_data:
+    kind: external
+    source:
+      kind: local
+      path: experiments/hopfield_certification_20261007/prepared/fit_data.pt
+    data_role: validation
+  queries:
+    kind: external
+    source:
+      kind: local
+      path: experiments/hopfield_certification_20261007/prepared/queries.pt
+    data_role: validation
+  keys:
+    kind: external
+    source:
+      kind: local
+      path: experiments/hopfield_certification_20261007/prepared/keys.pt
+    data_role: validation
+  checkpoint_123457:
+    kind: external
+    source:
+      kind: local
+      path: experiments/hopfield_certification_20261007_123457/runs/expanded/01M4BH409N8ZZ76H8JTH7S4T74/artifacts/train_hopfield/model/model.pt
+    data_role: validation
+  checkpoint_123458:
+    kind: external
+    source:
+      kind: local
+      path: experiments/hopfield_certification_20261007_123458/runs/expanded/01M4BHCC349WRYGWDQ6E3KEEF7/artifacts/train_hopfield/model/model.pt
+    data_role: validation
+  checkpoint_123459:
+    kind: external
+    source:
+      kind: local
+      path: experiments/hopfield_certification_20261007_123459/runs/expanded/01M4BHKJJ0X76JPKMZ9CPHJ7QN/artifacts/train_hopfield/model/model.pt
+    data_role: validation
+input_roots: any
+config:
+  schema_version: 2
+  device: cuda

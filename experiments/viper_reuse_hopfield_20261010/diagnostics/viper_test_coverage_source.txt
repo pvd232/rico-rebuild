@@ -1,0 +1,72 @@
+"""Check both GPU test reports against the exact selected test inventory."""
+
+from __future__ import annotations
+
+import json
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+def passing_nodes(report: Path, root: Path) -> set[str]:
+    """Resolve each named passing JUnit case to its collected pytest identity."""
+    nodes: set[str] = set()
+    for case in ET.parse(report).iter("testcase"):
+        classname = case.get("classname")
+        name = case.get("name")
+        if not classname or not name:
+            continue
+        if any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+            continue
+        parts = classname.split(".")
+        for count in range(len(parts), 0, -1):
+            source = Path(*parts[:count]).with_suffix(".py")
+            if (root / source).is_file():
+                node = "::".join([source.as_posix(), *parts[count:], name])
+                if node in nodes:
+                    raise ValueError(f"Duplicate passing case: {node}")
+                nodes.add(node)
+                break
+        else:
+            raise ValueError(f"Unresolved passing case: {classname}.{name}")
+    return nodes
+
+
+def main() -> int:
+    """Require each selected integration/GPU test to appear in a passing report."""
+    root, inventory, original, remaining, output = map(Path, sys.argv[1:])
+    expected = {
+        line.strip()
+        for line in inventory.read_text(encoding="utf-8").splitlines()
+        if line.startswith("tests/") and ".py::" in line
+    }
+    if len(expected) != 198:
+        raise ValueError(f"Expected 198 selected cases, observed {len(expected)}")
+    for suite in ET.parse(remaining).iter("testsuite"):
+        if any(
+            int(suite.get(field, "0")) for field in ("failures", "errors", "skipped")
+        ):
+            raise ValueError(f"The resumed test suite failed: {suite.attrib}")
+    first_passes = passing_nodes(original, root)
+    last_passes = passing_nodes(remaining, root)
+    observed = first_passes | last_passes
+    missing = sorted(expected - observed)
+    unexpected = sorted(observed - expected)
+    repeated = sorted(first_passes & last_passes)
+    result = {
+        "expected_unique_cases": len(expected),
+        "original_named_passing_cases": len(first_passes),
+        "resumed_named_passing_cases": len(last_passes),
+        "observed_unique_passing_cases": len(observed),
+        "missing": missing,
+        "unexpected": unexpected,
+        "repeated": repeated,
+        "passed": not (missing or unexpected or repeated),
+    }
+    output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result))
+    return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

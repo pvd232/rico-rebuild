@@ -1,56 +1,147 @@
 {
-  "status": "failed_exact_certification_parity_on_mps_cuda_check_pending",
+  "status": "cuda_exact_parity_and_active_regression_gates_passed",
   "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
   "model_pointer_sha256": "74395066256579f4c45a937adf2e467011c2e21e7ee072120cd3fcca7db68fab",
-  "seeds": [123457, 123458, 123459],
-  "splits": ["tune", "hold"],
-  "device": "mps",
-  "experiment_source_commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "splits": [
+    "tune",
+    "hold"
+  ],
+  "device": "cuda",
+  "gpu": "NVIDIA L4",
+  "experiment_source_commit": "db4b4211d9462b2592abb5ceeb75286acd06c3bd",
+  "checker_source_commit": "ba02b4964ee9ffa6f94ce8b8cbde36717e42ba2a",
   "viper_baseline_commit": "a6bc9452a04796fa17397896903bdc13e8afd8bb",
   "viper_candidate_commit": "09b4e66234fad073473715fb9a988fd8e0c5ae06",
-  "candidate_loading": "PYTHONPATH=/Users/machina/Developer/ChatGPT/viper/src; installed package and production dependency pin unchanged",
+  "candidate_loading": "PYTHONPATH=/home/machina/viper-parity-candidate-20261010/src:/home/machina/rico-viper-parity-20261010/src; installed baseline and production dependency pin unchanged",
   "timing_scope": "plan plus execution.run; includes capture, computation or reuse, publication, verification and candidate registration; excludes independent verification, restore and scoring",
   "timing": {
-    "baseline_executed_seconds": [10.605995207995875, 11.51740520799649],
-    "candidate_executed_seconds": [9.928801083995495],
-    "candidate_reused_seconds": [4.660807291016681, 4.85648616598337, 4.674881665996509],
-    "baseline_median_seconds": 11.061700207996182,
-    "reuse_median_seconds": 4.674881665996509,
-    "seconds_saved_vs_baseline": 6.3868185419996735,
-    "fraction_saved_vs_baseline": 0.5773812724903562,
-    "speedup_vs_baseline": 2.366198975357004,
-    "seconds_saved_vs_candidate_fresh": 5.253919417998986,
-    "fraction_saved_vs_candidate_fresh": 0.5291595000798155,
+    "baseline_executed_seconds": [
+      22.10185588300004,
+      18.833129679000024
+    ],
+    "candidate_executed_seconds": [
+      20.505828889999975
+    ],
+    "candidate_reused_seconds": [
+      11.32425324999997,
+      11.296519969000087,
+      11.302924356999938
+    ],
+    "baseline_median_seconds": 20.467492781000033,
+    "reuse_median_seconds": 11.302924356999938,
+    "seconds_saved_vs_baseline": 9.164568424000095,
+    "fraction_saved_vs_baseline": 0.44776214273335724,
+    "speedup_vs_baseline": 1.8108139216489092,
+    "seconds_saved_vs_candidate_fresh": 9.202904533000037,
+    "fraction_saved_vs_candidate_fresh": 0.448794563846575,
     "limitation": "two baseline, one candidate fresh and three reuse observations; checkpoint inference only, not training or a first-run speedup claim"
   },
   "regression": {
     "baseline_candidate_and_reuse_prediction_files_byte_identical": true,
-    "all_six_certification_comparisons_pass": false,
-    "comparison_standard": "exact dtype, prediction bits, axes and CPU score; zero tolerance",
-    "mps_matches_certified_cuda_exactly": false,
+    "all_six_certification_comparisons_pass": true,
+    "comparison_standard": "exact dtype, prediction bits, axes and certified single-thread CPU score; zero tolerance",
+    "cuda_matches_certified_predictions_exactly": true,
     "axes_match_exactly": true,
-    "reference_mean_hold_pearson_delta": 0.6048336942166473,
-    "mps_mean_hold_pearson_delta": 0.6048336936503871,
-    "prediction_rtol": 0.0001,
-    "prediction_atol": 0.0001,
-    "score_atol": 0.000001,
-    "maximum_prediction_difference_vs_retained_cuda": 0.000003159046173095703,
+    "certified_mean_hold_pearson_delta": 0.6048336942166479,
+    "observed_mean_hold_pearson_delta": 0.6048336942166479,
+    "all_six_published_scores_exact": true,
+    "maximum_prediction_difference_vs_retained_cuda": 0,
     "manual_catalog_refresh": false,
-    "every_reuse_names_original_candidate_execution": true
+    "every_reuse_names_original_candidate_execution": true,
+    "original_candidate_run_sha256": "4a7ae5e99ab9457b87aa0d5c28cd950b1ab9190c3b06dd1a100eb6fe049105e0"
   },
   "prediction_file_sha256": {
-    "seed_123457_hold.npz": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
-    "seed_123457_tune.npz": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
-    "seed_123458_hold.npz": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
-    "seed_123458_tune.npz": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
-    "seed_123459_hold.npz": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
-    "seed_123459_tune.npz": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a"
+    "seed_123457_hold.npz": "bc260976fbd439c4408f4a04d5060281737820f1998908061a458e3c6608927d",
+    "seed_123457_tune.npz": "60c6d11aaf821d182a6d1b51f16e2f6b037fee1f93784a60d800009aad0076c7",
+    "seed_123458_hold.npz": "80eb3cc88d12989144bb3f56582b7e223a66072268c01ef3fca6f3cee34c5892",
+    "seed_123458_tune.npz": "c5c92c24f9839c759dd1d7408eec23bfa535e67cbce608bb42b7e02d20295e1d",
+    "seed_123459_hold.npz": "e982aabc31eebc7d4ceab070017c758aad839fbde37c9598f5fbb1bef0cd866e",
+    "seed_123459_tune.npz": "ded7d3e13b6bc792068db8611a1b9052e09d5904388a9a994d16a829c4b9d92b"
+  },
+  "mps_diagnostic": {
+    "exact_certification_parity": false,
+    "baseline_candidate_and_reuse_prediction_files_byte_identical": true,
+    "timing": {
+      "baseline_executed_seconds": [
+        10.605995207995875,
+        11.51740520799649
+      ],
+      "candidate_executed_seconds": [
+        9.928801083995495
+      ],
+      "candidate_reused_seconds": [
+        4.660807291016681,
+        4.85648616598337,
+        4.674881665996509
+      ],
+      "baseline_median_seconds": 11.061700207996182,
+      "reuse_median_seconds": 4.674881665996509,
+      "seconds_saved_vs_baseline": 6.3868185419996735,
+      "fraction_saved_vs_baseline": 0.5773812724903562,
+      "speedup_vs_baseline": 2.366198975357004,
+      "seconds_saved_vs_candidate_fresh": 5.253919417998986,
+      "fraction_saved_vs_candidate_fresh": 0.5291595000798155,
+      "limitation": "two baseline, one candidate fresh and three reuse observations; checkpoint inference only, not training or a first-run speedup claim"
+    },
+    "mps_mean_hold_pearson_delta": 0.6048336936503871,
+    "mac_rescored_reference_mean_hold": 0.6048336942166473,
+    "maximum_prediction_difference_vs_retained_cuda": 0.000003159046173095703,
+    "scope": "preserved earlier MPS timing sample; not accepted as certification parity",
+    "prediction_file_sha256": {
+      "seed_123457_hold.npz": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+      "seed_123457_tune.npz": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+      "seed_123458_hold.npz": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+      "seed_123458_tune.npz": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+      "seed_123459_hold.npz": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+      "seed_123459_tune.npz": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a"
+    }
   },
   "reports": {
-    "baseline": "diagnostics/baseline_mps.json",
-    "candidate": "diagnostics/candidate_mps.json",
+    "baseline": "diagnostics/baseline_cuda_certified_scores_parity.json",
+    "candidate": "diagnostics/candidate_cuda_certified_scores_parity.json",
+    "baseline_raw_timing": "diagnostics/baseline_cuda.json",
+    "candidate_raw_timing": "diagnostics/candidate_cuda.json",
+    "rico_tests": "diagnostics/rico_l4_tests.xml",
+    "experiment_tests": "diagnostics/experiment_l4_tests.xml",
+    "viper_release_tests": "diagnostics/viper_release_tests.xml",
+    "viper_integration_tests_initial": "diagnostics/viper_l4_tests_interrupted.xml",
+    "viper_integration_tests_remaining": "diagnostics/viper_l4_tests_remaining.xml",
+    "viper_integration_coverage": "diagnostics/viper_l4_coverage.json",
     "static_validation": "diagnostics/",
     "journal": "JOURNAL.md"
+  },
+  "artifact_retention": {
+    "instance": "rico-source-l4-uswest4c",
+    "project": "mantra-477901",
+    "zone": "us-west4-c",
+    "root": "/home/machina/rico-viper-parity-20261010",
+    "immutable_store": "/home/machina/rico-viper-parity-20261010/.viper/store",
+    "run_records_archive_sha256": "7acb795a0e622ec70962d5fe56d9409e45aa62a160be346d0a14f9d017b39118",
+    "vm_status": "TERMINATED"
+  },
+  "validation": {
+    "viper_fast_passed": 537,
+    "viper_integration_and_live_cuda_unique_passed": 198,
+    "viper_release_passed": 3,
+    "viper_inventory_unique_passed": 738,
+    "viper_integration_missing_or_repeated_cases": 0,
+    "viper_first_test_transport": "SSH output closed; saved 136 named passing cases and BrokenPipeError; resumed the other 62 cases with output redirected to a retained VM log",
+    "rico_active_tests_passed_on_l4": 299,
+    "experiment_tests_passed_on_l4": 16,
+    "experiment_mps_only_cases_skipped_on_l4": 1,
+    "pyright_errors": 0,
+    "final_ruff_format_and_lint": "passed",
+    "active_ruff_findings": 0,
+    "active_pyrefly_errors": 0,
+    "archive_ruff_findings": 629,
+    "archive_pyrefly_errors": 528,
+    "archive_scan_status": "failed, unchanged historical scripts outside the active change",
+    "catalog_abrupt_process_crash_probe": "passed"
   },
   "training_performed": false,
   "production_pointers_changed": false

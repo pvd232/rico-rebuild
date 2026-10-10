@@ -23,7 +23,7 @@ from rico.domain.hopfield.model import HopfieldEncoder
 def test_checkpoint_prediction_matches_saved_policy(
     tmp_path: Path, device_name: str
 ) -> None:
-    """Observe both splits through explicit top-k attention without fitting weights."""
+    """Observe both splits through explicit top-k attention with frozen weights."""
     torch.manual_seed(7)
     if device_name == "mps" and not torch.backends.mps.is_available():
         pytest.skip("MPS hardware unavailable")
@@ -127,7 +127,7 @@ def test_prediction_comparison_rejects_nonfinite_predictions(tmp_path: Path) -> 
 def test_prediction_comparison_rejects_any_bit_or_dtype_change(
     tmp_path: Path, difference: str
 ) -> None:
-    """Reject changes that numeric equality or the former tolerance could conceal."""
+    """Reject changes that numeric equality or tolerance comparisons could conceal."""
     reference = tmp_path / "reference.npz"
     candidate = tmp_path / "candidate.npz"
     prediction = np.asarray([[0.0, 2.0, 4.0]], dtype=np.float32)
@@ -162,7 +162,7 @@ def test_prediction_comparison_rejects_any_bit_or_dtype_change(
     ),
 )
 def test_parity_gate_fails_closed(report: dict[str, bool]) -> None:
-    """Reject absent or false parity results instead of printing a successful exit."""
+    """Raise on absent or false parity results; reserve successful exits for passes."""
     with pytest.raises(ValueError, match="saved outputs retained"):
         require_exact_parity(report)
 
@@ -255,7 +255,7 @@ def test_saved_recheck_never_repeats_measurement(
 def test_certification_scoring_restores_threads_on_success_and_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_score: bool
 ) -> None:
-    """Match the original one-thread metric without changing the caller's setting."""
+    """Match the original one-thread metric and restore the caller's thread count."""
     prediction = np.asarray([[1.0, 2.0, 4.0]], dtype=np.float32)
     reference = tmp_path / "reference.npz"
     candidate = tmp_path / "candidate.npz"

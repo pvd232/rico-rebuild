@@ -1,0 +1,52 @@
+"""Run only integration/GPU cases absent from the saved passing test results."""
+
+from __future__ import annotations
+
+import json
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+
+def main() -> int:
+    """Preserve the interrupted report and exclude its named passing cases."""
+    previous = Path(sys.argv[1])
+    output = Path(sys.argv[2])
+    deselections: list[str] = []
+    for case in ET.parse(previous).iter("testcase"):
+        classname = case.get("classname")
+        name = case.get("name")
+        if not classname or not name or list(case):
+            continue
+        parts = classname.split(".")
+        for count in range(len(parts), 0, -1):
+            source = Path(*parts[:count]).with_suffix(".py")
+            if source.is_file():
+                node = "::".join([source.as_posix(), *parts[count:], name])
+                deselections.append(node)
+                break
+        else:
+            raise ValueError(f"Unresolved passing test: {classname}.{name}")
+    if len(set(deselections)) != len(deselections):
+        raise ValueError("The saved passing test identities must be unique")
+    arguments = [
+        "tests",
+        "-q",
+        "-m",
+        "integration or live_cuda",
+        f"--junitxml={output}",
+        *[f"--deselect={node}" for node in deselections],
+    ]
+    print(json.dumps({"excluded_saved_passes": len(deselections)}), flush=True)
+    status = int(pytest.main(arguments))
+    output.with_suffix(".exit.json").write_text(
+        json.dumps({"exit_code": status, "excluded_saved_passes": deselections}),
+        encoding="utf-8",
+    )
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

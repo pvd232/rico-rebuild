@@ -146,7 +146,7 @@ def compare_saved_predictions(
     models: dict[str, Any],
     original: Path | None,
 ) -> Path:
-    """Score an existing immutable bundle without executing another model forward."""
+    """Score an existing immutable bundle by reading its completed predictions."""
     predictions = (
         ROOT / run_report["run"]
     ).parent / "artifacts/predict_certified_hopfield/predictions/predictions"

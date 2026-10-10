@@ -1,0 +1,51 @@
+"""Probe catalog rollback and writer-lock release after an abrupt process exit."""
+
+import json
+import os
+import sqlite3
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from tests import test_inspection
+from viper import catalog
+
+
+def terminate_projection(*args: object, **kwargs: object) -> bool:
+    """Exit after registration deletes its prior rows but before it commits."""
+    os._exit(77)
+
+
+with TemporaryDirectory(prefix="viper-catalog-crash-") as temporary:
+    root = Path(temporary)
+    source = test_inspection._catalog_source(
+        test_inspection._verified_result(
+            root, test_inspection._write_plan(root, seed=42)
+        )
+    )
+    index = catalog.Catalog(root)
+    index.refresh(runs=(source,))
+    before = index.path.read_bytes()
+    child = os.fork()
+    if child == 0:
+        catalog._write_run_source = terminate_projection
+        index.register_run(source)
+        os._exit(78)
+    _, status = os.waitpid(child, 0)
+    assert os.waitstatus_to_exitcode(status) == 77
+    assert index.runs().items[0].run == source.reference
+    assert index.path.read_bytes() == before
+    with sqlite3.connect(index.path) as connection:
+        assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    index.register_run(source)
+    assert index.runs().items[0].run == source.reference
+    print(
+        json.dumps(
+            {
+                "crash_exit": 77,
+                "prior_projection_byte_exact": True,
+                "sqlite_integrity": "ok",
+                "writer_lock_released": True,
+                "registration_after_crash": "passed",
+            }
+        )
+    )
