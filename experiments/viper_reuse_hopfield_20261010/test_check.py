@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Literal
 
 import numpy as np
 import pytest
@@ -172,9 +173,22 @@ def test_parity_gate_accepts_exact_results() -> None:
     require_exact_parity({"certification_parity": True, "reuse_bytes_exact": True})
 
 
-@pytest.mark.parametrize("changed", (False, True))
+@pytest.mark.parametrize(
+    ("changed", "score_device", "certificate_changed"),
+    (
+        (False, "cpu", False),
+        (True, "cpu", False),
+        (False, "cuda", False),
+        (True, "cuda", False),
+        (False, "cuda", True),
+    ),
+)
 def test_saved_recheck_never_repeats_measurement(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    changed: bool,
+    score_device: Literal["cpu", "cuda"],
+    certificate_changed: bool,
 ) -> None:
     """Retain a new pass/fail report while leaving original outputs and timing intact."""
     monkeypatch.setattr(checker, "ROOT", tmp_path)
@@ -188,6 +202,8 @@ def test_saved_recheck_never_repeats_measurement(
         raise AssertionError("Saved-output comparison must not execute a model")
 
     monkeypatch.setattr(checker.execution, "run", forbidden_forward)
+    if score_device == "cuda":
+        monkeypatch.setattr(checker, "pearson_delta_torch", lambda *args, **kwargs: 1.0)
     predictions = (
         tmp_path / "runs/artifacts/predict_certified_hopfield/predictions/predictions"
     )
@@ -214,6 +230,9 @@ def test_saved_recheck_never_repeats_measurement(
             genes=axes["genes"],
         )
         model[split + "_predictions"] = {"path": reference.name}
+        model[f"canonical_{split.upper()}_PD"] = (
+            float(np.nextafter(1.0, np.inf)) if certificate_changed else 1.0
+        )
     monkeypatch.setattr(checker, "certified_inputs", lambda _: ({}, {"seeds": [model]}))
     diagnostic = tmp_path / "diagnostics"
     diagnostic.mkdir()
@@ -222,12 +241,15 @@ def test_saved_recheck_never_repeats_measurement(
         json.dumps({"runs": [{"run": "runs/record.yaml", "wall_seconds": 7.0}]})
     )
     before = original.read_bytes()
-    if changed:
+    if changed or certificate_changed:
         with pytest.raises(ValueError, match="Exact certification"):
-            checker.recheck_saved("candidate", "cuda")
+            checker.recheck_saved("candidate", "cuda", score_device=score_device)
     else:
-        checker.recheck_saved("candidate", "cuda")
+        checker.recheck_saved("candidate", "cuda", score_device=score_device)
     assert original.read_bytes() == before
-    report = json.loads((diagnostic / "candidate_cuda_parity.json").read_bytes())
+    suffix = "parity" if score_device == "cpu" else "cuda_scores_parity"
+    report = json.loads((diagnostic / f"candidate_cuda_{suffix}.json").read_bytes())
     assert report["runs"][0]["wall_seconds"] == 7.0
-    assert report["runs"][0]["certification_parity"] is not changed
+    assert report["runs"][0]["certification_parity"] == (
+        not changed and not certificate_changed
+    )

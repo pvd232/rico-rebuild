@@ -1,7 +1,7 @@
 """Measure Viper execution/reuse against the three certified Hopfield checkpoints.
 
 `certified_inputs` verifies model/input identities and declares prediction inputs.
-`prediction_comparison` compares axes, arrays and CPU-scored Pearson delta.
+`prediction_comparison` compares axes, array bits and scores on the named device.
 `run_check` executes the stage, saves timings before reporting, and checks outputs.
 `main` provides the reproducible command-line entry point.
 
@@ -90,7 +90,12 @@ def certified_inputs(root: Path) -> tuple[dict[str, StageInputDraft], dict[str, 
     return inputs, models
 
 
-def prediction_comparison(candidate: Path, reference: Path) -> dict[str, Any]:
+def prediction_comparison(
+    candidate: Path,
+    reference: Path,
+    *,
+    score_device: Literal["cpu", "cuda"] = "cpu",
+) -> dict[str, Any]:
     """Require identical dtype and prediction bits, ordered axes and exact scores."""
     with (
         np.load(candidate, allow_pickle=False) as actual,
@@ -108,9 +113,9 @@ def prediction_comparison(candidate: Path, reference: Path) -> dict[str, Any]:
             or prediction.shape != baseline.shape
         ):
             raise ValueError("Prediction shape or finiteness differs")
-        score = pearson_delta_torch(prediction, expected["target"], device="cpu")
+        score = pearson_delta_torch(prediction, expected["target"], device=score_device)
         reference_score = pearson_delta_torch(
-            baseline, expected["target"], device="cpu"
+            baseline, expected["target"], device=score_device
         )
         return {
             "prediction_shape": list(prediction.shape),
@@ -127,11 +132,16 @@ def prediction_comparison(candidate: Path, reference: Path) -> dict[str, Any]:
             "reference_pearson_delta": reference_score,
             "score_difference": score - reference_score,
             "score_exact": score == reference_score,
+            "score_device": score_device,
         }
 
 
 def compare_saved_predictions(
-    run_report: dict[str, Any], models: dict[str, Any], original: Path | None
+    run_report: dict[str, Any],
+    models: dict[str, Any],
+    original: Path | None,
+    *,
+    score_device: Literal["cpu", "cuda"] = "cpu",
 ) -> Path:
     """Score an existing immutable bundle without executing another model forward."""
     predictions = (
@@ -142,7 +152,15 @@ def compare_saved_predictions(
         for split in SPLITS:
             candidate = predictions / f"seed_{seed}_{split}.npz"
             expected = ROOT / model[split + "_predictions"]["path"]
-            comparison = prediction_comparison(candidate, expected)
+            comparison = prediction_comparison(
+                candidate, expected, score_device=score_device
+            )
+            if score_device == "cuda":
+                certified_score = model[f"canonical_{split.upper()}_PD"]
+                comparison["certified_pearson_delta"] = certified_score
+                comparison["score_matches_certificate_exactly"] = (
+                    comparison["pearson_delta"] == certified_score
+                )
             if original is not None:
                 comparison["reuse_file_bytes_exact"] = file_sha256(
                     candidate
@@ -154,7 +172,9 @@ def compare_saved_predictions(
     )
     run_report.pop("certification_within_tolerance", None)
     run_report["certification_parity"] = all(
-        value["prediction_arrays_exact"] and value["score_exact"]
+        value["prediction_arrays_exact"]
+        and value["score_exact"]
+        and value.get("score_matches_certificate_exactly", True)
         for value in comparisons.values()
     )
     run_report["reuse_bytes_exact"] = all(
@@ -173,10 +193,13 @@ def require_exact_parity(run_report: dict[str, Any]) -> None:
         )
 
 
-def recheck_saved(label: str, device: str) -> Path:
+def recheck_saved(
+    label: str, device: str, *, score_device: Literal["cpu", "cuda"] = "cpu"
+) -> Path:
     """Write a new strict report from retained measurements; preserve the old report."""
     original = DIRECTORY / "diagnostics" / f"{label}_{device}.json"
-    diagnostic = original.with_name(f"{label}_{device}_parity.json")
+    suffix = "parity" if score_device == "cpu" else "cuda_scores_parity"
+    diagnostic = original.with_name(f"{label}_{device}_{suffix}.json")
     if diagnostic.exists():
         raise FileExistsError(diagnostic)
     _, models = certified_inputs(ROOT)
@@ -187,13 +210,15 @@ def recheck_saved(label: str, device: str) -> Path:
     report["checker_source_commit"] = read_git_source(ROOT).commit
     report["checker_file_sha256"] = file_sha256(Path(__file__))
     report["comparison_standard"] = (
-        "exact dtype, prediction bits, axes and CPU score; zero tolerance"
+        f"exact dtype, prediction bits, axes and {score_device} score; zero tolerance"
     )
     for name in ("prediction_rtol", "prediction_atol", "pearson_delta_tolerance"):
         report.pop(name, None)
     first: Path | None = None
     for run_report in report["runs"]:
-        predictions = compare_saved_predictions(run_report, models, first)
+        predictions = compare_saved_predictions(
+            run_report, models, first, score_device=score_device
+        )
         first = first or predictions
     diagnostic.write_text(json.dumps(report, indent=2) + "\n")
     for run_report in report["runs"]:
@@ -256,7 +281,7 @@ def run_check(label: str, device: Literal["cpu", "mps", "cuda"], repeats: int) -
         "seeds": SEEDS,
         "device": device,
         "source_commit": source.commit,
-        "comparison_standard": "exact dtype, prediction bits, axes and CPU score; zero tolerance",
+        "comparison_standard": f"exact dtype, prediction bits, axes and {'cuda' if device == 'cuda' else 'cpu'} score; zero tolerance",
         "scope": "checkpoint inference, input capture and complete run verification; no training",
         "runs": [],
     }
@@ -311,7 +336,12 @@ def run_check(label: str, device: Literal["cpu", "mps", "cuda"], repeats: int) -
             / "artifacts/predict_certified_hopfield/predictions/predictions"
         )
         run_report["compute"] = json.loads((predictions / "compute.json").read_bytes())
-        compare_saved_predictions(run_report, models, original_predictions)
+        compare_saved_predictions(
+            run_report,
+            models,
+            original_predictions,
+            score_device="cuda" if device == "cuda" else "cpu",
+        )
         diagnostic.write_text(json.dumps(report, indent=2) + "\n")
         require_exact_parity(run_report)
         print(
@@ -335,12 +365,18 @@ def main() -> None:
     parser.add_argument("--label", choices=("baseline", "candidate"), required=True)
     parser.add_argument("--device", choices=("cpu", "mps", "cuda"), default="mps")
     parser.add_argument("--compare-saved", action="store_true")
+    parser.add_argument(
+        "--score-device",
+        choices=("cpu", "cuda"),
+        default="cpu",
+        help="Scoring backend for --compare-saved; CUDA also requires exact certified scores",
+    )
     parser.add_argument("--repeats", type=int, default=4)
     args = parser.parse_args()
     if args.repeats < 1 or args.repeats > 5:
         parser.error("--repeats must be between one and five")
     print(
-        recheck_saved(args.label, args.device)
+        recheck_saved(args.label, args.device, score_device=args.score_device)
         if args.compare_saved
         else run_check(args.label, args.device, args.repeats)
     )

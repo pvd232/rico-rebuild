@@ -142,3 +142,11 @@ The original L4 was started for a same-host CUDA comparison. Its retained
 runtime is Python 3.13.15, Torch 2.14.0+cu130, CUDA 13.0 and NumPy 2.5.3.
 Its installed Viper source is the exact baseline `a6bc9452`. Existing certified
 predictions and checkpoints remain untouched. Final CUDA results are pending.
+
+The first matched-runtime CUDA measurements produced exact certified arrays
+under both Viper versions. Linux CPU scoring produces mean HOLD
+0.6048336942166479 from both the new and retained arrays; the published CUDA
+score is 0.6048336942166473. This is a scorer-backend difference, not a prediction
+difference. The checker now supports rescoring existing outputs on CUDA and
+requires equality with each published TUNE/HOLD score. Rechecking performs no
+new forward pass. Raw timing reports keep their original CPU readouts.
