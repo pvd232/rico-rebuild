@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Literal
 
 import numpy as np
 import pytest
@@ -174,20 +173,17 @@ def test_parity_gate_accepts_exact_results() -> None:
 
 
 @pytest.mark.parametrize(
-    ("changed", "score_device", "certificate_changed"),
+    ("changed", "certificate_changed"),
     (
-        (False, "cpu", False),
-        (True, "cpu", False),
-        (False, "cuda", False),
-        (True, "cuda", False),
-        (False, "cuda", True),
+        (False, False),
+        (True, False),
+        (False, True),
     ),
 )
 def test_saved_recheck_never_repeats_measurement(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     changed: bool,
-    score_device: Literal["cpu", "cuda"],
     certificate_changed: bool,
 ) -> None:
     """Retain a new pass/fail report while leaving original outputs and timing intact."""
@@ -202,8 +198,7 @@ def test_saved_recheck_never_repeats_measurement(
         raise AssertionError("Saved-output comparison must not execute a model")
 
     monkeypatch.setattr(checker.execution, "run", forbidden_forward)
-    if score_device == "cuda":
-        monkeypatch.setattr(checker, "pearson_delta_torch", lambda *args, **kwargs: 1.0)
+    monkeypatch.setattr(checker, "pearson_delta_torch", lambda *args, **kwargs: 1.0)
     predictions = (
         tmp_path / "runs/artifacts/predict_certified_hopfield/predictions/predictions"
     )
@@ -243,13 +238,51 @@ def test_saved_recheck_never_repeats_measurement(
     before = original.read_bytes()
     if changed or certificate_changed:
         with pytest.raises(ValueError, match="Exact certification"):
-            checker.recheck_saved("candidate", "cuda", score_device=score_device)
+            checker.recheck_saved("candidate", "cuda")
     else:
-        checker.recheck_saved("candidate", "cuda", score_device=score_device)
+        checker.recheck_saved("candidate", "cuda")
     assert original.read_bytes() == before
-    suffix = "parity" if score_device == "cpu" else "cuda_scores_parity"
-    report = json.loads((diagnostic / f"candidate_cuda_{suffix}.json").read_bytes())
+    report = json.loads(
+        (diagnostic / "candidate_cuda_certified_scores_parity.json").read_bytes()
+    )
     assert report["runs"][0]["wall_seconds"] == 7.0
     assert report["runs"][0]["certification_parity"] == (
         not changed and not certificate_changed
     )
+
+
+@pytest.mark.parametrize("failed_score", (False, True))
+def test_certification_scoring_restores_threads_on_success_and_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_score: bool
+) -> None:
+    """Match the original one-thread metric without changing the caller's setting."""
+    prediction = np.asarray([[1.0, 2.0, 4.0]], dtype=np.float32)
+    reference = tmp_path / "reference.npz"
+    candidate = tmp_path / "candidate.npz"
+    perts, genes = np.asarray(["gene_a"]), np.asarray(["a", "b", "c"])
+    np.savez(
+        reference, prediction=prediction, target=prediction, perts=perts, genes=genes
+    )
+    np.savez(candidate, prediction=prediction, perts=perts, genes=genes)
+
+    def observe_score(
+        prediction: np.ndarray, target: np.ndarray, *, device: str
+    ) -> float:
+        assert torch.get_num_threads() == 1
+        assert device == "cpu"
+        if failed_score:
+            raise ValueError("Scoring interrupted")
+        return 1.0
+
+    monkeypatch.setattr(checker, "pearson_delta_torch", observe_score)
+    previous_threads = torch.get_num_threads()
+    try:
+        torch.set_num_threads(2)
+        if failed_score:
+            with pytest.raises(ValueError, match="Scoring interrupted"):
+                prediction_comparison(candidate, reference)
+        else:
+            assert prediction_comparison(candidate, reference)["score_exact"]
+        assert torch.get_num_threads() == 2
+    finally:
+        torch.set_num_threads(previous_threads)

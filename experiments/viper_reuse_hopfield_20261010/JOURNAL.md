@@ -145,8 +145,15 @@ predictions and checkpoints remain untouched. Final CUDA results are pending.
 
 The first matched-runtime CUDA measurements produced exact certified arrays
 under both Viper versions. Linux CPU scoring produces mean HOLD
-0.6048336942166479 from both the new and retained arrays; the published CUDA
-score is 0.6048336942166473. This is a scorer-backend difference, not a prediction
-difference. The checker now supports rescoring existing outputs on CUDA and
-requires equality with each published TUNE/HOLD score. Rechecking performs no
-new forward pass. Raw timing reports keep their original CPU readouts.
+0.6048336942166479 from both the new and retained arrays; the published score is
+0.6048336942166473. Inspection of `rico.metrics.pearson_delta` established that
+certification scores on CPU, not CUDA, with one Torch thread under Viper's
+reproducible runtime. The checker parent had six threads. One-thread CPU scoring
+reproduces all six published scores exactly. A diagnostic CUDA-scoring probe
+failed the published-score check and remains retained; it used the wrong metric
+backend, not different predictions.
+
+The final checker uses the original one-thread CPU metric, restores the caller's
+thread count even if scoring fails, and requires exact published TUNE/HOLD
+scores. Rechecking performs no new forward pass. Raw timing reports keep their
+original six-thread CPU readouts. The intermediate CUDA-scoring option is removed.
