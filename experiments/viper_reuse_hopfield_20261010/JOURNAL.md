@@ -1,6 +1,6 @@
 # Verified Hopfield stage reuse
 
-Status: initialized, measurements unexecuted.
+Status: completed; automatic reuse passed the three-seed inference comparison.
 
 ## Objective and procedure
 
@@ -49,7 +49,69 @@ Ruff and Pyrefly passed with zero findings/errors. Archived Ruff failed with
 629 findings and archived Pyrefly failed with 528 errors. The archived files
 are unchanged and outside this inference-check increment. Full reports and
 the exact checked file lists are retained under `diagnostics/`.
+Both active scans returned exit code 0; both archived scans returned exit code 1.
 
 The unrelated pre-existing `.vscode/settings.json` edit is preserved and excluded
 from this experiment's commits. Timing and regression measurements remain
 unexecuted at this initialization checkpoint.
+
+## 2026-10-10: measured result
+
+The [result summary](results.json) and full [baseline](diagnostics/baseline_mps.json)
+and [candidate](diagnostics/candidate_mps.json) reports retain timings, independently
+verified run references, all six comparisons, and reuse receipts. The successful
+prediction bytes remain in the immutable local Viper store referenced by those
+reports. The generated experiment directories retain frozen plans and terminal
+records, including unsuccessful attempts; none were discarded.
+
+| Implementation and completion | Full run seconds |
+| --- | ---: |
+| Pinned Viper, executed | 10.605995 |
+| Pinned Viper, executed | 11.517405 |
+| Automatic-index candidate, executed | 9.928801 |
+| Automatic-index candidate, reused | 4.660807 |
+| Automatic-index candidate, reused | 4.856486 |
+| Automatic-index candidate, reused | 4.674882 |
+
+The pinned implementation's median is 11.061700 seconds; the three reuse runs'
+median is 4.674882 seconds. Reuse saves 6.386819 seconds, or 57.74%, relative to
+that pinned median (2.37 times faster). Relative to the candidate's one fresh
+execution, reuse saves 5.253919 seconds, or 52.92%. These are small local samples,
+not an estimate of training speed or a statistically established first-run gain.
+The timer includes planning, input capture, execution or reuse, output publication,
+run verification and candidate catalog registration. It excludes the additional
+independent verification, restore and comparison performed by this checker.
+The completed measurement intervals did not overlap.
+
+All six compressed prediction files are byte-identical across both baseline
+executions, the candidate's execution and its three reuse runs. Every reuse
+receipt names the candidate's first executed run, rather than growing a chain of
+reused runs. No manual catalog refresh was performed.
+
+The MPS mean HOLD PearsonDelta is 0.6048336936503871, versus certified
+0.6048336942166473: a difference of -0.0000000005662602. All three seeds and both
+TUNE/HOLD splits meet the declared score and prediction tolerances; gene and
+perturbation order matches exactly. The largest MPS/CUDA prediction difference
+is 0.000003159046173095703. That device arithmetic difference is identical under
+both Viper implementations and is separate from byte-exact reuse.
+
+The experiment source is `269c87f38c5eb97647666336b841ae54ba6e9ba7`.
+Pinned Viper is `a6bc9452a04796fa17397896903bdc13e8afd8bb`; the candidate source is
+published as `09b4e66234fad073473715fb9a988fd8e0c5ae06`. The baseline used the
+installed package; the candidate used its inspected local source through
+`PYTHONPATH`. Package versions alone do not distinguish those implementations.
+The project dependency pin, production model pointer and benchmark certification
+remain unchanged. No training, source-input rebuild or cloud execution occurred.
+
+Commands from the project environment:
+
+```sh
+python -u -m experiments.viper_reuse_hopfield_20261010.run_check --label baseline --device mps --repeats 2
+PYTHONPATH=/Users/machina/Developer/ChatGPT/viper/src python -u -m experiments.viper_reuse_hopfield_20261010.run_check --label candidate --device mps --repeats 4
+```
+
+Viper validation: Pyright zero errors; 537 fast tests and 189 integration tests
+passed; final Ruff formatting and lint passed. After the final documentation
+edit, Pyright, 36 documentation/architecture tests and final Ruff checks passed
+again. The architecture checker now accepts external NumPy reconstruction
+imports while still rejecting imports of Viper-owned private helpers.

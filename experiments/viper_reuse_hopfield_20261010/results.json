@@ -1,0 +1,55 @@
+{
+  "status": "passed",
+  "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
+  "model_pointer_sha256": "74395066256579f4c45a937adf2e467011c2e21e7ee072120cd3fcca7db68fab",
+  "seeds": [123457, 123458, 123459],
+  "splits": ["tune", "hold"],
+  "device": "mps",
+  "experiment_source_commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+  "viper_baseline_commit": "a6bc9452a04796fa17397896903bdc13e8afd8bb",
+  "viper_candidate_commit": "09b4e66234fad073473715fb9a988fd8e0c5ae06",
+  "candidate_loading": "PYTHONPATH=/Users/machina/Developer/ChatGPT/viper/src; installed package and production dependency pin unchanged",
+  "timing_scope": "plan plus execution.run; includes capture, computation or reuse, publication, verification and candidate registration; excludes independent verification, restore and scoring",
+  "timing": {
+    "baseline_executed_seconds": [10.605995207995875, 11.51740520799649],
+    "candidate_executed_seconds": [9.928801083995495],
+    "candidate_reused_seconds": [4.660807291016681, 4.85648616598337, 4.674881665996509],
+    "baseline_median_seconds": 11.061700207996182,
+    "reuse_median_seconds": 4.674881665996509,
+    "seconds_saved_vs_baseline": 6.3868185419996735,
+    "fraction_saved_vs_baseline": 0.5773812724903562,
+    "speedup_vs_baseline": 2.366198975357004,
+    "seconds_saved_vs_candidate_fresh": 5.253919417998986,
+    "fraction_saved_vs_candidate_fresh": 0.5291595000798155,
+    "limitation": "two baseline, one candidate fresh and three reuse observations; checkpoint inference only, not training or a first-run speedup claim"
+  },
+  "regression": {
+    "baseline_candidate_and_reuse_prediction_files_byte_identical": true,
+    "all_six_certification_comparisons_pass": true,
+    "axes_match_exactly": true,
+    "reference_mean_hold_pearson_delta": 0.6048336942166473,
+    "mps_mean_hold_pearson_delta": 0.6048336936503871,
+    "prediction_rtol": 0.0001,
+    "prediction_atol": 0.0001,
+    "score_atol": 0.000001,
+    "maximum_prediction_difference_vs_retained_cuda": 0.000003159046173095703,
+    "manual_catalog_refresh": false,
+    "every_reuse_names_original_candidate_execution": true
+  },
+  "prediction_file_sha256": {
+    "seed_123457_hold.npz": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+    "seed_123457_tune.npz": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+    "seed_123458_hold.npz": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+    "seed_123458_tune.npz": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+    "seed_123459_hold.npz": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+    "seed_123459_tune.npz": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a"
+  },
+  "reports": {
+    "baseline": "diagnostics/baseline_mps.json",
+    "candidate": "diagnostics/candidate_mps.json",
+    "static_validation": "diagnostics/",
+    "journal": "JOURNAL.md"
+  },
+  "training_performed": false,
+  "production_pointers_changed": false
+}

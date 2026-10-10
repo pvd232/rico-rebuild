@@ -1,0 +1,1848 @@
+{
+  "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "device": "mps",
+  "source_commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+  "prediction_rtol": 0.0001,
+  "prediction_atol": 0.0001,
+  "pearson_delta_tolerance": 1e-06,
+  "scope": "checkpoint inference, input capture and complete run verification; no training",
+  "runs": [
+    {
+      "run": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/resolved.yaml",
+      "reference": {
+        "sha256": "2078f11c89313c32c9f97a2b387ea61ac8cf664e98ce7871a773509070d5701b",
+        "bytes": 1056,
+        "stored_at": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "54a7a2ebfdd2c40499ed33052ef8c171278b62d5bbb688639e4c95e3e5b1098d",
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "wall_seconds": 9.928801083995495,
+      "stage_reference": {
+        "stage_id": "predict_certified_hopfield",
+        "snapshot": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "e4d4daca4e52c98b495481242e26ad3a270d9f0277a6cbfce48b26776beac4b4"
+        },
+        "resolved_spec": {
+          "sha256": "9897ca7403608b4233d3c19d7108f9f95a2f15d57e59e7a60f43a531e9c32437",
+          "bytes": 16609,
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/stages/predict_certified_hopfield/resolved.yaml"
+        }
+      },
+      "verified": true,
+      "completion": {
+        "kind": "executed",
+        "source": {
+          "sha256": "abc3a9f624b165e7668c21fc9516acebe81f6c7bb6572bdeaa626335ef4ea5d4",
+          "bytes": 4192,
+          "stored_at": {
+            "kind": "git",
+            "repository": "https://github.com/pvd232/rico-rebuild.git",
+            "commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+            "path": "experiments/viper_reuse_hopfield_20261010/prediction_stage.py"
+          }
+        },
+        "env": {
+          "kind": "local",
+          "compute": {
+            "kind": "cpu"
+          },
+          "lockfile": {
+            "sha256": "0e0bf6bb1a441c895093a705dd27c53471f57473ac538cfc1cec8327950bb992",
+            "bytes": 1254,
+            "stored_at": {
+              "kind": "git",
+              "repository": "https://github.com/pvd232/rico-rebuild.git",
+              "commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+              "path": "pyproject.toml"
+            }
+          },
+          "python_env": {
+            "python_version": "3.13.9",
+            "distributions": [
+              {
+                "name": "anndata",
+                "version": "0.12.19"
+              },
+              {
+                "name": "annotated-types",
+                "version": "0.6.0"
+              },
+              {
+                "name": "anyio",
+                "version": "4.15.1"
+              },
+              {
+                "name": "array-api-compat",
+                "version": "1.15.0"
+              },
+              {
+                "name": "attrs",
+                "version": "26.1.0"
+              },
+              {
+                "name": "cachetools",
+                "version": "6.2.4"
+              },
+              {
+                "name": "certifi",
+                "version": "2026.7.22"
+              },
+              {
+                "name": "charset-normalizer",
+                "version": "3.4.4"
+              },
+              {
+                "name": "click",
+                "version": "8.5.0"
+              },
+              {
+                "name": "cloudpickle",
+                "version": "3.1.2"
+              },
+              {
+                "name": "contourpy",
+                "version": "1.4.0"
+              },
+              {
+                "name": "cycler",
+                "version": "0.12.1"
+              },
+              {
+                "name": "donfig",
+                "version": "0.8.1.post1"
+              },
+              {
+                "name": "fast-array-utils",
+                "version": "1.5.1"
+              },
+              {
+                "name": "filelock",
+                "version": "3.32.7"
+              },
+              {
+                "name": "fonttools",
+                "version": "4.65.0"
+              },
+              {
+                "name": "formulaic",
+                "version": "1.2.2"
+              },
+              {
+                "name": "fsspec",
+                "version": "2026.7.0"
+              },
+              {
+                "name": "google-api-core",
+                "version": "2.28.1"
+              },
+              {
+                "name": "google-auth",
+                "version": "2.45.0"
+              },
+              {
+                "name": "google-cloud-core",
+                "version": "2.5.0"
+              },
+              {
+                "name": "google-cloud-storage",
+                "version": "3.7.0"
+              },
+              {
+                "name": "google-crc32c",
+                "version": "1.8.0"
+              },
+              {
+                "name": "google-resumable-media",
+                "version": "2.8.0"
+              },
+              {
+                "name": "googleapis-common-protos",
+                "version": "1.72.0"
+              },
+              {
+                "name": "h11",
+                "version": "0.16.0"
+              },
+              {
+                "name": "h5py",
+                "version": "3.16.0"
+              },
+              {
+                "name": "hf-xet",
+                "version": "1.6.0"
+              },
+              {
+                "name": "httpcore",
+                "version": "1.0.9"
+              },
+              {
+                "name": "httpx",
+                "version": "0.28.1"
+              },
+              {
+                "name": "huggingface-hub",
+                "version": "1.31.0"
+              },
+              {
+                "name": "idna",
+                "version": "3.11"
+              },
+              {
+                "name": "iniconfig",
+                "version": "2.3.0"
+              },
+              {
+                "name": "interface-meta",
+                "version": "2.0.1"
+              },
+              {
+                "name": "jinja2",
+                "version": "3.1.6"
+              },
+              {
+                "name": "joblib",
+                "version": "1.6.0"
+              },
+              {
+                "name": "jsonschema",
+                "version": "4.26.0"
+              },
+              {
+                "name": "jsonschema-specifications",
+                "version": "2025.9.1"
+              },
+              {
+                "name": "kiwisolver",
+                "version": "1.5.1"
+              },
+              {
+                "name": "legacy-api-wrap",
+                "version": "1.5"
+              },
+              {
+                "name": "llvmlite",
+                "version": "0.49.0"
+              },
+              {
+                "name": "markupsafe",
+                "version": "3.0.3"
+              },
+              {
+                "name": "matplotlib",
+                "version": "3.11.2"
+              },
+              {
+                "name": "mpmath",
+                "version": "1.3.0"
+              },
+              {
+                "name": "msgspec",
+                "version": "0.21.1"
+              },
+              {
+                "name": "narwhals",
+                "version": "2.26.0"
+              },
+              {
+                "name": "natsort",
+                "version": "8.4.0"
+              },
+              {
+                "name": "networkx",
+                "version": "3.6.1"
+              },
+              {
+                "name": "nodeenv",
+                "version": "1.10.0"
+              },
+              {
+                "name": "numba",
+                "version": "0.67.0"
+              },
+              {
+                "name": "numcodecs",
+                "version": "0.17.0"
+              },
+              {
+                "name": "numpy",
+                "version": "2.5.3"
+              },
+              {
+                "name": "packaging",
+                "version": "25.0"
+              },
+              {
+                "name": "pandas",
+                "version": "2.3.3"
+              },
+              {
+                "name": "patsy",
+                "version": "1.0.3"
+              },
+              {
+                "name": "pillow",
+                "version": "12.3.0"
+              },
+              {
+                "name": "pip",
+                "version": "25.2"
+              },
+              {
+                "name": "pluggy",
+                "version": "1.5.0"
+              },
+              {
+                "name": "proto-plus",
+                "version": "1.27.0"
+              },
+              {
+                "name": "protobuf",
+                "version": "6.33.2"
+              },
+              {
+                "name": "pyasn1",
+                "version": "0.6.1"
+              },
+              {
+                "name": "pyasn1-modules",
+                "version": "0.4.2"
+              },
+              {
+                "name": "pydantic",
+                "version": "2.12.3"
+              },
+              {
+                "name": "pydantic-core",
+                "version": "2.41.4"
+              },
+              {
+                "name": "pygments",
+                "version": "2.19.2"
+              },
+              {
+                "name": "pynndescent",
+                "version": "0.6.0"
+              },
+              {
+                "name": "pyparsing",
+                "version": "3.3.2"
+              },
+              {
+                "name": "pyrefly",
+                "version": "1.3.2"
+              },
+              {
+                "name": "pyright",
+                "version": "1.1.414"
+              },
+              {
+                "name": "pytest",
+                "version": "9.1.1"
+              },
+              {
+                "name": "python-dateutil",
+                "version": "2.9.0.post0"
+              },
+              {
+                "name": "pytz",
+                "version": "2026.3.post1"
+              },
+              {
+                "name": "pyyaml",
+                "version": "6.0.3"
+              },
+              {
+                "name": "rdflib",
+                "version": "7.6.0"
+              },
+              {
+                "name": "referencing",
+                "version": "0.37.0"
+              },
+              {
+                "name": "requests",
+                "version": "2.32.5"
+              },
+              {
+                "name": "rico",
+                "version": "0.1.0"
+              },
+              {
+                "name": "rpds-py",
+                "version": "2026.9.1"
+              },
+              {
+                "name": "rsa",
+                "version": "4.9.1"
+              },
+              {
+                "name": "ruff",
+                "version": "0.13.3"
+              },
+              {
+                "name": "scanpy",
+                "version": "1.12.4"
+              },
+              {
+                "name": "scikit-learn",
+                "version": "1.9.1"
+              },
+              {
+                "name": "scikit-misc",
+                "version": "0.5.2"
+              },
+              {
+                "name": "scipy",
+                "version": "1.18.1"
+              },
+              {
+                "name": "scverse-misc",
+                "version": "0.1.6"
+              },
+              {
+                "name": "seaborn",
+                "version": "0.13.2"
+              },
+              {
+                "name": "session-info2",
+                "version": "0.4.2"
+              },
+              {
+                "name": "setuptools",
+                "version": "80.9.0"
+              },
+              {
+                "name": "six",
+                "version": "1.17.0"
+              },
+              {
+                "name": "statsmodels",
+                "version": "0.15.0"
+              },
+              {
+                "name": "sympy",
+                "version": "1.14.0"
+              },
+              {
+                "name": "threadpoolctl",
+                "version": "3.7.0"
+              },
+              {
+                "name": "torch",
+                "version": "2.14.0"
+              },
+              {
+                "name": "torchdata",
+                "version": "0.11.0"
+              },
+              {
+                "name": "tqdm",
+                "version": "4.67.1"
+              },
+              {
+                "name": "typing-extensions",
+                "version": "4.16.0"
+              },
+              {
+                "name": "typing-inspection",
+                "version": "0.4.2"
+              },
+              {
+                "name": "tzdata",
+                "version": "2026.4"
+              },
+              {
+                "name": "umap-learn",
+                "version": "0.5.12"
+              },
+              {
+                "name": "urllib3",
+                "version": "2.5.0"
+              },
+              {
+                "name": "viper-provenance",
+                "version": "0.1.0a5"
+              },
+              {
+                "name": "wrapt",
+                "version": "2.4.1"
+              },
+              {
+                "name": "zarr",
+                "version": "3.4.0"
+              }
+            ]
+          }
+        },
+        "execution_context": {
+          "host": {
+            "provider": "local",
+            "operating_system": "Darwin",
+            "release": "25.6.0",
+            "architecture": "arm64"
+          },
+          "cpu": {
+            "architecture": "arm64",
+            "model": "arm64",
+            "instruction_features": [
+              "NEON",
+              "NEON_FP16",
+              "NEON_VFPV4",
+              "ASIMD",
+              "ASIMDHP",
+              "ASIMDDP"
+            ]
+          },
+          "backend": {
+            "kind": "cpu",
+            "device": "cpu"
+          },
+          "numerical_runtime": {
+            "python_version": "3.13.9",
+            "pytorch_version": "2.14.0",
+            "numpy_version": "2.5.3",
+            "blas": {
+              "implementation": "accelerate",
+              "version": "unknown"
+            },
+            "lapack": {
+              "implementation": "accelerate",
+              "version": "unknown"
+            },
+            "native_thread_pools": [
+              {
+                "implementation": "pytorch_intraop",
+                "version": "2.14.0",
+                "threads": 1
+              },
+              {
+                "implementation": "pytorch_interop",
+                "version": "2.14.0",
+                "threads": 1
+              }
+            ]
+          }
+        },
+        "startup": {
+          "env": {
+            "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+            "CUDA_VISIBLE_DEVICES": "",
+            "MKL_NUM_THREADS": "1",
+            "OMP_NUM_THREADS": "1",
+            "PYTHONHASHSEED": "123457"
+          },
+          "observed_controls": {
+            "backend": "cpu",
+            "deterministic_algorithms": true,
+            "deterministic_warn_only": false,
+            "cudnn_deterministic": true,
+            "cudnn_benchmark": false,
+            "cudnn_allow_tf32": false,
+            "float32_matmul_precision": "highest",
+            "torch_intraop_threads": 1,
+            "torch_interop_threads": 1,
+            "autocast_enabled": false,
+            "autocast_dtype": null
+          },
+          "reproducibility": {
+            "determinism": {
+              "deterministic_algorithms": true,
+              "deterministic_warn_only": false,
+              "cudnn_deterministic": true,
+              "cudnn_benchmark": false,
+              "cublas_workspace_config": ":4096:8"
+            },
+            "precision": {
+              "float32_matmul_precision": "highest",
+              "cudnn_allow_tf32": false,
+              "autocast_enabled": false,
+              "autocast_dtype": null
+            },
+            "parallelism": {
+              "process_count": 1,
+              "torch_intraop_threads": 1,
+              "torch_interop_threads": 1,
+              "dataloader": {
+                "workers": 0,
+                "prefetch_factor": null,
+                "persistent_workers": false,
+                "in_order": true
+              }
+            },
+            "numpy_randomness": {
+              "generators": {},
+              "capture_legacy_global": true
+            }
+          },
+          "generators": [
+            {
+              "family": "python",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "c0cdee1b0c50e8ebb5ab0f3b472413d2e8beb346c4eae07f97c47574ca2ae84e"
+            },
+            {
+              "family": "numpy_legacy",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "e147f9f3c6a327246421f2178c50a33424deca95f9928c6469ac9a3d7f241896"
+            },
+            {
+              "family": "torch_cpu",
+              "seed": 123457,
+              "name": null,
+              "device_index": null,
+              "state_sha256": "6077a15ecb69d4d36a50e66e2b9e2689253570f79d4ccfb33e3ca04280140b6e"
+            }
+          ]
+        },
+        "invocation": {
+          "sha256": "f4fdcc83a80f1012801ecabaeb26f71dce7007665d5b17c2a65216483630c47d",
+          "bytes": 4216,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "0617e14f2143bff5ebc373f6d1ddfa5445c3518dac1113799dc26600fe3d22bb",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/attempts/1/invocations/predict_certified_hopfield.yaml"
+          },
+          "kind": "stage_invocation"
+        },
+        "command": [
+          "python",
+          "-m",
+          "viper._workers.stages"
+        ]
+      },
+      "reuse_receipt": null,
+      "compute": {
+        "device": "mps",
+        "compute_seconds": {
+          "123457": 0.9005474589939695,
+          "123458": 0.0527806669997517,
+          "123459": 0.04604895901866257
+        }
+      },
+      "comparison": {
+        "123457_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.0728836059570312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6510025416655773,
+          "reference_pearson_delta": 0.6510025396828001,
+          "score_difference": 1.9827771646774295e-09,
+          "score_within_tolerance": true
+        },
+        "123457_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 8.344650268554688e-07,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6029312749825915,
+          "reference_pearson_delta": 0.6029312755729538,
+          "score_difference": -5.903623145897541e-10,
+          "score_within_tolerance": true
+        },
+        "123458_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.6689300537109375e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6483377776528861,
+          "reference_pearson_delta": 0.6483377789314179,
+          "score_difference": -1.2785317249353056e-09,
+          "score_within_tolerance": true
+        },
+        "123458_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.3709068298339844e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6037712130650337,
+          "reference_pearson_delta": 0.6037712135895117,
+          "score_difference": -5.24478016572516e-10,
+          "score_within_tolerance": true
+        },
+        "123459_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 3.159046173095703e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6527180597840492,
+          "reference_pearson_delta": 0.6527180537429521,
+          "score_difference": 6.041097067033263e-09,
+          "score_within_tolerance": true
+        },
+        "123459_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 2.9802322387695312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.607798592903536,
+          "reference_pearson_delta": 0.6077985934874784,
+          "score_difference": -5.839424499498591e-10,
+          "score_within_tolerance": true
+        }
+      },
+      "mean_hold_pearson_delta": 0.6048336936503871,
+      "certification_within_tolerance": true,
+      "reuse_bytes_exact": true
+    },
+    {
+      "run": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/resolved.yaml",
+      "reference": {
+        "sha256": "e6a9b9e540738620348c3a9ee47d84694fa34f4eb02b1bcf12b903e5df94972d",
+        "bytes": 1056,
+        "stored_at": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "8c587c75c9ede72c8b495772f773d5441dc65bad3ac0e97d1ab0c9d418d27fb0",
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "wall_seconds": 4.660807291016681,
+      "stage_reference": {
+        "stage_id": "predict_certified_hopfield",
+        "snapshot": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "bec46825c9a33c411e67d7b48831511859780d48f03d22a97c0b270444b9e04f"
+        },
+        "resolved_spec": {
+          "sha256": "2a2c8e7d0bf51e165c739f7b840e725a95679c0e54417abfd6697ced566175fb",
+          "bytes": 8563,
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/stages/predict_certified_hopfield/resolved.yaml"
+        }
+      },
+      "verified": true,
+      "completion": {
+        "kind": "reused",
+        "receipt": {
+          "sha256": "06dfa1d653acca84dcce7450b0416caa2dfdb3de60b43284b0e5354aff1f5696",
+          "bytes": 7455,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "e54d425baabce710ec6bc7d837d081d207ae43ebbbfb829aac30ada80e98c6c6",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/stages/predict_certified_hopfield/reuse.yaml"
+          },
+          "kind": "stage_reuse"
+        },
+        "lockfile": {
+          "sha256": "0e0bf6bb1a441c895093a705dd27c53471f57473ac538cfc1cec8327950bb992",
+          "bytes": 1254,
+          "stored_at": {
+            "kind": "git",
+            "repository": "https://github.com/pvd232/rico-rebuild.git",
+            "commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+            "path": "pyproject.toml"
+          }
+        }
+      },
+      "reuse_receipt": {
+        "schema_version": 1,
+        "stage_id": "predict_certified_hopfield",
+        "key": {
+          "schema_version": 1,
+          "stage_id": "predict_certified_hopfield",
+          "stage_sha256": "9835d0cd5c170b5500a27346ae912e0c1fd70412ee472fa98f3131ab3af75654",
+          "inputs": [
+            {
+              "input_name": "checkpoint_123457",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "7540614904addb4cc0b9f1e1582e455c551601e9a957b4714476ac2e2ba3ac78",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123457.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "checkpoint_123458",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "dcddc125326f63cb536f953813e1efdeb502b989e1daf455dd62e41295017898",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123458.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "checkpoint_123459",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "cf3b2353dccd710d8c2bf63c59d25fe2e85c2f2ba3a8a8d0c6fdc2c4d899a448",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123459.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "fit_data",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "da57572e2bf4f877bb876067953d5e976b09eb559deedcf5d6438010cab350e8",
+                  "bytes": 142309329,
+                  "relative_path": "fit_data.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "keys",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "4aeae2f63124999cdd4ed7f70634cb2a138173c4a7ba0d9df2034be2a2db72b0",
+                  "bytes": 672017,
+                  "relative_path": "keys.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "queries",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "d64563ed595e6665fc4381e822a55ec46e00e39beefd05ffe93d9797990bc41a",
+                  "bytes": 7328477,
+                  "relative_path": "queries.pt"
+                }
+              ]
+            }
+          ],
+          "seed": 123457,
+          "env_sha256": "a335d32e94ddf90d56d4d0e94ec3e0a3598fda92722873c2f0bef46df37d6d1f",
+          "reproducibility_sha256": "2e6eaf5ad9768a65475fd1991d6ff632df546062b4a609cc213fe4dcf9f9d2ff",
+          "metric_sha256s": []
+        },
+        "source_run": {
+          "sha256": "2078f11c89313c32c9f97a2b387ea61ac8cf664e98ce7871a773509070d5701b",
+          "bytes": 1056,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "54a7a2ebfdd2c40499ed33052ef8c171278b62d5bbb688639e4c95e3e5b1098d",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/resolved.yaml"
+          },
+          "kind": "resolved_run"
+        },
+        "source_attempt": {
+          "sha256": "82ef85e13f888bd851224d02a75048ed56bbca587ede760b3ee26a093ea14efb",
+          "bytes": 2749,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "753548cdf45a358de46dac4466b2d4db3aebae5196deacc5d7d8d785df754ea3",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/attempts/1/resolved.yaml"
+          },
+          "kind": "resolved_attempt"
+        },
+        "source_stage": {
+          "stage_id": "predict_certified_hopfield",
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "e4d4daca4e52c98b495481242e26ad3a270d9f0277a6cbfce48b26776beac4b4"
+          },
+          "resolved_spec": {
+            "sha256": "9897ca7403608b4233d3c19d7108f9f95a2f15d57e59e7a60f43a531e9c32437",
+            "bytes": 16609,
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/stages/predict_certified_hopfield/resolved.yaml"
+          }
+        },
+        "files": [
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "49e3e0ecedefbdbf918ffa73a2f3164cdf8925c49467cd108bdd60f262f1f242",
+              "bytes": 152,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/compute.json"
+            },
+            "target": {
+              "sha256": "49e3e0ecedefbdbf918ffa73a2f3164cdf8925c49467cd108bdd60f262f1f242",
+              "bytes": 152,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/artifacts/predict_certified_hopfield/predictions/predictions/compute.json"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+              "bytes": 5110883,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_hold.npz"
+            },
+            "target": {
+              "sha256": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+              "bytes": 5110883,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+              "bytes": 1557822,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_tune.npz"
+            },
+            "target": {
+              "sha256": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+              "bytes": 1557822,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_tune.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+              "bytes": 5109349,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_hold.npz"
+            },
+            "target": {
+              "sha256": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+              "bytes": 5109349,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+              "bytes": 1557361,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_tune.npz"
+            },
+            "target": {
+              "sha256": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+              "bytes": 1557361,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_tune.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+              "bytes": 5109928,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_hold.npz"
+            },
+            "target": {
+              "sha256": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+              "bytes": 5109928,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a",
+              "bytes": 1557685,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_tune.npz"
+            },
+            "target": {
+              "sha256": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a",
+              "bytes": 1557685,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3Z5BDCGD7NMJEX4Y5AFQG/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_tune.npz"
+            }
+          }
+        ],
+        "metrics": [],
+        "completed_at": "2026-10-10T05:18:31.859679Z"
+      },
+      "compute": {
+        "device": "mps",
+        "compute_seconds": {
+          "123457": 0.9005474589939695,
+          "123458": 0.0527806669997517,
+          "123459": 0.04604895901866257
+        }
+      },
+      "comparison": {
+        "123457_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.0728836059570312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6510025416655773,
+          "reference_pearson_delta": 0.6510025396828001,
+          "score_difference": 1.9827771646774295e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123457_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 8.344650268554688e-07,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6029312749825915,
+          "reference_pearson_delta": 0.6029312755729538,
+          "score_difference": -5.903623145897541e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.6689300537109375e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6483377776528861,
+          "reference_pearson_delta": 0.6483377789314179,
+          "score_difference": -1.2785317249353056e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.3709068298339844e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6037712130650337,
+          "reference_pearson_delta": 0.6037712135895117,
+          "score_difference": -5.24478016572516e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 3.159046173095703e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6527180597840492,
+          "reference_pearson_delta": 0.6527180537429521,
+          "score_difference": 6.041097067033263e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 2.9802322387695312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.607798592903536,
+          "reference_pearson_delta": 0.6077985934874784,
+          "score_difference": -5.839424499498591e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        }
+      },
+      "mean_hold_pearson_delta": 0.6048336936503871,
+      "certification_within_tolerance": true,
+      "reuse_bytes_exact": true
+    },
+    {
+      "run": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/resolved.yaml",
+      "reference": {
+        "sha256": "684c8279e125aa10b69e3f0c364cf444cf5c3cd8164451467945aebc654ff771",
+        "bytes": 1056,
+        "stored_at": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "61717f6dfc77325387d6be96ba4115385d843863e5212957e58963260eed9990",
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "wall_seconds": 4.85648616598337,
+      "stage_reference": {
+        "stage_id": "predict_certified_hopfield",
+        "snapshot": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "ef58504661bba2fc77244bc64f6af83042b66ea40ed9ec85b7d6f7093e225471"
+        },
+        "resolved_spec": {
+          "sha256": "52be0e39c3a975ea774d403f61768ba5ff2418019b239ebcfcf65936007be4a7",
+          "bytes": 8563,
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/stages/predict_certified_hopfield/resolved.yaml"
+        }
+      },
+      "verified": true,
+      "completion": {
+        "kind": "reused",
+        "receipt": {
+          "sha256": "c9991e97a444399cd26289c43d434a70d1f2fde88bf1bddfd0c3668401b5fdd3",
+          "bytes": 7455,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "f48be41ed31cca0bd8578bdaf4685d7ecf3fdbb5781ae3ae794a5fdf9f3d2e74",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/stages/predict_certified_hopfield/reuse.yaml"
+          },
+          "kind": "stage_reuse"
+        },
+        "lockfile": {
+          "sha256": "0e0bf6bb1a441c895093a705dd27c53471f57473ac538cfc1cec8327950bb992",
+          "bytes": 1254,
+          "stored_at": {
+            "kind": "git",
+            "repository": "https://github.com/pvd232/rico-rebuild.git",
+            "commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+            "path": "pyproject.toml"
+          }
+        }
+      },
+      "reuse_receipt": {
+        "schema_version": 1,
+        "stage_id": "predict_certified_hopfield",
+        "key": {
+          "schema_version": 1,
+          "stage_id": "predict_certified_hopfield",
+          "stage_sha256": "9835d0cd5c170b5500a27346ae912e0c1fd70412ee472fa98f3131ab3af75654",
+          "inputs": [
+            {
+              "input_name": "checkpoint_123457",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "7540614904addb4cc0b9f1e1582e455c551601e9a957b4714476ac2e2ba3ac78",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123457.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "checkpoint_123458",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "dcddc125326f63cb536f953813e1efdeb502b989e1daf455dd62e41295017898",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123458.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "checkpoint_123459",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "cf3b2353dccd710d8c2bf63c59d25fe2e85c2f2ba3a8a8d0c6fdc2c4d899a448",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123459.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "fit_data",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "da57572e2bf4f877bb876067953d5e976b09eb559deedcf5d6438010cab350e8",
+                  "bytes": 142309329,
+                  "relative_path": "fit_data.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "keys",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "4aeae2f63124999cdd4ed7f70634cb2a138173c4a7ba0d9df2034be2a2db72b0",
+                  "bytes": 672017,
+                  "relative_path": "keys.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "queries",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "d64563ed595e6665fc4381e822a55ec46e00e39beefd05ffe93d9797990bc41a",
+                  "bytes": 7328477,
+                  "relative_path": "queries.pt"
+                }
+              ]
+            }
+          ],
+          "seed": 123457,
+          "env_sha256": "a335d32e94ddf90d56d4d0e94ec3e0a3598fda92722873c2f0bef46df37d6d1f",
+          "reproducibility_sha256": "2e6eaf5ad9768a65475fd1991d6ff632df546062b4a609cc213fe4dcf9f9d2ff",
+          "metric_sha256s": []
+        },
+        "source_run": {
+          "sha256": "2078f11c89313c32c9f97a2b387ea61ac8cf664e98ce7871a773509070d5701b",
+          "bytes": 1056,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "54a7a2ebfdd2c40499ed33052ef8c171278b62d5bbb688639e4c95e3e5b1098d",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/resolved.yaml"
+          },
+          "kind": "resolved_run"
+        },
+        "source_attempt": {
+          "sha256": "82ef85e13f888bd851224d02a75048ed56bbca587ede760b3ee26a093ea14efb",
+          "bytes": 2749,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "753548cdf45a358de46dac4466b2d4db3aebae5196deacc5d7d8d785df754ea3",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/attempts/1/resolved.yaml"
+          },
+          "kind": "resolved_attempt"
+        },
+        "source_stage": {
+          "stage_id": "predict_certified_hopfield",
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "e4d4daca4e52c98b495481242e26ad3a270d9f0277a6cbfce48b26776beac4b4"
+          },
+          "resolved_spec": {
+            "sha256": "9897ca7403608b4233d3c19d7108f9f95a2f15d57e59e7a60f43a531e9c32437",
+            "bytes": 16609,
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/stages/predict_certified_hopfield/resolved.yaml"
+          }
+        },
+        "files": [
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "49e3e0ecedefbdbf918ffa73a2f3164cdf8925c49467cd108bdd60f262f1f242",
+              "bytes": 152,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/compute.json"
+            },
+            "target": {
+              "sha256": "49e3e0ecedefbdbf918ffa73a2f3164cdf8925c49467cd108bdd60f262f1f242",
+              "bytes": 152,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/artifacts/predict_certified_hopfield/predictions/predictions/compute.json"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+              "bytes": 5110883,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_hold.npz"
+            },
+            "target": {
+              "sha256": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+              "bytes": 5110883,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+              "bytes": 1557822,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_tune.npz"
+            },
+            "target": {
+              "sha256": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+              "bytes": 1557822,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_tune.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+              "bytes": 5109349,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_hold.npz"
+            },
+            "target": {
+              "sha256": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+              "bytes": 5109349,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+              "bytes": 1557361,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_tune.npz"
+            },
+            "target": {
+              "sha256": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+              "bytes": 1557361,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_tune.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+              "bytes": 5109928,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_hold.npz"
+            },
+            "target": {
+              "sha256": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+              "bytes": 5109928,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a",
+              "bytes": 1557685,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_tune.npz"
+            },
+            "target": {
+              "sha256": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a",
+              "bytes": 1557685,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZB22KB5BEG4GWTTE4BY4/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_tune.npz"
+            }
+          }
+        ],
+        "metrics": [],
+        "completed_at": "2026-10-10T05:18:37.792488Z"
+      },
+      "compute": {
+        "device": "mps",
+        "compute_seconds": {
+          "123457": 0.9005474589939695,
+          "123458": 0.0527806669997517,
+          "123459": 0.04604895901866257
+        }
+      },
+      "comparison": {
+        "123457_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.0728836059570312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6510025416655773,
+          "reference_pearson_delta": 0.6510025396828001,
+          "score_difference": 1.9827771646774295e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123457_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 8.344650268554688e-07,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6029312749825915,
+          "reference_pearson_delta": 0.6029312755729538,
+          "score_difference": -5.903623145897541e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.6689300537109375e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6483377776528861,
+          "reference_pearson_delta": 0.6483377789314179,
+          "score_difference": -1.2785317249353056e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.3709068298339844e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6037712130650337,
+          "reference_pearson_delta": 0.6037712135895117,
+          "score_difference": -5.24478016572516e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 3.159046173095703e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6527180597840492,
+          "reference_pearson_delta": 0.6527180537429521,
+          "score_difference": 6.041097067033263e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 2.9802322387695312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.607798592903536,
+          "reference_pearson_delta": 0.6077985934874784,
+          "score_difference": -5.839424499498591e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        }
+      },
+      "mean_hold_pearson_delta": 0.6048336936503871,
+      "certification_within_tolerance": true,
+      "reuse_bytes_exact": true
+    },
+    {
+      "run": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/resolved.yaml",
+      "reference": {
+        "sha256": "274a2f96a42e533f30ad843830c2b98c916c2b257ba4d0fed80e0379275249f3",
+        "bytes": 1056,
+        "stored_at": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "7c419f59401239df5b2b4218991ac1ce86b9bb5a3a5c5652d6063a6fd3c1f0fb",
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "wall_seconds": 4.674881665996509,
+      "stage_reference": {
+        "stage_id": "predict_certified_hopfield",
+        "snapshot": {
+          "kind": "local",
+          "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+          "store": ".viper/store",
+          "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+          "commit": "bc2b978ae0b7ac06176b046e02d0986f5e662241612b016a3d37280961500e28"
+        },
+        "resolved_spec": {
+          "sha256": "8651255113957bfd0099eeaaf92e999c8fdce32cc544f4021380a7fd55b84f9b",
+          "bytes": 8563,
+          "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/stages/predict_certified_hopfield/resolved.yaml"
+        }
+      },
+      "verified": true,
+      "completion": {
+        "kind": "reused",
+        "receipt": {
+          "sha256": "d5a68c05b54dbff6223ff9833629082204fd92ddde2197a7146cf045c7d45d5c",
+          "bytes": 7455,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "da85fb129d749a1ccec9ec9560aa23003d8d434dc5caf2b41621f534abd608d3",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/stages/predict_certified_hopfield/reuse.yaml"
+          },
+          "kind": "stage_reuse"
+        },
+        "lockfile": {
+          "sha256": "0e0bf6bb1a441c895093a705dd27c53471f57473ac538cfc1cec8327950bb992",
+          "bytes": 1254,
+          "stored_at": {
+            "kind": "git",
+            "repository": "https://github.com/pvd232/rico-rebuild.git",
+            "commit": "269c87f38c5eb97647666336b841ae54ba6e9ba7",
+            "path": "pyproject.toml"
+          }
+        }
+      },
+      "reuse_receipt": {
+        "schema_version": 1,
+        "stage_id": "predict_certified_hopfield",
+        "key": {
+          "schema_version": 1,
+          "stage_id": "predict_certified_hopfield",
+          "stage_sha256": "9835d0cd5c170b5500a27346ae912e0c1fd70412ee472fa98f3131ab3af75654",
+          "inputs": [
+            {
+              "input_name": "checkpoint_123457",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "7540614904addb4cc0b9f1e1582e455c551601e9a957b4714476ac2e2ba3ac78",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123457.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "checkpoint_123458",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "dcddc125326f63cb536f953813e1efdeb502b989e1daf455dd62e41295017898",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123458.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "checkpoint_123459",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "cf3b2353dccd710d8c2bf63c59d25fe2e85c2f2ba3a8a8d0c6fdc2c4d899a448",
+                  "bytes": 1091213,
+                  "relative_path": "checkpoint_123459.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "fit_data",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "da57572e2bf4f877bb876067953d5e976b09eb559deedcf5d6438010cab350e8",
+                  "bytes": 142309329,
+                  "relative_path": "fit_data.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "keys",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "4aeae2f63124999cdd4ed7f70634cb2a138173c4a7ba0d9df2034be2a2db72b0",
+                  "bytes": 672017,
+                  "relative_path": "keys.pt"
+                }
+              ]
+            },
+            {
+              "input_name": "queries",
+              "data_role": "validation",
+              "files": [
+                {
+                  "sha256": "d64563ed595e6665fc4381e822a55ec46e00e39beefd05ffe93d9797990bc41a",
+                  "bytes": 7328477,
+                  "relative_path": "queries.pt"
+                }
+              ]
+            }
+          ],
+          "seed": 123457,
+          "env_sha256": "a335d32e94ddf90d56d4d0e94ec3e0a3598fda92722873c2f0bef46df37d6d1f",
+          "reproducibility_sha256": "2e6eaf5ad9768a65475fd1991d6ff632df546062b4a609cc213fe4dcf9f9d2ff",
+          "metric_sha256s": []
+        },
+        "source_run": {
+          "sha256": "2078f11c89313c32c9f97a2b387ea61ac8cf664e98ce7871a773509070d5701b",
+          "bytes": 1056,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "54a7a2ebfdd2c40499ed33052ef8c171278b62d5bbb688639e4c95e3e5b1098d",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/resolved.yaml"
+          },
+          "kind": "resolved_run"
+        },
+        "source_attempt": {
+          "sha256": "82ef85e13f888bd851224d02a75048ed56bbca587ede760b3ee26a093ea14efb",
+          "bytes": 2749,
+          "stored_at": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "753548cdf45a358de46dac4466b2d4db3aebae5196deacc5d7d8d785df754ea3",
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/attempts/1/resolved.yaml"
+          },
+          "kind": "resolved_attempt"
+        },
+        "source_stage": {
+          "stage_id": "predict_certified_hopfield",
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/Users/machina/Developer/ChatGPT/rico-rebuild",
+            "store": ".viper/store",
+            "store_id": "699cdb5d499b28b6cc99b960842a51a4",
+            "commit": "e4d4daca4e52c98b495481242e26ad3a270d9f0277a6cbfce48b26776beac4b4"
+          },
+          "resolved_spec": {
+            "sha256": "9897ca7403608b4233d3c19d7108f9f95a2f15d57e59e7a60f43a531e9c32437",
+            "bytes": 16609,
+            "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/stages/predict_certified_hopfield/resolved.yaml"
+          }
+        },
+        "files": [
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "49e3e0ecedefbdbf918ffa73a2f3164cdf8925c49467cd108bdd60f262f1f242",
+              "bytes": 152,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/compute.json"
+            },
+            "target": {
+              "sha256": "49e3e0ecedefbdbf918ffa73a2f3164cdf8925c49467cd108bdd60f262f1f242",
+              "bytes": 152,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/artifacts/predict_certified_hopfield/predictions/predictions/compute.json"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+              "bytes": 5110883,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_hold.npz"
+            },
+            "target": {
+              "sha256": "930787a31a3714eddadcfebe3252e220dabca23cb1c6f5935d16c6f5bcf51eb4",
+              "bytes": 5110883,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+              "bytes": 1557822,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_tune.npz"
+            },
+            "target": {
+              "sha256": "9f2a600958ab73bef5d8eed179a4cd2a0b940a762b9e87a1bb38e6169b819ed5",
+              "bytes": 1557822,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/artifacts/predict_certified_hopfield/predictions/predictions/seed_123457_tune.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+              "bytes": 5109349,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_hold.npz"
+            },
+            "target": {
+              "sha256": "d02a9738c25331bbbe01f526dc557f04f1f9bc7af6aa69362fec8a8c5a427ec8",
+              "bytes": 5109349,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+              "bytes": 1557361,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_tune.npz"
+            },
+            "target": {
+              "sha256": "b055e3c3b102f464738bcae8ec09e198596c5d72b40f861f734cfbacbe905bb8",
+              "bytes": 1557361,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/artifacts/predict_certified_hopfield/predictions/predictions/seed_123458_tune.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+              "bytes": 5109928,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_hold.npz"
+            },
+            "target": {
+              "sha256": "152bf51e180174e7509bd487e842d805f4200edc83f1952247a2a1fa9859e0a3",
+              "bytes": 5109928,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_hold.npz"
+            }
+          },
+          {
+            "artifact_name": "predictions",
+            "source": {
+              "sha256": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a",
+              "bytes": 1557685,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3YTTRYYH6XTYHCVJNPE8Q/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_tune.npz"
+            },
+            "target": {
+              "sha256": "381e07b2abd9f4cd813f8b2712747745e2ae4fdc71e730d2568b9131756d089a",
+              "bytes": 1557685,
+              "path": "experiments/hopfield_reuse_candidate_mps_20261010/runs/certified/01M4J3ZGYM3606JPA10K8XK1VP/artifacts/predict_certified_hopfield/predictions/predictions/seed_123459_tune.npz"
+            }
+          }
+        ],
+        "metrics": [],
+        "completed_at": "2026-10-10T05:18:43.747057Z"
+      },
+      "compute": {
+        "device": "mps",
+        "compute_seconds": {
+          "123457": 0.9005474589939695,
+          "123458": 0.0527806669997517,
+          "123459": 0.04604895901866257
+        }
+      },
+      "comparison": {
+        "123457_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.0728836059570312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6510025416655773,
+          "reference_pearson_delta": 0.6510025396828001,
+          "score_difference": 1.9827771646774295e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123457_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 8.344650268554688e-07,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6029312749825915,
+          "reference_pearson_delta": 0.6029312755729538,
+          "score_difference": -5.903623145897541e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.6689300537109375e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6483377776528861,
+          "reference_pearson_delta": 0.6483377789314179,
+          "score_difference": -1.2785317249353056e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123458_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 1.3709068298339844e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6037712130650337,
+          "reference_pearson_delta": 0.6037712135895117,
+          "score_difference": -5.24478016572516e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_tune": {
+          "prediction_shape": [
+            82,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 3.159046173095703e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.6527180597840492,
+          "reference_pearson_delta": 0.6527180537429521,
+          "score_difference": 6.041097067033263e-09,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        },
+        "123459_hold": {
+          "prediction_shape": [
+            272,
+            5000
+          ],
+          "prediction_arrays_exact": false,
+          "prediction_max_abs_difference": 2.9802322387695312e-06,
+          "prediction_allclose": true,
+          "pearson_delta": 0.607798592903536,
+          "reference_pearson_delta": 0.6077985934874784,
+          "score_difference": -5.839424499498591e-10,
+          "score_within_tolerance": true,
+          "reuse_file_bytes_exact": true
+        }
+      },
+      "mean_hold_pearson_delta": 0.6048336936503871,
+      "certification_within_tolerance": true,
+      "reuse_bytes_exact": true
+    }
+  ]
+}
