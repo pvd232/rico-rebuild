@@ -30,7 +30,7 @@ SPLITS = ("tune", "hold")
 class LocalPredictionConfig(BuildConfig):
     """Select the local device for checkpoint-only inference."""
 
-    device: Literal["cpu", "mps"] = Field(
+    device: Literal["cpu", "mps", "cuda"] = Field(
         description="Torch device used to encode donors and both query splits."
     )
 
@@ -88,13 +88,17 @@ def predict_certified(context: StageContext[LocalPredictionConfig]) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     compute_seconds = {}
     for seed in SEEDS:
-        if device.type == "mps":
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        elif device.type == "mps":
             torch.mps.synchronize()
         started = time.perf_counter()
         predictions = predict_checkpoint(
             context.inputs[f"checkpoint_{seed}"], fit_data, queries, donor_keys, device
         )
-        if device.type == "mps":
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        elif device.type == "mps":
             torch.mps.synchronize()
         compute_seconds[str(seed)] = time.perf_counter() - started
         for split in SPLITS:

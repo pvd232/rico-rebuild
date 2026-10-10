@@ -1,5 +1,5 @@
 {
-  "status": "passed",
+  "status": "failed_exact_certification_parity_on_mps_cuda_check_pending",
   "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
   "model_pointer_sha256": "74395066256579f4c45a937adf2e467011c2e21e7ee072120cd3fcca7db68fab",
   "seeds": [123457, 123458, 123459],
@@ -25,7 +25,9 @@
   },
   "regression": {
     "baseline_candidate_and_reuse_prediction_files_byte_identical": true,
-    "all_six_certification_comparisons_pass": true,
+    "all_six_certification_comparisons_pass": false,
+    "comparison_standard": "exact dtype, prediction bits, axes and CPU score; zero tolerance",
+    "mps_matches_certified_cuda_exactly": false,
     "axes_match_exactly": true,
     "reference_mean_hold_pearson_delta": 0.6048336942166473,
     "mps_mean_hold_pearson_delta": 0.6048336936503871,

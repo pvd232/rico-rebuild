@@ -1,6 +1,7 @@
 # Verified Hopfield stage reuse
 
-Status: completed; automatic reuse passed the three-seed inference comparison.
+Status: MPS baseline/candidate/reuse files match exactly; MPS does not match the
+certified CUDA arrays exactly. Matched-runtime L4 confirmation is pending.
 
 ## Objective and procedure
 
@@ -90,10 +91,12 @@ reused runs. No manual catalog refresh was performed.
 
 The MPS mean HOLD PearsonDelta is 0.6048336936503871, versus certified
 0.6048336942166473: a difference of -0.0000000005662602. All three seeds and both
-TUNE/HOLD splits meet the declared score and prediction tolerances; gene and
+TUNE/HOLD splits met the former score and prediction tolerances; gene and
 perturbation order matches exactly. The largest MPS/CUDA prediction difference
 is 0.000003159046173095703. That device arithmetic difference is identical under
-both Viper implementations and is separate from byte-exact reuse.
+both Viper implementations and is separate from byte-exact reuse. This is not
+certification parity. The earlier `passed` summary used the wrong acceptance
+standard and is superseded by the zero-tolerance reports below.
 
 The experiment source is `269c87f38c5eb97647666336b841ae54ba6e9ba7`.
 Pinned Viper is `a6bc9452a04796fa17397896903bdc13e8afd8bb`; the candidate source is
@@ -115,3 +118,27 @@ passed; final Ruff formatting and lint passed. After the final documentation
 edit, Pyright, 36 documentation/architecture tests and final Ruff checks passed
 again. The architecture checker now accepts external NumPy reconstruction
 imports while still rejecting imports of Viper-owned private helpers.
+
+## 2026-10-10: strict parity and retained CUDA execution
+
+The checker now requires identical prediction dtype and bytes, exact ordered
+axes and exact CPU scores. One-bit changes, signed-zero changes and dtype
+changes fail. Failed comparisons produce a nonzero exit after retaining the
+measurement and timing. Reference prediction files are hash-checked before
+execution, as well as prepared inputs and checkpoints. Saved reports can be
+rechecked without another model forward; the original reports remain intact.
+
+The adapter accepts CUDA and synchronizes its compute timer. CUDA plans name
+one NVIDIA L4, matching the original certification host. Production model,
+Viper dependency pin and source-input pointers remain unchanged.
+
+Local validation: Pyright zero errors; 13 experiment tests passed and one CUDA
+test skipped because the local host has no CUDA device. Final Ruff formatting
+and lint checks passed. The MPS checkpoint test ran successfully on the host.
+The first Pyright attempt found four NumPy keyword typing errors in new tests;
+explicit named axes repaired them, and the complete sequence passed afterward.
+
+The original L4 was started for a same-host CUDA comparison. Its retained
+runtime is Python 3.13.15, Torch 2.14.0+cu130, CUDA 13.0 and NumPy 2.5.3.
+Its installed Viper source is the exact baseline `a6bc9452`. Existing certified
+predictions and checkpoints remain untouched. Final CUDA results are pending.
