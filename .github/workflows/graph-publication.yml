@@ -34,7 +34,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --no-cache-dir "torch==2.14.0+cpu" --index-url https://download.pytorch.org/whl/cpu
           printf 'torch==2.14.0+cpu\n' > /tmp/graph-publication-constraints.txt
-          python -m pip install --no-cache-dir -c /tmp/graph-publication-constraints.txt -e ".[test]" "pyrefly==1.4.0"
+          python -m pip install --no-cache-dir -c /tmp/graph-publication-constraints.txt -e ".[test,inputs]" "pyrefly==1.4.0"
       - name: Check every active Python file
         run: |
           python - <<'PY'
