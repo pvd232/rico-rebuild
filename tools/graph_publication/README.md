@@ -47,7 +47,7 @@ Preparation on the source VM accounted for all 1,305 required payloads, totaling
 
 The normal VIPER verifier passed for the selected MIL source and the first Hopfield source on the L4. Publication and real-model recovery evidence remain pending.
 
-Four controlled tool tests pass. They check destination-only reads, prediction reuse during report repair, environment changes, and captured source identities. These tests exercise the recovery commands with a small numerical result. The live L4 checks establish the real-model result.
+Seven controlled tool tests pass. They check destination-only reads, prediction reuse during report repair, environment changes, captured source identities, and complete four-model registration. These tests exercise the recovery commands with a small numerical result. The live L4 checks establish the real-model result.
 
 Repository-wide active Ruff and Pyrefly scans both passed across 294 files. Separate archive scans reported 629 Ruff findings and 530 Pyrefly findings across 49 unchanged files. The full lists and outputs are retained with the local migration evidence. CI checks every active Python file and the publication-tool tests.
 

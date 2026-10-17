@@ -83,7 +83,7 @@ def environment() -> dict[str, Any]:
 
 
 def recover(settings_path: Path, workspace: Path) -> dict[str, Any]:
-    """Save one prediction before checking it against the frozen expected arrays."""
+    """Save the predictions, then compare them with the expected values."""
     settings: dict[str, Any] = json.loads(settings_path.read_bytes())
     current_environment = environment()
     if current_environment != settings["environment"]:

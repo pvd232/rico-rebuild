@@ -16,6 +16,13 @@ from viper.serialization import document_digest
 
 from rico.domain.mil.serialization import file_sha256
 
+SELECTED_MODELS = (
+    "mil-123464",
+    "hopfield-123457",
+    "hopfield-123458",
+    "hopfield-123459",
+)
+
 
 def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list[Path]:
     """Use completed copy records to identify each model's files on Hugging Face."""
@@ -65,6 +72,7 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
                 "host": publication["host"],
                 "source_pointer_sha256": file_sha256(pointer),
                 "source_commit": record["source_commit"],
+                "source_run": item["native_benchmark"]["cloud_run"],
                 "environment": {
                     "python": runtime["python"],
                     "torch": runtime["torch"],
@@ -94,7 +102,7 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
 def recovery_reports(checks: Path) -> list[dict[str, Any]]:
     """Check each model's saved recovery output against its fixed request."""
     evidence = []
-    for name in ("mil-123464", "hopfield-123457", "hopfield-123458", "hopfield-123459"):
+    for name in SELECTED_MODELS:
         settings_path = checks / f"{name}.json"
         settings = json.loads(settings_path.read_bytes())
         directory = checks / name
@@ -134,33 +142,35 @@ def register(
     result: dict[str, Any] = json.loads(result_path.read_bytes())
     if result["operation_sha256"] != document_digest(request):
         raise ValueError("The result belongs to another publication request")
-    if len(request.policy.hosts) != 1:
-        raise ValueError("This model-registration command expects one target host")
-    if len(result["publications"]) != len(request.policy.hosts):
-        raise ValueError("A requested host is missing")
-    for host, publication in zip(
-        request.policy.hosts, result["publications"], strict=True
+    if (
+        len(request.inventory.roots) != len(SELECTED_MODELS)
+        or len(request.policy.hosts) != 1
+        or len(result["publications"]) != 1
     ):
-        if not publication["passed"] or publication["host"] != host.model_dump(
-            mode="json"
-        ):
-            raise ValueError("A publication failed its graph comparison")
-        if publication["required_files_checked"] != len(
-            request.inventory.required_files
-        ):
-            raise ValueError("A required file is missing")
-        if publication["source_roots"] != [
-            ref.model_dump(mode="json") for ref in request.inventory.roots
-        ]:
-            raise ValueError("The selected model roots changed")
-    for settings_path in checks.glob("*.json"):
+        raise ValueError("Registration requires four selected models and one host")
+    host = request.policy.hosts[0]
+    publication = result["publications"][0]
+    if not publication["passed"] or publication["host"] != host.model_dump(mode="json"):
+        raise ValueError("A publication failed its graph comparison")
+    if publication["required_files_checked"] != len(request.inventory.required_files):
+        raise ValueError("A required file is missing")
+    if publication["source_roots"] != [
+        ref.model_dump(mode="json") for ref in request.inventory.roots
+    ]:
+        raise ValueError("The selected model roots changed")
+    selected_roots = set()
+    for name in SELECTED_MODELS:
+        settings_path = checks / f"{name}.json"
         settings = json.loads(settings_path.read_bytes())
+        selected_roots.add(settings["source_run"]["sha256"])
         pointer_name = (
             "direct_mil" if settings["model"] == "mil" else "asymmetric_hopfield"
         )
         pointer = request.repository_root / "models" / f"{pointer_name}.json"
         if file_sha256(pointer) != settings["source_pointer_sha256"]:
             raise ValueError("The original model pointer changed during recovery")
+    if selected_roots != {root.sha256 for root in request.inventory.roots}:
+        raise ValueError("Recovery checks must cover every selected model root")
     evidence = recovery_reports(checks)
     accepted = {"schema_version": 1, "publication": result, "recovery": evidence}
     write_synchronized(

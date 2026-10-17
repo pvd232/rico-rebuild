@@ -10,9 +10,19 @@ from typing import Any
 import numpy as np
 import pytest
 from viper._cloud import HuggingFaceRepository
-from viper.references import GcsFileRef, HuggingFaceFileRef, ResolvedFileRef
+from viper.execution._promotion import PromotionInventory
+from viper.execution._promotion_worker import CopyRequest
+from viper.references import (
+    GcsFileRef,
+    HuggingFaceFileRef,
+    ResolvedFileRef,
+    ResolvedRunRef,
+)
+from viper.serialization import document_digest
+from viper.storage import RunPromotionPolicy, TransferLimits, ViperCloudDestination
 
 from tools.graph_publication import recover as recovery
+from tools.graph_publication.checks import SELECTED_MODELS, register
 from tools.graph_publication.prepare import capture_sources, original_bytes
 
 
@@ -164,3 +174,104 @@ def test_capture_preserves_bytes_and_original_locations(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="Original file is unavailable"):
         original_bytes(payload, tmp_path)
     assert path.read_bytes() == b"other"
+
+
+@pytest.mark.parametrize("failure", ("none", "missing_report", "wrong_model"))
+def test_registration_requires_all_selected_models(
+    tmp_path: Path, failure: str
+) -> None:
+    """Write the final reference set only after all four recovery records match."""
+    host = HuggingFaceRepository(repository="owner/models", repo_type="dataset")
+    roots = tuple(
+        ResolvedRunRef(
+            stored_at=GcsFileRef(
+                bucket="original",
+                owner="owner",
+                workspace="models",
+                revision=str(index) * 64,
+                path=f"run-{index}.yaml",
+            ),
+            sha256=str(index) * 64,
+            bytes=1,
+        )
+        for index in range(1, 5)
+    )
+    request = CopyRequest(
+        repository_root=tmp_path,
+        inventory=PromotionInventory(roots=roots, required_files={}),
+        policy=RunPromotionPolicy(hosts=(host,)),
+        destination=ViperCloudDestination(owner="owner", workspace="models"),
+        limits=TransferLimits(staging_bytes=1024, cache_bytes=512, connections=1),
+    )
+    request_path = tmp_path / "copy.json"
+    request_path.write_text(request.model_dump_json())
+    result_path = tmp_path / "result.json"
+    result_path.write_text(
+        json.dumps(
+            {
+                "operation_sha256": document_digest(request),
+                "publications": [
+                    {
+                        "passed": True,
+                        "host": host.model_dump(mode="json"),
+                        "required_files_checked": 0,
+                        "source_roots": [ref.model_dump(mode="json") for ref in roots],
+                    }
+                ],
+            }
+        )
+    )
+    models = tmp_path / "models"
+    models.mkdir()
+    for name in ("direct_mil", "asymmetric_hopfield"):
+        (models / f"{name}.json").write_text("{}")
+    checks = tmp_path / "checks"
+    checks.mkdir()
+    for name, root in zip(SELECTED_MODELS, roots, strict=True):
+        model, seed = name.split("-")
+        directory = checks / name
+        directory.mkdir()
+        checkpoint = saved_array(directory / "prediction.npz", 2.0)
+        settings = {
+            "model": model,
+            "seed": int(seed),
+            "checkpoint": checkpoint.model_dump(mode="json"),
+            "source_run": root.model_dump(mode="json"),
+            "source_pointer_sha256": hashlib.sha256(b"{}").hexdigest(),
+            "expected": checkpoint.model_dump(mode="json"),
+            "environment": {},
+            "atol": 0.0,
+            "rtol": 0.0,
+        }
+        settings_path = checks / f"{name}.json"
+        settings_path.write_text(json.dumps(settings))
+        report = {
+            "passed": True,
+            "request_sha256": hashlib.sha256(settings_path.read_bytes()).hexdigest(),
+            "prediction_sha256": checkpoint.sha256,
+            "checkpoint_sha256": checkpoint.sha256,
+            "model": model,
+            "seed": int(seed),
+            "expected_sha256": checkpoint.sha256,
+            "environment": {},
+            "atol": 0.0,
+            "rtol": 0.0,
+        }
+        (directory / "verified.json").write_text(json.dumps(report))
+    last = checks / SELECTED_MODELS[-1] / "verified.json"
+    if failure == "missing_report":
+        last.unlink()
+    elif failure == "wrong_model":
+        report = json.loads(last.read_bytes())
+        report["seed"] = 123464
+        last.write_text(json.dumps(report))
+    output = tmp_path / "accepted.json"
+    if failure == "none":
+        accepted = register(request_path, result_path, checks, output)
+        assert len(accepted["recovery"]) == 4
+        assert json.loads(output.read_bytes()) == accepted
+    else:
+        with pytest.raises((FileNotFoundError, ValueError)):
+            register(request_path, result_path, checks, output)
+        assert not output.exists()
+    assert all(path.read_bytes() == b"{}" for path in models.iterdir())

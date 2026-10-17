@@ -1,4 +1,4 @@
-"""Bind the frozen model inventory to saved runs and original source files."""
+"""List the saved files needed for the model copies."""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def capture_sources(
 
 
 def prepare(workspace: Path, metadata: Path, upstream_path: Path, output: Path) -> None:
-    """Freeze every original file binding before any cloud publication."""
+    """Check the full file list and save the copy request."""
     frozen_raw = (metadata / "sota-complete.json").read_bytes()
     frozen = json.loads(frozen_raw)
     upstream = json.loads(upstream_path.read_bytes())
