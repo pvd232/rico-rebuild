@@ -135,10 +135,15 @@ def recovery_reports(checks: Path) -> list[dict[str, Any]]:
 
 
 def register(
-    request_path: Path, result_path: Path, checks: Path, output: Path
+    request_path: Path,
+    result_path: Path,
+    checks: Path,
+    output: Path,
+    model_root: Path | None = None,
 ) -> dict[str, Any]:
     """Register all four recovered models after checking their saved evidence."""
     request = CopyRequest.model_validate_json(request_path.read_bytes())
+    pointer_root = request.repository_root if model_root is None else model_root
     result: dict[str, Any] = json.loads(result_path.read_bytes())
     if result["operation_sha256"] != document_digest(request):
         raise ValueError("The result belongs to another publication request")
@@ -166,7 +171,7 @@ def register(
         pointer_name = (
             "direct_mil" if settings["model"] == "mil" else "asymmetric_hopfield"
         )
-        pointer = request.repository_root / "models" / f"{pointer_name}.json"
+        pointer = pointer_root / "models" / f"{pointer_name}.json"
         if file_sha256(pointer) != settings["source_pointer_sha256"]:
             raise ValueError("The original model pointer changed during recovery")
     if selected_roots != {root.sha256 for root in request.inventory.roots}:
@@ -189,6 +194,7 @@ def main() -> None:
     finish = tasks.add_parser("register")
     for name in ("request", "result", "checks", "output"):
         finish.add_argument(name, type=Path)
+    finish.add_argument("--model-root", type=Path)
     args = parser.parse_args()
     if args.action == "prepare":
         print(
@@ -202,7 +208,7 @@ def main() -> None:
             )
         )
     else:
-        register(args.request, args.result, args.checks, args.output)
+        register(args.request, args.result, args.checks, args.output, args.model_root)
         print(args.output)
 
 

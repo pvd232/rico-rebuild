@@ -176,9 +176,12 @@ def test_capture_preserves_bytes_and_original_locations(tmp_path: Path) -> None:
     assert path.read_bytes() == b"other"
 
 
-@pytest.mark.parametrize("failure", ("none", "missing_report", "wrong_model"))
+@pytest.mark.parametrize(
+    "failure", ("none", "missing_report", "wrong_model", "changed_pointer")
+)
+@pytest.mark.parametrize("separate_model_root", (False, True))
 def test_registration_requires_all_selected_models(
-    tmp_path: Path, failure: str
+    tmp_path: Path, failure: str, separate_model_root: bool
 ) -> None:
     """Write the final reference set only after all four recovery records match."""
     host = HuggingFaceRepository(repository="owner/models", repo_type="dataset")
@@ -221,8 +224,9 @@ def test_registration_requires_all_selected_models(
             }
         )
     )
-    models = tmp_path / "models"
-    models.mkdir()
+    model_root = tmp_path / "frozen" if separate_model_root else tmp_path
+    models = model_root / "models"
+    models.mkdir(parents=True)
     for name in ("direct_mil", "asymmetric_hopfield"):
         (models / f"{name}.json").write_text("{}")
     checks = tmp_path / "checks"
@@ -265,13 +269,16 @@ def test_registration_requires_all_selected_models(
         report = json.loads(last.read_bytes())
         report["seed"] = 123464
         last.write_text(json.dumps(report))
+    elif failure == "changed_pointer":
+        (models / "direct_mil.json").write_text('{"changed": true}')
     output = tmp_path / "accepted.json"
     if failure == "none":
-        accepted = register(request_path, result_path, checks, output)
+        accepted = register(request_path, result_path, checks, output, model_root)
         assert len(accepted["recovery"]) == 4
         assert json.loads(output.read_bytes()) == accepted
     else:
         with pytest.raises((FileNotFoundError, ValueError)):
-            register(request_path, result_path, checks, output)
+            register(request_path, result_path, checks, output, model_root)
         assert not output.exists()
-    assert all(path.read_bytes() == b"{}" for path in models.iterdir())
+    if failure != "changed_pointer":
+        assert all(path.read_bytes() == b"{}" for path in models.iterdir())

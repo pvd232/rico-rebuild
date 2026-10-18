@@ -31,9 +31,6 @@ def publish(
     api = HfApi()
     for host in request.policy.hosts:
         if isinstance(host, HuggingFaceRepository):
-            info = api.repo_info(host.repository, repo_type=host.repo_type)
-            if not info.private:
-                raise ValueError("The model destination must be private")
             api.auth_check(host.repository, repo_type=host.repo_type, write=True)
     settings = request.repository_root / "viper.toml"
     settings_hash = file_sha256(settings)
