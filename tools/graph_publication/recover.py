@@ -74,7 +74,7 @@ def compare(prediction: Path, expected: Path, atol: float, rtol: float) -> float
 def environment() -> dict[str, Any]:
     """Describe the Python and numerical libraries used for this prediction."""
     return {
-        "python": sys.version,
+        "python": sys.version.split()[0],
         "torch": str(torch.__version__),
         "numpy": np.__version__,
         "cuda": torch.version.cuda,

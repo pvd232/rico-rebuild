@@ -8,7 +8,7 @@ Context: the selected model runs capture their prepared inputs. Earlier builds a
 
 [publish.py](publish.py) calls `execution.promote_run_to_cloud()`. It requires write access to the destination named in the request, which may be public or private. `--pilot 1` selects the first Hopfield root for the pilot. The complete request includes all four model roots and supporting source records. The worker keeps its verified progress across restarts. The pilot and full request have separate progress files because their selected scope differs.
 
-[checks.py](checks.py) selects the destination checkpoint, inputs and saved TUNE predictions from the verified snapshot mappings. The comparison rule is exact equality. The saved Python, PyTorch, NumPy, CUDA and GPU versions are required before prediction. Its `register` command writes the additional publication set after all four recovery reports pass.
+[checks.py](checks.py) selects the destination checkpoint, inputs and saved TUNE predictions from the verified snapshot mappings. The comparison rule is exact equality. The saved Python, PyTorch, NumPy, CUDA and GPU versions are required before prediction. The reader accepts MIL's structured execution context and Hopfield's flat runtime record; both become the same five version requirements. Its `register` command writes the additional publication set after all four recovery reports pass.
 
 [recover.py](recover.py) downloads through VIPER's normal reader. Its reader checks the destination repository before every file read. It invokes the existing RICO prediction command, saves the prediction, then compares it with the frozen expected arrays. Repairing an expected-result report reuses the saved prediction. Changed model inputs require a fresh recovery workspace.
 
@@ -51,7 +51,7 @@ Preparation on the source VM accounted for all 1,305 required payloads, totaling
 
 The normal VIPER verifier passed for the selected MIL source and the first Hopfield source on the L4. Publication and real-model recovery evidence remain pending.
 
-Twelve controlled tool tests pass. They check destination-only reads, prediction reuse during report repair, environment changes, captured source identities, complete four-model registration, and separate frozen metadata with pointer-change rejection. These tests exercise the recovery commands with a small numerical result. The live L4 checks establish the real-model result.
+Fourteen controlled tool tests pass. They check destination-only reads, prediction reuse during report repair, both committed runtime formats, environment changes, captured source identities, complete four-model registration, and separate frozen metadata with pointer-change rejection. These tests exercise the recovery commands with a small numerical result. The live L4 checks establish the real-model result.
 
 Repository-wide active Ruff and Pyrefly scans both passed across 294 files. Separate archive scans reported 629 Ruff findings and 530 Pyrefly findings across 49 unchanged files. The full lists and outputs are retained with the local migration evidence. CI checks every active Python file and the publication-tool tests.
 

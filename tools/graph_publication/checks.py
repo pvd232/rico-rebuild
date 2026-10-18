@@ -24,6 +24,32 @@ SELECTED_MODELS = (
 )
 
 
+def saved_environment(runtime: dict[str, Any]) -> dict[str, Any]:
+    """Read numerical versions from the two frozen runtime record formats."""
+    if "candidate_execution_context" in runtime:
+        context = runtime["candidate_execution_context"]
+        numerical = context["numerical_runtime"]
+        backend = context["backend"]
+        return {
+            "python": numerical["python_version"],
+            "torch": numerical["pytorch_version"],
+            "numpy": numerical["numpy_version"],
+            "cuda": backend["pytorch_cuda_version"],
+            "device": backend["gpu_devices"][0]["model"],
+        }
+    return {
+        "python": runtime["python"].split()[0],
+        "torch": runtime["torch"],
+        "cuda": runtime["cuda"],
+        "device": runtime["gpu"],
+        "numpy": next(
+            value.split("==", 1)[1]
+            for value in runtime["packages"]
+            if value.startswith("numpy==")
+        ),
+    }
+
+
 def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list[Path]:
     """Use completed copy records to identify each model's files on Hugging Face."""
     publication: dict[str, Any] = json.loads(result.read_bytes())["publications"][0]
@@ -73,17 +99,7 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
                 "source_pointer_sha256": file_sha256(pointer),
                 "source_commit": record["source_commit"],
                 "source_run": item["native_benchmark"]["cloud_run"],
-                "environment": {
-                    "python": runtime["python"],
-                    "torch": runtime["torch"],
-                    "cuda": runtime["cuda"],
-                    "device": runtime["gpu"],
-                    "numpy": next(
-                        value.split("==", 1)[1]
-                        for value in runtime["packages"]
-                        if value.startswith("numpy==")
-                    ),
-                },
+                "environment": saved_environment(runtime),
                 "checkpoint": locations[item["selected_checkpoint"]["sha256"]],
                 "files": {key: locations[inputs[key]["sha256"]] for key in required},
                 "expected": locations[item["tune_predictions"]["sha256"]],

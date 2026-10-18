@@ -22,8 +22,24 @@ from viper.serialization import document_digest
 from viper.storage import RunPromotionPolicy, TransferLimits, ViperCloudDestination
 
 from tools.graph_publication import recover as recovery
-from tools.graph_publication.checks import SELECTED_MODELS, register
+from tools.graph_publication.checks import SELECTED_MODELS, register, saved_environment
 from tools.graph_publication.prepare import capture_sources, original_bytes
+
+
+@pytest.mark.parametrize(
+    "model", ("mil_string112_certification_20261006", "hopfield_certification_20261007")
+)
+def test_frozen_runtime_formats_require_the_recorded_l4_versions(model: str) -> None:
+    """Read the committed MIL and Hopfield records into the same exact requirements."""
+    root = Path(__file__).resolve().parents[1]
+    runtime = json.loads((root / "experiments" / model / "runtime.json").read_bytes())
+    assert saved_environment(runtime) == {
+        "python": "3.13.15",
+        "torch": "2.14.0+cu130",
+        "numpy": "2.5.3",
+        "cuda": "13.0",
+        "device": "NVIDIA L4",
+    }
 
 
 def saved_array(path: Path, value: float) -> ResolvedFileRef:
