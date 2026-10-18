@@ -50,8 +50,40 @@ def saved_environment(runtime: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _save_model_check(
+    path: Path,
+    settings: dict[str, Any],
+    locations: dict[str, list[dict[str, Any]]],
+) -> None:
+    """Keep an existing request's exact bytes when its addresses remain valid."""
+    if not path.exists():
+        write_synchronized(
+            path, (json.dumps(settings, indent=2, sort_keys=True) + "\n").encode()
+        )
+        return
+    saved = json.loads(path.read_bytes())
+    for section in ("checkpoint", "expected", "files"):
+        expected = (
+            settings[section] if section == "files" else {section: settings[section]}
+        )
+        previous = saved[section] if section == "files" else {section: saved[section]}
+        if expected.keys() != previous.keys():
+            raise ValueError(f"Recovery file roles changed: {path}")
+        for key, reference in expected.items():
+            if (
+                previous[key] not in locations[reference["sha256"]]
+                or previous[key]["bytes"] != reference["bytes"]
+            ):
+                raise ValueError(
+                    f"Recovery file changed or its address is missing: {path}"
+                )
+        settings[section] = saved[section]
+    if settings != saved:
+        raise ValueError(f"Recovery settings changed: {path}")
+
+
 def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list[Path]:
-    """Use completed copy records to identify each model's files on Hugging Face."""
+    """Prepare model checks from completed copies, preserving valid saved requests."""
     publication: dict[str, Any] = json.loads(result.read_bytes())["publications"][0]
     saved: dict[str, Any] = json.loads(progress.read_bytes())
     if (
@@ -64,14 +96,13 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
         ).hexdigest()
     ):
         raise ValueError("The copy result and progress file differ")
-    locations: dict[str, dict[str, Any]] = {}
+    locations: dict[str, list[dict[str, Any]]] = {}
     for value in saved["copies"].values():
         copy = SnapshotCopy.model_validate(value)
         if copy.published is None:
             raise ValueError("A copied snapshot is still pending")
         for member in copy.expected.files:
-            locations.setdefault(
-                member.sha256,
+            locations.setdefault(member.sha256, []).append(
                 resolve_snapshot_file_ref(copy.published, member).model_dump(
                     mode="json"
                 ),
@@ -100,17 +131,15 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
                 "source_commit": record["source_commit"],
                 "source_run": item["native_benchmark"]["cloud_run"],
                 "environment": saved_environment(runtime),
-                "checkpoint": locations[item["selected_checkpoint"]["sha256"]],
-                "files": {key: locations[inputs[key]["sha256"]] for key in required},
-                "expected": locations[item["tune_predictions"]["sha256"]],
+                "checkpoint": locations[item["selected_checkpoint"]["sha256"]][0],
+                "files": {key: locations[inputs[key]["sha256"]][0] for key in required},
+                "expected": locations[item["tune_predictions"]["sha256"]][0],
                 "split": "tune",
                 "atol": 0.0,
                 "rtol": 0.0,
             }
             path = output / f"{model}-{item['canonical_seed']}.json"
-            write_synchronized(
-                path, (json.dumps(settings, indent=2, sort_keys=True) + "\n").encode()
-            )
+            _save_model_check(path, settings, locations)
             paths.append(path)
     return paths
 

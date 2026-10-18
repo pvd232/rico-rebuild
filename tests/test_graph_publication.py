@@ -9,20 +9,29 @@ from typing import Any
 
 import numpy as np
 import pytest
-from viper._cloud import HuggingFaceRepository
+from viper._cloud import HuggingFaceRepository, RevisionManifest, manifest_revision
 from viper.execution._promotion import PromotionInventory
+from viper.execution._promotion_journal import SnapshotCopy
 from viper.execution._promotion_worker import CopyRequest
 from viper.references import (
     GcsFileRef,
+    GcsStageResultSnapshotRef,
     HuggingFaceFileRef,
+    HuggingFaceStageResultSnapshotRef,
     ResolvedFileRef,
     ResolvedRunRef,
+    SnapshotFileRef,
 )
 from viper.serialization import document_digest
 from viper.storage import RunPromotionPolicy, TransferLimits, ViperCloudDestination
 
 from tools.graph_publication import recover as recovery
-from tools.graph_publication.checks import SELECTED_MODELS, register, saved_environment
+from tools.graph_publication.checks import (
+    SELECTED_MODELS,
+    model_checks,
+    register,
+    saved_environment,
+)
 from tools.graph_publication.prepare import capture_sources, original_bytes
 
 
@@ -39,6 +48,122 @@ def test_frozen_runtime_formats_require_the_recorded_l4_versions(model: str) -> 
         "numpy": "2.5.3",
         "cuda": "13.0",
         "device": "NVIDIA L4",
+    }
+
+
+@pytest.mark.parametrize(
+    "change",
+    (
+        "aliases",
+        "bytes",
+        "sha256",
+        "commit",
+        "repository",
+        "missing_address",
+        "settings",
+        "roles",
+    ),
+)
+def test_model_checks_preserve_valid_saved_addresses(
+    tmp_path: Path, change: str
+) -> None:
+    """Keep request and prediction bytes after journal growth; reject changed inputs."""
+    root = Path(__file__).resolve().parents[1]
+    record = json.loads((root / "models/direct_mil.json").read_bytes())
+    inputs = json.loads((root / record["model_inputs"]).read_bytes())["files"]
+    payloads = [record["selected_checkpoint"], record["tune_predictions"]]
+    payloads.extend(inputs[key] for key in ("response_data", "manifest"))
+    members = tuple(
+        sorted(
+            (
+                SnapshotFileRef(
+                    path=item["sha256"], sha256=item["sha256"], bytes=item["bytes"]
+                )
+                for item in payloads
+            ),
+            key=lambda item: item.path,
+        )
+    )
+    copy = SnapshotCopy(
+        source=GcsStageResultSnapshotRef(
+            bucket="original", owner="owner", workspace="models", revision="a" * 64
+        ),
+        source_files=members,
+        expected=RevisionManifest(
+            owner="owner",
+            workspace="models",
+            revision=manifest_revision(members),
+            files=members,
+        ),
+        dependencies_sha256="b" * 64,
+        previous_head=None,
+        published=HuggingFaceStageResultSnapshotRef(
+            repository="owner/models", repo_type="dataset", commit="b" * 40
+        ),
+    )
+    progress = tmp_path / "progress.json"
+    result = tmp_path / "result.json"
+    saved = {"copies": {"later": copy.model_dump(mode="json")}}
+    publication: dict[str, Any] = {
+        "passed": True,
+        "host": HuggingFaceRepository(
+            repository="owner/models", repo_type="dataset"
+        ).model_dump(mode="json"),
+        "source_roots": [record["native_benchmark"]["cloud_run"]],
+    }
+
+    def save_progress() -> None:
+        """Bind the comparison receipt to this complete set of copied snapshots."""
+        progress.write_text(json.dumps(saved))
+        publication["mapping_sha256"] = hashlib.sha256(
+            json.dumps(
+                saved, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+            ).encode()
+        ).hexdigest()
+        result.write_text(json.dumps({"publications": [publication]}))
+
+    save_progress()
+    output = tmp_path / "checks"
+    (request,) = model_checks(root, progress, result, output)
+    settings = json.loads(request.read_bytes())
+    settings["files"] = dict(reversed(settings["files"].items()))
+    if change in ("bytes", "sha256"):
+        settings["checkpoint"][change] = settings["expected"][change]
+    elif change == "commit":
+        settings["expected"]["stored_at"]["commit"] = "c" * 40
+    elif change == "repository":
+        settings["files"]["manifest"]["stored_at"]["repository"] = "owner/other"
+    elif change == "settings":
+        settings["environment"]["torch"] = "changed"
+    elif change == "roles":
+        settings["files"]["extra"] = settings["checkpoint"]
+    request.write_text(json.dumps(settings, indent=1) + "\n")
+    prediction = output / "mil-123464" / "prediction.npz"
+    prediction.parent.mkdir()
+    saved_array(prediction, 2.0)
+    before = {
+        path: (path.read_bytes(), path.stat().st_mtime_ns)
+        for path in (request, prediction)
+    }
+
+    earlier = copy.model_dump(mode="json")
+    earlier["published"]["commit"] = "a" * 40
+    saved["copies"] = {"earlier": earlier, **saved["copies"]}
+    if change == "missing_address":
+        del saved["copies"]["later"]
+    save_progress()
+    if change == "aliases":
+        assert model_checks(root, progress, result, output) == [request]
+        (fresh,) = model_checks(root, progress, result, tmp_path / "fresh")
+        assert (
+            json.loads(fresh.read_bytes())["checkpoint"]["stored_at"]["commit"]
+            == "a" * 40
+        )
+    else:
+        with pytest.raises(ValueError, match="Recovery"):
+            model_checks(root, progress, result, output)
+    assert before == {
+        path: (path.read_bytes(), path.stat().st_mtime_ns) for path in before
     }
 
 
