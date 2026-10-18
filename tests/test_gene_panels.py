@@ -119,7 +119,6 @@ def _run_ref(tmp_path: Path, marker: str) -> ResolvedRunRef:
         bytes=1,
         stored_at=LocalFileRef(
             workspace=tmp_path.resolve(),
-            store_id="b" * 32,
             commit="c" * 64,
             path=f"experiments/{marker}/runs/canonical/run/resolved.yaml",
         ),
