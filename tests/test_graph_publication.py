@@ -65,7 +65,7 @@ def test_frozen_runtime_formats_require_the_recorded_l4_versions(model: str) -> 
     ),
 )
 def test_model_checks_preserve_valid_saved_addresses(
-    tmp_path: Path, change: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
     """Keep request and prediction bytes after journal growth; reject changed inputs."""
     root = Path(__file__).resolve().parents[1]
@@ -124,7 +124,21 @@ def test_model_checks_preserve_valid_saved_addresses(
 
     save_progress()
     output = tmp_path / "checks"
-    (request,) = model_checks(root, progress, result, output)
+    opened: list[Path] = []
+    original_open = Path.open
+
+    def read(path: Path, *args: Any, **kwargs: Any):
+        """Count pointer reads while preparing the recovery request."""
+        opened.append(path)
+        return original_open(path, *args, **kwargs)
+
+    with monkeypatch.context() as counter:
+        counter.setattr(Path, "open", read)
+        (request,) = model_checks(root, progress, result, output)
+    assert all(
+        opened.count(root / "models" / f"{name}.json") == 1
+        for name in ("direct_mil", "asymmetric_hopfield")
+    )
     settings = json.loads(request.read_bytes())
     settings["files"] = dict(reversed(settings["files"].items()))
     if change in ("bytes", "sha256"):
@@ -317,14 +331,11 @@ def test_capture_preserves_bytes_and_original_locations(tmp_path: Path) -> None:
     assert path.read_bytes() == b"other"
 
 
-@pytest.mark.parametrize(
-    "failure", ("none", "missing_report", "wrong_model", "changed_pointer")
-)
-@pytest.mark.parametrize("separate_model_root", (False, True))
-def test_registration_requires_all_selected_models(
-    tmp_path: Path, failure: str, separate_model_root: bool
-) -> None:
-    """Write the final reference set only after all four recovery records match."""
+@pytest.fixture(params=(False, True))
+def registration_case(
+    tmp_path: Path, request: pytest.FixtureRequest
+) -> tuple[Path, ...]:
+    """Build four recovery reports bound to their requests and two model pointers."""
     host = HuggingFaceRepository(repository="owner/models", repo_type="dataset")
     roots = tuple(
         ResolvedRunRef(
@@ -340,7 +351,7 @@ def test_registration_requires_all_selected_models(
         )
         for index in range(1, 5)
     )
-    request = CopyRequest(
+    copy_request = CopyRequest(
         repository_root=tmp_path,
         inventory=PromotionInventory(roots=roots, required_files={}),
         policy=RunPromotionPolicy(hosts=(host,)),
@@ -348,12 +359,12 @@ def test_registration_requires_all_selected_models(
         limits=TransferLimits(staging_bytes=1024, cache_bytes=512, connections=1),
     )
     request_path = tmp_path / "copy.json"
-    request_path.write_text(request.model_dump_json())
+    request_path.write_text(copy_request.model_dump_json())
     result_path = tmp_path / "result.json"
     result_path.write_text(
         json.dumps(
             {
-                "operation_sha256": document_digest(request),
+                "operation_sha256": document_digest(copy_request),
                 "publications": [
                     {
                         "passed": True,
@@ -365,7 +376,7 @@ def test_registration_requires_all_selected_models(
             }
         )
     )
-    model_root = tmp_path / "frozen" if separate_model_root else tmp_path
+    model_root = tmp_path / "frozen" if request.param else tmp_path
     models = model_root / "models"
     models.mkdir(parents=True)
     for name in ("direct_mil", "asymmetric_hopfield"):
@@ -403,6 +414,31 @@ def test_registration_requires_all_selected_models(
             "rtol": 0.0,
         }
         (directory / "verified.json").write_text(json.dumps(report))
+    return request_path, result_path, checks, tmp_path / "accepted.json", model_root
+
+
+@pytest.mark.parametrize(
+    "failure",
+    (
+        "none",
+        "missing_report",
+        "wrong_model",
+        "changed_pointer",
+        "request_bytes",
+        "prediction",
+        "checkpoint",
+        "expected",
+        "tolerance",
+        "environment",
+        "source_root",
+    ),
+)
+def test_registration_requires_all_selected_models(
+    registration_case: tuple[Path, ...], failure: str
+) -> None:
+    """Write the final reference set only after all four recovery records match."""
+    request_path, result_path, checks, output, model_root = registration_case
+    models = model_root / "models"
     last = checks / SELECTED_MODELS[-1] / "verified.json"
     if failure == "missing_report":
         last.unlink()
@@ -412,7 +448,29 @@ def test_registration_requires_all_selected_models(
         last.write_text(json.dumps(report))
     elif failure == "changed_pointer":
         (models / "direct_mil.json").write_text('{"changed": true}')
-    output = tmp_path / "accepted.json"
+    elif failure == "request_bytes":
+        path = checks / f"{SELECTED_MODELS[-1]}.json"
+        path.write_bytes(path.read_bytes() + b" ")
+    elif failure == "prediction":
+        (checks / SELECTED_MODELS[-1] / "prediction.npz").write_bytes(b"changed")
+    elif failure in {"checkpoint", "expected", "tolerance", "environment"}:
+        report = json.loads(last.read_bytes())
+        field = {
+            "checkpoint": "checkpoint_sha256",
+            "expected": "expected_sha256",
+            "tolerance": "atol",
+            "environment": "environment",
+        }[failure]
+        report[field] = "changed"
+        last.write_text(json.dumps(report))
+    elif failure == "source_root":
+        path = checks / f"{SELECTED_MODELS[-1]}.json"
+        settings = json.loads(path.read_bytes())
+        settings["source_run"]["sha256"] = "f" * 64
+        path.write_text(json.dumps(settings))
+        report = json.loads(last.read_bytes())
+        report["request_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        last.write_text(json.dumps(report))
     if failure == "none":
         accepted = register(request_path, result_path, checks, output, model_root)
         assert len(accepted["recovery"]) == 4
@@ -423,3 +481,35 @@ def test_registration_requires_all_selected_models(
         assert not output.exists()
     if failure != "changed_pointer":
         assert all(path.read_bytes() == b"{}" for path in models.iterdir())
+
+
+def test_registration_reuses_request_and_pointer_reads(
+    registration_case: tuple[Path, ...], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Read each request and pointer once, keeping exact registration bytes."""
+    request_path, result_path, checks, output, model_root = registration_case
+    expected = {
+        "schema_version": 1,
+        "publication": json.loads(result_path.read_bytes()),
+        "recovery": [
+            json.loads((checks / name / "verified.json").read_bytes())
+            for name in SELECTED_MODELS
+        ],
+    }
+    paths = [checks / f"{name}.json" for name in SELECTED_MODELS]
+    paths.extend((model_root / "models").iterdir())
+    opened: list[Path] = []
+    original = Path.open
+
+    def read(path: Path, *args: Any, **kwargs: Any):
+        """Count byte reads and streaming digest reads at the filesystem boundary."""
+        opened.append(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", read)
+    assert register(request_path, result_path, checks, output, model_root) == expected
+    assert all(opened.count(path) == 1 for path in paths)
+    assert (
+        output.read_bytes()
+        == (json.dumps(expected, indent=2, sort_keys=True) + "\n").encode()
+    )
