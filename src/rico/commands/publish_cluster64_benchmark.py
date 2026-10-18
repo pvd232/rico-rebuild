@@ -189,7 +189,7 @@ def _stored_artifact_input(
         raise ValueError(f"{input_name} input is not a stored artifact pointer")
     fetcher = RunFetcher(root, LocalArtifactStore(root), "")
     if isinstance(stored.pointer, ResolvedArtifactPointerRef):
-        pointer_raw = fetcher.read_verified(stored.pointer)
+        pointer_raw = fetcher.read(stored.pointer)
     else:
         pointer_raw = fetcher(stored.pointer)
     pointer = ArtifactPointer.model_validate(parse_yaml_bytes(pointer_raw))

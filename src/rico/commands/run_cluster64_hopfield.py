@@ -169,7 +169,7 @@ def _run_artifact_from_pointer(
     path: str,
 ) -> RunArtifactDraft:
     """Resolve one stored artifact pointer as a benchmark run artifact."""
-    raw = RunFetcher(root, LocalArtifactStore(root), "").read_verified(pointer)
+    raw = RunFetcher(root, LocalArtifactStore(root), "").read(pointer)
     artifact_pointer = ArtifactPointer.model_validate(parse_yaml_bytes(raw))
     return run_artifact(
         artifact_pointer.run,

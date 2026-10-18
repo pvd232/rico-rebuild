@@ -113,7 +113,7 @@ def load_baseline_family64(root: Path, baseline_config: Path) -> RunArtifactDraf
     stored = _stored_family64_input(root, baseline)
     fetcher = RunFetcher(root, LocalArtifactStore(root), "")
     if isinstance(stored.pointer, ResolvedArtifactPointerRef):
-        pointer_raw = fetcher.read_verified(stored.pointer)
+        pointer_raw = fetcher.read(stored.pointer)
     else:
         pointer_raw = fetcher(stored.pointer)
     pointer = ArtifactPointer.model_validate(parse_yaml_bytes(pointer_raw))
