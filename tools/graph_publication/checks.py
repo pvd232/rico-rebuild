@@ -111,7 +111,9 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
     paths = []
     for model, name in (("mil", "direct_mil"), ("hopfield", "asymmetric_hopfield")):
         pointer = root / "models" / f"{name}.json"
-        record = json.loads(pointer.read_bytes())
+        pointer_bytes = pointer.read_bytes()
+        record = json.loads(pointer_bytes)
+        pointer_sha256 = hashlib.sha256(pointer_bytes).hexdigest()
         entries = record.get("seeds", [record])
         inputs = json.loads((root / record["model_inputs"]).read_bytes())["files"]
         runtime = json.loads((root / record["runtime"]).read_bytes())
@@ -127,7 +129,7 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
                 "model": model,
                 "seed": item["canonical_seed"],
                 "host": publication["host"],
-                "source_pointer_sha256": file_sha256(pointer),
+                "source_pointer_sha256": pointer_sha256,
                 "source_commit": record["source_commit"],
                 "source_run": item["native_benchmark"]["cloud_run"],
                 "environment": saved_environment(runtime),
@@ -144,39 +146,35 @@ def model_checks(root: Path, progress: Path, result: Path, output: Path) -> list
     return paths
 
 
-def recovery_reports(checks: Path) -> list[dict[str, Any]]:
-    """Check each model's saved recovery output against its fixed request."""
-    evidence = []
-    for name in SELECTED_MODELS:
-        settings_path = checks / f"{name}.json"
-        settings = json.loads(settings_path.read_bytes())
-        directory = checks / name
-        report = json.loads((directory / "verified.json").read_bytes())
-        if not report["passed"] or report["request_sha256"] != file_sha256(
-            settings_path
-        ):
-            raise ValueError(f"Recovery evidence differs for {name}")
-        if report["prediction_sha256"] != file_sha256(directory / "prediction.npz"):
-            raise ValueError(f"The saved prediction changed for {name}")
-        checkpoint = ResolvedFileRef.model_validate(settings["checkpoint"])
-        if report["checkpoint_sha256"] != checkpoint.sha256:
-            raise ValueError(f"The recovered weights differ for {name}")
-        expected = {
-            "model": settings["model"],
-            "seed": settings["seed"],
-            "expected_sha256": settings["expected"]["sha256"],
-            "atol": settings["atol"],
-            "rtol": settings["rtol"],
-            "environment": settings["environment"],
-        }
-        if name != f"{settings['model']}-{settings['seed']}" or any(
-            report[key] != value for key, value in expected.items()
-        ):
-            raise ValueError(
-                f"The recovery result belongs to another model check: {name}"
-            )
-        evidence.append(report)
-    return evidence
+def _recovery_report(
+    directory: Path, settings_bytes: bytes, settings: dict[str, Any]
+) -> dict[str, Any]:
+    """Check one saved report against the request bytes already read by registration."""
+    name = directory.name
+    report = json.loads((directory / "verified.json").read_bytes())
+    if (
+        not report["passed"]
+        or report["request_sha256"] != hashlib.sha256(settings_bytes).hexdigest()
+    ):
+        raise ValueError(f"Recovery evidence differs for {name}")
+    if report["prediction_sha256"] != file_sha256(directory / "prediction.npz"):
+        raise ValueError(f"The saved prediction changed for {name}")
+    checkpoint = ResolvedFileRef.model_validate(settings["checkpoint"])
+    if report["checkpoint_sha256"] != checkpoint.sha256:
+        raise ValueError(f"The recovered weights differ for {name}")
+    expected = {
+        "model": settings["model"],
+        "seed": settings["seed"],
+        "expected_sha256": settings["expected"]["sha256"],
+        "atol": settings["atol"],
+        "rtol": settings["rtol"],
+        "environment": settings["environment"],
+    }
+    if name != f"{settings['model']}-{settings['seed']}" or any(
+        report[key] != value for key, value in expected.items()
+    ):
+        raise ValueError(f"The recovery result belongs to another model check: {name}")
+    return report
 
 
 def register(
@@ -209,19 +207,24 @@ def register(
     ]:
         raise ValueError("The selected model roots changed")
     selected_roots = set()
+    pointer_hashes: dict[Path, str] = {}
+    evidence = []
     for name in SELECTED_MODELS:
         settings_path = checks / f"{name}.json"
-        settings = json.loads(settings_path.read_bytes())
+        settings_bytes = settings_path.read_bytes()
+        settings = json.loads(settings_bytes)
         selected_roots.add(settings["source_run"]["sha256"])
         pointer_name = (
             "direct_mil" if settings["model"] == "mil" else "asymmetric_hopfield"
         )
         pointer = pointer_root / "models" / f"{pointer_name}.json"
-        if file_sha256(pointer) != settings["source_pointer_sha256"]:
+        if pointer not in pointer_hashes:
+            pointer_hashes[pointer] = file_sha256(pointer)
+        if pointer_hashes[pointer] != settings["source_pointer_sha256"]:
             raise ValueError("The original model pointer changed during recovery")
+        evidence.append(_recovery_report(checks / name, settings_bytes, settings))
     if selected_roots != {root.sha256 for root in request.inventory.roots}:
         raise ValueError("Recovery checks must cover every selected model root")
-    evidence = recovery_reports(checks)
     accepted = {"schema_version": 1, "publication": result, "recovery": evidence}
     write_synchronized(
         output, (json.dumps(accepted, indent=2, sort_keys=True) + "\n").encode()
