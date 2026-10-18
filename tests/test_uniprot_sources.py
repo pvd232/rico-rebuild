@@ -136,7 +136,6 @@ def _run_artifact(tmp_path: Path):
             bytes=1,
             stored_at=LocalFileRef(
                 workspace=tmp_path.resolve(),
-                store_id="c" * 32,
                 commit="d" * 64,
                 path="experiments/catalog/runs/canonical/run/resolved.yaml",
             ),

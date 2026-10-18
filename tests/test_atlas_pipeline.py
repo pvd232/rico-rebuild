@@ -258,7 +258,6 @@ def test_atlas_build_experiment_consumes_verified_download(tmp_path: Path) -> No
         bytes=1,
         stored_at=LocalFileRef(
             workspace=tmp_path.resolve(),
-            store_id="b" * 32,
             commit="c" * 64,
             path="experiments/download/runs/source/run/resolved.yaml",
         ),
@@ -290,7 +289,6 @@ def test_slim_materialization_uses_the_accepted_qc_artifact(tmp_path: Path) -> N
         bytes=1,
         stored_at=LocalFileRef(
             workspace=tmp_path.resolve(),
-            store_id="b" * 32,
             commit="c" * 64,
             path="experiments/atlas/runs/canonical/run/resolved.yaml",
         ),
