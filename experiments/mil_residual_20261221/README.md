@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[Dynamic graph and stronger process supervision](GAIN.md) · Raising the process weight to 0.30 raised the median sampled process-to-MIL gradient ratio to **65.36%**. HOLD reached **0.626170** against **0.626227** for masked reconstruction alone. Both stronger weights beat their matching shuffled means. The paired intervals include zero.
+
 [Shared annotation encoder and fixed graph](SHARED.md) · Across nine fits, masked reconstruction with fixed similarities reached **0.625835** HOLD against **0.626227** with refreshed similarities. Real process supervision scored **0.625828** and shuffled supervision **0.625841**.
 
 [Process membership and donor weights](PROCESS_PROBE.md) · Adding a bounded process similarity to the existing regulatory graph donors moved the frozen masked model from **0.626227** to **0.626358** on HOLD. The paired interval includes zero.
