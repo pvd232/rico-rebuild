@@ -18,8 +18,16 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 
-SOURCE = ("fusion.py", "run.sh", "dispatch.sh", "design.json", "setup.sh", "apply.py")
-DISPATCH = "fusion_spot_1221"
+SOURCE = (
+    "joint.py",
+    "build.py",
+    "dispatch.sh",
+    "run.sh",
+    "setup.sh",
+    "design.json",
+    "apply.py",
+)
+DISPATCH = "joint_spot_1221"
 
 
 def load(value: Readable) -> bytes:
@@ -37,16 +45,19 @@ def submit(context: StageContext[BuildConfig]) -> None:
         raise ValueError("Source digest mismatch")
     root = Path(contract["root"])
     names = (
-        "fusion.py",
-        "run.sh",
+        "joint.py",
+        "build.py",
         "dispatch.sh",
-        "design.json",
+        "run.sh",
         "setup.sh",
+        "design.json",
         "apply.py",
     )
     if set(contract["files"]) != set(names):
         raise ValueError("Incomplete submission")
     with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
+        if bundle.getnames() != list(names):
+            raise ValueError("Unexpected archive members")
         for name in names:
             item = bundle.extractfile(name)
             if item is None:
@@ -70,7 +81,7 @@ def submit(context: StageContext[BuildConfig]) -> None:
         check=False,
     )
     (guard.parent / "dispatch.log").write_bytes(call.stdout)
-    if call.returncode or call.stdout.splitlines().count(b"FUSION_SENT") != 1:
+    if call.returncode or call.stdout.splitlines().count(b"JOINT_SENT") != 1:
         raise ValueError(call.stdout.decode(errors="replace")[-2000:])
     context.outputs["launch"].write_bytes(call.stdout)
     context.outputs["artifact"].write_bytes(archive)
@@ -128,9 +139,6 @@ def main() -> None:
         raise ValueError(result.status)
     if launch:
         print((root / "controller/dispatch.log").read_text(), flush=True)
-    if 'destination = "local"' in Path("viper.toml").read_text():
-        print("LOCAL_FIXTURE_ONLY", run)
-        return
     verify_publication(key, run, sha)
 
 
