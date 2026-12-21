@@ -51,6 +51,49 @@ For each HOLD perturbation we subtracted the calibrated correlation for the same
 | MSE only | 123458 | 60 | 1600 | `fixed_070` | 0.6353979 | 0.5986085 | `01MAB2H278CBAVTE3D7WXZTF5K` |
 | MSE only | 123459 | 70 | 1600 | `fixed_070` | 0.6410564 | 0.5937175 | `01MAB2N3P543TCNP2C6BMS7402` |
 
+## Post hoc analysis of the selected checkpoints
+
+The calibrated model had the lowest mean HOLD squared error. Removing the MSE term raised HOLD squared error in all three seeds, by 1.24% on average relative to the calibrated mean. For Pearson Δ, the seed-level differences changed sign. The paired interval for KL only versus calibrated includes zero. We specified no equivalence margin, so this comparison leaves open whether the difference is practically negligible.
+
+| Training objective | FIT MSE | HOLD MSE | HOLD Pearson Δ | Fixed retrieval HOLD MSE | Fixed retrieval HOLD Pearson Δ |
+|---|---:|---:|---:|---:|---:|
+| KL only | 0.00240727 | 0.00271336 | 0.604367 | 0.00270659 | 0.600590 |
+| Calibrated baseline | 0.00232564 | 0.00268015 | 0.604834 | 0.00268608 | 0.602041 |
+| Equal gradient | 0.00222424 | 0.00273375 | 0.601528 | 0.00273417 | 0.599355 |
+| MSE only | 0.00215817 | 0.00278374 | 0.594829 | 0.00278986 | 0.594315 |
+
+Each cell averages three seeds. FIT MSE measures reconstruction of the matched responses with self-donors excluded at the training temperature. HOLD MSE compares the final predictions, including the control shift, with the benchmark targets. We compare objectives within each column because the targets differ between FIT and HOLD. For the last two columns we kept each selected encoder and applied a common softmax over all 1,703 FIT donors at temperature 0.075. The mean HOLD ranking persisted for both metrics. The runs still differ in their TUNE-selected epochs.
+
+Relative to the calibrated baseline, MSE-only reduced FIT reconstruction error by 7.2% while raising HOLD squared error by 3.9%. Both MSE-only and the tenfold increase in the MSE coefficient reduced HOLD Pearson Δ in every seed. This pattern is consistent with overfitting the FIT reconstruction task. It does not establish which features of the training responses failed to transfer.
+
+### How the calibrated losses interacted
+
+We reconstructed initialization for each seed and compared it with that seed’s TUNE-selected checkpoint. We computed the [two FIT losses](../../src/rico/loss/hopfield/objective.py) and their gradients over all encoder parameters using the same 1,703 FIT rows. The coefficient λ stayed fixed at 443.4873806627321. Ratios and cosines below are arithmetic means of the three seed-level statistics.
+
+| Quantity | Initialization | Selected checkpoint |
+|---|---:|---:|
+| Donor KL | 3.2544 | 0.8590 |
+| Matched-response MSE | 0.003280 | 0.002326 |
+| λ × MSE / KL | 0.447 | 1.202 |
+| Norm of weighted MSE gradient divided by norm of KL gradient | 0.110 | 0.706 |
+| Cosine between the two gradients | +0.471 | −0.915 |
+
+| Seed | Selected epoch | Initial cosine | Selected cosine |
+|---|---:|---:|---:|
+| 123457 | 40 | +0.454 | −0.906 |
+| 123458 | 40 | +0.458 | −0.907 |
+| 123459 | 50 | +0.502 | −0.933 |
+
+Both losses fell. KL fell proportionally faster, so the weighted loss ratio rose. The mean KL gradient norm fell from 5.761 to 1.092 while the mean weighted MSE gradient norm rose from 0.637 to 0.759. The gradients pointed in nearly opposite directions at selection. Partial cancellation can arise near a stationary point of a weighted sum. These two observations per seed cannot establish a monotonic trajectory, the contributions to AdamW updates, or a causal explanation for performance on HOLD.
+
+### Evidence and reporting scope
+
+[diagnostics.json](diagnostics.json) links the measurements to the [original runs](results.json) by VIPER run ID. We recomputed these exploratory diagnostics on the L4 after reviewing the ablations. The original VIPER runs recorded the combined training objective and HOLD Pearson Δ. The component gradients, reconstruction errors and common retrieval comparison are separate post hoc calculations.
+
+We checked every selected checkpoint and HOLD prediction file against its recorded SHA-256 digest. For each selected epoch the reconstructed weighted loss exactly matched the corresponding VIPER measurement. The three reconstructed initial losses also matched. We calculated gradient norms and cosines in float32 and scored saved HOLD arrays in float64. For fixed retrieval we aligned the encoded queries to the saved perturbation order, applied the common donor weights to the saved donor values and added each query’s original shift.
+
+The calibrated objective remains the historical reference. We report all four objectives, including the simpler KL-only variant. Earlier use of HOLD in development limits claims about performance on an untouched test set.
+
 ## VIPER evidence
 
 We ran the [native training command](../../src/rico/commands/publish_hopfield_benchmark.py) at [8323d186](https://github.com/pvd232/rico-rebuild/commit/8323d1866bc521d90c09925bfffae6b6541593a1) with [VIPER 0.1.0a5](https://github.com/pvd232/viper/commit/a6bc9452a04796fa17397896903bdc13e8afd8bb), Python 3.13.15 and PyTorch 2.14.0+cu130. Three concurrent workers shared one L4. We reused the prepared inputs and ran training, donor memory, query encoding and HOLD evaluation for each candidate. The [baseline replay](../paper_replay_20261220/results.json) used RICO commit 671a72b8.
