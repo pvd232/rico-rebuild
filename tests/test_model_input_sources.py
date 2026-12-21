@@ -12,8 +12,15 @@ from viper.references import is_gcs_file
 from viper.roles import DataRole
 
 from rico.commands import rebuild_hopfield_inputs
+from rico.commands.rebuild_models import step
 from rico.plans.mil import declare_training_pipeline
-from rico.plans.model_inputs import DATASET_FILES, ModelName, load_model_inputs
+from rico.plans.model_inputs import (
+    DATASET_FILES,
+    ModelName,
+    load_model_inputs,
+    read_references,
+    write_references,
+)
 from rico.stages.mil.config import MILTrainConfig
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,10 +50,6 @@ def archived_pointers(model: ModelName) -> dict[str, ArtifactPointer]:
     return pointers
 
 
-def save_pointers(path: Path, pointers: dict[str, ArtifactPointer]) -> None:
-    path.write_bytes(TypeAdapter(dict[str, ArtifactPointer]).dump_json(pointers))
-
-
 @pytest.mark.parametrize("model", ("mil", "hopfield"))
 def test_sources_are_portable_reconstruction_references(
     model: ModelName, tmp_path: Path
@@ -54,24 +57,20 @@ def test_sources_are_portable_reconstruction_references(
     """The producer determines the role of every selected output."""
     pointers = archived_pointers(model)
     path = tmp_path / "inputs.json"
-    save_pointers(path, pointers)
-    artifacts = {
-        pin.occurrence(): Mock(
+    write_references(path, pointers)
+    artifacts = [
+        Mock(
             pointer=pin,
             data_role=DataRole.TUNE
             if name in DATASET_FILES[model]
             else DataRole.BENCHMARK,
         )
         for name, pin in pointers.items()
-    }
+    ]
 
-    # Both the dataset and the benchmark publish an output named "split".
-    # Resolve by run, producer stage and output name, as VIPER does.
-    def resolve(pointer: ArtifactPointer, *, root: Path) -> Mock:
-        return artifacts[pointer.occurrence()]
-
-    with patch("rico.plans.model_inputs.artifact", side_effect=resolve):
+    with patch("rico.plans.model_inputs.artifact", side_effect=artifacts) as resolve:
         inputs = load_model_inputs(path, model)
+    assert [call.args[0] for call in resolve.call_args_list] == list(pointers.values())
     for name, value in inputs.items():
         assert is_gcs_file(value.pointer.run.stored_at)
         assert value.pointer == pointers[name]
@@ -88,7 +87,7 @@ def test_missing_source_fails_before_constructing_model_plan(tmp_path: Path):
     inputs = archived_pointers("mil")
     del inputs["dependency"]
     path = tmp_path / "inputs.json"
-    save_pointers(path, inputs)
+    write_references(path, inputs)
     with (
         patch("rico.plans.model_inputs.artifact"),
         pytest.raises(ValueError, match="required dataset"),
@@ -133,7 +132,7 @@ def test_reconstructed_inputs_reject_role_changes(
     """Reject evaluation inputs in training and benchmark-truth downgrades."""
     pointers = archived_pointers("mil")
     path = tmp_path / "inputs.json"
-    save_pointers(path, pointers)
+    write_references(path, pointers)
     resolved = {
         k: Mock(
             data_role=DataRole.TUNE if k in DATASET_FILES["mil"] else DataRole.BENCHMARK
@@ -197,3 +196,46 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
         else:
             assert assembled[name].run == reference
             assert assembled[name].artifact.stage_id == "build_benchmark_truth"
+
+
+def test_resume_requires_the_inputs_that_produced_a_saved_dataset(
+    tmp_path: Path,
+) -> None:
+    """A stale output file alone cannot establish which perturbation split was used."""
+    pins = archived_pointers("hopfield")
+    write_references(tmp_path / "hopfield" / "outputs.json", pins)
+    build = Mock()
+    with pytest.raises(ValueError, match="without its inputs.json"):
+        step(tmp_path, "hopfield", {"split": pins["split"]}, build)
+    build.assert_not_called()
+
+
+def test_resume_distinguishes_training_and_benchmark_splits(tmp_path: Path) -> None:
+    """Both outputs are called split, but they come from different VIPER stages."""
+    pins = archived_pointers("hopfield")
+    source = {"split": pins["split"]}
+    path = tmp_path / "model_inputs.json"
+    write_references(path, pins)
+    build = Mock(return_value=path)
+    assert step(tmp_path, "hopfield", source, build) == pins
+    assert step(tmp_path, "hopfield", source, build) == pins
+    with pytest.raises(ValueError, match="Inputs changed"):
+        step(tmp_path, "hopfield", {"split": pins["benchmark_split"]}, build)
+    build.assert_called_once_with(tmp_path / "hopfield" / "inputs.json")
+    assert read_references(tmp_path / "hopfield" / "inputs.json") == source
+
+
+def test_interrupted_fit_can_retry_only_with_the_same_inputs(tmp_path: Path) -> None:
+    """Retry a failed fit without replacing its recorded gene catalog."""
+    pins = archived_pointers("mil")
+    source = {"catalog": pins["catalog"]}
+    path = tmp_path / "model_inputs.json"
+    write_references(path, pins)
+    build = Mock(side_effect=[RuntimeError("interrupted"), path])
+    with pytest.raises(RuntimeError, match="interrupted"):
+        step(tmp_path, "mil", source, build)
+    assert not (tmp_path / "mil" / "outputs.json").exists()
+    with pytest.raises(ValueError, match="Inputs changed"):
+        step(tmp_path, "mil", {}, build)
+    assert step(tmp_path, "mil", source, build) == pins
+    assert build.call_count == 2

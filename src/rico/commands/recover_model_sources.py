@@ -26,6 +26,7 @@ from viper.outputs import OutputDraft, output
 from viper.roles import DataRole
 from viper.serialization import parse_yaml_bytes
 
+from rico.plans.model_inputs import write_references
 from rico.repository import git_source_environment, read_git_source
 
 BUCKET = "mantra-mlfg-prod-uscentral1-8e7a"
@@ -207,8 +208,7 @@ def execute(root: Path, group: str) -> Path:
     if result.status != "succeeded":
         raise RuntimeError(f"Source recovery failed at {result.path}")
     destination = result.path.parent / "source_inputs.json"
-    pointers = {n: result.outputs[n].pointer.model_dump(mode="json") for n in pins}
-    destination.write_text(json.dumps(pointers, indent=2) + "\n")
+    write_references(destination, {name: result.outputs[name].pointer for name in pins})
     return destination
 
 

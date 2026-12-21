@@ -1,7 +1,6 @@
 """Fit one Family64 model and supply its predictions to both RICO models."""
 
 import argparse
-import json
 from pathlib import Path
 from typing import Literal
 
@@ -13,7 +12,7 @@ from viper.runtime import CUDAComputeSpec
 from rico.domain.mil.serialization import file_sha256
 from rico.plans.hopfield_sources import HOPFIELD_SOURCES
 from rico.plans.mil_sources import SOURCE_FILES
-from rico.plans.model_inputs import resolve_inputs
+from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.family import (
     FAMILY_INPUTS,
     declare_annotation_family,
@@ -44,8 +43,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
     if result.status != "succeeded":
         raise RuntimeError(f"Family64 fit failed at {result.path}")
     path = result.path.parent / "source_inputs.json"
-    pointer = result.outputs["family"].pointer.model_dump(mode="json")
-    path.write_text(json.dumps({"family": pointer}, indent=2) + "\n")
+    write_references(path, {"family": result.outputs["family"].pointer})
     return path
 
 
@@ -101,11 +99,9 @@ def refit_shared_family(
     sources["family"] = result.outputs["family"]
     directory = result.path.parent
     for model, names in (("hopfield", HOPFIELD_SOURCES), ("mil", sorted(SOURCE_FILES))):
-        pointers = {
-            name: sources[name].pointer.model_dump(mode="json") for name in names
-        }
-        (directory / f"{model}_sources.json").write_text(
-            json.dumps(pointers, indent=2) + "\n"
+        write_references(
+            directory / f"{model}_sources.json",
+            {name: sources[name].pointer for name in names},
         )
     return directory
 

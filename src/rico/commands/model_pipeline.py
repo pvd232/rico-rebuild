@@ -10,9 +10,10 @@ from typing import Any
 
 from rico.commands import publish_hopfield_benchmark, publish_mil_benchmark
 from rico.commands.model_prediction import evaluate, predict, smoke
-from rico.commands.rebuild_models import build_inputs, read_references, write_json
+from rico.commands.rebuild_models import build_inputs
 from rico.domain.mil.serialization import file_sha256
-from rico.plans.model_inputs import ModelName
+from rico.files import write_json_atomic
+from rico.plans.model_inputs import ModelName, read_references
 from rico.stages.hopfield.config import HopfieldTrainConfig
 from rico.stages.mil.config import MILTrainConfig
 
@@ -102,9 +103,9 @@ def _train(
                     training_config=HopfieldTrainConfig.model_validate(config),
                 )
             completed = {"signature": signature, "result": result}
-            write_json(record, completed)
+            write_json_atomic(record, completed)
         inference = directory / "records" / f"{model}_{seed}_inference.json"
-        write_json(
+        write_json_atomic(
             inference,
             inference_index(
                 root, model, Path(completed["result"]["candidate"]), inputs
@@ -143,11 +144,11 @@ def run(
     result: dict[str, Any] = {
         "model_inputs": {name: str(inputs[name]) for name in models}
     }
-    write_json(directory / "pipeline.json", result)
+    write_json_atomic(directory / "pipeline.json", result)
     if train:
         for name in models:
             result[name] = _train(root, directory, name, inputs[name])
-            write_json(directory / "pipeline.json", result)
+            write_json_atomic(directory / "pipeline.json", result)
     return directory / "pipeline.json"
 
 
@@ -207,7 +208,7 @@ def main() -> None:
         models = ("mil", "hopfield") if args.model == "both" else (args.model,)
         report = smoke(args.root.resolve(), models)
         if args.output:
-            write_json(args.output, report)
+            write_json_atomic(args.output, report)
         print(json.dumps(report, indent=2))
 
 

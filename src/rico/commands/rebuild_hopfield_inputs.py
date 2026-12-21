@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -20,7 +19,7 @@ from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
 
 from rico.plans.hopfield_sources import declare_hopfield_source_pipeline
-from rico.plans.model_inputs import DATASET_FILES, resolve_inputs
+from rico.plans.model_inputs import DATASET_FILES, resolve_inputs, write_references
 from rico.repository import git_source_environment, read_git_source
 
 
@@ -84,16 +83,7 @@ def execute(
                 ),
             )
     destination = result.path.parent / "model_inputs.json"
-    destination.write_text(
-        json.dumps(
-            {
-                name: value.model_dump(mode="json")
-                for name, value in model_inputs.items()
-            },
-            indent=2,
-        )
-        + "\n"
-    )
+    write_references(destination, model_inputs)
     return destination
 
 

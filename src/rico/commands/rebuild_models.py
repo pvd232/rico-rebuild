@@ -1,66 +1,36 @@
-"""Connect existing reconstruction commands through native artifact manifests."""
+"""Build the Hopfield and MIL datasets from the same gene catalog and FIT responses."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
-from pydantic import TypeAdapter
-from viper.benchmark import RunArtifactDraft
-
-from rico.commands import (
-    rebuild_control,
-    rebuild_control_programs,
-    rebuild_family,
-    rebuild_hopfield_dictionary,
-    rebuild_hopfield_inputs,
-    rebuild_interactions,
-    rebuild_mil_depmap,
-    rebuild_mil_genept,
-    rebuild_mil_inputs,
-    rebuild_mil_interaction,
-    rebuild_mil_process,
-    rebuild_mil_regulation,
-    rebuild_mil_regulatory_evidence,
-    rebuild_response_sources,
-    rebuild_source_foundation,
-)
-
-References = dict[str, RunArtifactDraft]
-
-
-def read_references(path: Path) -> References:
-    """Validate a complete named native-reference mapping before connecting it."""
-    return TypeAdapter(References).validate_json(path.read_bytes())
-
-
-def write_json(path: Path, value: object) -> None:
-    """Replace an orchestration index atomically after its producer completes."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, indent=2) + "\n")
-    temporary.replace(path)
-
-
-def write_references(path: Path, values: References) -> None:
-    """Serialize existing Viper references without introducing another artifact format."""
-    write_json(
-        path, {name: value.model_dump(mode="json") for name, value in values.items()}
-    )
+from rico.files import write_json_atomic
+from rico.plans.model_inputs import References, read_references, write_references
 
 
 def step(
     directory: Path, name: str, inputs: References, command: Callable[[Path], Path]
 ) -> References:
-    """Reuse a completed command's references and reject changed input bindings."""
+    """Reuse a completed stage only when its saved input pointers still match.
+
+    An interrupted fit leaves inputs.json behind. A retry may run the same
+    fit again. Without that file we cannot tell which genes, perturbation
+    split or control programs produced an existing outputs.json.
+    """
     request = directory / name / "inputs.json"
     completed = directory / name / "outputs.json"
-    if request.exists() and read_references(request) != inputs:
-        raise ValueError(f"Inputs changed for {name}; use a new run ID")
-    if completed.exists():
-        return read_references(completed)
-    write_references(request, inputs)
+    if request.exists():
+        if read_references(request) != inputs:
+            raise ValueError(f"Inputs changed for {name}. Use a new run ID")
+        if completed.exists():
+            return read_references(completed)
+    elif completed.exists():
+        raise ValueError(f"Cannot reuse {name} without its inputs.json")
+    else:
+        write_references(request, inputs)
     print(f"reconstruct: {name}", flush=True)
     result = read_references(command(request))
     write_references(completed, result)
@@ -70,7 +40,26 @@ def step(
 def build_inputs(
     root: Path, run_id: str, *, refit_control_programs: bool = False
 ) -> dict[str, Path]:
-    """Wire shared fits, selected priors and both final dataset assemblies once."""
+    """Fit Family64 once and share its gene coordinates across both datasets."""
+    # Prediction and CPU scoring need no atlas or control fitting modules.
+    from rico.commands import (
+        rebuild_control,
+        rebuild_control_programs,
+        rebuild_family,
+        rebuild_hopfield_dictionary,
+        rebuild_hopfield_inputs,
+        rebuild_interactions,
+        rebuild_mil_depmap,
+        rebuild_mil_genept,
+        rebuild_mil_inputs,
+        rebuild_mil_interaction,
+        rebuild_mil_process,
+        rebuild_mil_regulation,
+        rebuild_mil_regulatory_evidence,
+        rebuild_response_sources,
+        rebuild_source_foundation,
+    )
+
     directory = root / "experiments" / run_id / "records" / "reconstruction"
     configuration = {
         str(path.relative_to(root)): json.loads(path.read_bytes())
@@ -80,7 +69,7 @@ def build_inputs(
     bound = directory / "configuration.json"
     if bound.exists() and json.loads(bound.read_bytes()) != configuration:
         raise ValueError("Reconstruction settings changed; use a new run ID")
-    write_json(bound, configuration)
+    write_json_atomic(bound, configuration)
     foundation = step(
         directory,
         "foundation",
@@ -103,7 +92,7 @@ def build_inputs(
                 "slim_atlas": slim,
                 "panel": foundation["build_gene_panels/control_program_panel"],
             },
-            lambda path: rebuild_control_programs.execute(root, path),
+            partial(rebuild_control_programs.execute, root),
         )
     else:
         bank = read_references(root / "configs/inputs/response_source_artifacts.json")
@@ -138,7 +127,7 @@ def build_inputs(
             "response_geometry": geometry,
             "partitions": partitions,
         },
-        lambda path: rebuild_family.execute(root, path),
+        partial(rebuild_family.execute, root),
     )
     physical_sources = read_references(
         root / "configs/inputs/interaction_source_artifacts.json"
@@ -148,7 +137,7 @@ def build_inputs(
         directory,
         "physical_interactions",
         physical_sources,
-        lambda path: rebuild_interactions.execute(root, path),
+        partial(rebuild_interactions.execute, root),
     )
     annotation = {
         "annotation/catalog": catalog,
@@ -174,7 +163,7 @@ def build_inputs(
             "population_responses": populations,
             **annotation,
         },
-        lambda path: rebuild_control.execute(root, path),
+        partial(rebuild_control.execute, root),
     )
     dictionary = step(
         directory,
@@ -183,7 +172,7 @@ def build_inputs(
             "population_responses": populations,
             "partitions": partitions,
         },
-        lambda path: rebuild_hopfield_dictionary.execute(root, path),
+        partial(rebuild_hopfield_dictionary.execute, root),
     )
     shared = {
         "catalog": catalog,
@@ -202,26 +191,26 @@ def build_inputs(
             "raw_atlas": raw,
             "slim_atlas": slim,
         },
-        lambda path: rebuild_hopfield_inputs.execute(root, path),
+        partial(rebuild_hopfield_inputs.execute, root),
     )
     identity_inputs = {"catalog": catalog, "partitions": partitions}
     string = step(
         directory,
         "string",
         identity_inputs,
-        lambda path: rebuild_mil_interaction.execute(root, path),
+        partial(rebuild_mil_interaction.execute, root),
     )
     genept = step(
         directory,
         "genept",
         identity_inputs,
-        lambda path: rebuild_mil_genept.execute(root, path),
+        partial(rebuild_mil_genept.execute, root),
     )
     depmap = step(
         directory,
         "depmap",
         {"catalog": catalog},
-        lambda path: rebuild_mil_depmap.execute(root, path),
+        partial(rebuild_mil_depmap.execute, root),
     )
     process = step(
         directory,
@@ -231,13 +220,13 @@ def build_inputs(
             "hgnc": annotation["annotation/hgnc_complete_set"],
             "corum": physical_sources["corum"],
         },
-        lambda path: rebuild_mil_process.execute(root, path),
+        partial(rebuild_mil_process.execute, root),
     )
     regulation = step(
         directory,
         "regulation",
         read_references(root / "configs/inputs/mil_regulation_source_artifacts.json"),
-        lambda path: rebuild_mil_regulation.execute(root, path),
+        partial(rebuild_mil_regulation.execute, root),
     )
     regulatory = step(
         directory,
@@ -246,7 +235,7 @@ def build_inputs(
             **identity_inputs,
             "hgnc": annotation["annotation/hgnc_complete_set"],
         },
-        lambda path: rebuild_mil_regulatory_evidence.execute(root, path),
+        partial(rebuild_mil_regulatory_evidence.execute, root),
     )
     mil = step(
         directory,
@@ -264,7 +253,7 @@ def build_inputs(
             "benchmark_split": hopfield["benchmark_split"],
             "benchmark_truth": hopfield["benchmark_truth"],
         },
-        lambda path: rebuild_mil_inputs.execute(root, path),
+        partial(rebuild_mil_inputs.execute, root),
     )
     result = {}
     for model, values in (("mil", mil), ("hopfield", hopfield)):

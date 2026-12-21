@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
@@ -9,6 +10,32 @@ from pydantic import TypeAdapter
 from viper.artifact_values import Artifact, ArtifactPointer
 from viper.artifacts import artifact
 from viper.roles import DataRole
+
+from rico.files import write_json_atomic
+
+type References = dict[str, ArtifactPointer]
+_REFERENCE_MAP = TypeAdapter(References)
+
+
+def read_references(path: Path) -> References:
+    """Read which VIPER run, stage and output supplied each named model input.
+
+    The JSON identifies the outputs. resolve_inputs asks VIPER to verify each
+    producer and determine whether the output belongs to training or evaluation.
+    """
+    return _REFERENCE_MAP.validate_json(path.read_bytes())
+
+
+def write_references(path: Path, values: Mapping[str, ArtifactPointer]) -> None:
+    """Publish the complete input list after every pointer has been serialized.
+
+    Several stages produce an output named split. Saving the run and stage
+    with each output keeps the training split distinct from the HOLD split.
+    """
+    write_json_atomic(
+        path, {name: pin.model_dump(mode="json") for name, pin in values.items()}
+    )
+
 
 ModelName = Literal["mil", "hopfield"]
 
@@ -40,7 +67,7 @@ def resolve_inputs(
     The file stores only pointers. VIPER obtains the role from the producer
     and verifies the saved run before binding the selected output.
     """
-    pointers = TypeAdapter(dict[str, ArtifactPointer]).validate_json(path.read_bytes())
+    pointers = read_references(path)
     if expected is not None and set(pointers) != expected:
         raise ValueError("Artifact names differ from the required dataset files")
     return {name: artifact(pointer, root=root) for name, pointer in pointers.items()}

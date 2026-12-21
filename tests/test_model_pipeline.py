@@ -5,21 +5,18 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 from viper import execution
 from viper.authoring import RunPlanDraft
-from viper.benchmark import RunArtifactDraft
-from viper.references import GcsFileRef, GitFileRef, GitSource, ResolvedRunRef
-from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.commands import model_pipeline, model_prediction, rebuild_models
 from rico.commands.model_prediction import evaluate
-from rico.commands.rebuild_models import read_references
+from rico.plans.model_inputs import read_references
 
 
 @pytest.mark.parametrize("refit", (False, True))
@@ -27,6 +24,25 @@ def test_original_source_commands_connect_and_resume_without_training(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, refit: bool
 ) -> None:
     """Construct every native graph, check final bindings, and reuse completed commands."""
+    from viper.benchmark import RunArtifactDraft
+    from viper.references import GcsFileRef, GitFileRef, GitSource, ResolvedRunRef
+    from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
+
+    from rico.commands import (
+        rebuild_control,
+        rebuild_control_programs,
+        rebuild_hopfield_dictionary,
+        rebuild_interactions,
+        rebuild_mil_depmap,
+        rebuild_mil_genept,
+        rebuild_mil_interaction,
+        rebuild_mil_process,
+        rebuild_mil_regulation,
+        rebuild_mil_regulatory_evidence,
+        rebuild_response_sources,
+        rebuild_source_foundation,
+    )
+
     repository = Path(__file__).parents[1]
     shutil.copytree(repository / "configs", tmp_path / "configs")
     source = GitSource(
@@ -39,13 +55,25 @@ def test_original_source_commands_connect_and_resume_without_training(
         ),
         python_env=observe_python_env(),
     )
-    commands = [
-        value
-        for value in vars(rebuild_models).values()
-        if hasattr(value, "build_environment")
-    ]
+    # Only the commands that construct a runtime need an environment fixture.
+    commands = (
+        rebuild_source_foundation,
+        rebuild_response_sources,
+        rebuild_control,
+        rebuild_control_programs,
+        rebuild_hopfield_dictionary,
+        rebuild_interactions,
+        rebuild_mil_depmap,
+        rebuild_mil_genept,
+        rebuild_mil_interaction,
+        rebuild_mil_process,
+        rebuild_mil_regulation,
+        rebuild_mil_regulatory_evidence,
+    )
     for command in commands:
-        monkeypatch.setattr(command, "build_environment", lambda _: (source, env))
+        monkeypatch.setattr(
+            command, "build_environment", Mock(return_value=(source, env))
+        )
     captured = []
 
     def execute(plan: RunPlanDraft, *, repository_root: Path) -> SimpleNamespace:
@@ -118,7 +146,7 @@ def test_original_source_commands_connect_and_resume_without_training(
     assert len(captured) == before
     assert "mil" not in indexed and "hopfield" not in indexed
     if refit:
-        rebuild_models.rebuild_response_sources.execute(
+        rebuild_response_sources.execute(
             tmp_path,
             source_inputs=Path(
                 "experiments/fixture_run/records/reconstruction/foundation/outputs.json"
@@ -168,25 +196,16 @@ def test_resume_preserves_completed_steps_after_downstream_failure(
     tmp_path: Path,
 ) -> None:
     """An interrupted consumer cannot cause its successful producer to run again."""
-    calls = []
-
-    def producer(request: Path) -> Path:
-        """Return an empty valid fixture manifest and count external work."""
-        calls.append(request)
-        result = request.parent / "native.json"
-        result.write_text("{}")
-        return result
-
-    def failure(request: Path) -> Path:
-        """Represent a failed downstream command before its completion record."""
-        raise RuntimeError("consumer interrupted")
-
+    result = tmp_path / "native.json"
+    result.write_text("{}")
+    producer = Mock(return_value=result)
+    failure = Mock(side_effect=RuntimeError("consumer interrupted"))
     rebuild_models.step(tmp_path, "producer", {}, producer)
     with pytest.raises(RuntimeError, match="interrupted"):
         rebuild_models.step(tmp_path, "consumer", {}, failure)
     rebuild_models.step(tmp_path, "producer", {}, producer)
     rebuild_models.step(tmp_path, "consumer", {}, producer)
-    assert len(calls) == 2
+    assert producer.call_count == 2
     assert (tmp_path / "producer/outputs.json").exists()
     assert (tmp_path / "consumer/outputs.json").exists()
 
@@ -202,21 +221,15 @@ def test_training_resume_reuses_completed_seeds_and_ignores_mapping_order(
     (tmp_path / "settings.json").write_text('{"mil_config":{}}')
     inputs = tmp_path / "inputs.json"
     inputs.write_text('{"first":1,"second":2}')
-    calls = []
-
-    def train(*args: object, **kwargs: object) -> dict[str, str]:
-        """Substitute the expensive publisher with a completed native result."""
-        calls.append(kwargs)
-        return {"candidate": "fixture/resolved.yaml"}
-
+    train = Mock(return_value={"candidate": "fixture/resolved.yaml"})
     monkeypatch.setattr(model_pipeline.publish_mil_benchmark, "execute", train)
-    monkeypatch.setattr(model_pipeline, "inference_index", lambda *args: {})
+    monkeypatch.setattr(model_pipeline, "inference_index", Mock(return_value={}))
     directory = tmp_path / "experiments/fixture"
     model_pipeline._train(tmp_path, directory, "mil", inputs)
     inputs.write_text('{"second":2,"first":1}')
     model_pipeline._train(tmp_path, directory, "mil", inputs)
-    assert len(calls) == 1
-    assert calls[0]["confirm"] is False
+    train.assert_called_once()
+    assert train.call_args.kwargs["confirm"] is False
     inputs.write_text('{"second":3,"first":1}')
     with pytest.raises(ValueError, match="settings changed"):
         model_pipeline._train(tmp_path, directory, "mil", inputs)
@@ -237,23 +250,17 @@ def test_prediction_checks_checkpoint_before_forward_and_keeps_truth_separate(
     index = tmp_path / "inference.json"
     index.write_text(json.dumps(settings))
     output = tmp_path / "predictions.npz"
-    calls = []
-
-    def forward(
-        checkpoint: Path, files: Mapping[str, Path], split: str
-    ) -> dict[str, np.ndarray]:
-        """Return query predictions without opening any scoring targets."""
-        calls.append((checkpoint, files, split))
-        return {
+    forward = Mock(
+        return_value={
             "prediction": np.ones((1, 2)),
             "perts": np.asarray(["A"]),
             "genes": np.asarray(["x", "y"]),
         }
-
+    )
     monkeypatch.setattr(model_prediction, "mil_prediction", forward)
     with pytest.raises(ValueError, match="Checkpoint changed"):
         model_prediction.predict(index, output)
-    assert not calls
+    forward.assert_not_called()
     settings["checkpoint_sha256"] = model_prediction.file_sha256(checkpoint)
     index.write_text(json.dumps(settings))
     model_prediction.predict(index, output)
@@ -262,7 +269,13 @@ def test_prediction_checks_checkpoint_before_forward_and_keeps_truth_separate(
         assert str(saved["checkpoint_sha256"]) == settings["checkpoint_sha256"]
     with pytest.raises(FileExistsError):
         model_prediction.predict(index, output)
-    assert len(calls) == 1
+    forward.assert_called_once()
+
+
+def gpu_inputs(*args: object) -> None:
+    """Check cuBLAS configuration before loading the MIL tensors on CUDA."""
+    assert os.environ["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
+    raise RuntimeError("GPU input boundary reached")
 
 
 def test_mil_prediction_sets_native_workspace_before_cuda_inputs(
@@ -270,12 +283,7 @@ def test_mil_prediction_sets_native_workspace_before_cuda_inputs(
 ) -> None:
     """GPU input loading must observe the native workspace before CUDA initializes."""
     monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":16:8")
-    monkeypatch.setattr(model_prediction, "read_manifest", lambda _: {})
-
-    def gpu_inputs(*args: object) -> None:
-        """Observe startup controls at the boundary that first initializes CUDA."""
-        assert os.environ["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
-        raise RuntimeError("GPU input boundary reached")
+    monkeypatch.setattr(model_prediction, "read_manifest", Mock(return_value={}))
 
     monkeypatch.setattr(model_prediction, "load_response_data", gpu_inputs)
     with pytest.raises(RuntimeError, match="GPU input boundary"):
