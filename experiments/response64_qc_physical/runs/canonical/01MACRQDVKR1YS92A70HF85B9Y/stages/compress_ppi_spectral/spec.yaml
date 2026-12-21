@@ -1,0 +1,56 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  ppi_spectral:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/compress_ppi_spectral/ppi_spectral/interactions/ppi_spectral/ppi_spectral.npz
+    relative_path: interactions/ppi_spectral/ppi_spectral.npz
+    loader: null
+    data_role: train
+  metadata:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/compress_ppi_spectral/metadata/interactions/ppi_spectral/metadata.json
+    relative_path: interactions/ppi_spectral/metadata.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/priors/interactions.py
+  symbol: ppi_spectral
+  sha256: 95724dd29fa6813de7561efa96ac80d2311fed9ca2f3dba3ca5661450807894e
+  bytes: 4803
+  dependencies:
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/priors/interactions.py
+  symbol: CompressionConfig
+  sha256: 72579388deb6f4244fe02d3b0ffd86a3e4b9f1ef489ed0bd252eb65e08ce7265
+  bytes: 22081
+  definition_sha256: 6965a80c36b0c5f1135ab8cd5043612d88af226768d3aa00c61f739c581d2b35
+  schema_sha256: fe36a152f95e0f6237d49718184ea42dee0803bfc3083b136715b3f88a016906
+reuse: verified
+file_access: unrestricted
+inputs:
+  ppi_union:
+    stage_id: build_ppi_union
+    artifact_name: ppi_union
+  ppi_union_metadata:
+    stage_id: build_ppi_union
+    artifact_name: metadata
+input_roots: download
+config:
+  schema_version: 2
+  output_dim: 128
+  algorithm: randomized_centered_svd
+  seed: 0
+  power_iterations: 7

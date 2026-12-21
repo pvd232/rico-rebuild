@@ -1,0 +1,206 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  biogrid:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/biogrid/biogrid/BIOGRID-ORGANISM-4.4.245.tab3.zip
+    relative_path: biogrid/BIOGRID-ORGANISM-4.4.245.tab3.zip
+    loader: null
+    data_role: train
+  intact:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/intact/intact/intact-micluster.txt
+    relative_path: intact/intact-micluster.txt
+    loader: null
+    data_role: train
+  huri:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/huri/huri/HuRI.tsv
+    relative_path: huri/HuRI.tsv
+    loader: null
+    data_role: train
+  apid:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/apid/apid/APID_HUMAN_MITAB.txt
+    relative_path: apid/APID_HUMAN_MITAB.txt
+    loader: null
+    data_role: train
+  complex_portal:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/complex_portal/complex_portal/complex_portal_9606.tsv
+    relative_path: complex_portal/complex_portal_9606.tsv
+    loader: null
+    data_role: train
+  comppi_interactions:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/comppi_interactions/comppi_interactions/comppi_interactions_human_all.txt.gz
+    relative_path: comppi_interactions/comppi_interactions_human_all.txt.gz
+    loader: null
+    data_role: train
+  comppi_localizations:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/comppi_localizations/comppi_localizations/comppi_protein_locs_human_all.txt.gz
+    relative_path: comppi_localizations/comppi_protein_locs_human_all.txt.gz
+    loader: null
+    data_role: train
+  corum:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/recover_interactions/corum/corum/allComplexes.xml.normalized.gz
+    relative_path: corum/allComplexes.xml.normalized.gz
+    loader: null
+    data_role: train
+inputs:
+  biogrid:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/7d142d37c6fad9e70ecbd69befcc94a0ccd67634c0d3850bde5bdce362699378/experiments/prior_source_biogrid/runs/canonical/01M2QJGGRB0P301H2Z1NJPD2B8/artifacts/download_biogrid_organism_archive/source/biogrid/BIOGRID-ORGANISM-4.4.245.tab3.zip
+    headers: {}
+    version: 1d1b43855ed9b6a35a47f0f8bb318fffcb180ba1c7983160ca820ffc79c87fd8/c901a0faa3df81f399ef0ceb7abe75cecc14ea0299e19a5176fe64ca59592ec9/5738137c16ff5117572b9c5b9ff19a543eb0033eefdfbb8b7937d6873eeecd2b/download_biogrid_organism_archive/source
+    expected_body_sha256: 21f1a6472fb18bfaf6519e2802dc2013331656a80dc788f9fa2b3443750be265
+    expected_body_bytes: 176759727
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  intact:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/0cb531327d873186e060f6c1bcd9c8047c26c8ac79e54a46633c8849b67d5ac5/experiments/prior_source_intact/runs/canonical/01M2QJJ1V801GAXAAG4BXYXXJN/artifacts/download_intact_micluster/source/intact/intact-micluster.txt
+    headers: {}
+    version: b531c87ea4184110ccda9746c28684f68ac02f8acded9afd20596f214326e48a/7ac3d0ce5e2ecbf3e279b5179f3991f5cab17280ed2f6dca99e9e00b94b2301b/64c5c30d85570012e5a9131b0a222b98ffbe0ad24cf4ab2562a9bc0d1f904fd0/download_intact_micluster/source
+    expected_body_sha256: 68b68cec80f41f48e792d255fdf3065bd722edd104d99dab800e3472e6b59a29
+    expected_body_bytes: 6486607942
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  huri:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/2c60f053b60344c69e956f79a53aac3d6c250dee69151dfe030f21fa984e8fbe/experiments/prior_source_huri/runs/canonical/01M2QJH8MDJWMGTY9EQQBCK6WW/artifacts/download_huri_interactions/source/huri/HuRI.tsv
+    headers: {}
+    version: 216364475444086bf4e78a053a4296960045a1eed9a658fdae38bb32611c3530/afffc053be1255bbdcf30f0a1e1ff26259d1c124876f93b508b458537216372c/a49ca28feccdb8b7f8c271cd8dc69a8db450b25f118e59007eef6de5f4082523/download_huri_interactions/source
+    expected_body_sha256: 4cdf94366ff6e23e71ef9ec81922e85b2b3a1fb08e938f7b00d86c027cf1ecd6
+    expected_body_bytes: 1681536
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  apid:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/e6f865121ad90131e742fa0ecf83777989eb30a577484d22b717df23774b3e98/experiments/prior_source_apid/runs/canonical/01M2QM27K1F4BE0E1MY75PNTCH/artifacts/download_apid_interactions/source/apid/APID_HUMAN_MITAB.txt
+    headers: {}
+    version: 1ee9b6df8deeaf1acb430308559221d68d6ac88589038fe37ca228b838c2a844/d7a758ba6a78c714bcba82891f54c13e0c6bd01786b3b2d48f56fb4424356902/b8f36dd7cd2467913915a467d89b63cb0eec7822652984e639b8db4d3ee94672/download_apid_interactions/source
+    expected_body_sha256: a9db754725ea3b9136f4bb5c8432634326b6874300721ec3bc99a50f43fedfba
+    expected_body_bytes: 308514025
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  complex_portal:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/a65527a74d6c910d20f0047b20d9ff08d246c3faaa21e4402a61fc5ab304145d/experiments/prior_source_complex_portal/runs/canonical/01M2QJDR31A03W6867RZQ51H6C/artifacts/download_complex_portal_human_complexes/source/complex_portal/complex_portal_9606.tsv
+    headers: {}
+    version: 72c594ae495d008d1ef1a57e5a4ac25989c7b38e9e63449328f52b3a686c8809/7e06cca5b0dcb4c2fd9f1c5d418002ae09d068fab302b3574f62ce7220732c6a/21854af63cd74a19160be2978f75dcbf7ab95e2ebb16fdec55f4ccead9607f03/download_complex_portal_human_complexes/source
+    expected_body_sha256: 29d3aeec7ede35e8686de3cf73620b5871c3e68d7ca069385153a9b28e80012a
+    expected_body_bytes: 5292514
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  comppi_interactions:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/c29ff7dfc745c271243045925e67aa81f998d0b5811684e404883e58176c3ad1/experiments/prior_source_comppi_interactions/runs/canonical/01M2QM45AMH156XV9AREW5N5G4/artifacts/download_comppi_interactions_interactions/source/comppi_interactions/comppi_interactions_human_all.txt.gz
+    headers: {}
+    version: 8a9036545ce41553333554d4ae134e2773e4ba108330a6491177f2a99a46e836/5c92485b8a13dbe6257cec1084f33b91e6a4c26b8b17faf557692f7fcc9dcabc/791c5b7e33627352df1f28d2d6b029a0487577ffb6fbb8469b04865a31bc24fe/download_comppi_interactions_interactions/source
+    expected_body_sha256: a2894527406a7efce53ad42c9a7cf908609890c948800e68d8aa1a8a23b96253
+    expected_body_bytes: 78304071
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  comppi_localizations:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/59f158649379c949e2dbeaf10e7b1bb2117cb3d7e7c7e5f5de9b25ce4abd5936/experiments/prior_source_comppi_localizations/runs/canonical/01M2QM5CZC5AV7W89FDKT45QK2/artifacts/download_comppi_localizations_localizations/source/comppi_localizations/comppi_protein_locs_human_all.txt.gz
+    headers: {}
+    version: 1935f7acececfafcc0a3f0e447c818e6cd8966b7fc78c9fd5f5b853cdbcc0173/5f8599d943cdc0e2b2443adb2e6999ff4b24f43a9a1ed219967ef3c967421656/241dfef5da85b2860673e543f2c00e25629defc9928d6f2d3de05c77d9f6a1d1/download_comppi_localizations_localizations/source
+    expected_body_sha256: 181a65e8b8412cd1381449928b80051918ada87aa76ee2c7c89a510463b90175
+    expected_body_bytes: 4553322
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  corum:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/03b4e9984efc763db50b4e1c751d9959326934bc7d026c92cac7f61c4c23f831/experiments/prior_source_corum/runs/canonical/01M2QGMARGYS0AQ2R6D2H0WFY2/artifacts/download_corum_complexes/source/corum/allComplexes.xml.normalized.gz
+    headers: {}
+    version: 84913f69c0cca926b7f1c56c0b63ffa44fcfa129add184d7b65304f212297b82/ef9794b73766abde2ab32a1447e9064ae3a00dc26a24d949e4fe3c1da2996063/fd8c3d0eeb9cf796457c9c3b124137c0e196bc02dff8a38b9bcaf5e379a74bed/download_corum_complexes/source
+    expected_body_sha256: 80272493190ebe191ba3dcb44134a626b5c19833eb27f58e2951894fcec653d0
+    expected_body_bytes: 1964544
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - storage.googleapis.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 0
+  max_body_bytes: 6486607942
+  timeout_seconds: 3600.0
+  inactivity_timeout_seconds: 60

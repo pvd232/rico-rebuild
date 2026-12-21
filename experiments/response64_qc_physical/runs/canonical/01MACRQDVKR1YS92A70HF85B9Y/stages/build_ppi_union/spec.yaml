@@ -1,0 +1,140 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  ppi_union:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/build_ppi_union/ppi_union/interactions/ppi_union/ppi_union.npz
+    relative_path: interactions/ppi_union/ppi_union.npz
+    loader: null
+    data_role: train
+  edges:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/build_ppi_union/edges/interactions/ppi_union/edges.npz
+    relative_path: interactions/ppi_union/edges.npz
+    loader: null
+    data_role: train
+  metadata:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/build_ppi_union/metadata/interactions/ppi_union/metadata.json
+    relative_path: interactions/ppi_union/metadata.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/priors/interactions.py
+  symbol: ppi_union
+  sha256: 95724dd29fa6813de7561efa96ac80d2311fed9ca2f3dba3ca5661450807894e
+  bytes: 4803
+  dependencies:
+  - sha256: 7765619d77bbb2556e678e3e83a17d93b7eddb0fd9c9ee0f85da0b7400816c2b
+    bytes: 26406
+    path: src/rico/domain/identifiers.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 699edbce5570cb23b0da24a03ebdd2cdf617c6022c389dfbcaf7a9a608d5131a
+    bytes: 4593
+    path: src/rico/identifiers.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/priors/interactions.py
+  symbol: PpiUnionConfig
+  sha256: 72579388deb6f4244fe02d3b0ffd86a3e4b9f1ef489ed0bd252eb65e08ce7265
+  bytes: 22081
+  definition_sha256: c96d19a021558d8570254a32ea3f455acf40f824dd21d62869770da6d482d22d
+  schema_sha256: 7a89d4520fdd5f0c1dc36044b4e1d94f50e06f22e221db89cb6baffcf11f8a4c
+reuse: verified
+file_access: unrestricted
+inputs:
+  gene_catalog:
+    kind: stored
+    pointer:
+      sha256: b831e561828e9ee53d267fca10167143b7e5e1f30bc7df0eb4fa6bb9c9b46d78
+      bytes: 539
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: cc21cfa0a0611d70a5795564f9b47579cd458d287f63b38d9eeb919a84e31a32
+        path: .viper/pointers/4912213c9a0a9efc051fd3be3388ee142a8fe46206ed29cdb2205156a03fa794/build_k562_gene_catalog/gene_catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/gene_catalog/gene_catalog.json
+    data_role: train
+    materialization: attempt_workspace
+  request_manifest:
+    kind: stored
+    pointer:
+      sha256: 4cccd291e3255c67567d3cd4b10998c97b1db316839ad869f204d145eaa86cec
+      bytes: 551
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: c810be96d224df5732d62124beb658626bb8c4b1a31d110f93659799862d7486
+        path: .viper/pointers/4912213c9a0a9efc051fd3be3388ee142a8fe46206ed29cdb2205156a03fa794/build_k562_gene_catalog/uniprot_request_manifest.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/uniprot_request_manifest/uniprot_feature_requests.json
+    data_role: train
+    materialization: attempt_workspace
+  biogrid:
+    stage_id: recover_interactions
+    artifact_name: biogrid
+  intact:
+    stage_id: recover_interactions
+    artifact_name: intact
+  huri:
+    stage_id: recover_interactions
+    artifact_name: huri
+  apid:
+    stage_id: recover_interactions
+    artifact_name: apid
+  complex_portal:
+    stage_id: recover_interactions
+    artifact_name: complex_portal
+  comppi_interactions:
+    stage_id: recover_interactions
+    artifact_name: comppi_interactions
+  comppi_localizations:
+    stage_id: recover_interactions
+    artifact_name: comppi_localizations
+input_roots: download
+config:
+  schema_version: 2
+  sources:
+  - input_name: biogrid
+    source_id: biogrid
+    bytes: 176759727
+    sha256: 21f1a6472fb18bfaf6519e2802dc2013331656a80dc788f9fa2b3443750be265
+  - input_name: intact
+    source_id: intact
+    bytes: 6486607942
+    sha256: 68b68cec80f41f48e792d255fdf3065bd722edd104d99dab800e3472e6b59a29
+  - input_name: huri
+    source_id: huri
+    bytes: 1681536
+    sha256: 4cdf94366ff6e23e71ef9ec81922e85b2b3a1fb08e938f7b00d86c027cf1ecd6
+  - input_name: apid
+    source_id: apid
+    bytes: 308514025
+    sha256: a9db754725ea3b9136f4bb5c8432634326b6874300721ec3bc99a50f43fedfba
+  - input_name: complex_portal
+    source_id: complex_portal
+    bytes: 5292514
+    sha256: 29d3aeec7ede35e8686de3cf73620b5871c3e68d7ca069385153a9b28e80012a
+  - input_name: comppi_interactions
+    source_id: comppi_interactions
+    bytes: 78304071
+    sha256: a2894527406a7efce53ad42c9a7cf908609890c948800e68d8aa1a8a23b96253
+  - input_name: comppi_localizations
+    source_id: comppi_localizations
+    bytes: 4553322
+    sha256: 181a65e8b8412cd1381449928b80051918ada87aa76ee2c7c89a510463b90175

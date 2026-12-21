@@ -1,0 +1,92 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  dictionary:
+    kind: file
+    path: experiments/response64_qc_e05_targets/runs/canonical/01MACRTKBZPBCZ80569YZDPNA7/artifacts/fit_hopfield_dictionary/dictionary/responses/dictionary.pt
+    relative_path: responses/dictionary.pt
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/sources.py
+  symbol: response_dictionary
+  sha256: 0230bcab0ff5d48dca3502850a05175b7c016d3cd9fc6c02fab09503430faa3c
+  bytes: 5171
+  dependencies:
+  - sha256: 163d4dbe596f819c0c407aa4b645d33582870234524063a907adaf943a3c5242
+    bytes: 23272
+    path: src/rico/domain/control_state.py
+  - sha256: 2573793ec16f223e5d64d1ec3cb23ce112640a09e21c76ad1363706ead09b9b1
+    bytes: 2313
+    path: src/rico/domain/hopfield/dataset.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: b1424ec207a3d79876cdd014104ed759a03359d45c087ba73ff01568892a5bb9
+    bytes: 20027
+    path: src/rico/domain/response_programs.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 3ba651e4ff30ce182110f81066a787dfde13b5147c1c5ee349ca9820df4d32df
+    bytes: 2891
+    path: src/rico/solvers/ridge.py
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ResponseProgramBankConfig
+  sha256: f0233b4f002f211f459a983c823a9b03b5593253757af33b70568d654937d928
+  bytes: 15336
+  definition_sha256: b5e207600beaced484327ef65907ddd8f56a5c13146c0bd14a2f0bee2bf9fae0
+  schema_sha256: 2dd7ad58d82ea37f754b79d5de51d164c3b7217768d0fe5d79140270782415ae
+reuse: verified
+file_access: unrestricted
+inputs:
+  population_responses:
+    kind: stored
+    pointer:
+      sha256: 4ececb5137d5c4f7288b59db1734878a30517144a5073996bb4e98459d3584d9
+      bytes: 544
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 15aa6b470aaecb8096f506204fed50e81720f0c0fa900ec0c41b080bac66cd38
+        path: .viper/pointers/51ce55db01efff6e4d9be2a9b6eaa285a85cc0af221985fef733f786244660ec/build_response_populations/population_responses.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/population_responses/responses/population_responses.npz
+    data_role: tune
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 9ce130a2acd1a48b2983c331195d036314e4a2589936c3946bfa386f34ebde2a
+      bytes: 542
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: eb18f638d2dc895cf6628fa4472e91db8c55f2cf72fe033e4bbde13ff1d5c268
+        path: .viper/pointers/51ce55db01efff6e4d9be2a9b6eaa285a85cc0af221985fef733f786244660ec/build_perturbation_splits/perturbation_splits.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/perturbation_splits/splits/perturbations.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  refit_scope: fit_only
+  expected_gene_count: 5000
+  component_count: 210
+  coefficient_threshold: 0.15
+  dictionary_ridge: 0.001
+  projection_ridge: 0.001
+  initialization: signed_svd
+  coefficient_solver: soft_thresholded_projection

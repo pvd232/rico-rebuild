@@ -1,0 +1,98 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  corum:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/compress_corum/corum/interactions/corum/corum.npz
+    relative_path: interactions/corum/corum.npz
+    loader: null
+    data_role: train
+  metadata:
+    kind: file
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/artifacts/compress_corum/metadata/interactions/corum/metadata.json
+    relative_path: interactions/corum/metadata.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/priors/interactions.py
+  symbol: corum
+  sha256: 95724dd29fa6813de7561efa96ac80d2311fed9ca2f3dba3ca5661450807894e
+  bytes: 4803
+  dependencies:
+  - sha256: 7765619d77bbb2556e678e3e83a17d93b7eddb0fd9c9ee0f85da0b7400816c2b
+    bytes: 26406
+    path: src/rico/domain/identifiers.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 699edbce5570cb23b0da24a03ebdd2cdf617c6022c389dfbcaf7a9a608d5131a
+    bytes: 4593
+    path: src/rico/identifiers.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/priors/interactions.py
+  symbol: CorumConfig
+  sha256: 72579388deb6f4244fe02d3b0ffd86a3e4b9f1ef489ed0bd252eb65e08ce7265
+  bytes: 22081
+  definition_sha256: 3520ea49768a27703c95c4640c923875e9dc460083854f9e0917de36a552c97f
+  schema_sha256: f5598e76e18e8828841a04e8ad5b48cb91364d748a39c1639a5acfcc9a069504
+reuse: verified
+file_access: unrestricted
+inputs:
+  gene_catalog:
+    kind: stored
+    pointer:
+      sha256: b831e561828e9ee53d267fca10167143b7e5e1f30bc7df0eb4fa6bb9c9b46d78
+      bytes: 539
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: cc21cfa0a0611d70a5795564f9b47579cd458d287f63b38d9eeb919a84e31a32
+        path: .viper/pointers/4912213c9a0a9efc051fd3be3388ee142a8fe46206ed29cdb2205156a03fa794/build_k562_gene_catalog/gene_catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/gene_catalog/gene_catalog.json
+    data_role: train
+    materialization: attempt_workspace
+  request_manifest:
+    kind: stored
+    pointer:
+      sha256: 4cccd291e3255c67567d3cd4b10998c97b1db316839ad869f204d145eaa86cec
+      bytes: 551
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: c810be96d224df5732d62124beb658626bb8c4b1a31d110f93659799862d7486
+        path: .viper/pointers/4912213c9a0a9efc051fd3be3388ee142a8fe46206ed29cdb2205156a03fa794/build_k562_gene_catalog/uniprot_request_manifest.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/uniprot_request_manifest/uniprot_feature_requests.json
+    data_role: train
+    materialization: attempt_workspace
+  corum:
+    stage_id: recover_interactions
+    artifact_name: corum
+  ppi_union_metadata:
+    stage_id: build_ppi_union
+    artifact_name: metadata
+input_roots: download
+config:
+  schema_version: 2
+  source:
+    input_name: corum
+    source_id: corum
+    bytes: 1964544
+    sha256: 80272493190ebe191ba3dcb44134a626b5c19833eb27f58e2951894fcec653d0
+  output_dim: 128
+  minimum_members: 3
+  maximum_members: 200

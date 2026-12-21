@@ -1,0 +1,66 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-21T17:00:03.685138Z'
+completed_at: '2026-12-21T17:07:39.644627Z'
+resolved_stages:
+- stage_id: recover_interactions
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 8d69c4cae1eaeb544dc6678588f983cd779337f4673f23b7ab566421660bbfc0
+  resolved_spec:
+    sha256: 39c29b08d8591117c4a06ba058aac849dbe2ca10c383536a9337d639ff1d71cd
+    bytes: 25308
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/stages/recover_interactions/resolved.yaml
+invocations:
+- sha256: a94b368cf749882c92272395eecb5119b5e542443f9445aec85b8a286b608e29
+  bytes: 3663
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 80ac7fdf5b948ec3271ba9aee48ff9d6a1334c1dc08cb8c25036b81810bc7149
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/attempts/1/invocations/build_ppi_union.yaml
+  kind: stage_invocation
+journal:
+  sha256: 13e6729686975390cebfd756260841eb2a4e646da54adee2b3218b960d659f7d
+  bytes: 1500
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 006741353f35ca926f6af6b774e9c07d48bb7c9510016cada671b790691965c6
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 006741353f35ca926f6af6b774e9c07d48bb7c9510016cada671b790691965c6
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/attempts/1/logs/build_ppi_union.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 006741353f35ca926f6af6b774e9c07d48bb7c9510016cada671b790691965c6
+    path: experiments/response64_qc_physical/runs/canonical/01MACRQDVKR1YS92A70HF85B9Y/attempts/1/logs/build_ppi_union.stdout.log
+failure:
+  code: execution_failed
+  stage_id: build_ppi_union
+  message: 'stage command exited with status 1: ValueError: I/O operation on closed
+    file'
+  occurred_at: '2026-12-21T17:07:39.599749Z'

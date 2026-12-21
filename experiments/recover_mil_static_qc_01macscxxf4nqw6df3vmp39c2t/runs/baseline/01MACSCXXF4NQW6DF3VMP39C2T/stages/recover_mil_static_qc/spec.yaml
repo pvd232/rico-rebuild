@@ -1,0 +1,183 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  signed_edges:
+    kind: file
+    path: experiments/recover_mil_static_qc_01macscxxf4nqw6df3vmp39c2t/runs/baseline/01MACSCXXF4NQW6DF3VMP39C2T/artifacts/recover_mil_static_qc/signed_edges/priors/signed_edges.json
+    relative_path: priors/signed_edges.json
+    loader: null
+    data_role: train
+  depmap:
+    kind: file
+    path: experiments/recover_mil_static_qc_01macscxxf4nqw6df3vmp39c2t/runs/baseline/01MACSCXXF4NQW6DF3VMP39C2T/artifacts/recover_mil_static_qc/depmap/priors/depmap_relation.npz
+    relative_path: priors/depmap_relation.npz
+    loader: null
+    data_role: train
+  process:
+    kind: file
+    path: experiments/recover_mil_static_qc_01macscxxf4nqw6df3vmp39c2t/runs/baseline/01MACSCXXF4NQW6DF3VMP39C2T/artifacts/recover_mil_static_qc/process/priors/process_exposures.npz
+    relative_path: priors/process_exposures.npz
+    loader: null
+    data_role: train
+  regulatory:
+    kind: file
+    path: experiments/recover_mil_static_qc_01macscxxf4nqw6df3vmp39c2t/runs/baseline/01MACSCXXF4NQW6DF3VMP39C2T/artifacts/recover_mil_static_qc/regulatory/priors/regulatory_features.npz
+    relative_path: priors/regulatory_features.npz
+    loader: null
+    data_role: train
+  genept:
+    kind: file
+    path: experiments/recover_mil_static_qc_01macscxxf4nqw6df3vmp39c2t/runs/baseline/01MACSCXXF4NQW6DF3VMP39C2T/artifacts/recover_mil_static_qc/genept/priors/genept64.pt
+    relative_path: priors/genept64.pt
+    loader: null
+    data_role: train
+  unsigned_edges:
+    kind: file
+    path: experiments/recover_mil_static_qc_01macscxxf4nqw6df3vmp39c2t/runs/baseline/01MACSCXXF4NQW6DF3VMP39C2T/artifacts/recover_mil_static_qc/unsigned_edges/priors/unsigned_edges.json
+    relative_path: priors/unsigned_edges.json
+    loader: null
+    data_role: train
+  interaction_features:
+    kind: file
+    path: experiments/recover_mil_static_qc_01macscxxf4nqw6df3vmp39c2t/runs/baseline/01MACSCXXF4NQW6DF3VMP39C2T/artifacts/recover_mil_static_qc/interaction_features/priors/ppi112.pt
+    relative_path: priors/ppi112.pt
+    loader: null
+    data_role: train
+inputs:
+  signed_edges:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/70ca5d6376a72b90dad14312ee03019bf44895c0977da68a4d636acba3da6e68/signed_edges.json
+    headers: {}
+    version: 0c1967cdcebfae0d50ddb09ab21f8174949fd1d99d177b2ba6d937bfa1347d99/abca36e10201b0407749b59cd2f8461bba8d47fff3d49bb0b5bb4aa1fa13d04c/af78e817ba8bf4bf4903075f3564c49cdf104e668afd638f63a79d15863cee8c/build_mil_curated_regulation/signed_edges
+    expected_body_sha256: 70ca5d6376a72b90dad14312ee03019bf44895c0977da68a4d636acba3da6e68
+    expected_body_bytes: 9900902
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  depmap:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/233492bdb9ea5652456c46c442c6189946e726d590be9e3ef44c428e9a79f348/depmap_relation.npz
+    headers: {}
+    version: fa1fa7e0147fc2bf01bf8ed72b5d6075ca75ca70a8b70b838d2bd9f2a932f989/7a8f418e23a18f0d1637e29b427ed15abda6ced1bd37df28320b3606425d329c/307cf0d57c96b9af72cb174d687749a7437506ea2e1ba52c689a7b98921d9909/build_mil_depmap_relation/relation
+    expected_body_sha256: 233492bdb9ea5652456c46c442c6189946e726d590be9e3ef44c428e9a79f348
+    expected_body_bytes: 150721
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  process:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/5a070f4c2b57382b920c7c625e240985b710ea93720750dfdccc10c947b3ec5e/process_exposures.npz
+    headers: {}
+    version: 7edd501e4253d8aef106d44564200566e1035b79b983f8609c9c24b8c2fa7f59/4fde3bfe5ca88d6431f7f7161db4ab1949faf41fd3e3e7816a5228a28ad08aa7/0ec3f6a40a4584cdaf821521befe171a9185b38e6a1c7149155ab6510ae782d5/build_mil_process_exposures/graph
+    expected_body_sha256: 5a070f4c2b57382b920c7c625e240985b710ea93720750dfdccc10c947b3ec5e
+    expected_body_bytes: 203319
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  regulatory:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/97b83412c58720343e0271be25d55dde8392af309934b23e216e3f04d1a7a15e/regulatory_features.npz
+    headers: {}
+    version: 70ba6218e49d5a0daac8e3d694ef1e091223ee0d2105579dff90fa9aec6615e5/c81e2265927cb3a100c727bc354347eec0261d52e37ac7c5ef8e9c5175e83d5f/18bfd2c627465a764bff3d3bf57f8103565613c1fc5c9450f85d718b7d8a8c86/build_mil_regulatory_evidence/features
+    expected_body_sha256: 97b83412c58720343e0271be25d55dde8392af309934b23e216e3f04d1a7a15e
+    expected_body_bytes: 188564712
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  genept:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/337c70640ea4f14eabbbf29ed664dd526fa336433e7f04f19e1f0d411677bce7/genept64.pt
+    headers: {}
+    version: 44ad1e76fa3c48226e1216dba3b25a06858b46da83e393b06b9319b6f467e3c5/c36197cf1b0aa136a0a7de7e27c669b64e7107f6d51f67e8b2378bdd16e6bb2b/672bdc4373484f40b670f0ae5ad324d3c6cfc36f1ff877d743d3f824334a67af/fit_mil_genept_identity/identity
+    expected_body_sha256: 337c70640ea4f14eabbbf29ed664dd526fa336433e7f04f19e1f0d411677bce7
+    expected_body_bytes: 987089
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  unsigned_edges:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/99812673b46d09a748ed5077dc488f1aadcc7a79f8966e60678dc6381f1a73e4/unsigned_edges.json
+    headers: {}
+    version: 0c1967cdcebfae0d50ddb09ab21f8174949fd1d99d177b2ba6d937bfa1347d99/abca36e10201b0407749b59cd2f8461bba8d47fff3d49bb0b5bb4aa1fa13d04c/af78e817ba8bf4bf4903075f3564c49cdf104e668afd638f63a79d15863cee8c/build_mil_curated_regulation/unsigned_edges
+    expected_body_sha256: 99812673b46d09a748ed5077dc488f1aadcc7a79f8966e60678dc6381f1a73e4
+    expected_body_bytes: 22010804
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  interaction_features:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/b9111e9bf14da94543c3b62c3da6cbdd0251fe1872f484d54f4cf842205eb7f5/ppi112.pt
+    headers: {}
+    version: c9b671e2aae6e77901fedbd025495238b91262e3ff989696bedc9d673dfef410/c2117367038c5c278f325dc411341450ea8ea96118c3530fe6d9c170bb03e3c1/f5dc6f13634fb00e97361eaaecfdf9234316d0cf5ba60ee49a4bc5c02ce2476f/fit_mil_interaction_identity/identity
+    expected_body_sha256: b9111e9bf14da94543c3b62c3da6cbdd0251fe1872f484d54f4cf842205eb7f5
+    expected_body_bytes: 6607773
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - storage.googleapis.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 0
+  max_body_bytes: 188564712
+  timeout_seconds: 3600.0
+  inactivity_timeout_seconds: 60

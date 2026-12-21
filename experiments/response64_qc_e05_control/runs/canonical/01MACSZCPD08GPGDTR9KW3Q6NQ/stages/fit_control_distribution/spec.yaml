@@ -1,0 +1,101 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  predictions:
+    kind: file
+    path: experiments/response64_qc_e05_control/runs/canonical/01MACSZCPD08GPGDTR9KW3Q6NQ/artifacts/fit_control_distribution/predictions/control/distribution.npz
+    relative_path: control/distribution.npz
+    loader: null
+    data_role: tune
+  metadata:
+    kind: file
+    path: experiments/response64_qc_e05_control/runs/canonical/01MACSZCPD08GPGDTR9KW3Q6NQ/artifacts/fit_control_distribution/metadata/control/distribution.json
+    relative_path: control/distribution.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/priors/control.py
+  symbol: control_distribution
+  sha256: 10b01477b9b213b64fac89bee574c504e6f0ab060e7bf44ff02bf93cebc1b3aa
+  bytes: 3361
+  dependencies:
+  - sha256: e43b0e8ceba67c125afb7ea2d62a3b6c3482a9118a5c9d411675127300e19bd1
+    bytes: 44750
+    path: src/rico/domain/control_programs.py
+  - sha256: 163d4dbe596f819c0c407aa4b645d33582870234524063a907adaf943a3c5242
+    bytes: 23272
+    path: src/rico/domain/control_state.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/domain/control.py
+  symbol: ControlPredictorConfig
+  sha256: be3bb770b020bdf52530daaef9771e53dbc1ba47bbc2269f3679998ccfadd670
+  bytes: 16932
+  definition_sha256: 8bebe5840b684cbb53845357513000beca34222fa22c534709fe3d71ff2b023a
+  schema_sha256: 2aefe1ab4be57a02c6041a8b9625cd0b830e422d4005c3308d49299ad1a54e17
+reuse: verified
+file_access: unrestricted
+inputs:
+  family:
+    stage_id: fit_control_family
+    artifact_name: family
+  control_state:
+    kind: stored
+    pointer:
+      sha256: b3182f059f7a8aa255177f82cf5ba427f1dcb242c9aebb25340e2718b7c66477
+      bytes: 541
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: be0ba69c27ae11bd8bbb4a477d9e6117baefc28f75cf86219fe1c39c24cd8f3e
+        path: .viper/pointers/51ce55db01efff6e4d9be2a9b6eaa285a85cc0af221985fef733f786244660ec/build_control_state_projection/control_state.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_state/control/control_state.npz
+    data_role: train
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 9ce130a2acd1a48b2983c331195d036314e4a2589936c3946bfa386f34ebde2a
+      bytes: 542
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: eb18f638d2dc895cf6628fa4472e91db8c55f2cf72fe033e4bbde13ff1d5c268
+        path: .viper/pointers/51ce55db01efff6e4d9be2a9b6eaa285a85cc0af221985fef733f786244660ec/build_perturbation_splits/perturbation_splits.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/perturbation_splits/splits/perturbations.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+objective: null
+config:
+  schema_version: 2
+  refit_scope: fit_only
+  device: cuda
+  clusters: 64
+  hidden_width: 256
+  hidden_depth: 2
+  dropout: 0.1
+  epochs: 400
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  cluster_whitening: true
+  whitening_ridge: 0.0001
+  target_smoothing: 0.001
+  seed: 0
