@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import plan, run_artifact
-from viper.benchmark import RunArtifactDraft
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.authoring import plan
 
-from rico.commands.prior_source import build_environment
+from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.interactions import (
     InteractionBuildConfigs,
     InteractionSourceArtifacts,
@@ -25,16 +23,23 @@ from rico.priors.interactions import (
     SourceIdentity,
 )
 from rico.priors.sources import load_prior_source_catalog
-from rico.repository import git_source_environment
+from rico.repository import git_source_environment, read_git_source
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
     """Persist the union, spectral coordinates and CORUM compression separately."""
     root = root.resolve()
-    payload = json.loads((root / source_inputs).read_bytes())
-    inputs = {
-        name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
-    }
+    inputs = resolve_inputs(
+        root / source_inputs,
+        root=root,
+        expected={
+            "catalog",
+            "request_manifest",
+            *INTERACTION_SOURCES,
+            "comppi_localizations",
+            "corum",
+        },
+    )
     catalog = load_prior_source_catalog(root / "configs/priors/source_catalog.json")
     providers = {source.source_id: source for source in catalog.sources}
     identities = {}
@@ -70,17 +75,13 @@ def execute(root: Path, source_inputs: Path) -> Path:
             corum=CorumConfig(source=identities["corum"]),
         ),
     )
-    source, environment = build_environment(root)
+    source = read_git_source(root)
     with git_source_environment(source):
         result = execution.run(
-            plan(experiment=study, source=source, env=environment), repository_root=root
+            plan(experiment=study, source=source, compute="cpu"), root=root
         )
     if result.status != "succeeded":
-        failure = result.latest_attempt.failure
-        detail = failure.message if failure is not None else result.status
-        raise RuntimeError(
-            f"Interaction reconstruction failed: {detail}; {result.path}"
-        )
+        raise RuntimeError(f"Interactions reconstruction failed at {result.path}")
     outputs = {}
     for name, stage in (
         ("ppi_union", "build_ppi_union"),
@@ -88,14 +89,12 @@ def execute(root: Path, source_inputs: Path) -> Path:
         ("ppi_spectral", "compress_ppi_spectral"),
         ("corum", "compress_corum"),
     ):
-        outputs[name] = run_artifact(
-            result.reference,
-            StageArtifactRef(stage_id=stage, artifact_name=name),
-            path=f"inputs/interactions/{name}.npz",
-            data_role="training",
-        ).model_dump(mode="json")
+        outputs[name] = ArtifactPointer(
+            run=result.reference,
+            artifact=StageArtifactRef(stage_id=stage, artifact_name=name),
+        )
     destination = result.path.parent / "source_inputs.json"
-    destination.write_text(json.dumps(outputs, indent=2) + "\n")
+    write_references(destination, outputs)
     return destination
 
 
