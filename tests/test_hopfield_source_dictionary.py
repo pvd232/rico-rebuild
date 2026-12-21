@@ -15,6 +15,7 @@ from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.hopfield.dataset import fit_hopfield_dictionary
 from rico.domain.mil.serialization import file_sha256, save_tensor_file
 from rico.stages.hopfield.sources import source_dataset
+from tests.stage_inputs import LocalInput
 
 
 def test_hopfield_dictionary_ignores_tune_and_encodes_fit_means(tmp_path: Path) -> None:
@@ -37,7 +38,9 @@ def test_hopfield_dictionary_ignores_tune_and_encodes_fit_means(tmp_path: Path) 
             residuals=residuals,
             response_gene_ids=np.array([f"G{i}" for i in range(6)]),
         )
-        results.append(fit_hopfield_dictionary(path, partitions, config, device="cpu"))
+        results.append(
+            fit_hopfield_dictionary(LocalInput(path), partitions, config, device="cpu")
+        )
 
     first, second = results
     for name in ("decoder", "coefficient_fit"):
