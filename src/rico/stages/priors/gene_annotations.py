@@ -11,7 +11,7 @@ from viper.stages import StageContext, build
 from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.hashing import sha256_bytes, sha256_file
 from rico.identifiers import GeneCatalog
-from rico.priors.gene_annotations import COLUMN_COUNTS, GeneAnnotations
+from rico.priors.gene_annotations import GeneAnnotations, validate_memberships
 from rico.priors.uniprot import UniProtFeatureSourceIndex, parse_uniprot_feature_rows
 from rico.serialization import canonical_model_json_bytes
 
@@ -78,14 +78,7 @@ def gene_annotations(context: StageContext[BuildConfig]) -> None:
         rows,
         hashes,
     )
-    counts = {
-        prefix: sum(term.startswith(prefix) for term in result.columns)
-        for prefix in COLUMN_COUNTS
-    }
-    if counts != COLUMN_COUNTS:
-        raise ValueError(
-            f"Annotation vocabulary differs from the selected model: {counts}"
-        )
+    counts = validate_memberships(len(catalog.genes), result.columns, result.matrix)
     np.savez_compressed(
         context.outputs["memberships"],
         hgnc_ids=np.asarray([gene.hgnc_id for gene in catalog.genes]),

@@ -20,7 +20,7 @@ from rico.domain.mil.serialization import (
 )
 from rico.files import BinaryInput, open_binary
 from rico.identifiers import load_gene_catalog
-from rico.priors.gene_annotations import ANNOTATION_WIDTH, GeneAnnotations
+from rico.priors.gene_annotations import GeneAnnotations, validate_memberships
 from rico.priors.supervised_family import BASE_RIDGE, fit_grouped
 
 
@@ -34,7 +34,7 @@ def fit_annotation_coordinates(
     device: str,
     penalty: float = BASE_RIDGE,
 ) -> dict[str, object]:
-    """Predict FIT response coordinates from 6,766 binary annotations.
+    """Predict FIT response coordinates from binary gene annotations.
 
     The catalog orders the membership matrix. The response target follows
     FIT order, so align all rows to FIT, TUNE, HOLD before choosing FIT rows.
@@ -59,18 +59,12 @@ def fit_annotation_coordinates(
     ):
         identifiers = archive["hgnc_ids"].astype(str).tolist()
         columns = tuple(archive["columns"].astype(str).tolist())
-        matrix = archive["matrix"].copy()
+        matrix = archive["matrix"]
     if identifiers != [gene.hgnc_id for gene in catalog.genes]:
         raise ValueError("Annotation row identities differ from the gene catalog")
-    if len(columns) != ANNOTATION_WIDTH or len(set(columns)) != len(columns):
-        raise ValueError("Main Family requires 6,766 unique annotation columns")
-    if any(not term.startswith(("HGNC_GROUP:", "GO:", "KW:")) for term in columns):
-        raise ValueError("Main Family accepts only HGNC and UniProt annotations")
-    if (
-        matrix.shape != (len(identifiers), len(columns))
-        or not np.isin(matrix, (0, 1)).all()
-    ):
-        raise ValueError("Annotation matrix dimensions differ from its identities")
+    counts = validate_memberships(len(identifiers), columns, matrix)
+    if counts != metadata["columns"]:
+        raise ValueError("Term counts differ from the annotation metadata")
     annotations = GeneAnnotations(catalog, columns, matrix, metadata["source_hashes"])
     payload = load_tensor_file(geometry, device=device)
     if tuple(payload["perturbations"]) != partitions.fit:

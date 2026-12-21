@@ -1,0 +1,64 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  residuals:
+    kind: file
+    path: experiments/learn_control_programs_control_qc/runs/canonical/01MACN4FR3DD3155YAY5TSBJ3P/artifacts/build_control_residuals/residuals/control/residuals.npz
+    relative_path: control/residuals.npz
+    loader: null
+    data_role: train
+  metadata:
+    kind: file
+    path: experiments/learn_control_programs_control_qc/runs/canonical/01MACN4FR3DD3155YAY5TSBJ3P/artifacts/build_control_residuals/metadata/control/residuals.json
+    relative_path: control/residuals.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/control_programs.py
+  symbol: control_residuals
+  sha256: a690051b5bf2044b5095c280650b90adef422ea83c28bb0b0ec478e251a92331
+  bytes: 1780
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: e43b0e8ceba67c125afb7ea2d62a3b6c3482a9118a5c9d411675127300e19bd1
+    bytes: 44750
+    path: src/rico/domain/control_programs.py
+  - sha256: 0d2a81f92270eb08c88e8c92b26bbde07484330c60e2a707bc3ebc0e9eb8f5d5
+    bytes: 27908
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  slim_atlas:
+    stage_id: build_slim_atlas
+    artifact_name: slim_atlas
+  panel:
+    stage_id: build_gene_panels
+    artifact_name: control_program_panel
+input_roots: download
+config:
+  schema_version: 2

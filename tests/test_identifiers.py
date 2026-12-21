@@ -74,12 +74,12 @@ def _write_identity_sources(tmp_path: Path) -> tuple[Path, Path]:
         {"gene_name": ["TEST"]},
         index=pd.Index(["ENSG80000000000"], name="gene_id"),
     )
-    slim_h5ad = tmp_path / "slim.h5ad"
+    raw_h5ad = tmp_path / "raw.h5ad"
     ad.AnnData(
         X=np.zeros((len(observations), 1), dtype=np.float32),
         obs=observations,
         var=variables,
-    ).write_h5ad(slim_h5ad)
+    ).write_h5ad(raw_h5ad)
 
     documents: list[dict[str, object]] = [
         {
@@ -201,7 +201,7 @@ def _write_identity_sources(tmp_path: Path) -> tuple[Path, Path]:
         json.dumps({"response": {"docs": documents}}, sort_keys=True),
         encoding="utf-8",
     )
-    return slim_h5ad, hgnc_json
+    return raw_h5ad, hgnc_json
 
 
 def _catalog_input(name: str):
@@ -211,9 +211,9 @@ def _catalog_input(name: str):
 
 def test_builds_complete_catalog_and_protein_request_manifest(tmp_path: Path) -> None:
     """Preserve pseudogenes while requesting proteins only for eligible genes."""
-    slim_h5ad, hgnc_json = _write_identity_sources(tmp_path)
+    raw_h5ad, hgnc_json = _write_identity_sources(tmp_path)
 
-    catalog, identity_map, manifest = build_k562_gene_catalog(slim_h5ad, hgnc_json)
+    catalog, identity_map, manifest = build_k562_gene_catalog(raw_h5ad, hgnc_json)
 
     assert len(catalog.genes) == TARGET_GENE_COUNT
     assert len(identity_map.records) == TARGET_GENE_COUNT
@@ -260,10 +260,10 @@ def test_builds_complete_catalog_and_protein_request_manifest(tmp_path: Path) ->
 
 def test_catalog_outputs_are_byte_deterministic(tmp_path: Path) -> None:
     """Serialize identical source bytes to identical retained artifacts."""
-    slim_h5ad, hgnc_json = _write_identity_sources(tmp_path)
+    raw_h5ad, hgnc_json = _write_identity_sources(tmp_path)
 
-    first = build_k562_gene_catalog(slim_h5ad, hgnc_json)
-    second = build_k562_gene_catalog(slim_h5ad, hgnc_json)
+    first = build_k562_gene_catalog(raw_h5ad, hgnc_json)
+    second = build_k562_gene_catalog(raw_h5ad, hgnc_json)
 
     assert tuple(canonical_model_json_bytes(model) for model in first) == tuple(
         canonical_model_json_bytes(model) for model in second
@@ -308,7 +308,7 @@ def test_rejects_unreviewed_absent_ensembl_identifier() -> None:
 
 def test_stage_writes_three_valid_atomic_outputs(tmp_path: Path) -> None:
     """Publish the catalog, crosswalk, and request manifest from one build."""
-    slim_h5ad, hgnc_json = _write_identity_sources(tmp_path)
+    raw_h5ad, hgnc_json = _write_identity_sources(tmp_path)
     outputs = {
         "gene_catalog": tmp_path / "outputs" / "gene_catalog.json",
         "perturbation_identity_map": tmp_path
@@ -321,7 +321,7 @@ def test_stage_writes_three_valid_atomic_outputs(tmp_path: Path) -> None:
     context = StageContext(
         config=BuildConfig(),
         inputs={
-            "slim_atlas": LocalInput(slim_h5ad),
+            "raw_atlas": LocalInput(raw_h5ad),
             "hgnc_complete_set": LocalInput(hgnc_json),
         },
         outputs=outputs,
@@ -353,10 +353,10 @@ def test_plan_reuses_pinned_hgnc_source_and_exposes_all_outputs(
 ) -> None:
     """Connect the shared HGNC download to one three-output identity build."""
     repository_root = Path(__file__).resolve().parents[1]
-    slim_atlas = _catalog_input("slim_atlas.h5ad")
+    raw_atlas = _catalog_input("raw_atlas.h5ad")
 
     study = declare_gene_catalog_experiment(
-        slim_atlas=slim_atlas,
+        raw_atlas=raw_atlas,
         source_catalog_path=repository_root
         / "configs"
         / "priors"
@@ -387,7 +387,7 @@ def test_plan_reuses_pinned_hgnc_source_and_exposes_all_outputs(
 def test_build_experiment_accepts_completed_source_artifacts(tmp_path: Path) -> None:
     """Run the identity build from already verified source bytes."""
     study = declare_gene_catalog_build_experiment(
-        slim_atlas=_catalog_input("slim_atlas.h5ad"),
+        raw_atlas=_catalog_input("raw_atlas.h5ad"),
         hgnc_complete_set=_catalog_input("hgnc_complete_set.json"),
     )
     selected = study.variants["canonical"]

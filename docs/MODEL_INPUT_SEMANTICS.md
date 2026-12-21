@@ -26,12 +26,18 @@ interventions supply the final means. The networks consume derived responses.
 
 ### 2. `slim_atlas`: selected, normalized cells
 
-The slim H5AD contains QC-selected cells on the `log1p` CP10K expression scale.
-It supplies selected controls and initial treated-cell states for matching.
-Its treated rows are a subset of the original population. Reconstruction
-returns to raw counts to include excluded treated cells and restores missing
-FIT and TUNE state projections. The control reference remains QC-selected: retaining
-all treated cells does not imply retaining all controls.
+The slim H5AD retains every treated cell. Only non-targeting controls
+determine the QC intervals. For each of log1p library size, log1p detected
+gene count and the fraction of counts in the 20 most expressed genes,
+a control must lie within five median absolute deviations of the control
+median. We keep the original cell order and normalize each retained cell
+to 10,000 counts before applying log1p.
+
+The projection stage fits control, FIT and TUNE cells together against
+one program bank. A missing FIT or TUNE projection stops matching.
+HOLD cells remain outside that projection. The earlier all-treated
+experiments restored omitted treated cells from the raw atlas and used
+a different reference population to estimate the QC intervals.
 [Atlas builder](../src/rico/domain/atlas.py),
 [population reconstruction](../src/rico/domain/response_populations.py).
 

@@ -1,0 +1,83 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: preempted
+started_at: '2026-12-21T16:10:27.835763Z'
+completed_at: '2026-12-21T16:11:08.878820Z'
+resolved_stages:
+- stage_id: build_perturbation_splits
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 59eb991f997646bf8d7f6885efdc5cfb5ba84ae882c2b99a74123d807e26b136
+  resolved_spec:
+    sha256: 91072503e6d5fe3db4107dc7069107ba09d0ef425645b2a916956f35794dfaf7
+    bytes: 17661
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/stages/build_perturbation_splits/resolved.yaml
+invocations:
+- sha256: c96f87af05b76b5f787552398e92667f1049bae9cf22bb9e94e55b1247450249
+  bytes: 1765
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: b17e033911194d8242c3f3e3076dfa4fc44433b55e105a6e662fff0da88aa20f
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/attempts/1/invocations/build_perturbation_splits.yaml
+  kind: stage_invocation
+journal:
+  sha256: 0d57d4d6c605a4f8a8fda161de5ec5042f5f8b9c3e997a0ffa4b7e916b3b01f4
+  bytes: 1544
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 442bc91b370cfeac7385878c60e04f82894c78c2cb4e4d70fd8391a1560ffad5
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 442bc91b370cfeac7385878c60e04f82894c78c2cb4e4d70fd8391a1560ffad5
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/attempts/1/logs/build_control_state_projection.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 442bc91b370cfeac7385878c60e04f82894c78c2cb4e4d70fd8391a1560ffad5
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/attempts/1/logs/build_control_state_projection.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 442bc91b370cfeac7385878c60e04f82894c78c2cb4e4d70fd8391a1560ffad5
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/attempts/1/logs/build_perturbation_splits.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 442bc91b370cfeac7385878c60e04f82894c78c2cb4e4d70fd8391a1560ffad5
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/attempts/1/logs/build_perturbation_splits.stdout.log
+failure:
+  code: preempted
+  stage_id: build_control_state_projection
+  message: stage process was preempted
+  occurred_at: '2026-12-21T16:11:08.698661Z'

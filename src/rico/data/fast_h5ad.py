@@ -379,6 +379,17 @@ class FastH5ADLoader:
         use_shield: bool,
     ) -> np.ndarray:
         """Read dense matrix rows and columns while preserving request order."""
+        # QC reads each gene in contiguous cell blocks. A slice preserves both
+        # axes directly and gives partition() a private writable array.
+        if (
+            rows.size
+            and cols.size == dataset.shape[1]
+            and np.all(np.diff(rows) == 1)
+            and np.array_equal(cols, np.arange(cols.size))
+        ):
+            with self._shield(use_shield):
+                return np.asarray(dataset[rows[0] : rows[-1] + 1, :], dtype=np.float32)
+
         row_unique, row_inverse = np.unique(rows, return_inverse=True)
         col_unique, col_inverse = np.unique(cols, return_inverse=True)
         with self._shield(use_shield):

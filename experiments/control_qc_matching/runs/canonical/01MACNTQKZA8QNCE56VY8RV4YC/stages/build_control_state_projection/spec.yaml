@@ -1,0 +1,115 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_state:
+    kind: file
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/artifacts/build_control_state_projection/control_state/control/control_state.npz
+    relative_path: control/control_state.npz
+    loader: null
+    data_role: train
+  control_state_metadata:
+    kind: file
+    path: experiments/control_qc_matching/runs/canonical/01MACNTQKZA8QNCE56VY8RV4YC/artifacts/build_control_state_projection/control_state_metadata/control/control_state.json
+    relative_path: control/control_state.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/response_sources.py
+  symbol: control_state
+  sha256: 4812374ec3cb6993c56f5dcac62706a5d606a14aa5291f08b15ea1a8024f7a78
+  bytes: 5962
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: e43b0e8ceba67c125afb7ea2d62a3b6c3482a9118a5c9d411675127300e19bd1
+    bytes: 44750
+    path: src/rico/domain/control_programs.py
+  - sha256: 163d4dbe596f819c0c407aa4b645d33582870234524063a907adaf943a3c5242
+    bytes: 23272
+    path: src/rico/domain/control_state.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+  - sha256: a5a88639fb3a9dd273f9c3e062b7f9c94e2c3bc99e8a087c06112b51a155fa04
+    bytes: 9158
+    path: src/rico/solvers/nnls.py
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ControlStateProjectionConfig
+  sha256: f0233b4f002f211f459a983c823a9b03b5593253757af33b70568d654937d928
+  bytes: 15336
+  definition_sha256: 771a98d6507bdcb56ee38ed961db8632d6fb635be20b3576b37671971d34e3a3
+  schema_sha256: b3190577ddff7e812e91ffce3454632551f9b5d07ca190b82fb63fd75e288ffd
+reuse: verified
+file_access: unrestricted
+inputs:
+  slim_atlas:
+    kind: stored
+    pointer:
+      sha256: 49d167112cb88608e09e7cb70dca4e3d78bf473d53f59aadd549a1705d862aa2
+      bytes: 538
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 3414a25676bdf2ecf9fe04fee1a074e1b10a867f1eca82aecd7e1c7fcef794cf
+        path: .viper/pointers/1e020965d97e41d4c60728b2ffe32e21a91af84229678fb0e2f3837527d4c3c0/build_slim_atlas/slim_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/slim_atlas/K562_essential_slim_log1p.h5ad
+    data_role: train
+    materialization: attempt_workspace
+  control_program_bank:
+    kind: stored
+    pointer:
+      sha256: 9518ce405c13ab5980d09b61d33df2051db6e25ddaec0c4fdcceefacc0fec657
+      bytes: 558
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 0d19a04bc9e67bff312adf3041cec8ebc53db03459c5cb3b07244446b4e408d3
+        path: .viper/pointers/1e020965d97e41d4c60728b2ffe32e21a91af84229678fb0e2f3837527d4c3c0/build_control_program_bank/control_program_bank.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_bank/control/bank.npz
+    data_role: train
+    materialization: attempt_workspace
+  control_program_bank_metadata:
+    kind: stored
+    pointer:
+      sha256: 5c6a4214060a339bba4d36109d0cb66477c4c20b56c2816b46e205e38a5512c6
+      bytes: 567
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 26b3b73b4df5a49784ab97768176ba4b3587ff0af9812b055369f06b8602e3ff
+        path: .viper/pointers/1e020965d97e41d4c60728b2ffe32e21a91af84229678fb0e2f3837527d4c3c0/build_control_program_bank/control_program_bank_metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_bank_metadata/control/bank.json
+    data_role: train
+    materialization: attempt_workspace
+  perturbation_splits:
+    stage_id: build_perturbation_splits
+    artifact_name: perturbation_splits
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting
+  max_iterations: 1500
+  tolerance: 1.0e-05

@@ -9,7 +9,6 @@ import numpy as np
 import torch
 
 from rico.config import (
-    ControlStateProjectionConfig,
     MatchedControlTransportConfig,
     ResponseSettings,
 )
@@ -22,11 +21,6 @@ from rico.domain.matched_control_residuals import (
     _whiten_on_controls,
 )
 from rico.files import BinaryInput, FileSource, open_binary
-from rico.solvers.nnls import (
-    DenseNNLSKernel,
-    prepare_dense_nnls,
-    solve_dense_nnls_tensor,
-)
 
 
 def normalize_original_counts(values: np.ndarray) -> np.ndarray:
@@ -81,42 +75,6 @@ def read_control_expression(
     return result
 
 
-def _restore_cell_states(
-    raw: FastH5ADLoader,
-    rows: np.ndarray,
-    columns: np.ndarray,
-    kernel: DenseNNLSKernel,
-    device: str,
-    projection: ControlStateProjectionConfig,
-) -> tuple[dict[str, np.ndarray], float, float, bool]:
-    """Project missing FIT/TUNE cells in batches without admitting HOLD or controls."""
-    restored: dict[str, np.ndarray] = {}
-    kkt = update = 0.0
-    converged = True
-    for start in range(0, len(rows), 1024):
-        selected = rows[start : start + 1024]
-        expression = normalize_original_counts(
-            raw.read_selected(row_idx=selected, gene_ids=tuple(raw.var_names)).values
-        )
-        fitted = solve_dense_nnls_tensor(
-            torch.as_tensor(expression[:, columns], device=device),
-            kernel,
-            max_iterations=projection.max_iterations,
-            tolerance=projection.tolerance,
-        )
-        restored.update(
-            zip(
-                raw.obs_names[selected].astype(str),
-                fitted.coefficients.cpu().numpy(),
-                strict=True,
-            )
-        )
-        kkt = max(kkt, float(fitted.maximum_kkt_violation.item()))
-        update = max(update, float(fitted.maximum_update.item()))
-        converged &= bool(fitted.converged.item())
-    return restored, kkt, update, converged
-
-
 def _match_controls(
     coefficients: np.ndarray,
     control_coefficients: np.ndarray,
@@ -163,23 +121,22 @@ def build_response_populations(
     response_gene_ids: tuple[str, ...],
     partitions: PerturbationSplitOrder,
     cell_residuals_destination: Path,
-    projection: ControlStateProjectionConfig = ResponseSettings().projection,
     transport: MatchedControlTransportConfig | None = ResponseSettings().transport,
     device: str,
 ) -> dict[str, np.ndarray]:
     """Estimate a control expression profile for each FIT and TUNE perturbation.
 
-    A null transport uses one global mean and skips matching. In the
-    matched arm, treated cells omitted from the slim atlas get
-    NNLS coefficients from their original counts. Only FIT cell residuals
-    enter the cell matrix used to supervise MIL.
+    The normalized atlas retains all treated cells. Each FIT and TUNE cell
+    already has a projection on the same bank as the controls. Raw counts
+    supply the response values using the same normalization as HOLD scoring.
+    Only FIT residuals enter the cell matrix used to supervise MIL.
     """
     state = _load_control_state(control_state_path, control_state_metadata_path)
     bank = _load_program_bank(
         control_program_bank_path, control_program_bank_metadata_path
     )
     # A refit can preserve the rank while changing the meaning of every
-    # coefficient. Use the same programs for both QC and restored cells.
+    # coefficient. Match cells only within the fitted basis.
     if (
         state.metadata.program_bank_sha256 != bank.metadata.programs_sha256
         or tuple(state.gene_ids) != bank.gene_ids
@@ -215,23 +172,12 @@ def build_response_populations(
         output_columns = np.asarray(
             [gene_index[name] for name in response_gene_ids], dtype=np.int64
         )
-        control_columns = np.asarray(
-            [gene_index[name] for name in bank.gene_ids], dtype=np.int64
-        )
-        missing_rows = np.flatnonzero(
-            np.isin(raw_labels, names)
-            & np.asarray([str(cell) not in known for cell in raw.obs_names], dtype=bool)
-        )
-        restored: dict[str, np.ndarray] = {}
-        restored_kkt = restored_update = 0.0
-        restored_converged = True
-        if transport is not None:
-            kernel = prepare_dense_nnls(bank.programs, device=device)
-            restored, restored_kkt, restored_update, restored_converged = (
-                _restore_cell_states(
-                    raw, missing_rows, control_columns, kernel, device, projection
-                )
-            )
+        # Missing projections indicate incompatible inputs. A second fit
+        # would mix estimates from different stages in one transport cost.
+        if any(
+            str(cell) not in known for cell in raw.obs_names[np.isin(raw_labels, names)]
+        ):
+            raise ValueError("Control-state projection lacks a FIT or TUNE cell")
         count = sum(len(group) for group in groups[: len(partitions.fit)])
         cells = np.lib.format.open_memmap(
             cell_residuals_destination,
@@ -250,18 +196,7 @@ def build_response_populations(
                 anchors.append(global_control_mean)
                 reference = torch.as_tensor(global_control_mean, device=device)
             else:
-                shared = np.asarray(
-                    [known.get(str(cell), -1) for cell in ids], dtype=np.int64
-                )
-                coefficients = np.empty(
-                    (len(group), bank.programs.shape[1]), np.float32
-                )
-                coefficients[shared >= 0] = state.coefficients[shared[shared >= 0]]
-                missing = np.flatnonzero(shared < 0)
-                if len(missing):
-                    coefficients[missing] = np.asarray(
-                        [restored[str(cell)] for cell in ids[missing]]
-                    )
+                coefficients = state.coefficients[[known[str(cell)] for cell in ids]]
                 weights, update = _match_controls(
                     coefficients, state.coefficients[control_mask], transport, device
                 )
@@ -297,10 +232,6 @@ def build_response_populations(
         residual_cell_perturbation_labels=np.asarray(cell_names),
         residual_cell_split_labels=np.full(len(cell_ids), "fit"),
         cell_offsets=np.asarray(offsets, dtype=np.int64),
-        restored_cell_count=np.asarray(len(restored), dtype=np.int64),
-        restored_maximum_kkt_violation=np.asarray(restored_kkt),
-        restored_maximum_update=np.asarray(restored_update),
-        restored_converged=np.asarray(restored_converged),
     )
     if transport is not None:
         result["matched_control_means"] = np.asarray(anchors)

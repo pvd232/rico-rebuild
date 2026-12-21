@@ -1,0 +1,38 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  txpert_deflate:
+    kind: file
+    path: experiments/download_txpert_split_01macmt50h5rb27srn5b6rfcjg/runs/baseline/01MACMT50H5RB27SRN5B6RFCJG/artifacts/download_txpert_split/txpert_deflate/train_test_split.deflate
+    relative_path: train_test_split.deflate
+    loader: null
+    data_role: train
+inputs:
+  txpert_deflate:
+    kind: http
+    method: GET
+    url: https://zenodo.org/api/records/15420279/files/K562_single_cell_line.zip/content
+    headers:
+      range: bytes=678051214-678055770
+      accept-encoding: identity
+    version: zenodo:15420279:K562_single_cell_line/splits/train_test_split.pkl
+    expected_body_sha256: eb6cb0b8bde64d7abd39321967e45a460bf206782b5c5a5656afc90315f23e65
+    expected_body_bytes: 4557
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - zenodo.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 206
+  max_redirects: 0
+  max_body_bytes: 4557
+  timeout_seconds: 90.0

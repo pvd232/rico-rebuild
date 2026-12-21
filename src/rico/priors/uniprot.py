@@ -226,21 +226,29 @@ def load_uniprot_response_pins(path: Path) -> UniProtResponsePinManifest:
 
 def build_uniprot_source_index(
     request_manifest_path: Path | BinaryInput,
-    pins: UniProtResponsePinManifest,
+    pins: UniProtResponsePinManifest | None,
     response_paths: Mapping[str, Path | BinaryInput],
 ) -> UniProtFeatureSourceIndex:
-    """Validate all response bodies against one identity-produced request set."""
+    """Index complete publisher downloads or reproduce a pinned release.
+
+    VIPER records the bytes of each fresh download. Require every requested
+    accession before accepting that snapshot. A historical snapshot may
+    document omissions and must match the original file digests exactly.
+    """
     request_bytes = request_manifest_path.read_bytes()
     request_manifest = UniProtFeatureRequestManifest.model_validate_json(request_bytes)
     request_digest = sha256_bytes(request_bytes)
-    _validate_response_pins(request_manifest, pins, request_digest, response_paths)
+    if set(response_paths) != {chunk.request_id for chunk in request_manifest.chunks}:
+        raise ValueError("response paths do not exactly cover the request chunks")
+    if pins is not None:
+        _validate_response_pins(request_manifest, pins, request_digest)
     indexed_chunks = tuple(
         _index_response_chunk(
             request,
-            pin,
+            pins.chunks[i] if pins is not None else None,
             response_paths[request.request_id],
         )
-        for request, pin in zip(request_manifest.chunks, pins.chunks, strict=True)
+        for i, request in enumerate(request_manifest.chunks)
     )
     all_returned = tuple(
         accession for chunk in indexed_chunks for accession in chunk.returned_accessions
@@ -250,6 +258,8 @@ def build_uniprot_source_index(
     all_missing = tuple(
         accession for chunk in indexed_chunks for accession in chunk.missing_accessions
     )
+    if pins is None and all_missing:
+        raise ValueError(f"UniProt omitted requested accessions: {all_missing}")
     return UniProtFeatureSourceIndex(
         request_manifest_sha256=request_digest,
         catalog_sha256=request_manifest.catalog_sha256,
@@ -265,9 +275,8 @@ def _validate_response_pins(
     request_manifest: UniProtFeatureRequestManifest,
     pins: UniProtResponsePinManifest,
     request_digest: str,
-    response_paths: Mapping[str, Path | BinaryInput],
 ) -> None:
-    """Require response pins and paths to cover one exact request manifest."""
+    """Require response pins to cover one exact request manifest."""
     if pins.request_manifest_sha256 != request_digest:
         raise ValueError("response pins belong to a different request manifest")
     if pins.catalog_sha256 != request_manifest.catalog_sha256:
@@ -276,23 +285,23 @@ def _validate_response_pins(
         raise ValueError("response pins belong to a different accession universe")
     if len(pins.chunks) != len(request_manifest.chunks):
         raise ValueError("response-pin count differs from request chunk count")
-    if set(response_paths) != {chunk.request_id for chunk in request_manifest.chunks}:
-        raise ValueError("response paths do not exactly cover the request chunks")
 
 
 def _index_response_chunk(
     request: UniProtRequestChunk,
-    pin: UniProtResponseChunkPin,
+    pin: UniProtResponseChunkPin | None,
     response_path: Path | BinaryInput,
 ) -> UniProtResponseChunkIndex:
-    """Verify and index one pinned UniProt response body."""
-    if pin.request_id != request.request_id or pin.url != request.url:
-        raise ValueError(f"response pin differs from request {request.request_id}")
+    """Measure the exact bytes parsed for this group of accessions."""
     response_bytes = response_path.read_bytes()
-    if len(response_bytes) != pin.bytes:
-        raise ValueError(f"response byte count changed for {request.request_id}")
-    if sha256_bytes(response_bytes) != pin.sha256:
-        raise ValueError(f"response SHA-256 changed for {request.request_id}")
+    digest = sha256_bytes(response_bytes)
+    if pin is not None:
+        if pin.request_id != request.request_id or pin.url != request.url:
+            raise ValueError(f"response pin differs from request {request.request_id}")
+        if len(response_bytes) != pin.bytes:
+            raise ValueError(f"response byte count changed for {request.request_id}")
+        if digest != pin.sha256:
+            raise ValueError(f"response SHA-256 changed for {request.request_id}")
     returned = tuple(
         row.accession for row in parse_uniprot_feature_rows(response_bytes)
     )
@@ -303,8 +312,8 @@ def _index_response_chunk(
         )
     return UniProtResponseChunkIndex(
         request_id=request.request_id,
-        sha256=pin.sha256,
-        bytes=pin.bytes,
+        sha256=digest,
+        bytes=len(response_bytes),
         requested_accessions=request.accessions,
         returned_accessions=returned,
         missing_accessions=tuple(sorted(set(request.accessions).difference(returned))),

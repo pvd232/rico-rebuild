@@ -19,6 +19,7 @@ from rico.commands import (
 from rico.config import ControlStateProjectionConfig
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.control_state import PerturbationSplitOrder, _select_cells
+from rico.hashing import ordered_strings_sha256
 from rico.plans.model_inputs import read_references, write_references
 from rico.plans.response_sources import declare_response_source_pipeline
 from rico.stages.response_sources import ResponseSplitConfig, perturbation_splits
@@ -134,7 +135,19 @@ def test_partition_materialization_checks_atlas_membership(
 
     if not missing:
         with FastH5ADLoader(atlas_path) as reader:
-            selected = _select_cells(reader, partitions, control_label="non-targeting")
+            with pytest.raises(ValueError, match="Control cells differ"):
+                _select_cells(
+                    reader,
+                    partitions,
+                    control_label="non-targeting",
+                    control_cell_ids_sha256=ordered_strings_sha256(("other",)),
+                )
+            selected = _select_cells(
+                reader,
+                partitions,
+                control_label="non-targeting",
+                control_cell_ids_sha256=ordered_strings_sha256(("ctrl",)),
+            )
         assert selected.cell_ids.tolist() == ["ctrl", "fit", "tune"]
         assert selected.split_labels.tolist() == ["control", "fit", "tune"]
 
@@ -197,11 +210,12 @@ def _saved_output(stage: str, name: str) -> ArtifactPointer:
     )
 
 
-@pytest.mark.parametrize("refit", (False, True))
+@pytest.mark.parametrize("source", ("recovered", "controls", "refit"))
 def test_response_commands_accept_a_recovered_or_refitted_bank(
-    tmp_path: Path, refit: bool
+    tmp_path: Path, source: str
 ) -> None:
-    """Both sources of control programs use the raw counts pinned by the foundation."""
+    """A completed controls run can supply the fitted bank without repeating NMF."""
+    refit = source == "refit"
     root = Path(__file__).resolve().parents[1]
     raw = _saved_output("download_k562_gwps", "raw_atlas")
     slim = _saved_output("build_slim_atlas", "slim_atlas")
@@ -219,7 +233,21 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
     )
     bank = tmp_path / "bank.json"
     names = ("control_program_bank", "control_program_bank_metadata")
-    if not refit:
+    if source == "controls":
+        bank = foundation
+        write_references(
+            bank,
+            {
+                **read_references(foundation),
+                **{
+                    f"build_control_program_bank/{name}": _saved_output(
+                        "build_control_program_bank", name
+                    )
+                    for name in names
+                },
+            },
+        )
+    elif not refit:
         write_references(
             bank, {name: _saved_output("recover_rico_sources", name) for name in names}
         )

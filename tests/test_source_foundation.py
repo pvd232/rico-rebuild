@@ -67,10 +67,7 @@ def test_source_foundation_reuses_raw_download_without_reusing_prepared_data() -
     assert stages["select_cells"].spec.inputs["raw_atlas"] == source
     assert stages["build_slim_atlas"].spec.inputs["raw_atlas"] == source
     assert stages["build_gene_panels"].spec.inputs["raw_atlas"] == source
-    assert (
-        stages["build_k562_gene_catalog"].spec.inputs["slim_atlas"]
-        == (stages["build_slim_atlas"].outputs["slim_atlas"])
-    )
+    assert stages["build_k562_gene_catalog"].spec.inputs["raw_atlas"] == source
     for producer in stages.values():
         if not isinstance(producer.spec, DownloadSpecDraft):
             assert producer.spec.input_roots == "download"

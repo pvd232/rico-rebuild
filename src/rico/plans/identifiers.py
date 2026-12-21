@@ -24,7 +24,7 @@ from rico.stages.identifiers import gene_catalog
 
 def declare_gene_catalog_build_pipeline(
     *,
-    slim_atlas: StageInputDraft,
+    raw_atlas: StageInputDraft,
     hgnc_complete_set: StageInputDraft,
 ) -> dict[str, StageDraft]:
     """Declare one build from the accepted atlas and verified HGNC bytes."""
@@ -33,7 +33,7 @@ def declare_gene_catalog_build_pipeline(
         stage_id="build_k562_gene_catalog",
         config=BuildConfig(),
         inputs={
-            "slim_atlas": slim_atlas,
+            "raw_atlas": raw_atlas,
             "hgnc_complete_set": hgnc_complete_set,
         },
         outputs={
@@ -57,7 +57,7 @@ def declare_gene_catalog_build_pipeline(
 
 def declare_gene_catalog_pipeline(
     *,
-    slim_atlas: StageInputDraft,
+    raw_atlas: StageInputDraft,
     source_catalog_path: Path,
 ) -> dict[str, StageDraft]:
     """Declare pinned HGNC acquisition followed by K562 identity construction."""
@@ -71,7 +71,7 @@ def declare_gene_catalog_pipeline(
     return {
         acquisition_id: acquisition,
         **declare_gene_catalog_build_pipeline(
-            slim_atlas=slim_atlas,
+            raw_atlas=raw_atlas,
             hgnc_complete_set=acquisition.outputs["source"],
         ),
     }
@@ -79,12 +79,12 @@ def declare_gene_catalog_pipeline(
 
 def declare_gene_catalog_experiment(
     *,
-    slim_atlas: StageInputDraft,
+    raw_atlas: StageInputDraft,
     source_catalog_path: Path,
 ) -> ExperimentDraft:
     """Declare the source-to-canonical K562 identity experiment."""
     stages = declare_gene_catalog_pipeline(
-        slim_atlas=slim_atlas,
+        raw_atlas=raw_atlas,
         source_catalog_path=source_catalog_path,
     )
     catalog = stages["build_k562_gene_catalog"]
@@ -103,12 +103,12 @@ def declare_gene_catalog_experiment(
 
 def declare_gene_catalog_build_experiment(
     *,
-    slim_atlas: StageInputDraft,
+    raw_atlas: StageInputDraft,
     hgnc_complete_set: StageInputDraft,
 ) -> ExperimentDraft:
     """Declare identity construction from two completed source runs."""
     stages = declare_gene_catalog_build_pipeline(
-        slim_atlas=slim_atlas,
+        raw_atlas=raw_atlas,
         hgnc_complete_set=hgnc_complete_set,
     )
     catalog = stages["build_k562_gene_catalog"]

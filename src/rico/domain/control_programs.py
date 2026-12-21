@@ -8,12 +8,11 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from time import perf_counter
-from typing import Any, cast
 
 import numpy as np
 import torch
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sklearn.cluster import KMeans
+from sklearn.cluster import kmeans_plusplus
 
 from rico.config import ControlProgramBankConfig
 from rico.data.fast_h5ad import FastH5ADLoader
@@ -33,6 +32,7 @@ from rico.files import (
 )
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
+from rico.solvers.exact_kmeans import certify_kmeans, exact_kmeans
 
 CONTROL_RESIDUAL_COVARIATES = ("mitopercent", "IEG_score")
 CANONICAL_EXPRESSION_SURFACE = "log1p_cp10k"
@@ -56,7 +56,7 @@ class ControlProgramRecord(BaseModel):
 
 
 class ControlProgramProducerEvidence(ControlProgramRecord):
-    """Identify one reviewed MANTRA source file and its owned operation."""
+    """Identify the source file and functions that define a control-program operation."""
 
     repository: str = Field(description="Remote repository containing the producer.")
     commit: str = Field(pattern=r"^[0-9a-f]{40}$")
@@ -143,7 +143,7 @@ class ControlProgramBankMetadata(ControlProgramRecord):
 
     method: str = Field(description="Named factorization and consensus procedure.")
     producer_recipe: ControlProgramRecipe = Field(
-        description="Reviewed MANTRA source identities for every hand-ported operation."
+        description="Source revisions for residualization, factorization and clustering."
     )
     control_cell_count: int = Field(
         gt=0,
@@ -276,8 +276,8 @@ class ControlProgramBankMetadata(ControlProgramRecord):
             raise ValueError("realized rank differs from stable run coverage")
         if self.factorization_backend != "gpu":
             raise ValueError("accepted control-program factorization requires GPU")
-        if self.consensus_backend != "cpu":
-            raise ValueError("accepted control-program consensus requires CPU")
+        if self.consensus_backend not in {"cpu", "gpu_exact"}:
+            raise ValueError("unknown control-program consensus backend")
         if self.input_transfer_count != 1:
             raise ValueError("accepted GPU factorization requires one residual upload")
         if self.input_transfer_bytes <= 0:
@@ -363,7 +363,7 @@ def configure_cuda_determinism(seed: int) -> None:
 
 
 def reviewed_control_program_recipe() -> ControlProgramRecipe:
-    """Return the three immutable MANTRA authorities for the accepted port."""
+    """Identify the source of each step used to refit the control programs."""
     return ControlProgramRecipe(
         residualization=ControlProgramProducerEvidence(
             repository=MANTRA_REPOSITORY,
@@ -380,11 +380,11 @@ def reviewed_control_program_recipe() -> ControlProgramRecipe:
             functions=("nmf_torch_batched",),
         ),
         consensus=ControlProgramProducerEvidence(
-            repository=MANTRA_REPOSITORY,
-            commit="6bedf04247d76738ff57ff51153166bde9757c10",
-            path="SOTA/sota7/src/mantra_sota7/program_discovery/kmeans_gpu.py",
-            sha256="897bbe8e2468b1ae3149885625314f450b43424706d296fffb27c57d437025c5",
-            functions=("stability_kmeans_labels_centers",),
+            repository="https://github.com/pvd232/bami.git",
+            commit="c75e01006ffbee2110b04f7bb823a5e0d60c15e4",
+            path="src/bami/diagnostics/exact_kmeans.py",
+            sha256="03515249892485aa9ccbbb13db3248d90750ee7e234c88f9fce3a58b0f310047",
+            functions=("exact_kmeans", "round_centers", "certify_kmeans"),
         ),
     )
 
@@ -600,6 +600,38 @@ def _load_control_residual_tensor(
     )
 
 
+def _cluster_programs(
+    candidates: np.ndarray, config: ControlProgramBankConfig, device: torch.device
+) -> tuple[np.ndarray, np.ndarray]:
+    """Cluster pooled NMF factors and select the lowest verified squared error.
+
+    The seeded k-means++ sampler runs on the host. CUDA computes assignments
+    and centroids. Lean checks each final partition against the original
+    binary32 candidates. Equal inertias keep the first start.
+    """
+    if device.type != "cuda":
+        raise ValueError("Consensus clustering requires CUDA")
+    points = torch.from_numpy(candidates).to(device)
+    rng = np.random.RandomState(config.random_seed)
+    best = None
+    best_inertia: int | None = None
+    for _ in range(config.consensus_initializations):
+        initial, _ = kmeans_plusplus(
+            candidates, n_clusters=config.nominal_components, random_state=rng
+        )
+        result = exact_kmeans(
+            points,
+            torch.from_numpy(initial).to(device),
+            max_iterations=config.consensus_max_iterations,
+        )
+        inertia = certify_kmeans(points, result)
+        if best_inertia is None or inertia < best_inertia:
+            best, best_inertia = result, inertia
+    if best is None:
+        raise ArithmeticError("No verified consensus partition")
+    return best.labels.cpu().numpy().astype(np.int32), best.centers.cpu().numpy()
+
+
 def _fit_control_programs_tensor(
     values: torch.Tensor,
     config: ControlProgramBankConfig,
@@ -698,17 +730,7 @@ def _fit_control_programs_tensor(
         genes,
     )
 
-    consensus = KMeans(
-        n_clusters=components,
-        random_state=config.random_seed,
-        n_init=cast(Any, config.consensus_initializations),
-        max_iter=300,
-        tol=1.0e-4,
-        algorithm="lloyd",
-    ).fit(np.asarray(programs_all, dtype=np.float32, order="C"))
-
-    labels = np.asarray(consensus.labels_, dtype=np.int32)
-    centers = np.asarray(consensus.cluster_centers_, dtype=np.float32)
+    labels, centers = _cluster_programs(programs_all, config, values.device)
 
     coverage = np.zeros(components, dtype=np.float32)
     for restart in range(restarts):
@@ -736,7 +758,7 @@ def fit_control_programs(
     *,
     device: str,
 ) -> ControlProgramFit:
-    """Fit batched NMF and deterministic CPU consensus KMeans."""
+    """Fit batched NMF and verify the GPU consensus for each seeded start."""
     values = _load_control_residual_tensor(
         residuals,
         config,
@@ -848,7 +870,7 @@ def build_control_program_bank(
     )
     realized_rank = int(fit.programs.shape[1])
     metadata = ControlProgramBankMetadata(
-        method="gpu_batched_cnmf_cpu_consensus",
+        method="gpu_batched_cnmf_gpu_exact_consensus",
         producer_recipe=reviewed_control_program_recipe(),
         control_cell_count=int(loaded.residuals.shape[0]),
         control_gene_count=int(loaded.residuals.shape[1]),
@@ -1006,15 +1028,13 @@ def _fit_consensus_reconstruction(
         dtype=torch.float32,
     )
     batched_programs = program_tensor.unsqueeze(0)
+    # With fixed programs H, only W changes in W *= (X Hᵀ) / (W H Hᵀ + ε).
+    # Joint NMF above still recomputes both products after every H update.
+    transpose = batched_programs.transpose(1, 2)
+    numerator = torch.matmul(values.unsqueeze(0), transpose)
+    gram = torch.matmul(batched_programs, transpose)
     for _ in range(max_iterations):
-        usages = _update_usages(
-            usages,
-            batched_programs,
-            values,
-            epsilon,
-            0.0,
-            0.0,
-        )
+        usages = usages * (numerator / (torch.matmul(usages, gram) + epsilon))
         usages = torch.nan_to_num(usages, nan=0.0, posinf=0.0, neginf=0.0)
         usages.clamp_(min=epsilon, max=1.0e4)
     coefficients = usages[0]

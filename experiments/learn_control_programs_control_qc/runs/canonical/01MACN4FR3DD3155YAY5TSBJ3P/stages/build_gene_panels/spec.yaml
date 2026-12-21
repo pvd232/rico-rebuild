@@ -1,0 +1,117 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_program_panel:
+    kind: file
+    path: experiments/learn_control_programs_control_qc/runs/canonical/01MACN4FR3DD3155YAY5TSBJ3P/artifacts/build_gene_panels/control_program_panel/control_program_gene_panel.json
+    relative_path: control_program_gene_panel.json
+    loader: null
+    data_role: train
+  response_program_panel:
+    kind: file
+    path: experiments/learn_control_programs_control_qc/runs/canonical/01MACN4FR3DD3155YAY5TSBJ3P/artifacts/build_gene_panels/response_program_panel/response_program_gene_panel.json
+    relative_path: response_program_gene_panel.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/gene_panels.py
+  symbol: gene_panels
+  sha256: b576b5e21eefb1c1ceb360f8ee2ae60c728eead13372a8902f43d6caec027bb0
+  bytes: 3100
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: 0d2a81f92270eb08c88e8c92b26bbde07484330c60e2a707bc3ebc0e9eb8f5d5
+    bytes: 27908
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/gene_panels.py
+  symbol: PanelInputs
+  sha256: b576b5e21eefb1c1ceb360f8ee2ae60c728eead13372a8902f43d6caec027bb0
+  bytes: 3100
+  definition_sha256: e9d7a790b6a5b0d61697d4964ab8be7b3c125d12ac02df1be8d6b666b9a9a080
+  schema_sha256: 53bf46cfe32d0a250d606b4b932bc88780ed911b96e8121518397e41c47fb5b6
+reuse: verified
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: d71e897db6ae79f54cdb8c701e861188cf8fe8b16a1f26a6896e4ecf6d5bab09
+      bytes: 550
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: e084b68567b040930765fa64ab6dbaf1d25cd7dac3855eeba48478e192a26a55
+        path: .viper/pointers/a40b6c9b19ed9e7a43ecd7f602a002151fd5ec08f81beca6f49eeacf0545bf58/download_k562_gwps/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/raw_atlas/K562_essential_raw_singlecell_01.h5ad
+    data_role: train
+    materialization: attempt_workspace
+  cell_qc:
+    stage_id: select_cells
+    artifact_name: cell_qc
+  gears_archive:
+    kind: stored
+    pointer:
+      sha256: 3c9f2d0e3529410bee201bfa03a40da0e2bc1313703de726d271f31e8ae7d569
+      bytes: 556
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 7ee221c1cd62a8ec9926a44ee40be3e8d349f40477565db2c884d31e755f8d1e
+        path: .viper/pointers/58ae0ebaf45502c0663a42c828a162b5b4ae42539fec959609e4b6b25b9fe887/download_gears_k562/gears_archive.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/gears_archive/replogle_k562_essential.zip
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting
+  n_top_genes: 2000
+  span: 0.3
+  archive_member: replogle_k562_essential/perturb_processed.h5ad
+  expected_gene_count: 5000
+  expected_gene_ids_sha256: af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a
+  source_archive_sha256: e769c89aa876061fdb3ac02a8de274f19a741a4f95decf14a52fd621d1eea319
+  exclusions:
+    symbols:
+    - FOS
+    - FOSB
+    - JUN
+    - JUNB
+    - JUND
+    - ATF3
+    - EGR1
+    - EGR2
+    - IER2
+    - IER3
+    - IER5
+    - DDIT3
+    source_repository: https://github.com/pvd232/bami.git
+    source_commit: c75e01006ffbee2110b04f7bb823a5e0d60c15e4
+    source_path: config/immediate_early_genes.json
+    source_sha256: bad8747ab6090c13eaa53175b4f43c0260d4131a2363123067696634895398bc
+    source_bytes: 216
+    symbols_sha256: 916e9ac98d31377935687fab0bbfaf1c7257b70e1ce4f6f6c172d3e01e0175fd

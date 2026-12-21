@@ -1,0 +1,61 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  raw_atlas:
+    kind: file
+    path: experiments/download_k562_gwps_01macmvedp7ywn3h4hcv6mmzbw/runs/baseline/01MACMVEDP7YWN3H4HCV6MMZBW/artifacts/download_k562_gwps/raw_atlas/K562_essential_raw_singlecell_01.h5ad
+    relative_path: K562_essential_raw_singlecell_01.h5ad
+    loader: null
+    data_role: train
+inputs:
+  raw_atlas:
+    kind: http
+    method: GET
+    url: https://ndownloader.figshare.com/files/35773219
+    headers: {}
+    version: figshare-file-35773219
+    expected_body_sha256: 3e5a63a9e892b21029bb55fca4e12517a49aad7af6c14133ca63d12cf68c6cee
+    expected_body_bytes: 10661879995
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: 845453722915464a0e6424ffc6dd212660acf6dec6d58ebedbbefc11771f39b6
+    bytes: 6042
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: f0233b4f002f211f459a983c823a9b03b5593253757af33b70568d654937d928
+    bytes: 15336
+    definition_sha256: null
+    schema_sha256: null
+  config:
+    schema_version: 2
+    connections: 4
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: 12642069bbb5e73586330eae9cad2f55c92c6da3feee36e97aa291c4e51097cf
+    bytes: 324
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - ndownloader.figshare.com
+  - s3-eu-west-1.amazonaws.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 2
+  max_body_bytes: 10661879995
+  timeout_seconds: 21600.0

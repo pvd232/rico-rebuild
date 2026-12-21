@@ -15,16 +15,16 @@ from rico.serialization import canonical_model_json_bytes
 
 
 class UniProtSourceConfig(BuildConfig):
-    """Bind expected provider response identities as authored configuration."""
+    """Use historical digests for replay or require complete fresh coverage."""
 
-    response_pins: UniProtResponsePinManifest = Field(
+    response_pins: UniProtResponsePinManifest | None = Field(
         description="Expected UniProt response bodies for the catalog-derived requests."
     )
 
 
 @build(config=UniProtSourceConfig)
 def index_uniprot_sources(context: StageContext[UniProtSourceConfig]) -> None:
-    """Validate all pinned response chunks and publish their coverage index."""
+    """Validate all UniProt files and publish their coverage index."""
     response_paths = {
         name.removeprefix("response_"): context.input_file(name)
         for name in context.inputs

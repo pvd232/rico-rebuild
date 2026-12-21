@@ -62,6 +62,77 @@ def save_sources(
     return destination
 
 
+def build_annotations(root: Path, source_inputs: Path) -> Path:
+    """Build the gene catalog and all observed terms from VIPER download pointers."""
+    from rico.plans.source_foundation import publisher_annotations
+
+    refs = read_references(root / source_inputs)
+    raw = refs["atlas/raw_atlas"]
+    responses = {
+        "response_" + key.removeprefix("uniprot/"): artifact(pointer, root=root)
+        for key, pointer in refs.items()
+        if key.startswith("uniprot/")
+    }
+    stages = publisher_annotations(
+        artifact(raw, root=root), artifact(refs["hgnc/source"], root=root), responses
+    )
+    study = experiment(
+        experiment_id="publisher_gene_annotations",
+        variants=(
+            variant(
+                "canonical",
+                stages=stages,
+                estimator=stages["build_gene_annotations"].outputs["memberships"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+    return save_sources(root, study, "cpu", atlas=raw)
+
+
+def learn_controls(root: Path, source_inputs: Path) -> Path:
+    """Learn control programs from the downloaded atlas and GEARS gene panel.
+
+    Only non-targeting cells determine the QC thresholds and contribute to
+    the residuals used for NMF. The normalized atlas retains all treated cells.
+    Gene function annotations play no role in fitting these programs.
+    """
+    from rico.plans.atlas_foundation import declare_atlas_build_pipeline
+    from rico.plans.gene_panels import (
+        core_exclusions,
+        declare_gene_panel_build_pipeline,
+    )
+
+    refs = read_references(root / source_inputs)
+    raw = refs["atlas/raw_atlas"]
+    atlas = artifact(raw, root=root)
+    stages = declare_atlas_build_pipeline(atlas)
+    stages.update(
+        declare_gene_panel_build_pipeline(
+            raw_atlas=atlas,
+            cell_qc=stages["select_cells"].outputs["cell_qc"],
+            gears_archive=artifact(refs["gears/gears_archive"], root=root),
+            immediate_early_genes=core_exclusions(),
+        )
+    )
+    residuals, bank = control_program_stages(
+        stages["build_slim_atlas"].outputs["slim_atlas"],
+        stages["build_gene_panels"].outputs["control_program_panel"],
+    )
+    study = experiment(
+        experiment_id="learn_control_programs_control_qc",
+        variants=(
+            variant(
+                "canonical",
+                stages=(*stages.values(), residuals, bank),
+                estimator=bank.outputs["control_program_bank"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+    return save_sources(root, study, GPU, atlas=raw)
+
+
 def build_foundation(
     root: Path,
     experiment_id: str,
@@ -129,12 +200,26 @@ def build_responses(
         selected["panel"] = foundation["build_gene_panels/control_program_panel"]
     else:
         bank = read_references(root / source_artifacts)
-        if "raw_atlas" in bank and bank["raw_atlas"] != raw:
+        # A controls run publishes a stage-qualified pointer for every input
+        # and output. A recovered bank contains just the named model files.
+        prefix = ""
+        if "build_control_program_bank/control_program_bank" in bank:
+            for source in (
+                "download_k562_gwps/raw_atlas",
+                "build_slim_atlas/slim_atlas",
+                "build_gene_panels/control_program_panel",
+            ):
+                if bank[source] != foundation[source]:
+                    raise ValueError(
+                        f"Control bank and foundation disagree on {source}"
+                    )
+            prefix = "build_control_program_bank/"
+        elif "raw_atlas" in bank and bank["raw_atlas"] != raw:
             raise ValueError(
                 "Control and response inputs must refer to the same raw atlas"
             )
         for name in ("control_program_bank", "control_program_bank_metadata"):
-            selected[name] = bank[name]
+            selected[name] = bank[prefix + name]
     inputs = {name: artifact(ref, root=root) for name, ref in selected.items()}
     if any(value.data_role != DataRole.TRAIN for value in inputs.values()):
         raise ValueError("Projection requires training atlas, panel and program files")
@@ -289,6 +374,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     actions = parser.add_subparsers(dest="action", required=True)
+    annotations = actions.add_parser(
+        "annotations", help="Build the catalog and memberships from publisher downloads"
+    )
+    annotations.add_argument("source_inputs", type=Path)
+    controls = actions.add_parser(
+        "controls", help="Fit control programs from publisher downloads"
+    )
+    controls.add_argument("source_inputs", type=Path)
     foundation = actions.add_parser(
         "foundation", help="Build atlas, gene panels and annotations"
     )
@@ -332,6 +425,12 @@ def main() -> None:
         command.add_argument("--source-inputs", type=Path, required=True)
     args = parser.parse_args()
     root = args.root.resolve()
+    if args.action == "annotations":
+        print(build_annotations(root, args.source_inputs))
+        return
+    if args.action == "controls":
+        print(learn_controls(root, args.source_inputs))
+        return
     if args.action == "foundation":
         path = build_foundation(
             root,

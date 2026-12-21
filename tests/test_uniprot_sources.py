@@ -205,3 +205,15 @@ def test_plan_declares_one_download_per_response_pin(
     assert index.input_roots == "download"
     assert "response_pins" not in index.inputs
     assert index.config.response_pins == load_uniprot_response_pins(pin_path)
+
+
+def test_publisher_refresh_requires_complete_coverage(tmp_path: Path) -> None:
+    """A missing accession would otherwise erase a gene's terms silently."""
+    _, requests, _, responses = _write_fixture(tmp_path)
+    with pytest.raises(ValueError, match="P00003"):
+        build_uniprot_source_index(requests, None, responses)
+    path = responses["chunk_001"]
+    path.write_text(HEADER + "P00003\t\t\t\t\t\t\n")
+    index = build_uniprot_source_index(requests, None, responses)
+    assert index.returned_accession_count == 3
+    assert index.chunks[1].sha256 == hashlib.sha256(path.read_bytes()).hexdigest()

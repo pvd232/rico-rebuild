@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal, Self, cast
+from typing import Any, Literal, Protocol, Self, cast
 
 import anndata as ad
 import h5py
@@ -38,7 +38,8 @@ class CellQcRecord(AtlasRecord):
 
     source_cells: int = Field(gt=0, description="Number of cells in the raw atlas.")
     selected_cells: int = Field(
-        gt=0, description="Number of cells retained by every rule."
+        gt=0,
+        description="All perturbed cells plus controls within all three QC intervals.",
     )
     selected_indices: tuple[int, ...] = Field(
         description="Zero-based raw-atlas row indices retained in source order."
@@ -55,7 +56,7 @@ class CellQcRecord(AtlasRecord):
         description="Number of MADs used on each quality-control metric."
     )
     bounds: dict[str, MadBounds] = Field(
-        description="Acceptance interval for each declared quality-control metric."
+        description="Intervals estimated from non-targeting cells alone."
     )
 
     @model_validator(mode="after")
@@ -124,24 +125,39 @@ def _mad_bounds(values: np.ndarray, width: float) -> MadBounds:
 def calculate_cell_qc(
     raw_h5ad: FileSource,
     *,
+    control_label: str = "non-targeting",
     median_absolute_deviations: float = 5.0,
     chunk_size: int = 1024,
 ) -> CellQcRecord:
-    """Select one ordered cell set using the declared MANTRA quality policy."""
-    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as atlas:
-        total_counts = np.empty(atlas.n_obs, dtype=np.float64)
-        detected_genes = np.empty(atlas.n_obs, dtype=np.float64)
-        top20_percent = np.empty(atlas.n_obs, dtype=np.float64)
+    """Keep every perturbed cell and screen only non-targeting controls.
 
-        for rows, values in atlas.iter_X_chunks(chunk_size=chunk_size):
+    A perturbation can change library size, gene detection or expression
+    concentration. Letting those changes influence QC would alter the
+    control reference and could remove genuine perturbation responses.
+    """
+    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as atlas:
+        controls = np.flatnonzero(atlas.read_obs_column("gene") == control_label)
+        if not controls.size:
+            raise ValueError("QC requires non-targeting controls")
+        total_counts = np.empty(controls.size, dtype=np.float64)
+        detected_genes = np.empty(controls.size, dtype=np.float64)
+        top20_percent = np.empty(controls.size, dtype=np.float64)
+
+        # Metric arrays use positions within the controls. The output record
+        # uses positions in the original atlas, including every treated cell.
+        for start in range(0, controls.size, chunk_size):
+            block = slice(start, start + chunk_size)
+            values = atlas.read_X_rows_cols(row_idx=controls[block])
             totals = values.sum(axis=1, dtype=np.float64)
             if (totals <= 0).any():
-                raise ValueError("every source cell must have a positive count total")
-            total_counts[rows] = totals
-            detected_genes[rows] = np.count_nonzero(values, axis=1)
+                raise ValueError("Control cells must have positive count totals")
+            total_counts[block] = totals
+            detected_genes[block] = np.count_nonzero(values, axis=1)
             top = min(20, values.shape[1])
-            top_counts = np.partition(values, values.shape[1] - top, axis=1)[:, -top:]
-            top20_percent[rows] = top_counts.sum(axis=1) / totals * 100.0
+            values.partition(values.shape[1] - top, axis=1)
+            top20_percent[block] = (
+                values[:, -top:].sum(axis=1, dtype=np.float64) / totals * 100.0
+            )
 
         metrics = {
             "log1p_total_counts": np.log1p(total_counts),
@@ -155,11 +171,13 @@ def calculate_cell_qc(
         selected = np.ones(atlas.n_obs, dtype=bool)
         for name, values in metrics.items():
             interval = bounds[name]
-            selected &= (values >= interval.lower) & (values <= interval.upper)
+            selected[controls] &= (values >= interval.lower) & (
+                values <= interval.upper
+            )
 
         indices = tuple(int(value) for value in np.flatnonzero(selected))
-        if not indices:
-            raise ValueError("quality-control policy rejected every source cell")
+        if not selected[controls].any():
+            raise ValueError("QC rejected every control cell")
         cell_ids = tuple(str(atlas.obs_names[value]) for value in indices)
         return CellQcRecord(
             source_cells=atlas.n_obs,
@@ -191,6 +209,72 @@ def _normalize_log1p(matrix: object, target_sum: float) -> object:
     return normalized
 
 
+class _SparseWriter(Protocol):
+    """AnnData's backed sparse arrays support appending complete row blocks."""
+
+    def append(self, block: object, /) -> None: ...
+
+
+def _write_expression(
+    source: h5py.Dataset | h5py.Group,
+    destination: h5py.File,
+    selection: CellQcRecord,
+    genes: int,
+    config: SlimAtlasConfig,
+) -> None:
+    """Read consecutive raw rows and write retained cells in their original order.
+
+    Each cell's denominator includes every measured gene. Whole chunks may
+    disappear after QC, so the output offset advances by retained rows only.
+    """
+    keep = np.zeros(selection.source_cells, dtype=bool)
+    keep[list(selection.selected_indices)] = True
+    writer = None
+    dense = None
+    if isinstance(source, h5py.Group):
+        matrix = ad.io.sparse_dataset(source)
+        ad.io.write_elem(
+            destination,
+            "X",
+            sparse.csr_matrix((0, genes), dtype=np.float32),
+            dataset_kwargs={"compression": "gzip", "indptr_dtype": np.int64},
+        )
+        writer = cast(_SparseWriter, ad.io.sparse_dataset(destination["X"]))
+    else:
+        matrix = source
+        dense = destination.create_dataset(
+            "X",
+            shape=(selection.selected_cells, genes),
+            dtype=np.float32,
+            chunks=True,
+            compression="gzip",
+            compression_opts=1,
+        )
+        dense.attrs.update({"encoding-type": "array", "encoding-version": "0.2.0"})
+    if matrix.shape != (selection.source_cells, genes):
+        raise ValueError("Raw matrix dimensions disagree with the cell and gene axes")
+    offset = 0
+    for start in range(0, selection.source_cells, config.chunk_size):
+        stop = start + config.chunk_size
+        rows = keep[start:stop]
+        retained = int(rows.sum())
+        if not retained:
+            continue
+        slab = cast(
+            np.ndarray | sparse.csr_matrix | sparse.csc_matrix, matrix[start:stop, :]
+        )
+        selected = slab if retained == len(rows) else slab[rows]
+        normalized = _normalize_log1p(selected, config.target_sum)
+        if writer is not None:
+            writer.append(normalized)
+        else:
+            assert dense is not None
+            dense[offset : offset + retained] = normalized
+        offset += retained
+    if offset != selection.selected_cells:
+        raise ValueError("The normalized cell count differs from the QC selection")
+
+
 def build_slim_atlas(
     raw_h5ad: FileSource,
     qc_record: CellQcRecord,
@@ -219,24 +303,30 @@ def build_slim_atlas(
         matrix = raw.get("X")
         if matrix is None:
             raise ValueError("raw atlas has no expression matrix")
-        if isinstance(matrix, h5py.Group):
-            matrix = ad.io.sparse_dataset(matrix)
-        expression = _normalize_log1p(matrix[indices], config.target_sum)
         observations = raw_obs.iloc[indices].loc[:, list(config.obs_fields)].copy()
         variables = raw_var.loc[:, list(config.var_fields)].copy()
-        slim = ad.AnnData(X=expression, obs=observations, var=variables)
         metadata = SlimAtlasMetadata(
             target_sum=config.target_sum,
             source_cell_count=qc_record.source_cells,
             selected_cell_count=qc_record.selected_cells,
-            gene_count=slim.n_vars,
+            gene_count=len(variables),
             selected_cell_ids_sha256=ordered_strings_sha256(
-                tuple(str(value) for value in slim.obs_names)
+                tuple(str(value) for value in observations.index)
             ),
             gene_ids_sha256=ordered_strings_sha256(
-                tuple(str(value) for value in slim.var_names)
+                tuple(str(value) for value in variables.index)
             ),
         )
-        slim.uns["rico_slim_atlas"] = metadata.model_dump(mode="json")
-        with atomic_output(destination) as temporary:
-            slim.write_h5ad(temporary, compression="gzip")
+        with (
+            atomic_output(destination) as temporary,
+            h5py.File(temporary, "w") as target,
+        ):
+            target.attrs.update(
+                {"encoding-type": "anndata", "encoding-version": "0.1.0"}
+            )
+            ad.io.write_elem(target, "obs", observations)
+            ad.io.write_elem(target, "var", variables)
+            ad.io.write_elem(
+                target, "uns", {"rico_slim_atlas": metadata.model_dump(mode="json")}
+            )
+            _write_expression(matrix, target, qc_record, len(variables), config)

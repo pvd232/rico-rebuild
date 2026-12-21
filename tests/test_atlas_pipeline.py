@@ -6,6 +6,7 @@ from typing import Any, cast
 import anndata as ad
 import numpy as np
 import pandas as pd
+import pytest
 from scipy import sparse
 from viper.authoring import (
     ComputationDraft,
@@ -44,7 +45,7 @@ def _write_raw_atlas(path: Path) -> ad.AnnData:
     expression[9, 0] = 80
     obs = pd.DataFrame(
         {
-            "gene": [f"PERT{index}" for index in range(10)],
+            "gene": ["non-targeting"] * 10,
             "gene_id": [f"ENSG{index:011d}" for index in range(10)],
             "gene_transcript": [f"ENST{index:011d}" for index in range(10)],
             "sgID_AB": [f"sg-{index}" for index in range(10)],
@@ -303,7 +304,9 @@ def test_qc_preserves_cells_with_matching_count_distributions(tmp_path: Path) ->
     expression[9, 0] = 40
     atlas = ad.AnnData(
         X=expression,
-        obs=pd.DataFrame(index=[f"cell-{i}" for i in range(10)]),
+        obs=pd.DataFrame(
+            {"gene": ["non-targeting"] * 10}, index=[f"cell-{i}" for i in range(10)]
+        ),
         var=pd.DataFrame(
             {
                 "gene_name": ["MT-TEST", *[f"GENE{i}" for i in range(99)]],
@@ -350,7 +353,7 @@ def test_sparse_and_dense_atlases_preserve_the_same_axes(tmp_path: Path) -> None
             LocalInput(path),
             selection,
             path.with_suffix(".slim.h5ad"),
-            SlimAtlasConfig(),
+            SlimAtlasConfig(chunk_size=4),
         )
     expected = ad.read_h5ad(dense.with_suffix(".slim.h5ad"))
     actual = ad.read_h5ad(csr.with_suffix(".slim.h5ad"))
@@ -359,3 +362,52 @@ def test_sparse_and_dense_atlases_preserve_the_same_axes(tmp_path: Path) -> None
     assert expected.obs.equals(actual.obs)
     assert expected.var.equals(actual.var)
     np.testing.assert_allclose(cast(Any, actual.X).toarray(), expected.X, rtol=1e-6)
+
+
+def test_normalization_skips_empty_chunks_and_keeps_the_partial_tail(
+    tmp_path: Path,
+) -> None:
+    raw = tmp_path / "raw.h5ad"
+    counts = _write_raw_atlas(raw)
+    indices = (0, 2, 6, 9)
+    record = calculate_cell_qc(raw).model_copy(
+        update={
+            "selected_indices": indices,
+            "selected_cells": len(indices),
+            "selected_cell_ids": tuple(counts.obs_names[list(indices)]),
+        }
+    )
+    slim = tmp_path / "slim.h5ad"
+    build_slim_atlas(raw, record, slim, SlimAtlasConfig(chunk_size=3))
+    observed = ad.read_h5ad(slim)
+    expected = np.asarray(counts.X)[list(indices)].copy()
+    expected *= (10_000 / expected.sum(axis=1, dtype=np.float64)).astype(np.float32)[
+        :, None
+    ]
+    np.testing.assert_array_equal(observed.X, np.log1p(expected))
+    assert tuple(observed.obs_names) == record.selected_cell_ids
+
+
+def test_qc_never_filters_treated_cells_or_uses_them_to_fit_bounds(
+    tmp_path: Path,
+) -> None:
+    """Identical outliers have different eligibility according to treatment."""
+    path = tmp_path / "atlas.h5ad"
+    data = _write_raw_atlas(path)
+    expected = calculate_cell_qc(path)
+    treated = ad.AnnData(
+        X=np.repeat(np.asarray(data.X)[9:10], 12, axis=0),
+        obs=pd.DataFrame(index=[f"treated-{i}" for i in range(12)]),
+        var=pd.DataFrame(index=data.var_names),
+    )
+    treated.obs["gene"] = "PERT"
+    mixed = ad.concat([treated[:1], data, treated[1:]])
+    mixed.write_h5ad(path)
+    qc = calculate_cell_qc(path, chunk_size=3)
+    assert qc.bounds == expected.bounds
+    assert qc.selected_cell_ids == tuple(
+        name for name in mixed.obs_names if name != "cell-9"
+    )
+    treated.write_h5ad(path)
+    with pytest.raises(ValueError, match="requires non-targeting"):
+        calculate_cell_qc(path)

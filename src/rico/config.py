@@ -56,7 +56,13 @@ class FormPostConfig(ViperHttpConfig):
 
 
 class CellQcConfig(ViperBuildConfig):
-    """Configure the three-metric atlas quality policy."""
+    """Fit the three QC intervals on controls and retain every treated cell."""
+
+    control_label: str = Field(
+        default="non-targeting",
+        min_length=1,
+        description="Only cells with this atlas gene label define and undergo QC.",
+    )
 
     median_absolute_deviations: float = Field(
         default=5.0,
@@ -73,6 +79,11 @@ class CellQcConfig(ViperBuildConfig):
 class SlimAtlasConfig(ViperBuildConfig):
     """Configure the canonical reduced H5AD written from selected cells."""
 
+    chunk_size: int = Field(
+        default=2048,
+        gt=0,
+        description="Maximum number of raw cells read per normalization block.",
+    )
     target_sum: float = Field(
         default=10_000.0,
         gt=0.0,
@@ -232,9 +243,10 @@ class ControlProgramBankConfig(ViperBuildConfig):
         default="gpu",
         description="Verified GPU-resident batched NMF execution profile.",
     )
-    consensus_backend: Literal["cpu"] = Field(
-        default="cpu",
-        description="Deterministic seeded CPU KMeans required for baseline builds.",
+    consensus_max_iterations: int = Field(default=300, gt=0)
+    consensus_backend: Literal["gpu_exact"] = Field(
+        default="gpu_exact",
+        description="CUDA Lloyd iterations with exact centroid sums and Lean verification.",
     )
     compile_updates: bool = Field(
         default=True,
@@ -258,7 +270,7 @@ class ControlStateProjectionConfig(ViperBuildConfig):
     tolerance: float = Field(
         default=1.0e-5,
         gt=0.0,
-        description="Largest coefficient update accepted as NNLS convergence.",
+        description="Maximum final coefficient update and KKT residual for NNLS convergence.",
     )
 
 
