@@ -1,4 +1,4 @@
-"""Hash-free fallback: modern memberships in every supervised Family64 consumer."""
+"""Fit Family64 from the archived gene annotations and protein complexes."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, _fit_distribution_mlp
+from rico.domain.control import ControlPredictorConfig, _fit_distribution_mlp
 from rico.domain.mil.serialization import file_sha256, save_tensor_file, tensor_sha256
 from rico.identifiers import load_gene_catalog
-from rico.priors.family64 import load_prior_build
-from rico.priors.modern_annotations import ModernGeneAnnotations
+from rico.priors.family import load_prior_build
+from rico.priors.gene_annotations import GeneAnnotations
 from rico.priors.supervised_family import fit_grouped
 
 
@@ -49,7 +49,7 @@ def main() -> None:
     ]
     catalog_path = Path("/home/machina/rico/inputs/regenerated/gene_catalog.json")
     catalog = load_gene_catalog(catalog_path)
-    annotations = ModernGeneAnnotations.from_unified(catalog, unified)
+    annotations = GeneAnnotations.from_unified(catalog, unified)
     n = len(annotations.catalog.genes)
     perts = np.empty(n, object)
     hgnc = np.empty(n, object)
@@ -58,7 +58,7 @@ def main() -> None:
         hgnc[rows.numpy()] = [
             unified["gene_hgnc_ids"][i] for i in ep["roots"][split].tolist()
         ]
-    modern = annotations.rows_for(list(hgnc))
+    membership_matrix = annotations.rows_for(list(hgnc))
     rows = data["split_rows"]["fit"].cuda()
     oldhash = file_sha256(args.raw_family)
     known = state["student_family_intervention"]["source_hashes"]
@@ -73,7 +73,7 @@ def main() -> None:
         ].copy()
     assert corum.shape == (n, 128)
     family, parts, main_receipt = fit_grouped(
-        dict(modern_annotations=modern, corum=corum),
+        dict(modern_annotations=membership_matrix, corum=corum),
         rows,
         state["family_target"],
         dict(modern_annotations=1.0, corum=1.0),
@@ -92,7 +92,7 @@ def main() -> None:
     )
     cindex = {g.hgnc_id: i for i, g in enumerate(catalog.genes)}
     ix = [cindex[h] for h in hgnc]
-    blocks = dict(modern_annotations=modern)
+    blocks = dict(modern_annotations=membership_matrix)
     for name, path in paths.items():
         blocks[name] = np.asarray(
             load_prior_build(path, catalog=catalog).matrix, np.float32
@@ -120,7 +120,7 @@ def main() -> None:
             features,
             bio["control_targets"]["fit"].numpy(),
             bio["control_targets"]["tune"].numpy(),
-            Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only"),
+            ControlPredictorConfig(device="cuda", refit_scope="fit_only"),
         )
     observed = bio["observed_control_fit"].cuda().double()
     design = torch.cat(

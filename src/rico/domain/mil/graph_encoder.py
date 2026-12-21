@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import cast
+from typing import cast, override
 
 import torch
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
+from rico.domain.joint_response_graph import RELATIONS as GENE_RELATIONS
 from rico.domain.joint_response_graph import RelationAttention, incoming_softmax
 from rico.domain.mil.context import gene_context
 from rico.domain.typed_regulatory_response_graph import (
@@ -19,6 +20,11 @@ from rico.domain.typed_regulatory_response_graph import (
 )
 
 from .tensors import GraphDescriptor, GraphPack, PackedEdges
+
+
+def _active_weight(value: torch.Tensor, enabled: bool) -> torch.Tensor:
+    """Leave gradients unset for absent relations so AdamW skips their weight decay."""
+    return value if enabled else value.detach()
 
 
 def apply_relation_attention(
@@ -34,63 +40,76 @@ def apply_relation_attention(
     """Batched projections and one segmented softmax over all 12 relations."""
     operators = [cast(RelationAttention, op) for op in layer.messages.values()]
 
-    # Keeping the registered parameters preserves optimizer/state-dict identity.
-    # A permanently absent relation must retain grad=None, so AdamW does not
-    # apply decay to a parameter the reference execution never touches.
-    def weight(value: torch.Tensor, r: int) -> torch.Tensor:
-        return value if edge["active"][r] else value.detach()
+    relation_count = len(operators)
+    gene_count = len(GENE_RELATIONS)
+    heads, head_width = operators[0].attention.shape
+    width = heads * head_width
 
     kv_weight = torch.stack(
         [
-            torch.cat((weight(op.source.weight, r), weight(op.value.weight, r)))
+            torch.cat(
+                (
+                    _active_weight(op.source.weight, edge["active"][r]),
+                    _active_weight(op.value.weight, edge["active"][r]),
+                )
+            )
             for r, op in enumerate(operators)
         ]
     )
     q_weight = torch.stack(
-        [weight(op.target.weight, r) for r, op in enumerate(operators)]
+        [
+            _active_weight(op.target.weight, edge["active"][r])
+            for r, op in enumerate(operators)
+        ]
     )
-    kv = torch.matmul(source[None], kv_weight.transpose(1, 2)).reshape(-1, 128)
-    q = torch.matmul(target[None], q_weight.transpose(1, 2)).reshape(-1, 64)
+    kv = torch.matmul(source[None], kv_weight.transpose(1, 2)).reshape(-1, 2 * width)
+    q = torch.matmul(target[None], q_weight.transpose(1, 2)).reshape(-1, width)
     src = edge["relation"] * len(source) + edge["src"]
     dst = edge["relation"] * len(target) + edge["dst"]
-    projected = kv.index_select(0, src).reshape(-1, 2, 2, 32)
+    projected = kv.index_select(0, src).reshape(-1, 2, heads, head_width)
     k, v = projected[:, 0], projected[:, 1]
     attention_weights = torch.stack(
-        [weight(op.attention, r) for r, op in enumerate(operators)]
+        [
+            _active_weight(op.attention, edge["active"][r])
+            for r, op in enumerate(operators)
+        ]
     )
     attention = F.embedding(edge["relation"], attention_weights.flatten(1)).reshape(
-        -1, 2, 32
+        -1, heads, head_width
     )
     score = (
-        F.leaky_relu(k + q.index_select(0, dst).reshape(-1, 2, 32), 0.2) * attention
+        F.leaky_relu(k + q.index_select(0, dst).reshape(-1, heads, head_width), 0.2)
+        * attention
     ).sum(-1)
     score = score + edge["log_prior"][:, None]
-    alpha = incoming_softmax(score, dst, 12 * len(target))
+    alpha = incoming_softmax(score, dst, relation_count * len(target))
     pair = torch.where(
-        edge["relation"] >= 8, edge["pair"], torch.zeros_like(edge["pair"])
+        edge["relation"] >= gene_count, edge["pair"], torch.zeros_like(edge["pair"])
     )
     multiplier = torch.where(
-        edge["relation"] >= 8,
+        edge["relation"] >= gene_count,
         1 + eta * (gates.index_select(0, pair.clamp_min(0)) - 1),
         torch.ones_like(pair, dtype=source.dtype),
     )
     weighted = (alpha * multiplier[:, None])[..., None] * v
-    message = source.new_zeros((12 * len(target), 2, 32)).index_add(0, dst, weighted)
-    message = message.reshape(12, len(target), 64).transpose(0, 1)
+    message = source.new_zeros(
+        (relation_count * len(target), heads, head_width)
+    ).index_add(0, dst, weighted)
+    message = message.reshape(relation_count, len(target), width).transpose(0, 1)
     present = edge["present"]
     if active is not None:
         present = present & torch.as_tensor(active, device=present.device)[None]
-    logits = (target[:, None] * layer.gate[:, :64]).sum(-1) + (
-        message * layer.gate[:, 64:]
+    logits = (target[:, None] * layer.gate[:, :width]).sum(-1) + (
+        message * layer.gate[:, width:]
     ).sum(-1)
-    established = masked_softmax(logits[:, :8], present[:, :8])
-    regulatory = masked_softmax(logits[:, 8:], present[:, 8:])
+    established = masked_softmax(logits[:, :gene_count], present[:, :gene_count])
+    regulatory = masked_softmax(logits[:, gene_count:], present[:, gene_count:])
     share = torch.where(
-        present[:, :8].any(1, keepdim=True),
+        present[:, :gene_count].any(1, keepdim=True),
         layer.regulatory_share_logit.sigmoid(),
         torch.ones_like(logits[:, :1]),
     )
-    share = share * present[:, 8:].any(1, keepdim=True)
+    share = share * present[:, gene_count:].any(1, keepdim=True)
     weights = torch.cat((established * (1 - share), regulatory * share), 1)
     self_state = torch.where(
         gene_target[:, None],
@@ -250,6 +269,7 @@ class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
             results.append(result)
         return self.student.body[0](identity) + self.graph_input(torch.cat(results))
 
+    @override
     def forward(self, identity: torch.Tensor, graph: GraphDescriptor) -> torch.Tensor:
         hidden = self.preactivation(identity, graph)
         for layer in list(self.student.body)[1:]:

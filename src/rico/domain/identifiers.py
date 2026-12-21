@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-from typing import Literal, Self
+from typing import Literal, NamedTuple, Self
 from urllib.parse import urlencode
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.files import FileSource, open_binary
 from rico.hashing import sha256_bytes
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.serialization import canonical_model_json_bytes
@@ -29,23 +29,31 @@ UNIPROT_FIELDS = (
 )
 UNIPROT_SEARCH_URL = "https://rest.uniprot.org/uniprotkb/search"
 
-# The source atlas labels these cells HSPA14, while its historical Ensembl ID now
-# belongs to MSANTD7 in HGNC. The perturbation label is the reviewed authority for
-# this one source annotation error.
-REVIEWED_ENSEMBL_OVERRIDES = {
-    ("HSPA14", "ENSG00000284024"): "HGNC:29526",
-}
 
-# These source identifiers no longer appear on the current HGNC records selected
-# by their reviewed perturbation labels. Listing them prevents an arbitrary
-# valid-looking Ensembl identifier from being accepted as historical evidence.
-REVIEWED_HISTORICAL_ENSEMBL_IDS = {
-    ("ARHGAP11B", "ENSG00000284906"): "HGNC:15782",
-    ("F8A1", "ENSG00000277203"): "HGNC:3547",
-    ("HIST2H2AA3", "ENSG00000203812"): "HGNC:4736",
-    ("MTRNR2L1", "ENSG00000256618"): "HGNC:37155",
-    ("SOD2", "ENSG00000112096"): "HGNC:11180",
-    ("TBCE", "ENSG00000285053"): "HGNC:11582",
+class ReviewedIdentity(NamedTuple):
+    """What HGNC must report for a reviewed atlas symbol and Ensembl ID.
+
+    The current ID belongs to the perturbation target. The owners are the
+    HGNC records that now carry the Ensembl ID printed in the atlas.
+    """
+
+    hgnc_id: str
+    current_ensembl: str | None
+    atlas_id_owners: frozenset[str] = frozenset()
+
+
+# Six atlas IDs are absent from the pinned HGNC release. The seventh
+# belongs to MSANTD7, although the atlas names HSPA14 as the target.
+REVIEWED_IDENTITIES = {
+    ("ARHGAP11B", "ENSG00000284906"): ReviewedIdentity("HGNC:15782", "ENSG00000285077"),
+    ("F8A1", "ENSG00000277203"): ReviewedIdentity("HGNC:3547", "ENSG00000288722"),
+    ("HIST2H2AA3", "ENSG00000203812"): ReviewedIdentity("HGNC:4736", "ENSG00000288825"),
+    ("HSPA14", "ENSG00000284024"): ReviewedIdentity(
+        "HGNC:29526", "ENSG00000187522", frozenset({"HGNC:56248"})
+    ),
+    ("MTRNR2L1", "ENSG00000256618"): ReviewedIdentity("HGNC:37155", None),
+    ("SOD2", "ENSG00000112096"): ReviewedIdentity("HGNC:11180", "ENSG00000291237"),
+    ("TBCE", "ENSG00000285053"): ReviewedIdentity("HGNC:11582", "ENSG00000284770"),
 }
 
 ResolutionRoute = Literal[
@@ -324,8 +332,8 @@ def _validate_request_chunks(
 
 
 def build_k562_gene_catalog(
-    slim_h5ad: Path,
-    hgnc_json: Path,
+    slim_h5ad: FileSource,
+    hgnc_json: FileSource,
 ) -> tuple[
     GeneCatalog,
     K562PerturbationIdentityMap,
@@ -382,12 +390,8 @@ def build_k562_gene_catalog(
             )
         )
 
-    reviewed_mismatches = {
-        *REVIEWED_HISTORICAL_ENSEMBL_IDS,
-        *REVIEWED_ENSEMBL_OVERRIDES,
-    }
-    if used_mismatches != reviewed_mismatches:
-        missing = sorted(reviewed_mismatches.difference(used_mismatches))
+    if used_mismatches != REVIEWED_IDENTITIES.keys():
+        missing = sorted(REVIEWED_IDENTITIES.keys() - used_mismatches)
         raise ValueError(f"reviewed Ensembl mismatches were not exercised: {missing}")
 
     catalog = GeneCatalog(genes=tuple(genes))
@@ -396,9 +400,9 @@ def build_k562_gene_catalog(
     return catalog, identity_map, request_manifest
 
 
-def _read_target_pairs(slim_h5ad: Path) -> tuple[tuple[str, str], ...]:
+def _read_target_pairs(slim_h5ad: FileSource) -> tuple[tuple[str, str], ...]:
     """Read and validate the unique perturbation identities from the slim atlas."""
-    with FastH5ADLoader(slim_h5ad) as atlas:
+    with open_binary(slim_h5ad) as stream, FastH5ADLoader(stream) as atlas:
         source_labels = tuple(str(value) for value in atlas.read_obs_column("gene"))
         source_ensembl_ids = tuple(
             str(value).split(".", maxsplit=1)[0]
@@ -426,9 +430,10 @@ def _read_target_pairs(slim_h5ad: Path) -> tuple[tuple[str, str], ...]:
     return target_pairs
 
 
-def _read_hgnc_records(hgnc_json: Path) -> tuple[HgncRecord, ...]:
+def _read_hgnc_records(hgnc_json: FileSource) -> tuple[HgncRecord, ...]:
     """Read the HGNC response documents from one verified complete-set body."""
-    payload = json.loads(hgnc_json.read_text(encoding="utf-8"))
+    with open_binary(hgnc_json) as stream:
+        payload = json.load(stream)
     response = payload.get("response")
     if not isinstance(response, dict):
         raise ValueError("HGNC complete set lacks a response object")
@@ -453,7 +458,14 @@ def _index_hgnc_records(
     previous_lists: dict[str, list[HgncRecord]] = {}
     alias_lists: dict[str, list[HgncRecord]] = {}
     ensembl_lists: dict[str, list[HgncRecord]] = {}
+    seen_ids: set[str] = set()
     for record in records:
+        hgnc_id = _required_scalar(record, "hgnc_id")
+        if record.get("status") != "Approved":
+            raise ValueError(f"HGNC record {hgnc_id} lacks approved status")
+        if hgnc_id in seen_ids:
+            raise ValueError(f"HGNC complete set repeats ID {hgnc_id}")
+        seen_ids.add(hgnc_id)
         symbol = _required_scalar(record, "symbol")
         if symbol in approved:
             raise ValueError(f"HGNC complete set repeats approved symbol {symbol!r}")
@@ -517,22 +529,26 @@ def _source_ensembl_status(
     by_ensembl: Mapping[str, tuple[HgncRecord, ...]],
     used_mismatches: set[tuple[str, str]],
 ) -> SourceEnsemblStatus:
-    """Classify one atlas Ensembl ID or enforce its reviewed conflict override."""
-    if source_ensembl == canonical_ensembl:
-        return "current"
-    mismatch_key = (source_label, source_ensembl)
-    if REVIEWED_HISTORICAL_ENSEMBL_IDS.get(mismatch_key) == hgnc_id:
-        used_mismatches.add(mismatch_key)
-        return "historical"
-    if REVIEWED_ENSEMBL_OVERRIDES.get(mismatch_key) == hgnc_id:
-        used_mismatches.add(mismatch_key)
-        return "reviewed_override"
-    owners = by_ensembl.get(source_ensembl, ())
-    owner_symbols = sorted(_required_scalar(record, "symbol") for record in owners)
-    raise ValueError(
-        f"source Ensembl ID {source_ensembl} for {source_label!r} currently belongs "
-        f"to {owner_symbols}; no reviewed override selects {hgnc_id}"
+    """Accept a unique HGNC match or the exact assignments reviewed for K562.
+
+    Checking both IDs catches a reassigned historical ID even when the
+    perturbation symbol still resolves to the same gene.
+    """
+    owners = frozenset(
+        _required_scalar(record, "hgnc_id")
+        for record in by_ensembl.get(source_ensembl, ())
     )
+    if source_ensembl == canonical_ensembl and owners == {hgnc_id}:
+        return "current"
+    key = (source_label, source_ensembl)
+    observed = ReviewedIdentity(hgnc_id, canonical_ensembl, owners)
+    if REVIEWED_IDENTITIES.get(key) != observed:
+        raise ValueError(
+            f"Atlas {source_label} ({source_ensembl}) has owners {sorted(owners)}. "
+            f"Found no reviewed override for {hgnc_id} ({canonical_ensembl})"
+        )
+    used_mismatches.add(key)
+    return "reviewed_override" if owners else "historical"
 
 
 def _build_uniprot_manifest(

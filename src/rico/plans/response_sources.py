@@ -3,18 +3,53 @@
 from __future__ import annotations
 
 from viper.authoring import StageDraft, StageInputDraft, stage
-from viper.outputs import StageOutputs
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.config import ControlStateProjectionConfig
+from rico.config import ResponseSettings
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.plans.mil import artifact
 from rico.stages.response_sources import (
+    GeometryConfig,
+    PopulationConfig,
     ResponseSplitConfig,
+    benchmark_truth,
     control_state,
     perturbation_splits,
     response_geometry,
     response_populations,
 )
+
+
+def declare_benchmark_truth(
+    *,
+    raw_atlas: StageInputDraft,
+    slim_atlas: StageInputDraft,
+    control_state: StageInputDraft,
+    population_responses: StageInputDraft,
+    partitions: StageInputDraft,
+) -> StageDraft:
+    """Measure the global-control HOLD responses once for both models."""
+    return stage(
+        benchmark_truth,
+        stage_id="build_benchmark_truth",
+        inputs={
+            "raw_atlas": raw_atlas,
+            "slim_atlas": slim_atlas,
+            "control_state": control_state,
+            "population_responses": population_responses,
+            "partitions": partitions,
+        },
+        outputs={
+            "truth": output(
+                relative_path="truth/hold.npz", data_role=DataRole.BENCHMARK
+            ),
+            "split": output(
+                relative_path="truth/hold_split.npz", data_role=DataRole.BENCHMARK
+            ),
+        },
+        input_roots="download",
+        reuse="verified",
+    )
 
 
 def declare_response_source_pipeline(
@@ -25,6 +60,7 @@ def declare_response_source_pipeline(
     control_program_bank_metadata: StageInputDraft,
     response_program_panel: StageInputDraft,
     partitions: PerturbationSplitOrder,
+    settings: ResponseSettings = ResponseSettings(),
 ) -> dict[str, StageDraft]:
     """Reconstruct the adopted FIT/TUNE responses from download-rooted measurements."""
     splits = stage(
@@ -32,31 +68,43 @@ def declare_response_source_pipeline(
         stage_id="build_perturbation_splits",
         config=ResponseSplitConfig(partitions=partitions),
         inputs={"slim_atlas": slim_atlas},
-        outputs=StageOutputs(perturbation_splits=artifact("splits/perturbations.json")),
+        outputs={
+            "perturbation_splits": output(
+                relative_path="splits/perturbations.json", data_role=DataRole.TRAIN
+            )
+        },
         input_roots="download",
         reuse="verified",
     )
     projection = stage(
         control_state,
         stage_id="build_control_state_projection",
-        config=ControlStateProjectionConfig(max_iterations=1500),
+        config=settings.projection,
         inputs={
             "slim_atlas": slim_atlas,
             "control_program_bank": control_program_bank,
             "control_program_bank_metadata": control_program_bank_metadata,
             "perturbation_splits": splits.outputs["perturbation_splits"],
         },
-        outputs=StageOutputs(
-            control_state=artifact("control/control_state.npz"),
-            control_state_metadata=artifact("control/control_state.json"),
-        ),
+        outputs={
+            "control_state": output(
+                relative_path="control/control_state.npz", data_role=DataRole.TRAIN
+            ),
+            "control_state_metadata": output(
+                relative_path="control/control_state.json", data_role=DataRole.TRAIN
+            ),
+        },
         input_roots="download",
         reuse="verified",
     )
     populations = stage(
         response_populations,
         stage_id="build_response_populations",
-        config=ResponseSplitConfig(partitions=partitions),
+        config=PopulationConfig(
+            partitions=partitions,
+            projection=settings.projection,
+            transport=settings.transport if settings.subtraction == "matched" else None,
+        ),
         inputs={
             "raw_atlas": raw_atlas,
             "slim_atlas": slim_atlas,
@@ -66,27 +114,34 @@ def declare_response_source_pipeline(
             "control_program_bank_metadata": control_program_bank_metadata,
             "response_program_panel": response_program_panel,
         },
-        outputs=StageOutputs(
-            population_responses=artifact(
-                "responses/population_responses.npz", "validation"
+        outputs={
+            "population_responses": output(
+                relative_path="responses/population_responses.npz",
+                data_role=DataRole.TUNE,
             ),
-            mil_cell_residuals=artifact("responses/mil_cells.npy", "validation"),
-        ),
+            "mil_cell_residuals": output(
+                relative_path="responses/mil_cells.npy", data_role=DataRole.TUNE
+            ),
+        },
         input_roots="download",
         reuse="verified",
     )
     geometry = stage(
         response_geometry,
         stage_id="fit_response_geometry",
-        config=ResponseSplitConfig(partitions=partitions),
+        config=GeometryConfig(partitions=partitions, geometry=settings.geometry),
         inputs={
             "population_responses": populations.outputs["population_responses"],
             "mil_cell_residuals": populations.outputs["mil_cell_residuals"],
         },
-        outputs=StageOutputs(
-            response_geometry=artifact("responses/response_geometry.pt", "validation"),
-            cell_pool=artifact("responses/cell_pool.pt", "validation"),
-        ),
+        outputs={
+            "response_geometry": output(
+                relative_path="responses/response_geometry.pt", data_role=DataRole.TUNE
+            ),
+            "cell_pool": output(
+                relative_path="responses/cell_pool.pt", data_role=DataRole.TUNE
+            ),
+        },
         input_roots="download",
         reuse="verified",
     )
@@ -95,4 +150,11 @@ def declare_response_source_pipeline(
         "build_control_state_projection": projection,
         "build_response_populations": populations,
         "fit_response_geometry": geometry,
+        "build_benchmark_truth": declare_benchmark_truth(
+            raw_atlas=raw_atlas,
+            slim_atlas=slim_atlas,
+            control_state=projection.outputs["control_state"],
+            population_responses=populations.outputs["population_responses"],
+            partitions=splits.outputs["perturbation_splits"],
+        ),
     }

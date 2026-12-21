@@ -1,36 +1,41 @@
-[build-system]
-requires = ["setuptools>=75"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "rico"
 version = "0.1.0"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
-    "anndata>=0.12,<0.13",
-    "httpx>=0.28,<0.29",
-    "h5py>=3.14,<4",
-    "numpy>=2.2,<3",
-    "pandas>=2.2,<3",
-    "scipy>=1.15,<2",
-    "pydantic>=2.12,<3",
-    "scanpy>=1.12,<1.13",
-    "scikit-learn>=1.7,<2",
-    "scikit-misc>=0.5,<0.6",
-    "torch>=2.8,<3",
-    "viper-provenance[gcs] @ git+https://github.com/pvd232/viper.git@a6bc9452a04796fa17397896903bdc13e8afd8bb",
+  "anndata>=0.12,<0.13",
+  "h5py>=3.14,<4",
+  "httpx>=0.28,<0.29",
+  "numpy>=2.2,<3",
+  "pandas>=2.2,<3",
+  "pydantic>=2.12,<3",
+  "scanpy>=1.12,<1.13",
+  "scikit-learn>=1.7,<2",
+  "scikit-misc>=0.5,<0.6",
+  "scipy>=1.15,<2",
+  "torch>=2.8,<3",
+  "viper-provenance[gcs,torch] @ git+https://github.com/pvd232/viper.git@42a552133f6925797b0cd275e8b7ed798ae0ff71",
 ]
 
 [project.optional-dependencies]
 inputs = ["rdflib>=7,<8"]
 test = ["pyyaml>=6,<7", "jsonschema>=4.25,<5", "pyright>=1.1,<2", "pyrefly>=1.3,<2", "pytest>=9,<10", "ruff>=0.13,<0.14"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[dependency-groups]
+# Install the input readers and validation tools in a development checkout.
+dev = ["rico[inputs,test]"]
 
-[tool.pytest.ini_options]
-pythonpath = ["src"]
-norecursedirs = ["archive", ".git", ".venv"]
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.pyrefly]
+preset = "strict"
+python-interpreter-path = ".venv/bin/python"
+search-path = ["src", "."]
+
+[tool.pyrefly.errors]
+implicit-any-parameter = "error"
 
 [tool.pyright]
 include = ["src"]
@@ -40,14 +45,33 @@ venv = ".venv"
 reportImportCycles = "error"
 reportMissingParameterType = "error"
 
+[tool.pytest.ini_options]
+norecursedirs = ["archive", ".git", ".venv"]
+pythonpath = ["src"]
+
 [tool.ruff.lint]
 select = ["ANN", "C90", "E4", "E7", "E9", "F", "I"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN"]
 
-[tool.pyrefly]
-search-path = ["src", "."]
+[tool.setuptools.packages.find]
+where = ["src"]
 
-[tool.pyrefly.errors]
-implicit-any-parameter = "error"
+[tool.uv]
+# Keep the scientific and validation packages aligned with the L4 replay.
+constraint-dependencies = [
+  "torch==2.14.0",
+  "numpy==2.5.3",
+  "scipy==1.18.1",
+  "anndata==0.12.19",
+  "pandas==2.3.3",
+  "h5py==3.16.0",
+  "scanpy==1.12.4",
+  "scikit-learn==1.9.1",
+  "scikit-misc==0.5.2",
+]
+
+[tool.uv.extra-build-variables]
+# VIPER builds its native kernels with the system C compiler on the L4 VM.
+viper-provenance = { CC = "gcc" }

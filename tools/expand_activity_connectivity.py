@@ -67,7 +67,8 @@ def _read_regulatory_evidence(
     Counter[str],
 ]:
     """Restore curated regulatory edges and explicit transcription complexes."""
-    evidence, signs, complexes = set(), defaultdict(set), {}
+    evidence, signs = set(), defaultdict(set)
+    complexes: dict[str, list[str]] = {}
     unresolved = Counter()
     sources = {str(hgnc): HGNC_SHA}
     for label in ("signed", "unsigned"):

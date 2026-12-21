@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import gc
 import json
-import os
 import time
 from pathlib import Path
 from typing import Any, cast
@@ -16,15 +15,15 @@ import torch
 
 from rico.config import MatchedControlTransportConfig, ResponseProgramBankConfig
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.control import (
+    ControlPredictorConfig,
+    _fit_distribution_mlp,
+    _load_family,
+    _mean_cluster_targets_by_perturbation,
+)
 from rico.domain.control_predictor import build_control_components
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder, _load_program_bank
-from rico.domain.ctrl19_holdout import (
-    Ctrl19HoldoutConfig,
-    _fit_distribution_mlp,
-    _load_family64,
-    _mean_cluster_targets_by_perturbation,
-)
 from rico.domain.matched_control_residuals import (
     _pairwise_squared_distances,
     _sinkhorn_plan,
@@ -46,6 +45,7 @@ from rico.stages.priors.family import fit_annotation_coordinates
 from tools.run_txpert_split import (
     hopfield_inputs,
     invoke,
+    link_mil_priors,
     mil_inputs,
     train_hopfield,
     train_mil,
@@ -185,7 +185,8 @@ def rebuild_transport(
         shape=(fit_count, len(genes)),
     )
     offset = 0
-    means, anchors = [], []
+    means: list[np.ndarray] = []
+    anchors: list[np.ndarray] = []
     started = time.monotonic()
     for number, (name, rows) in enumerate(zip(names, group_rows, strict=True)):
         saved = output / "groups" / f"{number:04d}.npz"
@@ -350,19 +351,21 @@ def prepare_shared(
             )
             for split_name in ("fit", "tune")
         ]
-        features = _load_family64(
+        features = _load_family(
             control_family, partitions.fit, partitions.tune, partitions.hold
         )
         probabilities, weights, epoch, tune = _fit_distribution_mlp(
             features,
             targets[0],
             targets[1],
-            Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only"),
+            ControlPredictorConfig(device="cuda", refit_scope="fit_only"),
         )
         arrays.update(weights)
         for split_name in ("fit", "tune", "hold"):
             arrays["cluster_probability_" + split_name] = probabilities[split_name]
-        arrays["ctrl19_hold"] = probabilities["hold"] @ arrays["cluster_decoder"]
+        arrays["control_hold" if "control_fit" in arrays else "ctrl19_hold"] = (
+            probabilities["hold"] @ arrays["cluster_decoder"]
+        )
         write_deterministic_npz(distribution, **arrays)
         write_json(
             output / "control_distribution.json",
@@ -444,10 +447,7 @@ def main() -> None:
         directory = args.output / "artifacts" / model
         directory.mkdir(parents=True, exist_ok=True)
         if model == "mil":
-            for name in ("genept.pt", "ppi112.pt", "process.npz", "regulatory.npz"):
-                destination = directory / name
-                if not destination.exists():
-                    os.link(args.baseline / "artifacts/mil" / name, destination)
+            link_mil_priors(args.baseline, directory)
             files = mil_inputs(source, shared, directory)
         else:
             files = hopfield_inputs(shared, directory)

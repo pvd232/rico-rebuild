@@ -10,10 +10,10 @@ from rico.priors.depmap import build_depmap_relation
 
 @build(config=BuildConfig)
 def depmap_relation(context: StageContext[BuildConfig]) -> None:
-    """Join exact Entrez IDs and preserve the source-independent graph relation."""
+    """Use Entrez IDs to join DepMap gene effects to the K562 catalog."""
     build_depmap_relation(
-        context.inputs["source"],
-        context.inputs["catalog"],
+        context.input_file("source"),
+        context.input_file("catalog"),
         context.outputs["relation"],
         context.outputs["metadata"],
     )

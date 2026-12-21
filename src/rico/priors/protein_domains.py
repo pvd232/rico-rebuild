@@ -17,13 +17,14 @@ from rico.domain.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )
+from rico.files import BinaryInput
 from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import (
     UniProtFeatureRow,
     UniProtFeatureSourceIndex,
     UniProtResponseChunkIndex,
-    read_uniprot_feature_rows,
+    parse_uniprot_feature_rows,
 )
 from rico.serialization import canonical_model_json_bytes
 
@@ -268,10 +269,10 @@ class ProteinDomainComparisonReport(BaseModel):
 
 
 def load_protein_domain_inputs(
-    gene_catalog_path: Path,
-    request_manifest_path: Path,
-    source_index_path: Path,
-    response_paths: Mapping[str, Path],
+    gene_catalog_path: Path | BinaryInput,
+    request_manifest_path: Path | BinaryInput,
+    source_index_path: Path | BinaryInput,
+    response_paths: Mapping[str, Path | BinaryInput],
 ) -> tuple[
     GeneCatalog,
     UniProtFeatureRequestManifest,
@@ -336,7 +337,7 @@ def _validate_source_bindings(
 def _load_feature_chunk(
     request: UniProtRequestChunk,
     indexed: UniProtResponseChunkIndex,
-    path: Path,
+    path: Path | BinaryInput,
 ) -> tuple[UniProtFeatureRow, ...]:
     """Verify and parse one indexed UniProt response chunk."""
     raw = path.read_bytes()
@@ -346,7 +347,7 @@ def _load_feature_chunk(
         )
     if sha256_bytes(raw) != indexed.sha256:
         raise ValueError(f"UniProt response SHA-256 changed for {request.request_id}")
-    rows = read_uniprot_feature_rows(path)
+    rows = parse_uniprot_feature_rows(raw)
     returned = tuple(row.accession for row in rows)
     if returned != indexed.returned_accessions:
         raise ValueError(f"UniProt response rows changed for {request.request_id}")

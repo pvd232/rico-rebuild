@@ -65,3 +65,17 @@ def test_state_comparison_ignores_mapping_order_and_detects_optimizer_drift() ->
     assert not result["exact"]
     assert result["differences"][0]["path"] == "root.optimizer.moment"
     assert result["differences"][0]["max_absolute_error"] == 0.5
+
+
+def test_equal_missing_targets_cannot_hide_an_invalid_row(tmp_path: Path) -> None:
+    """Both archives may contain the same missing value and still compare equal."""
+    path = tmp_path / "invalid.npz"
+    np.savez(
+        path,
+        prediction=[[1.0, 2.0]],
+        target=[[1.0, np.nan]],
+        perts=["A"],
+        genes=["x", "y"],
+    )
+    with pytest.raises(ValueError, match="Targets must be finite"):
+        compare_arrays(path, path)

@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from viper.authoring import DownloadSpecDraft
+from viper.roles import DataRole
 
 from rico.commands.certify_mil import (
     FrozenMILBundle,
@@ -88,7 +89,7 @@ def test_bundle_declares_exact_bytes_and_separates_benchmark_files() -> None:
         assert request.expected_body_bytes == 100
         assert request.credentials is not None
         assert stage.spec.outputs["source"].data_role == (
-            "validation" if name in DATASET_FILES["mil"] else "benchmark"
+            DataRole.TUNE if name in DATASET_FILES["mil"] else DataRole.BENCHMARK
         )
 
 

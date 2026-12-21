@@ -2,55 +2,105 @@
 
 import json
 from pathlib import Path
-from types import SimpleNamespace
-from typing import cast
+from unittest.mock import Mock, patch
 
 import pytest
-from viper.authoring import InternalSpecDraft, RunPlanDraft
-from viper.execution.results import RunResult
-from viper.references import GcsFileRef
+from pydantic import TypeAdapter
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.authoring import ComputationDraft, input
+from viper.references import is_gcs_file
+from viper.roles import DataRole
 
-from rico.commands import rebuild_hopfield_inputs
+from rico.commands import reconstruct
+from rico.plans.atlas_foundation import K562_GWPS_REQUEST
 from rico.plans.mil import declare_training_pipeline
-from rico.plans.model_inputs import DATASET_FILES, ModelName, load_model_inputs
+from rico.plans.model_inputs import (
+    DATASET_FILES,
+    ModelName,
+    load_model_inputs,
+    read_references,
+    write_references,
+)
 from rico.stages.mil.config import MILTrainConfig
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("model", ("mil", "hopfield"))
-def test_sources_are_portable_reconstruction_references(model: ModelName) -> None:
-    """Bind final assemblies instead of downloads of historical prepared bundles."""
-    inputs = load_model_inputs(
-        ROOT / f"archive/configs/inputs/{model}_filtered_ot_20261005.json", model
+def archived_pointers(model: ModelName) -> dict[str, ArtifactPointer]:
+    """Represent archived GCS file locations in the current pointer schema for tests.
+
+    This checks the saved SHA-256, size and stage selection without fetching
+    historical training data. The production loader only accepts current pointers.
+    """
+    raw = json.loads(
+        (ROOT / f"archive/configs/inputs/{model}_filtered_ot_20261005.json").read_text()
     )
+    pointers: dict[str, ArtifactPointer] = {}
+    for name, ref in raw.items():
+        run = ref["run"]
+        address = run.pop("stored_at")
+        path = address.pop("path")
+        run["stored_at"] = {"snapshot": address, "path": path}
+        pointers[name] = ArtifactPointer.model_validate(
+            {"run": run, "artifact": ref["artifact"]}
+        )
+        assert ref["data_role"] == (
+            "validation" if name in DATASET_FILES[model] else "benchmark"
+        )
+    return pointers
+
+
+@pytest.mark.parametrize("model", ("mil", "hopfield"))
+def test_sources_are_portable_reconstruction_references(
+    model: ModelName, tmp_path: Path
+) -> None:
+    """The producer determines the role of every selected output."""
+    pointers = archived_pointers(model)
+    path = tmp_path / "inputs.json"
+    write_references(path, pointers)
+    artifacts = [
+        Mock(
+            pointer=pin,
+            data_role=DataRole.TUNE
+            if name in DATASET_FILES[model]
+            else DataRole.BENCHMARK,
+        )
+        for name, pin in pointers.items()
+    ]
+
+    with patch("rico.plans.model_inputs.artifact", side_effect=artifacts) as resolve:
+        inputs = load_model_inputs(path, model)
+    assert [call.args[0] for call in resolve.call_args_list] == list(pointers.values())
     for name, value in inputs.items():
-        assert isinstance(value.run.stored_at, GcsFileRef)
+        assert is_gcs_file(value.pointer.run.stored_at)
+        assert value.pointer == pointers[name]
         if name in DATASET_FILES[model]:
-            assert value.artifact.stage_id == f"build_{model}_dataset"
-            assert value.data_role == "validation"
+            assert value.pointer.artifact.stage_id == f"build_{model}_dataset"
+            assert value.data_role == DataRole.TUNE
         else:
-            assert value.artifact.stage_id == "build_benchmark_truth"
-            assert value.data_role == "benchmark"
+            assert value.pointer.artifact.stage_id == "build_benchmark_truth"
+            assert value.data_role == DataRole.BENCHMARK
 
 
 def test_missing_source_fails_before_constructing_model_plan(tmp_path: Path):
     """Require every reconstructed component before execution can begin."""
-    inputs = json.loads(
-        (ROOT / "archive/configs/inputs/mil_filtered_ot_20261005.json").read_text()
-    )
+    inputs = archived_pointers("mil")
     del inputs["dependency"]
     path = tmp_path / "inputs.json"
-    path.write_text(json.dumps(inputs))
-    with pytest.raises(ValueError, match="required dataset"):
+    write_references(path, inputs)
+    with (
+        patch("rico.plans.model_inputs.artifact"),
+        pytest.raises(ValueError, match="required dataset"),
+    ):
         load_model_inputs(path, "mil")
 
 
 def test_mil_uses_shared_family_and_requires_download_ancestry():
-    """Keep the assembled Family64 and exclude HOLD truth from the training graph."""
-    inputs = load_model_inputs(
-        ROOT / "archive/configs/inputs/mil_filtered_ot_20261005.json", "mil"
-    )
+    """Keep the assembled Family and exclude HOLD truth from the training graph."""
+    inputs = {
+        name: input(name, path=f"inputs/{filename}", data_role=DataRole.TUNE)
+        for name, filename in DATASET_FILES["mil"].items()
+    }
     stages, training, _ = declare_training_pipeline(
         {
             name: inputs[name]
@@ -65,65 +115,179 @@ def test_mil_uses_shared_family_and_requires_download_ancestry():
         MILTrainConfig(),
     )
     for stage in stages:
-        assert isinstance(stage.spec, InternalSpecDraft)
+        assert isinstance(stage.spec, ComputationDraft)
         assert stage.spec.input_roots == "download"
     assert "benchmark_truth" not in training.spec.inputs
     assert "memberships" not in training.spec.inputs
-    assert "fit_family64" not in {stage.stage_id for stage in stages}
+    assert "fit_family" not in {stage.stage_id for stage in stages}
     assert "annotation_memberships" not in {stage.stage_id for stage in stages}
 
 
 @pytest.mark.parametrize(
-    "name,role", (("response_data", "eval"), ("benchmark_truth", "validation"))
+    "name,role", (("response_data", DataRole.TEST), ("benchmark_truth", DataRole.TUNE))
 )
-def test_reconstructed_inputs_reject_role_changes(tmp_path: Path, name: str, role: str):
+def test_reconstructed_inputs_reject_role_changes(
+    tmp_path: Path, name: str, role: DataRole
+):
     """Reject evaluation inputs in training and benchmark-truth downgrades."""
-    inputs = json.loads(
-        (ROOT / "archive/configs/inputs/mil_filtered_ot_20261005.json").read_text()
-    )
-    inputs[name]["data_role"] = role
+    pointers = archived_pointers("mil")
     path = tmp_path / "inputs.json"
-    path.write_text(json.dumps(inputs))
-    with pytest.raises(ValueError, match="artifact role differs"):
+    write_references(path, pointers)
+    resolved = {
+        k: Mock(
+            data_role=DataRole.TUNE if k in DATASET_FILES["mil"] else DataRole.BENCHMARK
+        )
+        for k in pointers
+    }
+    resolved[name].data_role = role
+    with (
+        patch("rico.plans.model_inputs.artifact", side_effect=list(resolved.values())),
+        pytest.raises(ValueError, match="artifact role differs"),
+    ):
         load_model_inputs(path, "mil")
 
 
 @pytest.mark.parametrize("reuse_truth", (False, True))
 def test_hopfield_assembly_reuses_saved_benchmark_truth(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reuse_truth: bool
+    tmp_path: Path, reuse_truth: bool
 ) -> None:
-    """Reuse exact benchmark references while excluding the raw-Atlas truth stage."""
-    current = load_model_inputs(
-        ROOT / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
-    )
-    benchmark = {name: current[name] for name in ("benchmark_split", "benchmark_truth")}
-    destination = tmp_path / "run/resolved.yaml"
-    destination.parent.mkdir()
-
-    def fake_run(draft: RunPlanDraft | Path, **kwargs: object) -> RunResult:
-        """Observe stage selection without fetching data or fitting a model."""
-        assert isinstance(draft, RunPlanDraft)
-        stages = draft.experiment.variants["canonical"].stages
-        assert list(stages) == (
-            ["build_hopfield_dataset"]
-            if reuse_truth
-            else ["build_hopfield_dataset", "build_benchmark_truth"]
-        )
-        return cast(
-            RunResult,
-            SimpleNamespace(
-                status="succeeded", path=destination, reference=current["responses"].run
-            ),
-        )
-
-    monkeypatch.setattr(rebuild_hopfield_inputs.execution, "run", fake_run)
-    result = rebuild_hopfield_inputs.execute(
-        ROOT,
-        ROOT / "configs/inputs/control_comparison_hopfield.json",
-        benchmark_inputs=benchmark if reuse_truth else None,
-    )
-    assembled = load_model_inputs(result, "hopfield")
+    """Reuse exact benchmark references while excluding the raw-atlas truth stage."""
+    current = archived_pointers("hopfield")
+    benchmark = {
+        name: Mock(pointer=current[name], data_role=DataRole.BENCHMARK)
+        for name in ("benchmark_split", "benchmark_truth")
+    }
+    source = ROOT / "configs/inputs/control_comparison_hopfield.json"
+    declared = {
+        name: input(name, path=f"inputs/{name}", data_role=DataRole.TRAIN)
+        for name in json.loads(source.read_bytes())
+    }
     if reuse_truth:
-        assert {name: assembled[name] for name in benchmark} == benchmark
-    else:
-        assert assembled["benchmark_truth"].run == current["responses"].run
+        for name in ("raw_atlas", "slim_atlas", "control_state"):
+            del declared[name]
+    reference = current["responses"].run
+    with (
+        patch.object(reconstruct, "resolve_inputs", return_value=declared),
+        patch("rico.commands.compute.plan") as plan,
+        patch(
+            "viper.execution.run",
+            return_value=Mock(
+                status="succeeded", path=tmp_path / "resolved.yaml", reference=reference
+            ),
+        ),
+    ):
+        result = reconstruct.assemble(
+            ROOT,
+            source,
+            model="hopfield",
+            benchmark_inputs=benchmark if reuse_truth else None,
+        )
+    stages = plan.call_args.kwargs["experiment"].variants["canonical"].stages
+    assert list(stages) == (
+        ["build_hopfield_dataset"]
+        if reuse_truth
+        else ["build_hopfield_dataset", "build_benchmark_truth"]
+    )
+    assembled = TypeAdapter(dict[str, ArtifactPointer]).validate_json(
+        result.read_bytes()
+    )
+    assert set(assembled) == set(current)
+    for name in benchmark:
+        if reuse_truth:
+            assert assembled[name] == current[name]
+        else:
+            assert assembled[name].run == reference
+            assert assembled[name].artifact.stage_id == "build_benchmark_truth"
+
+
+def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:
+    """The new run owns the QC mask and panels, while the raw file keeps its producer."""
+    references = archived_pointers("hopfield")
+    original = ArtifactPointer(
+        run=references["responses"].run,
+        artifact=StageArtifactRef(
+            stage_id="download_k562_gwps", artifact_name="raw_atlas"
+        ),
+    )
+    saved = tmp_path / "atlas.json"
+    saved.write_text(original.model_dump_json())
+    atlas = input("raw_atlas", path="inputs/k562/raw.h5ad", data_role=DataRole.TRAIN)
+    completed = references["benchmark_truth"].run
+    assert original.run != completed
+    with (
+        patch.object(reconstruct, "artifact", return_value=atlas) as resolve,
+        patch.object(
+            reconstruct,
+            "artifact_reference",
+            return_value=Mock(
+                sha256=K562_GWPS_REQUEST.expected_body_sha256,
+                bytes=K562_GWPS_REQUEST.expected_body_bytes,
+            ),
+        ),
+        patch(
+            "viper.execution.run",
+            return_value=Mock(
+                status="succeeded", path=tmp_path / "resolved.yaml", reference=completed
+            ),
+        ),
+    ):
+        result = reconstruct.build_foundation(
+            ROOT,
+            "reuse_k562_atlas",
+            raw_atlas=saved,
+            source_catalog=Path("configs/priors/source_catalog.json"),
+            uniprot_pins=Path("configs/priors/uniprot_feature_sources.json"),
+        )
+    resolve.assert_called_once_with(original, root=ROOT)
+    outputs = read_references(result)
+    assert outputs.pop("download_k562_gwps/raw_atlas") == original
+    assert "select_cells/cell_qc" in outputs
+    assert "build_gene_annotations/memberships" in outputs
+    for key, pointer in outputs.items():
+        assert pointer.run == completed
+        assert key == f"{pointer.artifact.stage_id}/{pointer.artifact.artifact_name}"
+
+
+@pytest.mark.parametrize("field", ["sha256", "bytes"])
+def test_atlas_reuse_rejects_another_file_before_building(
+    tmp_path: Path, field: str
+) -> None:
+    """Two runs can name their training output raw_atlas while holding different counts."""
+    saved = tmp_path / "atlas.json"
+    pointer = ArtifactPointer(
+        run=archived_pointers("hopfield")["responses"].run,
+        artifact=StageArtifactRef(
+            stage_id="download_k562_gwps", artifact_name="raw_atlas"
+        ),
+    )
+    saved.write_text(pointer.model_dump_json())
+    atlas = input("raw_atlas", path="inputs/k562/raw.h5ad", data_role=DataRole.TRAIN)
+    file = Mock(
+        sha256=K562_GWPS_REQUEST.expected_body_sha256,
+        bytes=K562_GWPS_REQUEST.expected_body_bytes,
+    )
+    setattr(file, field, "0" * 64 if field == "sha256" else 1)
+    with (
+        patch.object(reconstruct, "artifact", return_value=atlas),
+        patch.object(reconstruct, "artifact_reference", return_value=file),
+        patch("viper.execution.run") as run,
+        pytest.raises(ValueError, match="Figshare file"),
+    ):
+        reconstruct.build_foundation(
+            ROOT,
+            "reuse_k562_atlas",
+            raw_atlas=saved,
+            source_catalog=Path("configs/priors/source_catalog.json"),
+            uniprot_pins=Path("configs/priors/uniprot_feature_sources.json"),
+        )
+    run.assert_not_called()
+
+
+def test_recovered_interaction_pointer_keeps_its_producer(tmp_path: Path) -> None:
+    pointer = archived_pointers("mil")["dependency"]
+    path = tmp_path / "sources.json"
+    write_references(path, {"ppi112": pointer})
+    assert read_references(path) == {"interaction_features": pointer}
+    write_references(path, {"ppi112": pointer, "interaction_features": pointer})
+    with pytest.raises(ValueError, match="Two inputs"):
+        read_references(path)

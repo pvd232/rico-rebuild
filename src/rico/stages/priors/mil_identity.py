@@ -12,12 +12,12 @@ from rico.priors.mil_identity import fit_interaction_identity
 
 @build(config=BuildConfig)
 def interaction_identity(context: StageContext[BuildConfig]) -> None:
-    """Fit the adopted 112-column PPI tail using only the FIT gene partition."""
+    """Fit the 112 STRING principal components on FIT genes and project all splits."""
     result = fit_interaction_identity(
-        context.inputs["interactions"],
-        context.inputs["catalog"],
+        context.input_file("interactions"),
+        context.input_file("catalog"),
         PerturbationSplitOrder.model_validate_json(
-            context.inputs["partitions"].read_bytes()
+            context.input_file("partitions").read_bytes()
         ),
         device="cuda",
     )

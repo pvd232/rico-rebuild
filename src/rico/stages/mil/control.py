@@ -7,7 +7,7 @@ import torch
 from viper.config import EmbedConfig
 from viper.stages import StageContext, embed
 
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, _DistributionMLP
+from rico.domain.control import ControlPredictorConfig, _DistributionMLP
 from rico.domain.mil.inputs import load_tensor_input, read_manifest
 from rico.domain.mil.serialization import save_tensor_file
 
@@ -19,17 +19,25 @@ def predict_control_state(context: StageContext[EmbedConfig]) -> None:
     Preserve the saved standardized values after checking the predictor so
     serialization and CUDA rounding cannot change the prepared training inputs.
     """
-    manifest = read_manifest(context.inputs["manifest"])
+    manifest = read_manifest(context.input_file("manifest"))
     payload = load_tensor_input(
-        "response_data", context.inputs["response_data"], manifest
+        "response_data", context.input_file("response_data"), manifest
     )
-    state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
-    config = Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only")
-    model = _DistributionMLP(state["control_family"].shape[1], config).cuda()
+    state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
     weights = {
         k.removeprefix("mlp."): torch.as_tensor(v, device="cuda")
         for k, v in state["control_model"].items()
     }
+    # Only linear layers have a matrix weight. LayerNorm uses a vector.
+    linear = [v for v in weights.values() if v.ndim == 2]
+    config = ControlPredictorConfig(
+        device="cuda",
+        refit_scope="fit_only",
+        clusters=state["control"]["fit"].shape[1],
+        hidden_width=weights["layers.0.weight"].shape[0],
+        hidden_depth=len(linear) - 1,
+    )
+    model = _DistributionMLP(state["control_family"].shape[1], config).cuda()
     model.load_state_dict(weights, strict=True)
     model.eval()
     with torch.no_grad():

@@ -2,39 +2,45 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.response_populations import normalize_original_counts
+from rico.files import FileSource, open_binary
 
 
 def build_hold_truth(
     *,
-    raw_atlas: Path,
-    slim_atlas: Path,
-    control_state: Path,
-    populations: Path,
+    raw_atlas: FileSource,
+    slim_atlas: FileSource,
+    control_state: FileSource,
+    populations: FileSource,
     partitions: PerturbationSplitOrder,
 ) -> dict[str, np.ndarray]:
     """Subtract the same QC control mean used by FIT and TUNE scoring."""
-    with np.load(populations, allow_pickle=False) as archive:
+    with (
+        open_binary(populations) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         genes = archive["response_gene_ids"].astype(str)
-    with np.load(control_state, allow_pickle=False) as archive:
+    with (
+        open_binary(control_state) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         controls = archive["cell_ids"][archive["split_labels"].astype(str) == "control"]
     if len(controls) == 0:
         raise ValueError("Benchmark truth requires the declared control population")
-    with FastH5ADLoader(slim_atlas) as slim:
+    with open_binary(slim_atlas) as stream, FastH5ADLoader(stream) as slim:
         index = {str(name): row for row, name in enumerate(slim.obs_names)}
         values = slim.read_selected(
             row_idx=np.asarray([index[str(name)] for name in controls]),
             gene_ids=tuple(genes),
         ).values
     control_mean = values.astype(np.float64).mean(0)
-    means, counts = [], []
-    with FastH5ADLoader(raw_atlas) as raw:
+    means: list[np.ndarray] = []
+    counts: list[int] = []
+    with open_binary(raw_atlas) as stream, FastH5ADLoader(stream) as raw:
         labels = raw.read_obs_column("gene").astype(str)
         columns = {str(name): row for row, name in enumerate(raw.var_names)}
         selected = np.asarray([columns[str(name)] for name in genes], dtype=np.int64)

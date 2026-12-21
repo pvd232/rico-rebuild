@@ -8,9 +8,15 @@ import pytest
 import torch
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.mil.inputs import load_response_data, load_tensor_input, read_manifest
+from rico.domain.mil.inputs import (
+    load_response_data,
+    load_tensor_input,
+    proxy_geometry,
+    read_manifest,
+)
 from rico.domain.mil.serialization import file_sha256, save_tensor_file
 from rico.domain.mil.source_inputs import assemble_mil_inputs
+from rico.domain.mil.teacher import CellResponseTeacher, ResidentCellPool
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.mil_sources import SOURCE_FILES
 from rico.plans.model_inputs import DATASET_FILES
@@ -86,7 +92,7 @@ def sources(tmp_path: Path) -> SourceFixture:
     for name, width, field in (
         ("family", 64, "family"),
         ("genept", 64, "features"),
-        ("ppi112", 112, "features"),
+        ("interaction_features", 112, "features"),
     ):
         save_tensor_file(
             inputs[name],
@@ -189,3 +195,54 @@ def test_mil_assembly_rejects_an_old_prior_fit(sources: SourceFixture) -> None:
     save_tensor_file(inputs["genept"], text)
     with pytest.raises(ValueError, match="GenePT fitting population"):
         assemble_mil_inputs(inputs, outputs, device="cpu")
+
+
+def test_independent_family_blocks_and_teacher_dimensions(
+    sources: SourceFixture,
+) -> None:
+    """Keep graph, student and teacher features separate after HGNC reordering."""
+    inputs, outputs, _ = sources
+    main = torch.load(inputs["family"], weights_only=True)
+    family = main["family"].repeat(1, 2)
+    main.update(
+        hgnc_ids=main["hgnc_ids"][::-1],
+        family=family.flip(0),
+        student_family=torch.zeros_like(family),
+        proxy_family=family,
+    )
+    save_tensor_file(inputs["family"], main)
+    assemble_mil_inputs(inputs, outputs, device="cpu")
+    manifest = read_manifest(outputs["manifest"])
+    data = load_response_data(outputs["response_data"], manifest, device="cpu")
+    state = load_tensor_input(
+        "dependency", outputs["dependency"], manifest, device="cpu"
+    )
+    assert torch.equal(state["family"], family)
+    assert "proxy_family" in state and torch.equal(
+        state["proxy_family"], family.flip(0)
+    )
+    geometry = proxy_geometry(data.episodes, data.split_rows, state)
+    torch.testing.assert_close(geometry["similarity"], data.episodes.similarity)
+
+    state["memory_mean"] = state["memory"].mean(0)
+    state["memory_std"] = state["memory"].std(0)
+    state["reliability"] = state["reliability_raw"] = torch.ones(20)
+    state["keys"] = state["anchors"] = torch.zeros(20, 96)
+    state["control"] = {
+        s: torch.ones(len(rows), 3) for s, rows in data.split_rows.items()
+    }
+    env = data.environment(state)
+    student = env.context["student_features"]["fit"]
+    assert torch.count_nonzero(student[:, :128]) == 0
+    assert torch.equal(student[:, 128:], data.identity[:20, 128:])
+    assert torch.equal(env.fit["identity"][:, :128], family[:20])
+    pool = ResidentCellPool(torch.ones(20, 7), torch.arange(21), {})
+    teacher = CellResponseTeacher.from_inputs(data, state, pool, seed=17)
+    key, coefficients = teacher(
+        env.fit["identity"], pool.values[:, None], torch.ones(20, 1, dtype=torch.bool)
+    )
+    assert key.shape == state["anchors"].shape
+    assert coefficients.shape == state["memory"].shape
+    state["memory"] = state["memory"][:, :-1]
+    with pytest.raises(ValueError, match="response basis"):
+        CellResponseTeacher.from_inputs(data, state, pool, seed=17)

@@ -1,9 +1,9 @@
 # Rebuild, train, predict and evaluate
 
-`rico.commands.model_pipeline` connects the existing reconstruction and model
-commands. It writes downstream manifests from each command's returned Viper
-references. Completed commands and training seeds are recorded immediately;
-`--resume` reuses those records instead of repeating their work.
+VIPER reconstructs both datasets in one plan. RICO records the trained
+checkpoint and the inputs required to predict each held-out perturbation.
+
+## Historical checkpoint checks
 
 The integration was tested with small fixtures and the current saved checkpoints
 and predictions on CPU. A subsequent fresh MIL run used the existing frozen
@@ -23,25 +23,106 @@ training reproduced its checkpoint bytes exactly. See the
 [Hopfield certification](HOPFIELD_CERTIFICATION.md) and
 [MIL certification](STRING112_CERTIFICATION.md).
 
-## Independently confirm training from the current prepared inputs
+## Source access
 
-On a configured L4 host with the retained Viper store available, use the saved
-download-run references and a new experiment ID:
+Use the locked environment with aria2c on PATH. The raw replay reads original
+provider files and the archived RICO measurements using RICO_DATA_TOKEN.
+Supply a short-lived Google access token through the process environment.
+The identity needs storage.objects.get on the pinned objects in the
+mantra-mlfg-prod-uscentral1-8e7a bucket. Keep the token out of study files.
 
-```bash
-.venv/bin/python -m rico.commands.publish_hopfield_benchmark \
-  --prepared \
-  --model-inputs experiments/hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json \
-  --experiment-id hopfield_new_confirmation_123457 \
-  --seed 123457 --publish-cloud
+## Choose an experiment
+
+The run command defaults to [the paper study](../configs/studies/paper.json).
+Both models selected whitened RICO control matching with ε = 1 on TUNE.
+They subtract matched controls, add zero correction and use 64 coordinates
+predicted from all 6,766 annotation columns. MIL uses seeds 123464–123466
+and Hopfield uses 123457–123459.
+
+The [keyword experiment](../experiments/hopfield_keywords_20261220/JOURNAL.md)
+kept the KL coefficient at one and the matched expression MSE coefficient at
+443.4873806627321. The paper study holds both coefficients fixed across control
+representations. The calibration stage also reports what the new FIT gradients
+would imply. To use that measurement, set the objective to "calibrated" and
+remove "fixed_mse_weight".
+
+For paired comparisons use `--ablation` with a fresh run ID. The command
+reads the paper study and preserves both seed lists. Each row below names
+one change to the reference fit.
+
+| Model | Argument | Change |
+|---|---|---|
+| Both | `global` | Subtract the mean control profile from each treated cell. |
+| Both | `unwhitened` | Disable whitening only for transport distances. |
+| Both | `epsilon_half` | Reduce the transport entropy penalty from 1 to 0.5. |
+| Hopfield | `kl_only`, `equal_gradient`, `mse_only` | Replace the fixed loss with one of the three objective comparisons. |
+| Hopfield | `restricted_retrieval` | Restrict the candidate counts of FIT perturbations used to predict each query. |
+| MIL | `all_cells` | Train the cell teacher on every FIT cell in each perturbation. |
+
+Use `--model hopfield` or `--model mil` for a comparison specific to one model.
+The original accession URLs identify the 33 UniProt queries. VIPER fetches
+the archived TSV files using the same read credential as the control bank
+and verifies each SHA-256 digest and byte count. The gene panel records
+[BAMI's twelve immediate-early genes](https://github.com/pvd232/bami/blob/c75e01006ffbee2110b04f7bb823a5e0d60c15e4/config/immediate_early_genes.json)
+and their source revision directly in the stage settings.
+
+An explicit study replaces the paper study. Start with a copy of the paper
+file for a paired ablation. The examples below use the underlying recipe defaults.
+
+For a global subtraction example with recipe defaults, save the following as
+`global.json` and run from the repository root.
+
+```json
+{"reconstruction": {"subtraction": "global"}}
 ```
 
-Repeat with seeds `123458` and `123459` and distinct experiment IDs for the
-three-seed comparison. This trains the encoder, selects on TUNE, evaluates HOLD,
-and independently executes the declared model pipeline. Prepared keys, teacher,
-calibration and upstream fits are reused. The
-[archive reference](../experiments/hopfield_certification_20261007/snapshot_archive.json)
-identifies the complete store and runtime needed to restore these input references.
+```bash
+.venv/bin/python -m rico.commands.model_pipeline run --run-id global_comparison --study global.json --train
+```
+
+This changes both the perturbation means and the individual FIT cell
+residuals used for training. Both arms score against global-control
+expression changes. The independent `correction` setting chooses the shift
+added to predictions. Global subtraction requires zero correction.
+
+| Study field | Scientific meaning |
+|---|---|
+| `reconstruction.transport.epsilon` | Entropy penalty for control matching. The paper uses 1.0. The recipe default is 0.5. |
+| `reconstruction.geometry.family_width` | Coordinates predicted from gene annotations, either 64 or 128. |
+| `reconstruction.family_penalty` | Ridge penalty on annotation coefficients. The default is 100000. |
+| `reconstruction.predictor.clusters` | Number of control states predicted for each perturbed gene. |
+| `reconstruction.geometry.farthest_cells` | Maximum number of cells retained per perturbation for distance-based teacher sampling. |
+| `mil.predictor`, `mil.teacher`, `mil.loss` | Optimizer schedules, cell sampling and coefficients for the predictor objective. |
+| `mil.proxy` | Number and temperature of neighboring FIT responses and fraction withheld from the graph during training. |
+| `hopfield.keys`, `hopfield.teacher` | Response projection and target similarity distribution fitted on FIT. |
+| `hopfield.candidate_counts`, `hopfield.temperature_rules` | Ordered search over the number of FIT responses and their weights. TUNE selects the first maximum. |
+| `mil_seeds`, `hopfield_seeds` | Independent training runs, in order. Each MIL seed applies to the teacher and predictor. |
+
+For a smaller Hopfield retrieval search, use this study with
+`--model hopfield`. Here the temperature stays fixed while the number of
+training perturbations contributing to each prediction varies.
+
+```json
+{
+  "hopfield": {
+    "candidate_counts": [10, 25, 50, 100],
+    "temperature_rules": [["fixed_070", {"fixed": 0.07}]]
+  }
+}
+```
+
+Each training record under `experiments/<run-id>/records` stores the
+input pointers, reference recipe path and resolved settings for its seed.
+Use a distinct run ID for changed settings. Replay of a selected checkpoint
+uses its recorded temperature rule. Historical Hopfield checkpoints that
+only store a rule name use the original temperature table.
+
+A training replay needs a MIL teacher with its update settings and a
+Hopfield calibration with the hashes of its FIT inputs. Regenerate older
+preparations by running the source pipeline with a new run ID. The
+`--prepared` training route accepts a matching, fully recorded calibration.
+The [historical archive](../experiments/hopfield_certification_20261007/snapshot_archive.json)
+identifies the original store and runtime.
 
 ## Check the current models without training
 
@@ -57,6 +138,24 @@ loads its encoder state strictly. MIL checks the saved schema and state tensors;
 constructing its complete network requires the prepared inputs and CUDA.
 This command performs no new model forward passes.
 
+## Check training on cached control comparisons
+
+From the checkout root, use the saved FIT tensors, gene coordinates and
+validation targets from the control comparison. The paper study supplies
+the training settings. The prepared directory fixes the control matching
+and annotation fits. Use a fresh output directory for each check.
+
+```bash
+.venv/bin/python -m tools.check_prepared_models --model hopfield --all-seeds \
+  --prepared "$WORK/sensitivity/R1_100" --targets "$WORK/M" --output experiments/dev_hop
+.venv/bin/python -m tools.check_prepared_models --model mil \
+  --prepared "$WORK/sensitivity/R1_100" --targets "$WORK/M" --output experiments/dev_mil
+```
+
+These commands train directly on CUDA, select on TUNE and rescore the
+selected checkpoint on HOLD. They skip source downloads and VIPER benchmark
+confirmation. Use the source pipeline below for an independent replay.
+
 ## Reconstruct inputs
 
 Run numerical reconstruction on a configured Linux CUDA host with the project
@@ -68,27 +167,37 @@ environment, sufficient storage, and access to the source objects referenced in
   --model both --run-id source_rebuild
 ```
 
-The command obtains the source foundation, uses the existing control-program
-bank by default, and connects response reconstruction, main Family64, the
+VIPER freezes one reconstruction plan. It obtains the source foundation, uses the existing control-program
+bank by default, and connects response reconstruction, shared gene family coordinates, the
 separate control predictor, the response dictionary, MIL priors, and final
-assemblies. The shared benchmark truth is produced with Hopfield assembly.
-Both datasets are assembled; `--model` selects which result is returned and
-which models are trained when `--train` is supplied.
+assemblies. Response reconstruction produces the HOLD split and truth once.
+Both models use the same benchmark pointers. The model selector limits input
+assembly and training to the requested models. Hopfield with zero correction skips the control predictor and MIL priors,
+and MIL skips Hopfield dataset assembly. Both need the response dictionary.
 
 Source definitions live in [the catalogue](../configs/priors/source_catalog.json),
 [UniProt downloads](../configs/priors/uniprot_feature_sources.json), and the
 original-source reference manifests in [configs/inputs](../configs/inputs/).
-The reference manifests identify retained source downloads and the saved bank;
-no manual editing of downstream manifests is required.
+The [artifact registry](../src/rico/artifacts/registry.py) pins the saved control
+bank and metadata by URL, size and SHA-256. Their original run completed both
+files before failing during control-state projection. VIPER downloads and
+verifies the pair directly. The replay computes the projection again.
+
+The control bank describes patterns fitted to residualized control expression.
+Projection estimates nonnegative coefficients from log-normalized expression
+on the same genes. The two transformations differ. Atlas-wide quality control
+precedes the split. FIT, TUNE and HOLD separate perturbation identities.
 
 To fit a new control-program bank as well, add `--refit-control-programs`.
-The response CLI also builds this bank when its `--source-artifacts` argument is
-omitted. Residualization and bank fitting call the existing numerical builders.
+For individual steps use `python -m rico.commands.reconstruct` with
+`foundation`, `responses`, `family` or `dataset`. The `responses` command fits
+and projects controls in one VIPER run unless `--source-artifacts` supplies a saved bank. Residualization and bank fitting call the existing numerical builders.
 Downloaded GenePT and regulatory-model outputs remain external source inputs;
 this command does not retrain their upstream models.
 
 The selected transformations remain all-treated OT against the QC-selected
-controls, separate main/control Family64, MIL STRING112, and zero added
+controls, separate family regressions for the main model and control predictor,
+STRING interaction features for MIL, and zero added
 expression correction with MIL control conditioning retained. STRING replaces
 MIL's interaction-identity graph; the control predictor still uses its separate
 physical-interaction and CORUM blocks.
@@ -99,22 +208,27 @@ Training is explicit:
 
 ```bash
 .venv/bin/python -m rico.commands.model_pipeline run \
-  --model both --run-id source_to_score --train --refit-control-programs
+  --model both --run-id source_to_score --train
 ```
 
-This requests a fresh control bank and new model weights. Omit
-`--refit-control-programs` to use the saved bank. MIL uses seed `123464`;
+This fits fresh weights using the saved control bank. MIL uses seeds 123464–123466.
 Hopfield uses `123457`, `123458`, and `123459`. Training settings are read from
 the current model records' configuration files. Existing publishers select on
-TUNE and retain HOLD predictions and benchmark results. Independent confirmation
-is disabled for this command; it does not promote a new SOTA pointer.
+TUNE and retain HOLD predictions and benchmark results. The pipeline saves each candidate before independent confirmation. VIPER
+must reproduce the benchmark before RICO writes the inference index. A
+verified result establishes reproducibility. It makes no performance claim
+beyond the recorded score. The command leaves the published model unchanged.
 
 Resume an interrupted invocation with the same arguments and `--resume`:
 
 ```bash
 .venv/bin/python -m rico.commands.model_pipeline run \
-  --model both --run-id source_to_score --train --refit-control-programs --resume
+  --model both --run-id source_to_score --train --resume
 ```
+
+VIPER rechecks the frozen plan and its attempt history. A failed attempt
+can repeat HTTP downloads, including the atlas. A completed reconstruction
+reuses its saved run. Keep the original source credentials available on retry.
 
 Changed configurations or named input bindings require a new run ID. JSON
 mapping order does not change those settings. A completed training seed is
@@ -144,8 +258,10 @@ before a forward pass.
 
 These queries must already be represented in the prepared TUNE/HOLD inputs.
 Arbitrary new genes require corresponding prepared prior and query inputs.
-Inference indices contain local absolute paths; keep the producing run's files
-available on that host.
+The inference index records a confirmed VIPER checkpoint. Hopfield reads its
+FIT values, keys and queries from the same run. MIL opens its recorded manifest
+and response data. Cross-host prediction requires published artifacts and
+access to their backing store.
 
 ## Evaluate saved predictions
 
@@ -175,15 +291,15 @@ bundle must first be split by the existing benchmark preparation stage.
 - `experiments/<run-id>/pipeline.json`: final dataset manifests and completed
   per-seed publication results, including their candidate run paths.
 - `experiments/<run-id>/records/reconstruction/`: configuration bindings,
-  each command's input/output references, and both final model-input manifests.
+  the frozen VIPER plan reference and a manifest for each requested model.
 - `experiments/<run-id>/records/<model>_<seed>.json`: completed training result
   and its input/configuration binding.
 - `experiments/<run-id>/records/<model>_<seed>_inference.json`: checkpoint hash
   and prepared files needed by the prediction command.
 - Native reconstruction/training directories under `experiments/`: resolved
-  runs, stage artifacts, attempts and benchmark records from the existing
-  commands. Those commands retain their established experiment names; the
-  caller's run ID owns the connecting records.
+  runs, stage artifacts, attempts and benchmark results. VIPER retries failed
+  attempts against the frozen plan. A successful reconstruction supplies the
+  same artifact pointers on resume.
 
 [Validation reports](../archive/quality/turnkey-cli-20261007/) distinguish fixture
 integration from the CPU check of existing outputs. A new original-source

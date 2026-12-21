@@ -8,11 +8,21 @@ from pathlib import Path
 
 from rico.commands.publish_hopfield_benchmark import execute as train_hopfield
 from rico.commands.publish_mil_benchmark import execute as train_mil
-from rico.commands.rebuild_hopfield_inputs import execute as assemble_hopfield
-from rico.commands.rebuild_mil_inputs import execute as assemble_mil
+from rico.commands.reconstruct import assemble
 from rico.files import write_bytes_atomic
-from rico.plans.model_inputs import load_model_inputs
 from rico.stages.mil.config import MILTrainConfig
+
+
+def shared_benchmark(
+    benchmark_inputs: Path, source_sets: dict[str, dict[str, object]]
+) -> dict[str, object]:
+    """Both models must use the same HOLD perturbations and measured responses."""
+    benchmark = json.loads(benchmark_inputs.read_bytes())
+    if set(benchmark) != {"benchmark_split", "benchmark_truth"}:
+        raise ValueError("Expected the shared HOLD split and truth pointers")
+    if any(benchmark.keys() & sources.keys() for sources in source_sets.values()):
+        raise ValueError("Supply HOLD pointers only through --benchmark-inputs")
+    return benchmark
 
 
 def run(
@@ -20,6 +30,7 @@ def run(
     controls: Path,
     mil_sources: Path,
     hopfield_sources: Path,
+    benchmark_inputs: Path,
 ) -> None:
     """Save each assembly and candidate before advancing to the next model arm."""
     root = root.resolve()
@@ -39,12 +50,7 @@ def run(
     config = MILTrainConfig.model_validate_json(
         (root / "configs/shared_program_modern_baseline.json").read_bytes()
     )
-    saved_hopfield = load_model_inputs(
-        root / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
-    )
-    benchmark_inputs = {
-        name: saved_hopfield[name] for name in ("benchmark_split", "benchmark_truth")
-    }
+    benchmark = shared_benchmark(benchmark_inputs, source_sets)
     for arm, name in (
         ("distribution", "control_components"),
         ("direct_ridge", "direct_ridge"),
@@ -54,18 +60,16 @@ def run(
             key = model + "/" + arm
             if key in records:
                 continue
-            sources = {**source_sets[model], "control_components": control_refs[name]}
+            sources = {
+                **source_sets[model],
+                "control_components": control_refs[name],
+                **benchmark,
+            }
             source_path = output / f"{model}_{arm}.sources.json"
             write_bytes_atomic(
                 source_path, (json.dumps(sources, indent=2) + "\n").encode()
             )
-            inputs = (
-                assemble_mil(root, source_path)
-                if model == "mil"
-                else assemble_hopfield(
-                    root, source_path, benchmark_inputs=benchmark_inputs
-                )
-            )
+            inputs = assemble(root, source_path, model=model)
             experiment = f"{model}_control_no_joung_{arm}_20261005"
             if model == "mil":
                 result = train_mil(
@@ -118,8 +122,20 @@ def main() -> None:
     parser.add_argument("--controls", type=Path, required=True)
     parser.add_argument("--mil-sources", type=Path, required=True)
     parser.add_argument("--hopfield-sources", type=Path, required=True)
+    parser.add_argument(
+        "--benchmark-inputs",
+        type=Path,
+        required=True,
+        help="VIPER pointers for the shared HOLD split and truth",
+    )
     args = parser.parse_args()
-    run(args.root, args.controls, args.mil_sources, args.hopfield_sources)
+    run(
+        args.root,
+        args.controls,
+        args.mil_sources,
+        args.hopfield_sources,
+        args.benchmark_inputs,
+    )
 
 
 if __name__ == "__main__":

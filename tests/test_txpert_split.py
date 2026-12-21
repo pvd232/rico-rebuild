@@ -86,3 +86,16 @@ def test_split_reuses_values_but_excludes_omitted_cells_from_fit(
             "tune",
             "control",
         ]
+
+
+def test_direct_training_uses_mil_update_settings() -> None:
+    """The direct fit and the VIPER stage share the paper's training recipe."""
+    from rico.stages.mil.config import MILTrainConfig
+    from rico.stages.mil.training import training_recipe
+
+    config = MILTrainConfig.model_validate(
+        {"teacher_refresh_epochs": 2, "predictor": {"learning_rate": 0.002}}
+    )
+    recipe = training_recipe(config)
+    assert recipe.teacher_refresh_epochs == 2
+    assert recipe.predictor.learning_rate == 0.002

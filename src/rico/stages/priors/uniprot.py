@@ -26,12 +26,12 @@ class UniProtSourceConfig(BuildConfig):
 def index_uniprot_sources(context: StageContext[UniProtSourceConfig]) -> None:
     """Validate all pinned response chunks and publish their coverage index."""
     response_paths = {
-        name.removeprefix("response_"): path
-        for name, path in context.inputs.items()
+        name.removeprefix("response_"): context.input_file(name)
+        for name in context.inputs
         if name.startswith("response_chunk_")
     }
     index = build_uniprot_source_index(
-        context.inputs["request_manifest"],
+        context.input_file("request_manifest"),
         context.config.response_pins,
         response_paths,
     )

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from viper.config import (
     BuildConfig as ViperBuildConfig,
 )
@@ -263,8 +263,12 @@ class ControlStateProjectionConfig(ViperBuildConfig):
 
 
 class MatchedControlTransportConfig(ViperBuildConfig):
-    """Configure GPU Sinkhorn matching in the ctrl19 state space."""
+    """Configure GPU Sinkhorn matching in the control state space."""
 
+    whiten: bool = Field(
+        default=True,
+        description="Whiten control-program coefficients before transport, using only controls to estimate covariance.",
+    )
     epsilon: float = Field(
         default=0.5,
         gt=0.0,
@@ -288,13 +292,70 @@ class MatchedControlTransportConfig(ViperBuildConfig):
     cost_scale: float = Field(
         default=1.0,
         gt=0.0,
-        description="Multiplier applied to squared ctrl19 distances.",
+        description="Multiplier applied to squared control distances.",
     )
     whitening_ridge: float = Field(
         default=1.0e-4,
         ge=0.0,
         description="Diagonal ridge added to the control-state covariance.",
     )
+
+
+class ResponseGeometryConfig(ViperBuildConfig):
+    """FIT perturbation means define the basis and three separate SVD projections.
+
+    The annotation regression predicts the Family coordinates. MIL uses
+    the cell coordinates for attention and the anchors for retrieval.
+    """
+
+    frame_width: int = Field(default=256, gt=0)
+    basis_width: int = Field(default=128, gt=0)
+    family_width: Literal[64, 128] = 64
+    family_whiten: bool = True
+    cell_width: int = Field(
+        default=64,
+        gt=0,
+        le=64,
+        description="Cell response coordinates carried by the 64-channel regulatory graph.",
+    )
+    anchor_width: int = Field(
+        default=128,
+        gt=0,
+        multiple_of=4,
+        description="Teacher key width shared across four attention heads.",
+    )
+    farthest_cells: int = Field(
+        default=192,
+        gt=0,
+        description="Maximum cells retained per FIT perturbation when sampling by distance from the mean.",
+    )
+
+    @model_validator(mode="after")
+    def validate_widths(self) -> Self:
+        if self.basis_width > self.frame_width:
+            raise ValueError("Response basis cannot exceed the fitted QR frame")
+        if (
+            max(self.family_width, self.cell_width, self.anchor_width)
+            > self.basis_width
+        ):
+            raise ValueError("Each projection must fit within the response basis")
+        return self
+
+
+class ResponseSettings(ViperBuildConfig):
+    """Choose the reference expression subtracted from treated cells.
+
+    Matched responses use a transport-weighted average for each cell.
+    Global responses subtract the same mean of QC-passing controls from
+    every cell. The scoring target always uses the global mean.
+    """
+
+    subtraction: Literal["matched", "global"] = "matched"
+    projection: ControlStateProjectionConfig = ControlStateProjectionConfig(
+        max_iterations=1500
+    )
+    transport: MatchedControlTransportConfig = MatchedControlTransportConfig()
+    geometry: ResponseGeometryConfig = ResponseGeometryConfig()
 
 
 class ResponseProgramBankConfig(ViperBuildConfig):
@@ -308,6 +369,12 @@ class ResponseProgramBankConfig(ViperBuildConfig):
     component_count: int = Field(default=210, gt=0)
     coefficient_threshold: float = Field(default=0.15, ge=0.0)
     dictionary_ridge: float = Field(default=1.0e-3, gt=0.0)
+    projection_ridge: float = Field(
+        default=1.0e-3,
+        gt=0,
+        allow_inf_nan=False,
+        description="Penalty for projecting FIT means onto the centered Hopfield decoder.",
+    )
     initialization: Literal["signed_svd"] = "signed_svd"
     coefficient_solver: Literal["soft_thresholded_projection"] = (
         "soft_thresholded_projection"

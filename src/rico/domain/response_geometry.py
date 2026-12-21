@@ -1,16 +1,17 @@
-"""Fit the 128-dimensional response frame and cell geometry on FIT observations."""
+"""Fit the response frame and cell geometry on FIT observations."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import torch
 from torch.nn import functional as F
 
+from rico.config import ResponseGeometryConfig
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import tensor_sha256
+from rico.files import FileSource, open_binary
 
 
 @dataclass(frozen=True)
@@ -44,30 +45,86 @@ def fit_projection(
 
 
 @torch.no_grad()
-def fit_response_basis(responses: torch.Tensor) -> torch.Tensor:
-    """Take the leading 128 columns of the adopted 256-column orthogonal frame."""
-    if responses.ndim != 2 or min(responses.shape) < 256:
-        raise ValueError("Response basis requires at least 256 FIT rows and genes")
+def fit_response_basis(
+    responses: torch.Tensor, config: ResponseGeometryConfig = ResponseGeometryConfig()
+) -> torch.Tensor:
+    """Build the QR frame from FIT perturbation means and retain its leading directions."""
+    if responses.ndim != 2 or min(responses.shape) < config.frame_width:
+        raise ValueError(
+            f"Response basis requires at least {config.frame_width} FIT rows and genes"
+        )
     responses = responses.float()
     values, left = torch.linalg.eigh(responses @ responses.T)
-    initial = (responses.T @ left[:, -256:]) / values[-256:].clamp_min(1e-10).sqrt()[
-        None
-    ]
+    initial = (responses.T @ left[:, -config.frame_width :]) / values[
+        -config.frame_width :
+    ].clamp_min(1e-10).sqrt()[None]
     basis, triangular = torch.linalg.qr(initial.flip(1).contiguous(), mode="reduced")
     basis *= torch.where(triangular.diag() < 0, -1.0, 1.0)[None]
-    return basis[:, :128].contiguous()
+    return basis[:, : config.basis_width].contiguous()
+
+
+def _project_fit_cells(
+    source: FileSource,
+    shape: tuple[int, int],
+    selected: np.ndarray,
+    projection: torch.Tensor,
+) -> torch.Tensor:
+    """Project FIT rows from the float32 NPY file written by response_populations.
+
+    VIPER supplies a binary stream. Read at most 4,096 cells per block and
+    scatter the projected rows into perturbation order. The full cell-by-gene
+    matrix can exceed 5 GB, so only the projected coordinates stay in memory.
+    """
+    rows, genes = shape
+    positions = np.full(rows, -1, dtype=np.int64)
+    positions[selected] = np.arange(len(selected))
+    result = projection.new_empty(len(selected), projection.shape[1])
+    with open_binary(source) as stream:
+        if np.lib.format.read_magic(stream) != (1, 0):
+            raise ValueError("Expected a NumPy 1.0 cell residual file")
+        dimensions, fortran, dtype = np.lib.format.read_array_header_1_0(stream)
+        if dimensions != shape or fortran or dtype != np.dtype(np.float32):
+            raise ValueError(
+                "Cell residuals must match the row-major float32 cell and gene axes"
+            )
+        for start in range(0, rows, 4096):
+            stop = min(rows, start + 4096)
+            size = (stop - start) * genes * dtype.itemsize
+            data = stream.read(size)
+            if len(data) != size:
+                raise ValueError("Truncated cell residual matrix")
+            block = np.frombuffer(data, dtype=dtype).reshape(stop - start, genes)
+            dest = positions[start:stop]
+            keep = dest >= 0
+            if keep.any():
+                values = torch.as_tensor(block[keep], device=projection.device)
+                result[torch.as_tensor(dest[keep], device=projection.device)] = (
+                    values @ projection
+                )
+        if stream.read(1):
+            raise ValueError("Extra bytes after cell residual matrix")
+    return result
 
 
 @torch.no_grad()
 def build_response_geometry(
-    residuals_path: Path,
-    cell_residuals_path: Path,
+    residuals_path: FileSource,
+    cell_residuals_path: FileSource,
     partitions: PerturbationSplitOrder,
     *,
     device: str,
+    config: ResponseGeometryConfig = ResponseGeometryConfig(),
 ) -> ResponseGeometry:
     """Derive response coordinates, reliability and sampling from FIT cells only."""
-    with np.load(residuals_path, allow_pickle=False) as archive:
+    with (
+        open_binary(residuals_path) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
+        subtraction = (
+            str(archive["control_subtraction"].item())
+            if "control_subtraction" in archive
+            else "matched"
+        )
         names = archive["perturbation_labels"].astype(str)
         splits = archive["split_labels"].astype(str)
         cell_names = archive["residual_cell_perturbation_labels"].astype(str)
@@ -82,18 +139,21 @@ def build_response_geometry(
         )
     if not torch.isfinite(response).all():
         raise ValueError("FIT responses must be finite")
-    basis = fit_response_basis(response)
+    basis = fit_response_basis(response, config)
     memory = response @ basis
-    family, family_frame = fit_projection(memory, 64, center=True, whiten=True)
-    target, response_frame = fit_projection(memory, 64, center=False, whiten=False)
+    family, family_frame = fit_projection(
+        memory, config.family_width, center=True, whiten=config.family_whiten
+    )
+    target, response_frame = fit_projection(
+        memory, config.cell_width, center=False, whiten=False
+    )
     standardized = (memory - memory.mean(0)) / memory.std(0, unbiased=False).clamp_min(
         1e-6
     )
-    anchor, anchor_frame = fit_projection(standardized, 128, center=False, whiten=False)
-    source = np.load(cell_residuals_path, mmap_mode="r", allow_pickle=False)
-    if source.shape != (len(cell_names), len(genes)) or len(cell_splits) != len(
-        cell_names
-    ):
+    anchor, anchor_frame = fit_projection(
+        standardized, config.anchor_width, center=False, whiten=False
+    )
+    if len(cell_splits) != len(cell_names):
         raise ValueError("Cell residual dimensions differ from the declared axes")
     cells = [
         np.flatnonzero((cell_names == name) & (cell_splits == "fit"))
@@ -105,11 +165,9 @@ def build_response_geometry(
     offsets = np.concatenate((np.zeros(1, dtype=np.int64), counts.cumsum()))
     selected = np.concatenate(cells)
     projection = basis @ response_frame["projection"]
-    projected = memory.new_empty(len(selected), 64)
-    for start in range(0, len(selected), 4096):
-        indices = selected[start : start + 4096]
-        block = torch.as_tensor(np.asarray(source[indices]), device=device)
-        projected[start : start + len(indices)] = block @ projection
+    projected = _project_fit_cells(
+        cell_residuals_path, (len(cell_names), len(genes)), selected, projection
+    )
     if not torch.isfinite(projected).all():
         raise ValueError("FIT cell projections must be finite")
     mean = projected.mean(0)
@@ -118,7 +176,9 @@ def build_response_geometry(
     owner = torch.repeat_interleave(
         torch.arange(len(counts), device=device), torch.as_tensor(counts, device=device)
     )
-    sums = projected.new_zeros(len(counts), 64).index_add_(0, owner, projected)
+    sums = projected.new_zeros(len(counts), projected.shape[1]).index_add_(
+        0, owner, projected
+    )
     squares = torch.zeros_like(sums).index_add_(0, owner, projected.square())
     count = torch.as_tensor(counts, device=device).float()[:, None]
     means = sums / count
@@ -134,9 +194,11 @@ def build_response_geometry(
         group = geometry[lo:hi]
         radius = np.square(group - group.mean(0)).sum(1)
         farthest[index] = np.sort(
-            np.argsort(-radius, kind="stable")[: min(192, len(group))] + lo
+            np.argsort(-radius, kind="stable")[: min(config.farthest_cells, len(group))]
+            + lo
         )
     state: dict[str, torch.Tensor | dict[str, torch.Tensor] | str] = {
+        "control_subtraction": subtraction,
         "basis": basis,
         "encoder": basis.clone(),
         "basis_sha256": tensor_sha256(basis),
@@ -148,8 +210,12 @@ def build_response_geometry(
         "anchor_target": anchor,
         "anchor_frame": anchor_frame,
         "anchors": F.normalize(anchor, dim=1),
-        "graph_values": (target - target.mean(0))
-        / target.std(0, unbiased=False).clamp_min(1e-6),
+        # Only the graph shares its 64 channels with GenePT. Keep cell bags
+        # at their fitted width for the attention teacher.
+        "graph_values": F.pad(
+            (target - target.mean(0)) / target.std(0, unbiased=False).clamp_min(1e-6),
+            (0, 64 - target.shape[1]),
+        ),
         "memory_mean": memory.mean(0),
         "memory_std": memory.std(0, unbiased=False).clamp_min(1e-6),
         "cell_mean": mean,

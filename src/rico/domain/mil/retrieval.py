@@ -1,4 +1,4 @@
-"""Donor retrieval with learned Family64 and interaction prior weighting."""
+"""Donor retrieval with learned Family and interaction prior weighting."""
 
 from __future__ import annotations
 
@@ -26,10 +26,13 @@ class PriorWeightedDonorRetrieval(nn.Module):
         super().__init__()
         self.core = core
         device = next(core.parameters()).device
-        self.identity_width = cast(nn.Linear, core.student.body[0]).in_features
-        if self.identity_width <= 64:
-            raise ValueError("Retrieval requires Family64 and interaction coordinates")
-        width = 128 + self.identity_width
+        self.layout = layout = core.layout
+        if cast(nn.Linear, core.student.body[0]).in_features != layout.identity:
+            raise ValueError(
+                "Query input differs from the combined Family and STRING width"
+            )
+        self.response_width = core.student.latent_dim
+        width = self.response_width + layout.identity
         self.matrix = nn.Parameter(torch.eye(width, device=device))
         self.log_temperature = nn.Parameter(
             torch.tensor(math.log(0.115), device=device)
@@ -44,14 +47,19 @@ class PriorWeightedDonorRetrieval(nn.Module):
         a = self.log_family_interaction_ratio
         return torch.cat(
             (
-                torch.exp(a / 2).expand(64),
-                torch.exp(-a / 2).expand(self.identity_width - 64),
+                torch.exp(a / 2).expand(self.layout.family),
+                torch.exp(-a / 2).expand(self.layout.interaction),
             )
         )
 
     def embed(self, response: torch.Tensor, identity: torch.Tensor) -> torch.Tensor:
-        if response.shape[-1] != 128 or identity.shape[-1] != self.identity_width:
-            raise ValueError("Expected response128 and the configured biological width")
+        if (
+            response.shape[-1] != self.response_width
+            or identity.shape[-1] != self.layout.identity
+        ):
+            raise ValueError(
+                "Response key or perturbation features have the wrong width"
+            )
         biology = F.normalize(identity * self.scales(), dim=1)
         value = torch.cat((F.normalize(response, dim=1), biology), 1)
         return F.normalize(F.linear(value, self.matrix), dim=1)
@@ -65,6 +73,8 @@ class PriorWeightedDonorRetrieval(nn.Module):
         memory: torch.Tensor,
         idx: torch.Tensor | None = None,
         hidden: torch.Tensor | None = None,
+        *,
+        gene_temperature_multiplier: float = 1.0,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         logits = self.embed(query, identity) @ self.embed(keys, fit_identity).T
         logits = logits / self.log_temperature.exp()
@@ -72,5 +82,13 @@ class PriorWeightedDonorRetrieval(nn.Module):
             logits = logits.masked_fill(hidden[None], -torch.inf)
         if idx is not None:
             logits = logits.scatter(1, idx[:, None], -torch.inf)
+        # The coefficient loss uses the learned temperature. Applying the gene
+        # multiplier before softmax keeps masked logits at minus infinity and
+        # avoids differentiating a fractional power of zero.
         weights = logits.softmax(1)
-        return weights @ memory, weights
+        gene_weights = (
+            weights
+            if gene_temperature_multiplier == 1
+            else (logits / gene_temperature_multiplier).softmax(1)
+        )
+        return weights @ memory, gene_weights

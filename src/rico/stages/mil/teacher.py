@@ -24,23 +24,25 @@ from rico.domain.mil.training import (
     initialize_teacher,
     restore_teacher,
 )
+from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil.components import apply_components
 from rico.stages.mil.config import CellTeacherConfig
 
 
 @train(config=CellTeacherConfig)
 def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
-    manifest = read_manifest(context.inputs["manifest"])
-    data = load_response_data(context.inputs["response_data"], manifest)
-    state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
-    if "keys" in state or state["basis"].shape[1] != 128:
-        raise ValueError("Expected untrained rank-128 response dependencies")
-    state = apply_components(state, context.inputs)
-    pool = ResidentCellPool(
-        **load_tensor_input("cell_pool", context.inputs["cell_pool"], manifest)
+    manifest = read_manifest(context.input_file("manifest"))
+    data = load_response_data(context.input_file("response_data"), manifest)
+    state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
+    if "keys" in state:
+        raise ValueError("Expected untrained response dependencies")
+    state = apply_components(state, context)
+    pool = ResidentCellPool.from_payload(
+        load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)
     )
     recipe = TrainingRecipe(
         seed=context.config.seed,
+        teacher=context.config.teacher,
         teacher_initial_epochs=context.config.epochs,
     )
     checkpoint = initialize_teacher(
@@ -50,7 +52,9 @@ def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
         recipe,
         progress=lambda row: print("TEACHER", row["epoch"], row["losses"], flush=True),
     )
-    checkpoint["input_sha256"] = {k: file_sha256(v) for k, v in context.inputs.items()}
+    checkpoint["input_sha256"] = {
+        name: file_sha256(context.input_file(name)) for name in context.inputs
+    }
     save_tensor_file(context.outputs["model"], checkpoint)
     save_resume_state(
         context.outputs["resume_state"],
@@ -63,15 +67,20 @@ def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
             ),
             dataloader=DataLoaderResumeState(
                 configuration=DataLoaderConfiguration(workers=0),
-                state_dict=dict(completed_epoch=25, pool_seen=pool.seen),
+                state_dict=dict(
+                    completed_epoch=checkpoint["epochs"], pool_seen=pool.seen
+                ),
             ),
         ),
     )
     model, _ = restore_teacher(data, state, pool, recipe, checkpoint)
     _, prediction = cell_bank(model, data.fit_view(state), pool, "all")
     target = (state["memory"] - state["memory_mean"]) / state["memory_std"]
+    predicted = prediction.detach().cpu().numpy()
+    measured = target.detach().cpu().numpy()
+    context.evaluate(reconstruction_mse, predicted, measured)
     np.savez_compressed(
         context.outputs["predictions"],
-        prediction=prediction.cpu().numpy(),
-        target=target.cpu().numpy(),
+        prediction=predicted,
+        target=measured,
     )

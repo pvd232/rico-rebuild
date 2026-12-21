@@ -5,7 +5,7 @@ These stages expose the asymmetric Hopfield model through declared artifacts.
 | Source | Artifact responsibility |
 |---|---|
 | [config.py](config.py) | Model, training, inference, and evaluation settings. |
-| [family.py](family.py) | Select perturbation-aligned Family64 inputs using the declared split. |
+| [family.py](family.py) | Select perturbation-aligned Family inputs using the declared split. |
 | [inputs.py](inputs.py) | Validate and assemble model input tensors. |
 | [preparation.py](preparation.py) | Build donor memory, response-key geometry, and teacher targets. |
 | [training.py](training.py) | Train the encoder and persist the selected checkpoint. |

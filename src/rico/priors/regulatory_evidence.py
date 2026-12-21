@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
@@ -11,7 +12,8 @@ import numpy as np
 import pandas as pd
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.hashing import sha256_file
+from rico.domain.mil.serialization import file_sha256
+from rico.files import BinaryInput, open_binary
 from rico.identifiers import load_gene_catalog
 from rico.priors.regulatory_profiles import (
     load_aligned_cache,
@@ -22,7 +24,7 @@ from tools.mil_regulatory_promoters import build_region_topology
 
 
 def _coordinates(
-    cache: Path, catalog_path: Path
+    cache: Path | BinaryInput, catalog_path: Path | BinaryInput
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Align original gene intervals to the canonical catalog without reading responses."""
     catalog = load_gene_catalog(catalog_path)
@@ -32,7 +34,7 @@ def _coordinates(
     for gene in catalog.genes:
         for label in (gene.symbol, *gene.aliases):
             labels[label.casefold()].add(gene.hgnc_id)
-    with np.load(cache, allow_pickle=True) as source:
+    with open_binary(cache) as stream, np.load(stream, allow_pickle=True) as source:
         lookup = {}
         for index, name in enumerate(source["genes"].astype(str)):
             identities = labels[name.casefold()]
@@ -51,7 +53,9 @@ def _coordinates(
     return identifiers, names, intervals
 
 
-def _abc_links(source: Path, hgnc: Path, identifiers: np.ndarray) -> pd.DataFrame:
+def _abc_links(
+    source: Path | BinaryInput, hgnc: Path | BinaryInput, identifiers: np.ndarray
+) -> pd.DataFrame:
     """Join published ABC targets through exact Ensembl IDs and reviewed HGNC symbols."""
     documents = json.loads(hgnc.read_bytes())["response"]["docs"]
     ensembl = {
@@ -64,9 +68,10 @@ def _abc_links(source: Path, hgnc: Path, identifiers: np.ndarray) -> pd.DataFram
     for row in documents:
         for symbol in row.get("alias_symbol", []) + row.get("prev_symbol", []):
             aliases[symbol].add(row["hgnc_id"])
-    frame = pd.read_csv(source, sep="\t", low_memory=False).rename(
-        columns={"#chr": "chr"}
-    )
+    with open_binary(source) as stream:
+        frame = pd.read_csv(
+            stream, compression="gzip", sep="\t", low_memory=False
+        ).rename(columns={"#chr": "chr"})
     targets = []
     for name, identity in zip(
         frame.TargetGene, frame.TargetGeneEnsembl_ID, strict=True
@@ -83,11 +88,17 @@ def _abc_links(source: Path, hgnc: Path, identifiers: np.ndarray) -> pd.DataFram
     return frame
 
 
-def _ccre_support(source: Path, regions: pd.DataFrame) -> np.ndarray:
+def _ccre_support(source: Path | BinaryInput, regions: pd.DataFrame) -> np.ndarray:
     """Annotate interval overlap with cCREs independently of gene-link assignment."""
-    records = pd.read_csv(
-        source, sep="\t", header=None, dtype={0: str}, low_memory=False
-    )
+    with open_binary(source) as stream:
+        records = pd.read_csv(
+            stream,
+            compression="gzip",
+            sep="\t",
+            header=None,
+            dtype={0: str},
+            low_memory=False,
+        )
     chromosomes = {
         str(chromosome): block.iloc[:, 1:3].astype(np.int64).to_numpy()
         for chromosome, block in records.groupby(0)
@@ -120,7 +131,7 @@ def _standardized_links(edges: pd.DataFrame, fit_genes: np.ndarray) -> np.ndarra
 
 
 def build_regulatory_evidence(
-    sources: dict[str, Path], destination: Path, metadata: Path
+    sources: Mapping[str, Path | BinaryInput], destination: Path, metadata: Path
 ) -> None:
     """Persist complete region evidence with FIT-fitted feature and occupancy statistics."""
     identifiers, names, intervals = _coordinates(
@@ -212,7 +223,7 @@ def build_regulatory_evidence(
         json.dumps(
             {
                 "source_sha256": {
-                    name: sha256_file(path) for name, path in sources.items()
+                    name: file_sha256(path) for name, path in sources.items()
                 },
                 "fit_hgnc_ids": sorted(fit_ids),
                 "regions": len(regions),

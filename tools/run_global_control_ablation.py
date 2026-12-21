@@ -25,6 +25,7 @@ from rico.stages.mil.config import MILTrainConfig
 from tools.run_full_control_ablation import prepare_shared
 from tools.run_txpert_split import (
     hopfield_inputs,
+    link_mil_priors,
     mil_inputs,
     train_hopfield,
     train_mil,
@@ -169,10 +170,7 @@ def main() -> None:
         directory = args.output / "artifacts" / model / str(seed)
         directory.mkdir(parents=True, exist_ok=True)
         if model == "mil":
-            for name in ("genept.pt", "ppi112.pt", "process.npz", "regulatory.npz"):
-                destination = directory / name
-                if not destination.exists():
-                    os.link(args.baseline / "artifacts/mil" / name, destination)
+            link_mil_priors(args.baseline, directory)
             files = mil_inputs(source, shared, directory)
         else:
             if hopfield_files is None:

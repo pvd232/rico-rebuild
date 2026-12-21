@@ -10,9 +10,8 @@ from torch.utils.checkpoint import checkpoint
 from .graph_neighborhoods import RegulatoryNeighborhoods
 from .inputs import ResponseEnvironment
 from .retrieval import PriorWeightedDonorRetrieval
+from .settings import TEMPERATURE_MULTIPLIER as TEMPERATURE_MULTIPLIER
 from .tensors import GraphDescriptor
-
-TEMPERATURE_MULTIPLIER = 0.975
 
 
 def prepare(
@@ -58,7 +57,11 @@ def program_predict(
 
 @torch.no_grad()
 def coefficient_query(
-    model: PriorWeightedDonorRetrieval, env: ResponseEnvironment, rows: torch.Tensor
+    model: PriorWeightedDonorRetrieval,
+    env: ResponseEnvironment,
+    rows: torch.Tensor,
+    *,
+    gene_temperature_multiplier: float = TEMPERATURE_MULTIPLIER,
 ) -> torch.Tensor:
     features = env.context["student_features"]["fit"]
     query = model.query(
@@ -66,7 +69,7 @@ def coefficient_query(
     )
     saved = model.log_temperature.clone()
     try:
-        model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
+        model.log_temperature.add_(math.log(gene_temperature_multiplier))
         return model.retrieve(
             query, features[rows], features, env.keys, env.context["memory"], rows
         )[0]
@@ -80,6 +83,8 @@ def predict_split(
     env: ResponseEnvironment,
     split: str,
     rows: torch.Tensor | None = None,
+    *,
+    gene_temperature_multiplier: float = TEMPERATURE_MULTIPLIER,
 ) -> torch.Tensor:
     model.eval()
     if rows is None:
@@ -88,7 +93,7 @@ def predict_split(
         )
     saved = model.log_temperature.clone()
     try:
-        model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
+        model.log_temperature.add_(math.log(gene_temperature_multiplier))
         with model.core.reuse_evidence():
             basis = model.activity.gene_basis()
             predictions = []

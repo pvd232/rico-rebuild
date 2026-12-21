@@ -7,18 +7,16 @@ from pathlib import Path
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,
-    StageDraftOutputRef,
     StageInputDraft,
     experiment,
     replicate,
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.config import BuildConfig
-from viper.outputs import StageOutputs, output
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_path
 from rico.plans.priors.sources import declare_http_source_file
 from rico.priors.sources import PrimitiveSource, load_prior_source_catalog
 from rico.stages.identifiers import gene_catalog
@@ -27,7 +25,7 @@ from rico.stages.identifiers import gene_catalog
 def declare_gene_catalog_build_pipeline(
     *,
     slim_atlas: StageInputDraft,
-    hgnc_complete_set: RunArtifactDraft | StageDraftOutputRef,
+    hgnc_complete_set: StageInputDraft,
 ) -> dict[str, StageDraft]:
     """Declare one build from the accepted atlas and verified HGNC bytes."""
     catalog = stage(
@@ -38,25 +36,20 @@ def declare_gene_catalog_build_pipeline(
             "slim_atlas": slim_atlas,
             "hgnc_complete_set": hgnc_complete_set,
         },
-        outputs=StageOutputs.model_validate(
-            {
-                "gene_catalog": output(
-                    path="gene_catalog.json",
-                    loader=load_path,
-                    data_role="training",
-                ),
-                "perturbation_identity_map": output(
-                    path="perturbation_identity_map.json",
-                    loader=load_path,
-                    data_role="training",
-                ),
-                "uniprot_request_manifest": output(
-                    path="uniprot_feature_requests.json",
-                    loader=load_path,
-                    data_role="training",
-                ),
-            }
-        ),
+        outputs={
+            "gene_catalog": output(
+                relative_path="gene_catalog.json",
+                data_role=DataRole.TRAIN,
+            ),
+            "perturbation_identity_map": output(
+                relative_path="perturbation_identity_map.json",
+                data_role=DataRole.TRAIN,
+            ),
+            "uniprot_request_manifest": output(
+                relative_path="uniprot_feature_requests.json",
+                data_role=DataRole.TRAIN,
+            ),
+        },
         input_roots="download",
     )
     return {"build_k562_gene_catalog": catalog}
@@ -86,7 +79,7 @@ def declare_gene_catalog_pipeline(
 
 def declare_gene_catalog_experiment(
     *,
-    slim_atlas: RunArtifactDraft,
+    slim_atlas: StageInputDraft,
     source_catalog_path: Path,
 ) -> ExperimentDraft:
     """Declare the source-to-canonical K562 identity experiment."""
@@ -110,8 +103,8 @@ def declare_gene_catalog_experiment(
 
 def declare_gene_catalog_build_experiment(
     *,
-    slim_atlas: RunArtifactDraft,
-    hgnc_complete_set: RunArtifactDraft,
+    slim_atlas: StageInputDraft,
+    hgnc_complete_set: StageInputDraft,
 ) -> ExperimentDraft:
     """Declare identity construction from two completed source runs."""
     stages = declare_gene_catalog_build_pipeline(

@@ -5,7 +5,6 @@ from __future__ import annotations
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,
-    StageDraftOutputRef,
     StageInputDraft,
     download,
     experiment,
@@ -13,24 +12,25 @@ from viper.authoring import (
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.http import (
     CustomHttpDraft,
     EnvSecretRef,
     HttpRequestSpec,
     HttpRetrievalPolicy,
 )
-from viper.outputs import StageOutputs, output
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_path
 from rico.config import (
     Aria2Config,
     ControlProgramPanelConfig,
-    GenePanelConfig,
     ImmediateEarlyGeneConfig,
 )
+from rico.domain.gene_panels import CORE_IMMEDIATE_EARLY_GENES, ImmediateEarlyGeneSet
+from rico.hashing import ordered_strings_sha256
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
 from rico.stages.gene_panels import (
+    PanelInputs,
     control_program_panel,
     gene_panels,
     immediate_early_genes,
@@ -81,14 +81,13 @@ IEG_SOURCE_CREDENTIAL = EnvSecretRef.model_validate(
 def declare_gears_download() -> StageDraft:
     """Declare verified retrieval of the official GEARS K562 benchmark."""
     archive = output(
-        path="replogle_k562_essential.zip",
-        loader=load_path,
-        data_role="training",
+        relative_path="replogle_k562_essential.zip",
+        data_role=DataRole.TRAIN,
     )
     return download(
         stage_id="download_gears_k562",
         inputs={"gears_archive": GEARS_K562_REQUEST},
-        outputs=StageOutputs.model_validate({"gears_archive": archive}),
+        outputs={"gears_archive": archive},
         policy=GEARS_K562_POLICY,
         http=CustomHttpDraft(
             implementation=transfer_with_aria2,
@@ -113,19 +112,16 @@ def declare_immediate_early_gene_build() -> tuple[StageDraft, StageDraft]:
                 }
             )
         },
-        outputs=StageOutputs.model_validate(
-            {
-                "source": output(
-                    path=(
-                        "sources/mantra/"
-                        f"{IEG_SOURCE_CONFIG.source_commit}/"
-                        f"{IEG_SOURCE_CONFIG.source_path}"
-                    ),
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "source": output(
+                relative_path=(
+                    "sources/mantra/"
+                    f"{IEG_SOURCE_CONFIG.source_commit}/"
+                    f"{IEG_SOURCE_CONFIG.source_path}"
+                ),
+                data_role=DataRole.TRAIN,
+            )
+        },
         policy=HttpRetrievalPolicy(
             allowed_schemes=frozenset({"https"}),
             allowed_hosts=frozenset({IEG_SOURCE_HOST}),
@@ -141,15 +137,12 @@ def declare_immediate_early_gene_build() -> tuple[StageDraft, StageDraft]:
         stage_id="build_immediate_early_gene_set",
         config=IEG_SOURCE_CONFIG,
         inputs={"source": source.outputs["source"]},
-        outputs=StageOutputs.model_validate(
-            {
-                "immediate_early_genes": output(
-                    path="immediate_early_genes.json",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "immediate_early_genes": output(
+                relative_path="immediate_early_genes.json",
+                data_role=DataRole.TRAIN,
+            )
+        },
         input_roots="download",
     )
     return source, parsed
@@ -159,34 +152,37 @@ def declare_gene_panel_build_pipeline(
     *,
     raw_atlas: StageInputDraft,
     cell_qc: StageInputDraft,
-    gears_archive: RunArtifactDraft | StageDraftOutputRef,
-    immediate_early_genes: RunArtifactDraft | StageDraftOutputRef,
+    gears_archive: StageInputDraft,
+    immediate_early_genes: StageInputDraft | ImmediateEarlyGeneSet,
 ) -> dict[str, StageDraft]:
     """Build both gene panels from completed source-acquisition artifacts."""
+    inputs: dict[str, StageInputDraft] = {
+        "raw_atlas": raw_atlas,
+        "cell_qc": cell_qc,
+        "gears_archive": gears_archive,
+    }
+    exclusions = None
+    if isinstance(immediate_early_genes, ImmediateEarlyGeneSet):
+        exclusions = immediate_early_genes
+    else:
+        inputs["immediate_early_genes"] = immediate_early_genes
     panels = stage(
         gene_panels,
         stage_id="build_gene_panels",
-        config=GenePanelConfig(source_archive_sha256=GEARS_K562_ARCHIVE_SHA256),
-        inputs={
-            "raw_atlas": raw_atlas,
-            "cell_qc": cell_qc,
-            "gears_archive": gears_archive,
-            "immediate_early_genes": immediate_early_genes,
-        },
-        outputs=StageOutputs.model_validate(
-            {
-                "control_program_panel": output(
-                    path="control_program_gene_panel.json",
-                    loader=load_path,
-                    data_role="training",
-                ),
-                "response_program_panel": output(
-                    path="response_program_gene_panel.json",
-                    loader=load_path,
-                    data_role="training",
-                ),
-            }
+        config=PanelInputs(
+            source_archive_sha256=GEARS_K562_ARCHIVE_SHA256, exclusions=exclusions
         ),
+        inputs=inputs,
+        outputs={
+            "control_program_panel": output(
+                relative_path="control_program_gene_panel.json",
+                data_role=DataRole.TRAIN,
+            ),
+            "response_program_panel": output(
+                relative_path="response_program_gene_panel.json",
+                data_role=DataRole.TRAIN,
+            ),
+        },
         input_roots="download",
     )
     return {"build_gene_panels": panels}
@@ -196,9 +192,31 @@ def declare_gene_panel_pipeline(
     *,
     raw_atlas: StageInputDraft,
     cell_qc: StageInputDraft,
+    use_bami_exclusions: bool = False,
 ) -> dict[str, StageDraft]:
     """Declare official GEARS acquisition followed by both K562 panel builds."""
     acquisition = declare_gears_download()
+    if use_bami_exclusions:
+        # These twelve ordered symbols are identical to the original IEG_CORE.
+        # The stage records the BAMI file identity alongside the actual symbols.
+        exclusions = ImmediateEarlyGeneSet(
+            symbols=CORE_IMMEDIATE_EARLY_GENES,
+            symbols_sha256=ordered_strings_sha256(CORE_IMMEDIATE_EARLY_GENES),
+            source_repository="https://github.com/pvd232/bami.git",
+            source_commit="c75e01006ffbee2110b04f7bb823a5e0d60c15e4",
+            source_path="config/immediate_early_genes.json",
+            source_sha256="bad8747ab6090c13eaa53175b4f43c0260d4131a2363123067696634895398bc",
+            source_bytes=216,
+        )
+        return {
+            "download_gears_k562": acquisition,
+            **declare_gene_panel_build_pipeline(
+                raw_atlas=raw_atlas,
+                cell_qc=cell_qc,
+                gears_archive=acquisition.outputs["gears_archive"],
+                immediate_early_genes=exclusions,
+            ),
+        }
     ieg_source, ieg = declare_immediate_early_gene_build()
     return {
         "download_gears_k562": acquisition,
@@ -247,8 +265,8 @@ def declare_immediate_early_gene_experiment() -> ExperimentDraft:
 
 def declare_gene_panel_experiment(
     *,
-    raw_atlas: RunArtifactDraft,
-    cell_qc: RunArtifactDraft,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
 ) -> ExperimentDraft:
     """Declare the executable official-source-to-two-panel VIPER experiment."""
     stages = declare_gene_panel_pipeline(raw_atlas=raw_atlas, cell_qc=cell_qc)
@@ -268,10 +286,10 @@ def declare_gene_panel_experiment(
 
 def declare_gene_panel_build_experiment(
     *,
-    raw_atlas: RunArtifactDraft,
-    cell_qc: RunArtifactDraft,
-    gears_archive: RunArtifactDraft,
-    immediate_early_genes: RunArtifactDraft,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
+    gears_archive: StageInputDraft,
+    immediate_early_genes: StageInputDraft,
 ) -> ExperimentDraft:
     """Declare both panel builds from completed source-acquisition runs."""
     stages = declare_gene_panel_build_pipeline(
@@ -296,8 +314,8 @@ def declare_gene_panel_build_experiment(
 
 def declare_control_program_panel_experiment(
     *,
-    raw_atlas: RunArtifactDraft,
-    cell_qc: RunArtifactDraft,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
 ) -> ExperimentDraft:
     """Declare IEG provenance followed by control-cell Seurat v3 ranking."""
     ieg_source, ieg = declare_immediate_early_gene_build()
@@ -310,15 +328,12 @@ def declare_control_program_panel_experiment(
             "cell_qc": cell_qc,
             "immediate_early_genes": ieg.outputs["immediate_early_genes"],
         },
-        outputs=StageOutputs.model_validate(
-            {
-                "control_program_panel": output(
-                    path="control_program_gene_panel.json",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "control_program_panel": output(
+                relative_path="control_program_gene_panel.json",
+                data_role=DataRole.TRAIN,
+            )
+        },
         input_roots="download",
     )
     return experiment(

@@ -3,6 +3,7 @@
 import hashlib
 import pickle
 import zipfile
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,7 @@ import torch
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors import genept
+from tests.stage_inputs import LocalInput
 
 
 def _archive(path: Path, vectors: dict[str, object]) -> None:
@@ -30,6 +32,24 @@ def test_source_parser_rejects_executable_classes_and_conflicting_symbols(
     _archive(path, {"A": np.ones(1536), "a": np.zeros(1536) + 2})
     with pytest.raises(ValueError, match="Ambiguous"):
         genept.read_genept_embeddings(path, ("A",))
+
+
+def _fit_embeddings(
+    path: Path,
+    catalog_path: Path,
+    parts: PerturbationSplitOrder,
+    names: list[str],
+    values: np.ndarray,
+    monkeypatch: pytest.MonkeyPatch,
+) -> dict[str, object]:
+    """Fit the same gene split after replacing the fixture archive."""
+    _archive(path, dict(zip(names, values, strict=True)))
+    monkeypatch.setattr(
+        genept, "GENEPT_ARCHIVE_SHA256", hashlib.sha256(path.read_bytes()).hexdigest()
+    )
+    return genept.fit_genept_identity(
+        LocalInput(path), LocalInput(catalog_path), parts, device="cpu"
+    )
 
 
 def test_query_text_does_not_change_fit_projection(
@@ -51,15 +71,9 @@ def test_query_text_does_not_change_fit_projection(
     values = np.random.default_rng(17).normal(size=(90, 1536)).astype(np.float32)
     path = tmp_path / "source.zip"
 
-    def fit() -> dict[str, object]:
-        _archive(path, dict(zip(names, values, strict=True)))
-        monkeypatch.setattr(
-            genept,
-            "GENEPT_ARCHIVE_SHA256",
-            hashlib.sha256(path.read_bytes()).hexdigest(),
-        )
-        return genept.fit_genept_identity(path, catalog_path, parts, device="cpu")
-
+    fit = partial(
+        _fit_embeddings, path, catalog_path, parts, names, values, monkeypatch
+    )
     before = torch.get_rng_state().clone()
     first = fit()
     assert torch.equal(before, torch.get_rng_state())

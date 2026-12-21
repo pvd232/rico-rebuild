@@ -1,26 +1,25 @@
-"""Fit the MIL interaction coordinates from the original PPI union."""
+"""Fit the MIL interaction coordinates from the STRING association graph."""
 
 from __future__ import annotations
-
-from pathlib import Path
 
 import numpy as np
 import torch
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.hashing import sha256_file
+from rico.domain.mil.serialization import file_sha256
+from rico.files import FileSource, open_binary
 from rico.identifiers import load_gene_catalog
 
 
 def fit_interaction_identity(
-    union_path: Path,
-    catalog_path: Path,
+    union_path: FileSource,
+    catalog_path: FileSource,
     partitions: PerturbationSplitOrder,
     *,
     device: str,
     width: int = 112,
 ) -> dict[str, object]:
-    """Apply row normalization and FIT-fitted randomized PCA at the requested width."""
+    """Normalize gene profiles and estimate the mean, scale and PCA basis on FIT rows."""
     catalog = load_gene_catalog(catalog_path)
     labels = {
         label.casefold(): gene.hgnc_id
@@ -29,7 +28,10 @@ def fit_interaction_identity(
     }
     names = partitions.fit + partitions.tune + partitions.hold
     identifiers = [labels[name.casefold()] for name in names]
-    with np.load(union_path, allow_pickle=False) as archive:
+    with (
+        open_binary(union_path) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         axis = archive["hgnc_ids"].astype(str).tolist()
         matrix = archive["E"].astype(np.float32)
     if len(axis) != len(set(axis)) or set(axis) != {
@@ -51,7 +53,7 @@ def fit_interaction_identity(
         raise ValueError(
             "MIL interaction identity width exceeds supported FIT coordinates"
         )
-    devices = [values.device.index or 0] if values.is_cuda else []
+    devices: list[int] = [values.device.index or 0] if values.is_cuda else []
     with torch.random.fork_rng(devices=devices):
         torch.manual_seed(0)
         _, _, basis = torch.pca_lowrank(
@@ -68,8 +70,8 @@ def fit_interaction_identity(
         "scale": torch.from_numpy(scale),
         "hgnc_ids": identifiers,
         "fit_hgnc_ids": identifiers[: len(partitions.fit)],
-        "union_sha256": sha256_file(union_path),
-        "catalog_sha256": sha256_file(catalog_path),
+        "union_sha256": file_sha256(union_path),
+        "catalog_sha256": file_sha256(catalog_path),
         "seed": 0,
         "fit_only": True,
     }

@@ -18,7 +18,7 @@ from rico.domain.control_programs import (
     ControlProgramBankMetadata,
     write_deterministic_npz,
 )
-from rico.files import write_bytes_atomic
+from rico.files import BinaryInput, FileSource, open_binary, write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
 from rico.solvers.nnls import (
@@ -152,7 +152,7 @@ class ControlStateSolverDiagnostics(ControlStateRecord):
 
 
 class ControlStateMetadata(ControlStateRecord):
-    """Bind ctrl19 coefficients to their source axes and solver execution."""
+    """Bind control coefficients to their source axes and solver execution."""
 
     schema_version: Literal[1] = 1
     expression_surface: Literal["log1p_cp10k"] = "log1p_cp10k"
@@ -240,7 +240,7 @@ class ControlStateMetadata(ControlStateRecord):
 
 @dataclass(frozen=True)
 class ControlStateProjection:
-    """Carry one validated ctrl19 projection before persistence."""
+    """Carry one validated control projection before persistence."""
 
     coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
@@ -270,20 +270,23 @@ class _SelectedCells:
     split_labels: np.ndarray
 
 
-def read_perturbation_split_order(path: Path) -> PerturbationSplitOrder:
+def read_perturbation_split_order(path: Path | BinaryInput) -> PerturbationSplitOrder:
     """Read the pinned split declaration into one validated typed partition."""
-    return PerturbationSplitOrder.model_validate_json(path.read_text(encoding="utf-8"))
+    return PerturbationSplitOrder.model_validate_json(path.read_bytes())
 
 
 def _load_program_bank(
-    bank_path: Path,
-    metadata_path: Path,
+    bank_path: FileSource,
+    metadata_path: Path | BinaryInput,
 ) -> _ProgramBank:
     """Load and verify the program matrix and its ordered gene axis."""
     metadata = ControlProgramBankMetadata.model_validate_json(
-        metadata_path.read_text(encoding="utf-8")
+        metadata_path.read_bytes()
     )
-    with np.load(bank_path, allow_pickle=False) as archive:
+    with (
+        open_binary(bank_path) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         required = {"programs", "gene_ids"}
         missing = required.difference(archive.files)
         if missing:
@@ -379,7 +382,7 @@ class _ProjectionExecution:
     input_transfer_bytes: int
 
 
-def _read_canonical_atlas_metadata(path: Path) -> SlimAtlasMetadata:
+def _read_canonical_atlas_metadata(path: FileSource) -> SlimAtlasMetadata:
     """Require the canonical log1p-CP10K expression contract."""
     metadata = read_slim_atlas_metadata(path)
     if metadata.expression_surface != CANONICAL_EXPRESSION_SURFACE:
@@ -541,22 +544,27 @@ def _build_projection_metadata(
 
 
 def build_control_state_projection(
-    slim_h5ad: Path,
-    bank_path: Path,
-    bank_metadata_path: Path,
-    split_path: Path,
+    slim_h5ad: FileSource,
+    bank_path: FileSource,
+    bank_metadata_path: Path | BinaryInput,
+    split_path: Path | BinaryInput,
     config: ControlStateProjectionConfig,
     *,
     device: str = "cuda",
 ) -> ControlStateProjection:
-    """Project legal K562 cells onto ctrl19 and bind every persisted axis."""
+    """Estimate nonnegative program weights for controls and FIT/TUNE cells.
+
+    Read the atlas columns in the order stored with the program matrix.
+    Each output row retains its cell ID, perturbation and split. HOLD cells
+    have no role in matching treated cells to controls.
+    """
     atlas_metadata = _read_canonical_atlas_metadata(slim_h5ad)
     bank = _load_program_bank(bank_path, bank_metadata_path)
     splits = read_perturbation_split_order(split_path)
     kernel = _prepare_projection_kernel(bank, device)
 
     started_at = perf_counter()
-    with FastH5ADLoader(slim_h5ad) as atlas:
+    with open_binary(slim_h5ad) as stream, FastH5ADLoader(stream) as atlas:
         _validate_atlas_axes(atlas, atlas_metadata)
         selected = _select_cells(
             atlas,
@@ -601,7 +609,7 @@ def write_control_state_projection(
     metadata_destination: Path,
     projection: ControlStateProjection,
 ) -> None:
-    """Persist ctrl19 coordinates and their complete typed execution record."""
+    """Persist control coordinates and their complete typed execution record."""
     write_deterministic_npz(
         destination,
         coefficients=projection.coefficients,

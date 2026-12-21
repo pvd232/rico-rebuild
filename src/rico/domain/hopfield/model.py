@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import os
 import random
+from typing import Any, override
 
 import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional
+
+from rico.domain.hopfield.asymmetric.retrieval import EncoderLayout
 
 
 class HopfieldEncoder(nn.Module):
@@ -25,9 +28,28 @@ class HopfieldEncoder(nn.Module):
             nn.Linear(hidden_dim, latent_dim),
         )
 
+    @override
     def forward(self, value: torch.Tensor) -> torch.Tensor:
         """Return L2-normalized retrieval key per input row."""
         return functional.normalize(self.net(value), dim=1)
+
+
+def restore_encoder(
+    saved: dict[str, Any], device: str
+) -> tuple[HopfieldEncoder, EncoderLayout | None]:
+    """Check the packed input width against the first layer before prediction.
+
+    Earlier checkpoints used 64-column blocks and omitted the Family width.
+    Their queries may contain either 64 or 128 coordinates.
+    """
+    layout = EncoderLayout(**saved["layout"]) if "layout" in saved else None
+    width = layout.input_width if layout else EncoderLayout(64, 64).input_width
+    if saved["state_dict"]["net.0.weight"].shape[1] != width:
+        raise ValueError("Encoder layout differs from the saved first layer")
+    model = HopfieldEncoder(width, saved["hidden_dim"], saved["latent_dim"]).to(device)
+    model.load_state_dict(saved["state_dict"], strict=True)
+    model.eval()
+    return model, layout
 
 
 def configure_reproducible_torch(

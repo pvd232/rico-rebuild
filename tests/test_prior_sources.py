@@ -35,6 +35,7 @@ from rico.priors.sources import (
     write_prior_source_catalog,
 )
 from rico.stages.priors.sources import decompress_gzip_source, restore_prior_source
+from tests.stage_inputs import LocalInput
 
 
 def _file(**updates: object) -> PrimitiveSourceFile:
@@ -160,7 +161,7 @@ def test_current_model_prior_catalog_is_valid() -> None:
     interaction_sources = {
         source.source_id
         for source in catalog.sources
-        if "mil_ppi112" in source.consumers
+        if "mil_interaction_features" in source.consumers
     }
     assert interaction_sources == {"hgnc", "string"}
     string = next(source for source in catalog.sources if source.source_id == "string")
@@ -300,11 +301,8 @@ def test_restore_verifies_before_atomic_publication(tmp_path: Path) -> None:
         expected_bytes=retained.stat().st_size,
     )
     context = StageContext(
-        run_id="0" * 26,
-        attempt_id=1,
-        stage_id="restore_example_source",
         config=config,
-        inputs={"retained_source": retained},
+        inputs={"retained_source": LocalInput(retained)},
         outputs={"source": destination},
         metrics={},
         numpy_generators={},
@@ -322,16 +320,13 @@ def test_failed_restore_leaves_no_partial_output(tmp_path: Path) -> None:
     retained.write_bytes(b"changed")
     destination = tmp_path / "artifact" / "records.tsv"
     context = StageContext(
-        run_id="0" * 26,
-        attempt_id=1,
-        stage_id="restore_example_source",
         config=PriorSourceRestoreConfig(
             source_id="example_source",
             source_version="v1",
             expected_sha256="0" * 64,
             expected_bytes=retained.stat().st_size,
         ),
-        inputs={"retained_source": retained},
+        inputs={"retained_source": LocalInput(retained)},
         outputs={"source": destination},
         metrics={},
         numpy_generators={},
@@ -352,14 +347,11 @@ def test_gzip_expansion_verifies_complete_output(tmp_path: Path) -> None:
         stream.write(raw)
     destination = tmp_path / "artifact" / "source.bin"
     context = StageContext(
-        run_id="0" * 26,
-        attempt_id=1,
-        stage_id="decompress_source",
         config=GzipDecompressionConfig(
             expected_sha256=hashlib.sha256(raw).hexdigest(),
             expected_bytes=len(raw),
         ),
-        inputs={"compressed_source": compressed},
+        inputs={"compressed_source": LocalInput(compressed)},
         outputs={"decompressed_source": destination},
         metrics={},
         numpy_generators={},

@@ -14,19 +14,18 @@ import torch
 from torch.nn import functional as F
 
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.config import ResponseProxy
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
 from rico.domain.mil.inputs import EPISODE_FIELDS, PreparedResponseData
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.serialization import (
+    file_sha256,
+    load_tensor_file,
+    save_tensor_file,
+)
 from rico.domain.mil.tensors import ArrayEdge, PreparedResponsePayload, RegulatoryAssets
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
+from rico.files import BinaryInput, open_binary
 from rico.identifiers import load_gene_catalog
-
-
-def _load(path: Path, device: str) -> dict[str, Any]:
-    """Read tensor-only stage outputs in the assembly device's memory."""
-    return cast(
-        dict[str, Any], torch.load(path, map_location=device, weights_only=True)
-    )
 
 
 def _rows(source: list[str], target: list[str]) -> list[int]:
@@ -38,7 +37,7 @@ def _rows(source: list[str], target: list[str]) -> list[int]:
 
 
 def _regulatory_relations(
-    inputs: Mapping[str, Path],
+    inputs: Mapping[str, Path | BinaryInput],
     labels: Mapping[str, str],
     ids: list[str],
 ) -> list[set[tuple[int, int]]]:
@@ -59,7 +58,10 @@ def _regulatory_relations(
         relation = 0 if signs == {1} else 2 if signs == {-1} else 4
         relations[relation].add(pair)
         relations[relation + 1].add((pair[1], pair[0]))
-    with np.load(inputs["depmap"], allow_pickle=False) as source:
+    with (
+        open_binary(inputs["depmap"]) as stream,
+        np.load(stream, allow_pickle=False) as source,
+    ):
         order = _rows(ids, source["hgnc_ids"].astype(str).tolist())
         for a, b in source["relation_depmap"].T:
             relations[6].add((order[int(a)], order[int(b)]))
@@ -70,7 +72,7 @@ def _adjacency(
     interaction: torch.Tensor,
     relations: list[set[tuple[int, int]]],
 ) -> list[list[ArrayEdge]]:
-    """Combine PPI112 cosine top-four neighbors with untruncated regulatory edges."""
+    """Combine protein interaction cosine top-four neighbors with untruncated regulatory edges."""
     normalized = F.normalize(interaction, dim=1)
     similarity = normalized @ normalized.T
     similarity.fill_diagonal_(-torch.inf)
@@ -115,9 +117,9 @@ class _GeneGraph:
     adjacency: list[list[ArrayEdge]]
 
 
-def _assets(path: Path, ids: list[str], device: str) -> RegulatoryAssets:
+def _assets(path: Path | BinaryInput, ids: list[str], device: str) -> RegulatoryAssets:
     """Load rebuilt assay values and require their canonical gene identities."""
-    with np.load(path, allow_pickle=False) as source:
+    with open_binary(path) as stream, np.load(stream, allow_pickle=False) as source:
         if source["hgnc_ids"].astype(str).tolist() != ids:
             raise ValueError("Regulatory evidence gene order differs from the catalog")
         fields = {
@@ -129,7 +131,7 @@ def _assets(path: Path, ids: list[str], device: str) -> RegulatoryAssets:
 
 
 def _graph(
-    inputs: Mapping[str, Path],
+    inputs: Mapping[str, Path | BinaryInput],
     ids: list[str],
     labels: Mapping[str, str],
     roots: dict[str, torch.Tensor],
@@ -138,8 +140,8 @@ def _graph(
     device: str,
 ) -> RegulatoryNeighborhoods:
     """Compile query-specific neighborhoods using only FIT donor responses."""
-    text = _load(inputs["genept"], device)
-    ppi = _load(inputs["ppi112"], device)
+    text = load_tensor_file(inputs["genept"], device=device)
+    ppi = load_tensor_file(inputs["interaction_features"], device=device)
     if text["fit_hgnc_ids"] != [ids[int(row)] for row in roots["fit"]]:
         raise ValueError("GenePT fitting population differs")
     text_values = text["features"][_rows(text["hgnc_ids"], ids)]
@@ -159,7 +161,7 @@ def _graph(
         similarity,
         roots,
         text_values,
-        similarity.topk(17, dim=-1),
+        similarity.topk(ResponseProxy().candidates, dim=-1),
         _adjacency(ppi_values, _regulatory_relations(inputs, labels, ids)),
     )
     return RegulatoryNeighborhoods(
@@ -167,9 +169,48 @@ def _graph(
     )
 
 
+def _family_features(
+    main: Mapping[str, Any], flat_ids: list[str]
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Align teacher, student and graph coordinates to the same perturbation order."""
+    family_rows = _rows(main["hgnc_ids"], flat_ids)
+    family = main["family"]
+    if family.ndim != 2 or len(family) != len(flat_ids) or not family.shape[1]:
+        raise ValueError("Expected one nonempty Family vector per catalog gene")
+    # Optional ablations share the artifact's HGNC axis. Index each separately
+    # so changing the student's features cannot change the graph or teacher.
+    student = main.get("student_family", family)
+    proxy = main.get("proxy_family", family)
+    for block in (family, student, proxy):
+        if block.shape != family.shape or not torch.isfinite(block).all():
+            raise ValueError(
+                "Family variants must share axes and contain finite values"
+            )
+    return family[family_rows], student[family_rows], proxy[family_rows]
+
+
+def _interaction_features(
+    ppi: Mapping[str, Any], flat_ids: list[str], fit_rows: torch.Tensor
+) -> tuple[torch.Tensor, float]:
+    """Normalize STRING scores with an RMS scale estimated on FIT genes."""
+    features = ppi["features"]
+    if (
+        features.ndim != 2
+        or len(features) != len(flat_ids)
+        or not features.shape[1]
+        or not torch.isfinite(features).all()
+    ):
+        raise ValueError("Expected one finite STRING feature vector per catalog gene")
+    interaction = features[_rows(ppi["hgnc_ids"], flat_ids)]
+    scalar = float(interaction[fit_rows].double().square().mean().rsqrt())
+    if not np.isfinite(scalar):
+        raise ValueError("FIT interaction features must have nonzero scale")
+    return interaction, scalar
+
+
 @torch.no_grad()
 def assemble_mil_inputs(
-    inputs: Mapping[str, Path],
+    inputs: Mapping[str, Path | BinaryInput],
     outputs: Mapping[str, Path],
     *,
     device: str,
@@ -212,29 +253,32 @@ def assemble_mil_inputs(
         s: torch.arange(offsets[s], offsets[s] + len(names), device=device)
         for s, names in perts.items()
     }
-    geometry = _load(inputs["response_geometry"], device)
-    control = _load(inputs["control_components"], device)
-    dictionary = _load(inputs["dictionary"], device)
-    main = _load(inputs["family"], device)
+    geometry = load_tensor_file(inputs["response_geometry"], device=device)
+    control = load_tensor_file(inputs["control_components"], device=device)
+    dictionary = load_tensor_file(inputs["dictionary"], device=device)
+    main = load_tensor_file(inputs["family"], device=device)
     if (
         list(geometry["perturbations"]) != perts["fit"]
         or control["perturbations"] != perts
     ):
         raise ValueError("Response geometry or control partitions differ")
     if main["fit_hgnc_ids"] != flat_ids[: len(partitions.fit)]:
-        raise ValueError("Shared Family64 fitting population differs")
-    family = main["family"][_rows(main["hgnc_ids"], flat_ids)]
+        raise ValueError("Shared Family fitting population differs")
+    family, student, proxy = _family_features(main, flat_ids)
     state = geometry["state"].copy()
     state.update(
         family=family,
-        student_family=family.clone(),
-        proxy_family=family.clone(),
+        student_family=student,
+        proxy_family=proxy,
         **{
             name: control[name]
             for name in ("control", "shift", "control_family", "control_model")
         },
     )
-    with np.load(inputs["population_responses"], allow_pickle=False) as source:
+    with (
+        open_binary(inputs["population_responses"]) as stream,
+        np.load(stream, allow_pickle=False) as source,
+    ):
         if (
             source["perturbation_labels"].astype(str).tolist()
             != perts["fit"] + perts["tune"]
@@ -248,20 +292,22 @@ def assemble_mil_inputs(
     if geometry["gene_ids"] != genes or dictionary["gene_ids"] != genes:
         raise ValueError("Response output gene identities differ")
     _check_dictionary(dictionary, perts["fit"], inputs["population_responses"])
-    gene_family = family.new_empty(len(ids), 64)
+    gene_family = torch.empty_like(proxy)
     for s in perts:
-        gene_family[roots[s]] = family[split_rows[s]]
+        gene_family[roots[s]] = proxy[split_rows[s]]
     graph = _graph(
         inputs, ids, labels, roots, gene_family, state["graph_values"], device
     )
-    ppi = _load(inputs["ppi112"], device)
+    ppi = load_tensor_file(inputs["interaction_features"], device=device)
     if ppi["fit_hgnc_ids"] != flat_ids[: len(partitions.fit)]:
         raise ValueError("PPI identity fitting population differs")
-    interaction = ppi["features"][_rows(ppi["hgnc_ids"], flat_ids)]
-    scalar = float(interaction[split_rows["fit"]].double().square().mean().rsqrt())
+    interaction, scalar = _interaction_features(ppi, flat_ids, split_rows["fit"])
     centered = responses - responses.mean(0, keepdim=True)
     normalized = centered / centered.square().mean().sqrt().clamp_min(1e-8)
-    with np.load(inputs["process"], allow_pickle=False) as source:
+    with (
+        open_binary(inputs["process"]) as stream,
+        np.load(stream, allow_pickle=False) as source,
+    ):
         mechanism = {name: source[name].copy() for name in source.files}
     if mechanism["hgnc_ids"].astype(str).tolist() != flat_ids:
         raise ValueError("Process intervention query order differs")
@@ -292,7 +338,11 @@ def assemble_mil_inputs(
     save_tensor_file(outputs["response_data"], payload)
     save_tensor_file(outputs["dependency"], state)
     for name in ("cell_pool", "catalog"):
-        shutil.copyfile(inputs[name], outputs[name])
+        with (
+            open_binary(inputs[name]) as source_stream,
+            outputs[name].open("wb") as output,
+        ):
+            shutil.copyfileobj(source_stream, output)
     with outputs["tune_truth"].open("wb") as stream:
         np.savez_compressed(
             stream,
@@ -322,7 +372,7 @@ def assemble_mil_inputs(
 
 
 def _check_dictionary(
-    dictionary: dict[str, Any], fit: list[str], population: Path
+    dictionary: dict[str, Any], fit: list[str], population: Path | BinaryInput
 ) -> None:
     """Bind the saved signed-program loss scale to this exact FIT population."""
     if dictionary["perturbations"] != fit or dictionary[

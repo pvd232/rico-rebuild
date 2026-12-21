@@ -9,17 +9,17 @@ from urllib.parse import urlsplit
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,
+    StageInputDraft,
     download,
     experiment,
     replicate,
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
-from viper.outputs import StageOutputs, output
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_path
 from rico.config import Aria2Config, FormPostConfig, PriorSourceRestoreConfig
 from rico.http import ARIA2_EXECUTABLE, transfer_form_post, transfer_with_aria2
 from rico.priors.sources import (
@@ -53,14 +53,13 @@ def declare_http_source_file(
         credentials=source_file.request.credentials,
     )
     source_output = output(
-        path=f"{source.source_id}/{source_file.filename}",
-        loader=load_path,
-        data_role="training",
+        relative_path=f"{source.source_id}/{source_file.filename}",
+        data_role=DataRole.TRAIN,
     )
     return download(
         stage_id=f"download_{source.source_id}_{source_file.file_id}",
         inputs={"source": request},
-        outputs=StageOutputs.model_validate({"source": source_output}),
+        outputs={"source": source_output},
         policy=HttpRetrievalPolicy(
             allowed_schemes=frozenset({scheme}),
             allowed_hosts=frozenset(
@@ -88,7 +87,7 @@ def declare_http_source_file(
 def declare_restored_source_file(
     source: PrimitiveSource,
     source_file: PrimitiveSourceFile,
-    retained_source: RunArtifactDraft,
+    retained_source: StageInputDraft,
 ) -> StageDraft:
     """Declare digest-checked restoration for one provider file retained elsewhere."""
     if source_file.request.method != "restore":
@@ -105,15 +104,12 @@ def declare_restored_source_file(
             expected_bytes=source_file.bytes,
         ),
         inputs={"retained_source": retained_source},
-        outputs=StageOutputs.model_validate(
-            {
-                "source": output(
-                    path=f"{source.source_id}/{source_file.filename}",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "source": output(
+                relative_path=f"{source.source_id}/{source_file.filename}",
+                data_role=DataRole.TRAIN,
+            )
+        },
     )
 
 
@@ -142,15 +138,12 @@ def declare_form_post_source_file(
                 expected_body_bytes=source_file.bytes,
             )
         },
-        outputs=StageOutputs.model_validate(
-            {
-                "source": output(
-                    path=f"{source.source_id}/{source_file.filename}",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "source": output(
+                relative_path=f"{source.source_id}/{source_file.filename}",
+                data_role=DataRole.TRAIN,
+            )
+        },
         policy=HttpRetrievalPolicy(
             allowed_schemes=frozenset({scheme}),
             allowed_hosts=frozenset(
@@ -173,7 +166,7 @@ def declare_form_post_source_file(
 def declare_source_acquisition_experiment(
     source: PrimitiveSource,
     *,
-    restored_inputs: Mapping[str, RunArtifactDraft] | None = None,
+    restored_inputs: Mapping[str, StageInputDraft] | None = None,
 ) -> ExperimentDraft:
     """Declare all raw files for one primitive source as independent stages."""
     restored_inputs = restored_inputs or {}
@@ -213,7 +206,7 @@ def declare_catalog_source_experiment(
     catalog_path: Path,
     source_id: str,
     *,
-    restored_inputs: Mapping[str, RunArtifactDraft] | None = None,
+    restored_inputs: Mapping[str, StageInputDraft] | None = None,
 ) -> ExperimentDraft:
     """Load one reviewed source by identity and declare its acquisition run."""
     catalog = load_prior_source_catalog(catalog_path)

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
+from typing import cast, override
 
 import numpy as np
 import pytest
@@ -19,6 +19,7 @@ from rico.domain.mil.decoder import FixedBasisDecoder
 from rico.domain.mil.graph_neighborhoods import pack_relation_edges
 from rico.domain.mil.inference import predict_split
 from rico.domain.mil.inputs import (
+    FeatureLayout,
     PreparedRegulatoryEpisodes,
     PreparedResponseData,
     ResponseEnvironment,
@@ -171,9 +172,14 @@ def test_no_old_basis_or_terminal_imports_in_active_model():
             assert retired not in text
 
 
-@pytest.mark.parametrize("interaction_width", [112, 128])
-def test_full_clean_constructor_optimizer_and_reload_cpu(interaction_width: int):
-    """Construct, optimize and restore both supported interaction widths on CPU."""
+@pytest.mark.parametrize(
+    ("family_width", "interaction_width", "key_width"),
+    [(64, 112, 128), (64, 128, 128), (128, 112, 96)],
+)
+def test_full_clean_constructor_optimizer_and_reload_cpu(
+    family_width: int, interaction_width: int, key_width: int
+):
+    """Vary Family, interaction and teacher key widths independently on CPU."""
     torch.manual_seed(601)
     d = torch.linalg.qr(torch.randn(160, 128)).Q
     empty = torch.empty(0, dtype=torch.long)
@@ -201,6 +207,7 @@ def test_full_clean_constructor_optimizer_and_reload_cpu(interaction_width: int)
             hgnc_ids=["g", "q"],
         )
 
+        @override
         def prepare(
             self,
             roots: torch.Tensor,
@@ -223,10 +230,11 @@ def test_full_clean_constructor_optimizer_and_reload_cpu(interaction_width: int)
             )
 
     ep = Episodes()
-    features = torch.randn(2, 64 + interaction_width)
+    features = torch.randn(2, family_width + interaction_width)
     g = graph_fixture()
     g["output_genes"] = np.array([str(i) for i in range(160)])
     env = ResponseEnvironment(
+        layout=FeatureLayout(family_width, interaction_width),
         fit={},
         context=ResponseContext(
             graph={},
@@ -236,7 +244,7 @@ def test_full_clean_constructor_optimizer_and_reload_cpu(interaction_width: int)
             memory=torch.randn(2, 128),
         ),
         episodes=ep,
-        keys=torch.nn.functional.normalize(torch.randn(2, 128), dim=1),
+        keys=torch.nn.functional.normalize(torch.randn(2, key_width), dim=1),
         mechanism_graph=g,
         targets={"fit": torch.randn(2, 160)},
         shifts={"fit": torch.zeros(2, 160)},
@@ -274,6 +282,16 @@ def test_full_clean_constructor_optimizer_and_reload_cpu(interaction_width: int)
         offsets={"fit": 0},
     )
     model, receipt = construct_model(data, env, 123460)
+    assert model.matrix.shape == (key_width + family_width + interaction_width,) * 2
+    with torch.no_grad():
+        model.log_family_interaction_ratio.fill_(np.log(4))
+        torch.testing.assert_close(
+            model.scales()[:family_width], torch.full((family_width,), 2.0)
+        )
+        torch.testing.assert_close(
+            model.scales()[family_width:], torch.full((interaction_width,), 0.5)
+        )
+        model.log_family_interaction_ratio.zero_()
     assert receipt["terminal_channels_constructed"] == 0
     optimizers(model)  # verifies exact trainable-parameter coverage
     first = predict_split(model, env, "fit")

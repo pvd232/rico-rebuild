@@ -21,13 +21,12 @@ from viper.references import (
     SnapshotFileRef,
     resolve_snapshot_file_ref,
 )
+from viper.repository import read_source
 from viper.runs import ResolvedRun, RunAttempt
 from viper.serialization import parse_yaml_bytes
 from viper.stages import ResolvedTrainSpec
-from viper.storage import LocalArtifactStore, load_storage_settings
+from viper.storage import LocalArtifactStore, load_storage_settings, workflow
 from viper.verification import verify_benchmark_result
-
-from rico.repository import git_source_environment, read_git_source
 
 
 class SealedCloud(ViperCloud):
@@ -82,10 +81,10 @@ def main() -> None:
     if benchmark.status != "verified":
         raise ValueError("Publication requires a verified independent benchmark")
     destination = run / "cloud_run.ref.json"
-    source = read_git_source(root)
+    source = read_source(root)
     store = LocalArtifactStore(root)
     fetcher = RunFetcher(root, store, str(source.repository))
-    with git_source_environment(source):
+    with workflow(root):
         settings = load_storage_settings(root)
         if settings.repository is None:
             raise ValueError("Cloud repository must be configured")

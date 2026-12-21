@@ -2,16 +2,43 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
+from pydantic import ConfigDict, Field, PositiveInt, field_validator, model_validator
 from viper.config import EvalConfig, TrainConfig
+
+from rico.domain.mil.config import ResponseProxy
+from rico.domain.mil.settings import (
+    PredictorLoss,
+    PredictorUpdates,
+    TeacherUpdates,
+    TuneThresholds,
+)
 
 
 class MILTrainConfig(TrainConfig):
-    seed: int = 123460
-    predictor_passes: int = 32
-    teacher_initial_epochs: int = 25
-    program_rank: int = 32
+    """Budgets, architecture and validation rule for the alternating MIL fit."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    seed: int = Field(
+        default=123464,
+        ge=0,
+        le=2**32 - 24,
+        description="Seed shared by the teacher and predictor.",
+    )
+    predictor_passes: int = Field(
+        default=32, gt=0, description="Maximum passes over FIT perturbations."
+    )
+    teacher_initial_epochs: Literal[25] = Field(
+        default=25, description="Epochs required by the saved cell teacher."
+    )
+    program_rank: Literal[32] = Field(
+        default=32, description="Number of process activities in the supported decoder."
+    )
+    proxy: ResponseProxy = Field(
+        default_factory=ResponseProxy,
+        description="FIT neighbors used to estimate missing responses in the regulatory graph.",
+    )
     propagation_depth: Literal[0] = 0
     initialization: Literal["response_only"] = "response_only"
     program_fields: Literal[1] = 1
@@ -20,15 +47,41 @@ class MILTrainConfig(TrainConfig):
     ag_context: Literal["affine"] = "affine"
     program_enabled: Literal[True] = True
     heterograph_enabled: Literal[True] = True
-    identity_encoder: Literal["prepared_family64"] = "prepared_family64"
+    identity_encoder: Literal["prepared_family"] = "prepared_family"
     corum_annotation: Literal["off"] = "off"
     graph_annotation: Literal["off"] = "off"
-    minimum_passes: int = 0
-    plateau_patience: int = 3
-    negative_margin: float = 0.003
+    minimum_passes: int = Field(
+        default=0, ge=0, description="Passes required before TUNE can stop training."
+    )
+    plateau_patience: int = Field(
+        default=3, gt=0, description="Consecutive passes evaluated for a TUNE plateau."
+    )
+    negative_margin: float = Field(
+        default=0.003,
+        ge=0,
+        description="TUNE Pearson deficit relative to a reference pass.",
+    )
     reference_curve: tuple[float, ...] = ()
+    predictor: PredictorUpdates = PredictorUpdates()
+    teacher: TeacherUpdates = TeacherUpdates()
+    teacher_refresh_epochs: PositiveInt = 1
+    loss: PredictorLoss = PredictorLoss()
+    thresholds: TuneThresholds = TuneThresholds()
     selection_metric: Literal["pearson_delta"] = "pearson_delta"
     selection_split: Literal["tune"] = "tune"
+
+    @field_validator("identity_encoder", mode="before")
+    @classmethod
+    def read_published_encoder(cls, name: object) -> object:
+        """Preserve the meaning of the encoder in the published training recipe."""
+        return "prepared_family" if name == "prepared_family64" else name
+
+    @model_validator(mode="after")
+    def check_budget(self) -> Self:
+        """The earliest stopping point must fit within the predictor budget."""
+        if self.minimum_passes > self.predictor_passes:
+            raise ValueError("minimum_passes exceeds predictor_passes")
+        return self
 
 
 class ResponseEvalConfig(EvalConfig):
@@ -40,3 +93,4 @@ class CellTeacherConfig(TrainConfig):
 
     seed: int = 123464
     epochs: Literal[25] = 25
+    teacher: TeacherUpdates = TeacherUpdates()

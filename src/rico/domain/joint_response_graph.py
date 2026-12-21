@@ -1,8 +1,7 @@
-"""Joint relation-aware response graph; exact query-specific two-hop computation.
+"""Compute two-hop neighborhoods for each perturbation query.
 
-No legacy graph output is added. Inputs and donor exclusion reproduce the saved
-response64 / GenePT64 / Family64-KNN16 contract. Relation operators share the
-node states at each layer. Fixed FIT response values remain inference assets.
+Relation-specific layers share node states. The fixed FIT responses,
+GenePT embeddings and gene family coordinates provide those states.
 """
 
 from __future__ import annotations
@@ -10,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import math
 from abc import abstractmethod
+from typing import override
 
 import torch
 import torch.nn.functional as F
@@ -61,6 +61,7 @@ class RelationAttention(nn.Module):
             nn.init.eye_(self.source.weight)
             nn.init.eye_(self.target.weight)
 
+    @override
     def forward(
         self,
         source: torch.Tensor,
@@ -138,6 +139,7 @@ class JointResponseCore(nn.Module):
         chunk: int = 32,
     ) -> None:
         super().__init__()
+        self.layout = base.layout
         self.student = base.student
         self.graph_input = base.graph_input
         self.text_projection = base.text_projection
@@ -161,6 +163,7 @@ class JointResponseCore(nn.Module):
             p for p in self.layers.parameters() if p.requires_grad
         ]
 
+    @override
     def forward(self, identity: torch.Tensor, graph: GraphDescriptor) -> torch.Tensor:
         results = []
         for start in range(0, len(identity), self.chunk):

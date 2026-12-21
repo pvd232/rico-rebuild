@@ -7,18 +7,17 @@ Construction uses external cell-line values and exact catalog identifiers.
 from __future__ import annotations
 
 import csv
-import hashlib
+import io
 import json
 import re
 from pathlib import Path
 
 import numpy as np
 
-
-def sha(p: Path) -> str:
-    """Hash the original source or the emitted relation bytes."""
-    with Path(p).open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+from rico.domain.mil.serialization import file_sha256
+from rico.files import FileSource, open_binary
+from rico.hashing import sha256_stream
+from rico.identifiers import load_gene_catalog
 
 
 def pairwise_complete_pearson(raw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -43,25 +42,29 @@ def pairwise_complete_pearson(raw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def build_depmap_relation(
-    source_path: Path,
-    catalog_path: Path,
+    source_path: FileSource,
+    catalog_path: FileSource,
     destination: Path,
     metadata_destination: Path,
     *,
     top_k: int = 20,
 ) -> None:
     """Rebuild positive coessentiality edges using pairwise-complete Pearson values."""
-    if (
-        source_path.stat().st_size != 428678699
-        or sha(source_path)
-        != "3d8f3ec6dbf2db7ff834b79b508622ec0b226f3518003fe96ecf5a4fcf167e3b"
-    ):
-        raise ValueError("Source differs from the pinned DepMap 24Q4 file")
-    genes = json.loads(catalog_path.read_text())["genes"]
-    ids = np.asarray([g["hgnc_id"] for g in genes])
-    assert len(ids) == len(set(ids)) == 2057
-    with source_path.open() as f:
-        reader = csv.reader(f)
+    genes = load_gene_catalog(catalog_path).genes
+    ids = np.asarray([g.hgnc_id for g in genes])
+    if len(ids) != 2057:
+        raise ValueError("DepMap expects the 2,057-gene K562 catalog")
+    with open_binary(source_path) as stream:
+        source_hash = sha256_stream(stream)
+        size = stream.tell()
+        if (
+            size != 428678699
+            or source_hash
+            != "3d8f3ec6dbf2db7ff834b79b508622ec0b226f3518003fe96ecf5a4fcf167e3b"
+        ):
+            raise ValueError("Source differs from the pinned DepMap 24Q4 file")
+        stream.seek(0)
+        reader = csv.reader(io.TextIOWrapper(stream, encoding="utf-8", newline=""))
         header = next(reader)
         entrez_to_col = {}
         for i, label in enumerate(header[1:], 1):
@@ -73,15 +76,16 @@ def build_depmap_relation(
                 raise ValueError("Ambiguous DepMap Entrez identifier: " + entrez)
             entrez_to_col[entrez] = i
         selected = [
-            (i, entrez_to_col[str(g["entrez_gene_id"])])
+            (i, entrez_to_col[g.entrez_gene_id])
             for i, g in enumerate(genes)
-            if str(g["entrez_gene_id"]) in entrez_to_col
+            if g.entrez_gene_id is not None and g.entrez_gene_id in entrez_to_col
         ]
-        raw, models = [], []
+        raw_rows: list[list[float]] = []
+        models: list[str] = []
         for row in reader:
             models.append(row[0])
-            raw.append([float(row[j]) if row[j] else np.nan for _, j in selected])
-    raw = np.asarray(raw, np.float64)
+            raw_rows.append([float(row[j]) if row[j] else np.nan for _, j in selected])
+    raw = np.asarray(raw_rows, np.float64)
     observed = np.isfinite(raw)
     counts = observed.sum(0)
     # Require broad source coverage before constructing a coessentiality prior.
@@ -116,9 +120,8 @@ def build_depmap_relation(
     degree = np.bincount(edges[0], minlength=len(ids))
     destination.parent.mkdir(parents=True, exist_ok=True)
     metadata_destination.parent.mkdir(parents=True, exist_ok=True)
-    dest = destination
     np.savez_compressed(
-        dest, hgnc_ids=ids, relation_depmap=edges, observed_mask=covered
+        destination, hgnc_ids=ids, relation_depmap=edges, observed_mask=covered
     )
     metadata = {
         "relation": "depmap",
@@ -129,11 +132,11 @@ def build_depmap_relation(
         "source_file_id": 51064667,
         "doi": "10.25452/figshare.plus.27993248.v1",
         "source_url": "https://ndownloader.figshare.com/files/51064667",
-        "source_sha256": sha(source_path),
-        "source_bytes": source_path.stat().st_size,
+        "source_sha256": source_hash,
+        "source_bytes": size,
         "source_expected_md5": "6edf7ade09b9b34199210b559d4745d3",
-        "catalog_sha256": sha(catalog_path),
-        "script_sha256": sha(Path(__file__)),
+        "catalog_sha256": file_sha256(catalog_path),
+        "script_sha256": file_sha256(Path(__file__)),
         "gene_mapping": "Exact Entrez ID from source column labels to fixed catalog, emit canonical HGNC IDs; no fuzzy aliases",
         "gene_count": len(ids),
         "source_gene_count": len(header) - 1,
@@ -171,7 +174,7 @@ def build_depmap_relation(
         "benchmark_response_arrays_opened": False,
         "tune_hold_response_usage": False,
         "split_membership_usage": False,
-        "output_sha256": sha(dest),
-        "output_bytes": dest.stat().st_size,
+        "output_sha256": file_sha256(destination),
+        "output_bytes": destination.stat().st_size,
     }
     metadata_destination.write_text(json.dumps(metadata, indent=2) + "\n")

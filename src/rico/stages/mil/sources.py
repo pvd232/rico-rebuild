@@ -9,4 +9,5 @@ from rico.domain.mil.source_inputs import assemble_mil_inputs
 @build(config=BuildConfig)
 def source_dataset(context: StageContext[BuildConfig]) -> None:
     """Assemble the shared FIT response library and independently fitted biological priors."""
-    assemble_mil_inputs(context.inputs, context.outputs, device="cuda")
+    inputs = {name: context.input_file(name) for name in context.inputs}
+    assemble_mil_inputs(inputs, context.outputs, device="cuda")

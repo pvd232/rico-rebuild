@@ -24,7 +24,13 @@ from rico.domain.atlas import (
 from rico.domain.gene_panels import (
     ControlProgramPanel,
 )
-from rico.files import atomic_output, write_bytes_atomic
+from rico.files import (
+    BinaryInput,
+    FileSource,
+    atomic_output,
+    open_binary,
+    write_bytes_atomic,
+)
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
 
@@ -438,13 +444,13 @@ def _ieg_score(
 
 
 def _load_control_residual_source(
-    slim_h5ad: Path,
+    slim_h5ad: FileSource,
     panel: ControlProgramPanel,
     control_label: str,
 ) -> _ControlResidualSource:
     """Read and validate the exact atlas slice required for residualization."""
     atlas_metadata = read_slim_atlas_metadata(slim_h5ad)
-    with FastH5ADLoader(slim_h5ad) as atlas:
+    with open_binary(slim_h5ad) as stream, FastH5ADLoader(stream) as atlas:
         _validate_slim_atlas(atlas, atlas_metadata)
         missing_obs = {"gene", "mitopercent"}.difference(atlas.obs_keys)
         if missing_obs:
@@ -527,7 +533,7 @@ def _residualize_control_expression(
 
 
 def build_control_residuals(
-    slim_h5ad: Path,
+    slim_h5ad: FileSource,
     panel: ControlProgramPanel,
     *,
     control_label: str = "non-targeting",
@@ -794,9 +800,9 @@ def fit_control_program_bank(
 
 
 def build_control_program_bank(
-    residuals_path: Path,
-    residuals_metadata_path: Path,
-    panel_path: Path,
+    residuals_path: FileSource,
+    residuals_metadata_path: Path | BinaryInput,
+    panel_path: Path | BinaryInput,
     config: ControlProgramBankConfig,
     *,
     device: str = "cuda",
@@ -808,10 +814,13 @@ def build_control_program_bank(
 ]:
     """Validate residual inputs, run accepted cNMF, and bind the stable bank."""
     residual_metadata = ControlResidualsMetadata.model_validate_json(
-        residuals_metadata_path.read_text()
+        residuals_metadata_path.read_bytes()
     )
-    panel = ControlProgramPanel.model_validate_json(panel_path.read_text())
-    with np.load(residuals_path, allow_pickle=False) as archive:
+    panel = ControlProgramPanel.model_validate_json(panel_path.read_bytes())
+    with (
+        open_binary(residuals_path) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         required = {
             "residuals",
             "cell_ids",

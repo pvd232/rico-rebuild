@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal
 
+from viper.artifact_values import Artifact
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,
@@ -14,23 +15,24 @@ from viper.authoring import (
     stage,
     variant,
 )
-from viper.benchmark import BenchmarkDraft, RunArtifactDraft, benchmark
+from viper.benchmark import BenchmarkDraft, benchmark
 from viper.metrics import FloatComparator, MetricDependency, max, measure
-from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, output
+from viper.outputs import OutputDraft, output
+from viper.roles import DataRole
 
 from rico.artifact_loaders.resume_state import load as load_resume
 from rico.metrics.hopfield.measurements import (
     hopfield_objective,
     hopfield_selection_pearson,
 )
-from rico.metrics.pearson_delta import pearson_delta
+from rico.metrics.pearson_delta import saved_pearson_delta
 from rico.plans.mil import artifact as shared_artifact
 from rico.stages.hopfield.config import (
     HopfieldCalibrationConfig,
     HopfieldEvalConfig,
     HopfieldTrainConfig,
 )
-from rico.stages.hopfield.family import FamilySelectionConfig, select_family64
+from rico.stages.hopfield.family import FamilySelectionConfig, select_family
 from rico.stages.hopfield.inference import (
     donor_memory,
     encode_queries,
@@ -43,11 +45,6 @@ from rico.stages.hopfield.preparation import (
     response_teacher,
 )
 from rico.stages.hopfield.training import train_encoder
-
-
-class HopfieldTrainingOutputs(TrainOutputs[OutputDraft]):
-    predictions: OutputDraft
-    selection: OutputDraft
 
 
 def artifact(
@@ -64,18 +61,18 @@ def declare_hopfield_training(
     family_scale: float = 1.0,
 ) -> tuple[tuple[StageDraft, ...], StageDraft, StageDraft, StageDraft]:
     """Assemble FIT geometry and declare the shared encoder training stages."""
-    config = config or HopfieldTrainConfig(training_temperature=0.075)
+    config = config or HopfieldTrainConfig()
     required = {"responses", "queries", "validation", "family", "split", "catalog"}
     if set(inputs) != required:
         raise ValueError(
             "Hopfield requires responses, queries, validation, family, split and catalog"
         )
     selected = stage(
-        select_family64,
-        stage_id="select_family64",
+        select_family,
+        stage_id="select_family",
         config=FamilySelectionConfig(scale=family_scale),
         inputs={k: inputs[k] for k in ("family", "split", "catalog")},
-        outputs=StageOutputs(family=artifact("family64.pt")),
+        outputs={"family": artifact("family.pt")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -87,9 +84,7 @@ def declare_hopfield_training(
             **{k: inputs[k] for k in ("responses", "queries")},
             "family": selected.outputs["family"],
         },
-        outputs=StageOutputs(
-            fit_data=artifact("fit.pt"), queries=artifact("queries.pt")
-        ),
+        outputs={"fit_data": artifact("fit.pt"), "queries": artifact("queries.pt")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -100,8 +95,9 @@ def declare_hopfield_training(
     keys = stage(
         donor_key_geometry,
         stage_id="donor_key_geometry",
+        config=config.keys,
         inputs={"fit_data": fit},
-        outputs=StageOutputs(keys=artifact("keys.pt")),
+        outputs={"keys": artifact("keys.pt")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -109,8 +105,9 @@ def declare_hopfield_training(
     teacher = stage(
         response_teacher,
         stage_id="response_teacher",
+        config=config.teacher,
         inputs={"fit_data": fit},
-        outputs=StageOutputs(teacher=artifact("teacher.pt")),
+        outputs={"teacher": artifact("teacher.pt")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -118,17 +115,13 @@ def declare_hopfield_training(
     calibration = stage(
         loss_calibration,
         stage_id="loss_calibration",
-        config=HopfieldCalibrationConfig(
-            hidden_dim=config.hidden_dim,
-            latent_dim=config.latent_dim,
-            training_temperature=config.training_temperature,
-        ),
+        config=HopfieldCalibrationConfig.from_training(config),
         inputs={
             "fit_data": fit,
             "keys": keys.outputs["keys"],
             "teacher": teacher.outputs["teacher"],
         },
-        outputs=StageOutputs(calibration=artifact("calibration.json")),
+        outputs={"calibration": artifact("calibration.json")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -175,15 +168,15 @@ def declare_prepared_hopfield_training(
             "teacher": inputs["teacher"],
             "calibration": inputs["calibration"],
         },
-        outputs=HopfieldTrainingOutputs(
-            model=artifact("model.pt", "validation"),
-            resume_state=output(
-                path="resume.pt", loader=load_resume, data_role="validation"
+        outputs={
+            "model": artifact("model.pt", "validation"),
+            "resume_state": output(
+                relative_path="resume.pt", loader=load_resume, data_role=DataRole.TUNE
             ),
-            predictions=artifact("tune_predictions.npz", "validation"),
-            selection=artifact("selection.json", "validation"),
-        ),
-        metrics=(objective, selection),
+            "predictions": artifact("tune_predictions.npz", "validation"),
+            "selection": artifact("selection.json", "validation"),
+        },
+        computations=(objective, selection),
         objective=max(selection),
         file_access="declared",
         input_roots="download",
@@ -197,7 +190,7 @@ def declare_prepared_hopfield_training(
             "fit_data": fit,
             "keys": inputs["keys"],
         },
-        outputs=StageOutputs(memory=artifact("memory.pt", "validation")),
+        outputs={"memory": artifact("memory.pt", "validation")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -206,7 +199,7 @@ def declare_prepared_hopfield_training(
         encode_queries,
         stage_id="encode_queries",
         inputs={"model": training.outputs["model"], "queries": queries},
-        outputs=StageOutputs(encoded_queries=artifact("queries.pt", "validation")),
+        outputs={"encoded_queries": artifact("queries.pt", "validation")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -222,24 +215,24 @@ def declare_prepared_hopfield_training(
 def declare_hopfield(
     experiment_id: str,
     inputs: Mapping[str, StageInputDraft],
-    test: RunArtifactDraft,
-    truth: RunArtifactDraft,
+    test: Artifact,
+    truth: Artifact,
     *,
     preset: str = "expanded",
     config: HopfieldTrainConfig | None = None,
     prepared: bool = False,
 ) -> tuple[ExperimentDraft, BenchmarkDraft]:
     """Declare encoder training and exact independent HOLD benchmarking."""
-    config = config or HopfieldTrainConfig(training_temperature=0.075)
+    config = config or HopfieldTrainConfig()
     declare_training = (
         declare_prepared_hopfield_training if prepared else declare_hopfield_training
     )
     stages, training, memory, encoded = declare_training(inputs, config=config)
     metric = measure(
-        pearson_delta,
+        saved_pearson_delta,
         dependencies=(
             MetricDependency(
-                source="artifact", name="predictions", data_role="benchmark"
+                source="artifact", name="predictions", data_role=DataRole.BENCHMARK
             ),
         ),
         comparator=FloatComparator(mode="exact"),
@@ -257,10 +250,8 @@ def declare_hopfield(
             "scoring_truth": truth,
         },
         split_inputs=("scoring_truth",),
-        outputs=EvalOutputs[OutputDraft](
-            predictions=artifact("predictions.npz", "benchmark")
-        ),
-        metrics=(metric,),
+        outputs={"predictions": artifact("predictions.npz", "benchmark")},
+        computations=(metric,),
         objective=max(metric),
         file_access="declared",
         input_roots="download",

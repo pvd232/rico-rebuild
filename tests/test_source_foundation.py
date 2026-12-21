@@ -2,11 +2,11 @@
 
 from pathlib import Path
 
-from viper.artifacts import StageArtifactRef
-from viper.authoring import DownloadSpecDraft, StageDraftOutputRef, run_artifact
-from viper.references import GcsFileRef, ResolvedRunRef
+from viper.authoring import DownloadSpecDraft, StageDraftOutputRef, input
+from viper.roles import DataRole
 
 from rico.plans.source_foundation import declare_source_foundation
+from rico.stages.gene_panels import PanelInputs
 
 
 def test_source_foundation_contains_only_original_downloads_and_builds() -> None:
@@ -31,10 +31,21 @@ def test_source_foundation_contains_only_original_downloads_and_builds() -> None
     assert downloaded_hosts == {
         "ndownloader.figshare.com",
         "dataverse.harvard.edu",
-        "raw.githubusercontent.com",
         "storage.googleapis.com",
-        "rest.uniprot.org",
     }
+    assert "download_immediate_early_gene_source" not in stages
+    panels = stages["build_gene_panels"].spec
+    assert not isinstance(panels, DownloadSpecDraft)
+    assert isinstance(panels.config, PanelInputs)
+    exclusions = panels.config.exclusions
+    assert exclusions is not None and len(exclusions.symbols) == 12
+    assert exclusions.source_repository == "https://github.com/pvd232/bami.git"
+    for i in range(33):
+        chunk = stages[f"download_uniprot_chunk_{i:03d}"].spec
+        assert isinstance(chunk, DownloadSpecDraft)
+        request = chunk.inputs["source"]
+        assert request.credentials and request.credentials.variable == "RICO_DATA_TOKEN"
+        assert str(request.url).endswith(f"/chunk_{i:03d}.tsv")
     assert "download_mil_dependency" not in stages
     assert "download_hopfield_responses" not in stages
     assert "response_pins" not in stages["index_uniprot_sources"].spec.inputs
@@ -42,22 +53,10 @@ def test_source_foundation_contains_only_original_downloads_and_builds() -> None
 
 def test_source_foundation_reuses_raw_download_without_reusing_prepared_data() -> None:
     """Rebuild QC, atlas and panels while preserving the original download reference."""
-    source = run_artifact(
-        ResolvedRunRef(
-            sha256="a" * 64,
-            bytes=1000,
-            stored_at=GcsFileRef(
-                bucket="source-test",
-                prefix="viper",
-                owner="owner",
-                workspace="rico",
-                revision="b" * 64,
-                path="experiments/atlas/runs/canonical/source/resolved.yaml",
-            ),
-        ),
-        StageArtifactRef(stage_id="download_k562_gwps", artifact_name="raw_atlas"),
+    source = input(
+        "raw_atlas",
         path="inputs/original/K562_essential_raw_singlecell_01.h5ad",
-        data_role="training",
+        data_role=DataRole.TRAIN,
     )
     stages = declare_source_foundation(
         source_catalog=Path("configs/priors/source_catalog.json"),

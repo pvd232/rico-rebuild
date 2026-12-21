@@ -10,9 +10,8 @@ from urllib.parse import urlencode
 import numpy as np
 import pytest
 from pydantic import HttpUrl, TypeAdapter, ValidationError
-from viper.artifacts import StageArtifactRef
-from viper.authoring import BuildSpecDraft, run_artifact
-from viper.references import LocalFileRef, ResolvedRunRef
+from viper.authoring import ComputationDraft, ExternalInputDraft, input
+from viper.roles import DataRole
 
 from rico.config import ProteinDomainConfig
 from rico.domain.identifiers import (
@@ -153,22 +152,8 @@ def _inputs():
     return catalog, requests, source_index, rows
 
 
-def _artifact(tmp_path: Path, name: str):
-    return run_artifact(
-        ResolvedRunRef(
-            sha256="d" * 64,
-            bytes=1,
-            stored_at=LocalFileRef(
-                workspace=tmp_path.resolve(),
-                store_id="e" * 32,
-                commit="f" * 64,
-                path=f"experiments/{name}/runs/canonical/run/resolved.yaml",
-            ),
-        ),
-        StageArtifactRef(stage_id=f"build_{name}", artifact_name=name),
-        path=f"inputs/{name}",
-        data_role="training",
-    )
+def _artifact(name: str) -> ExternalInputDraft:
+    return input(name, path=f"inputs/{name}", data_role=DataRole.TRAIN)
 
 
 def test_reader_normalizes_all_requested_uniprot_fields(tmp_path: Path) -> None:
@@ -391,20 +376,20 @@ def test_loader_rejects_changed_features_with_the_same_accessions(
         )
 
 
-def test_plan_binds_every_response_chunk(tmp_path: Path) -> None:
+def test_plan_binds_every_response_chunk() -> None:
     """Keep all UniProt bodies visible in the protein-domain stage inputs."""
     experiment = declare_protein_domain_experiment(
-        gene_catalog=_artifact(tmp_path, "gene_catalog"),
-        request_manifest=_artifact(tmp_path, "request_manifest"),
-        source_index=_artifact(tmp_path, "source_index"),
+        gene_catalog=_artifact("gene_catalog"),
+        request_manifest=_artifact("request_manifest"),
+        source_index=_artifact("source_index"),
         response_chunks={
-            "chunk_000": _artifact(tmp_path, "chunk_000"),
-            "chunk_001": _artifact(tmp_path, "chunk_001"),
+            "chunk_000": _artifact("response_chunk_000"),
+            "chunk_001": _artifact("response_chunk_001"),
         },
     )
 
     stage = experiment.variants["canonical"].stages["build_protein_domains"]
-    assert isinstance(stage.spec, BuildSpecDraft)
+    assert isinstance(stage.spec, ComputationDraft)
     assert set(stage.spec.inputs) == {
         "gene_catalog",
         "request_manifest",

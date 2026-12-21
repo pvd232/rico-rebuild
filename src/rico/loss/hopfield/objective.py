@@ -40,26 +40,31 @@ class LossWeights(BaseModel):
             raise ValueError("At least one loss term must be active")
         return self
 
-    def for_objective(self, objective: Objective) -> Self:
-        """Derive one arm from the shared FIT-only calibration.
+    @classmethod
+    def from_norms(
+        cls,
+        norms: dict[str, float],
+        ratio: float,
+        objective: Objective = "calibrated",
+    ) -> Self:
+        """Set the MSE gradient norm relative to KL at the reference initialization.
 
-        The original MSE coefficient targets one tenth of the KL gradient
-        norm at initialization. Multiplying it by ten equalizes the norms
-        at that reference point only. Single-term runs use unit weight.
+        Equal-gradient runs target a ratio of one regardless of the calibrated
+        arm's ratio. The two single-term runs use unit weight.
         """
-        if self.donor_kl <= 0 or self.matched_gene_mse <= 0:
-            raise ValueError("The input calibration must contain two positive weights")
         if objective == "kl_only":
-            return type(self)(donor_kl=1.0, matched_gene_mse=0.0)
+            return cls(donor_kl=1.0, matched_gene_mse=0.0)
         if objective == "mse_only":
-            return type(self)(donor_kl=0.0, matched_gene_mse=1.0)
-        if objective == "equal_gradient":
-            return type(self)(
-                donor_kl=self.donor_kl, matched_gene_mse=10 * self.matched_gene_mse
+            return cls(donor_kl=0.0, matched_gene_mse=1.0)
+        if objective not in ("equal_gradient", "calibrated"):
+            raise ValueError(f"Unknown Hopfield objective: {objective}")
+        target = 1.0 if objective == "equal_gradient" else ratio
+        kl, mse = norms["donor_kl"], norms["matched_gene_mse"]
+        if any(not 0 < v < math.inf for v in (kl, mse, target)):
+            raise ValueError(
+                "Expected finite positive FIT gradient norms and target ratio"
             )
-        if objective == "calibrated":
-            return self
-        raise ValueError(f"Unknown Hopfield objective: {objective}")
+        return cls(donor_kl=1.0, matched_gene_mse=target * kl / mse)
 
 
 def loss_terms(

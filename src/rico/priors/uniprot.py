@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -22,6 +23,7 @@ from rico.domain.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )
+from rico.files import BinaryInput
 from rico.hashing import sha256_bytes
 
 UNIPROT_RESPONSE_COLUMNS = (
@@ -47,6 +49,10 @@ class UniProtResponseChunkPin(UniProtSourceModel):
     request_id: str = Field(
         pattern=r"^chunk_\d{3}$",
         description="Request chunk whose exact response body is pinned.",
+    )
+    archive_url: HttpUrl | None = Field(
+        default=None,
+        description="Stored copy of the exact TSV returned by the provider.",
     )
     url: HttpUrl = Field(
         description="Complete UniProt request URL used for this chunk."
@@ -219,9 +225,9 @@ def load_uniprot_response_pins(path: Path) -> UniProtResponsePinManifest:
 
 
 def build_uniprot_source_index(
-    request_manifest_path: Path,
+    request_manifest_path: Path | BinaryInput,
     pins: UniProtResponsePinManifest,
-    response_paths: Mapping[str, Path],
+    response_paths: Mapping[str, Path | BinaryInput],
 ) -> UniProtFeatureSourceIndex:
     """Validate all response bodies against one identity-produced request set."""
     request_bytes = request_manifest_path.read_bytes()
@@ -259,7 +265,7 @@ def _validate_response_pins(
     request_manifest: UniProtFeatureRequestManifest,
     pins: UniProtResponsePinManifest,
     request_digest: str,
-    response_paths: Mapping[str, Path],
+    response_paths: Mapping[str, Path | BinaryInput],
 ) -> None:
     """Require response pins and paths to cover one exact request manifest."""
     if pins.request_manifest_sha256 != request_digest:
@@ -277,7 +283,7 @@ def _validate_response_pins(
 def _index_response_chunk(
     request: UniProtRequestChunk,
     pin: UniProtResponseChunkPin,
-    response_path: Path,
+    response_path: Path | BinaryInput,
 ) -> UniProtResponseChunkIndex:
     """Verify and index one pinned UniProt response body."""
     if pin.request_id != request.request_id or pin.url != request.url:
@@ -287,7 +293,9 @@ def _index_response_chunk(
         raise ValueError(f"response byte count changed for {request.request_id}")
     if sha256_bytes(response_bytes) != pin.sha256:
         raise ValueError(f"response SHA-256 changed for {request.request_id}")
-    returned = _read_response_accessions(response_path)
+    returned = tuple(
+        row.accession for row in parse_uniprot_feature_rows(response_bytes)
+    )
     extras = sorted(set(returned).difference(request.accessions))
     if extras:
         raise ValueError(
@@ -305,7 +313,12 @@ def _index_response_chunk(
 
 def read_uniprot_feature_rows(path: Path) -> tuple[UniProtFeatureRow, ...]:
     """Parse one verified response body into normalized accession features."""
-    with path.open(encoding="utf-8", newline="") as stream:
+    return parse_uniprot_feature_rows(path.read_bytes())
+
+
+def parse_uniprot_feature_rows(body: bytes) -> tuple[UniProtFeatureRow, ...]:
+    """Parse the exact TSV bytes whose length and digest the caller checked."""
+    with io.StringIO(body.decode("utf-8"), newline="") as stream:
         reader = csv.DictReader(stream, delimiter="\t")
         if reader.fieldnames != list(UNIPROT_RESPONSE_COLUMNS):
             raise ValueError(
@@ -333,11 +346,6 @@ def read_uniprot_feature_rows(path: Path) -> tuple[UniProtFeatureRow, ...]:
     if len(accessions) != len(set(accessions)):
         raise ValueError("UniProt response repeats an accession")
     return tuple(sorted(rows, key=lambda row: row.accession))
-
-
-def _read_response_accessions(path: Path) -> tuple[str, ...]:
-    """Read primary accessions and reject malformed or duplicate TSV rows."""
-    return tuple(row.accession for row in read_uniprot_feature_rows(path))
 
 
 def _split_values(raw: str) -> tuple[str, ...]:

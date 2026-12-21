@@ -1,39 +1,64 @@
-"""Registered FIT objective and the float32 TUNE selection statistic."""
+"""Measure Hopfield training loss on FIT and expression prediction accuracy on TUNE."""
 
 from __future__ import annotations
 
 import torch
 from torch import Tensor
-from viper.config import MetricConfig
-from viper.metrics import MetricContext, metric
+from viper.metrics import metric
 
 from rico.loss.hopfield.objective import (
     LossWeights,
     loss_terms,
     weighted_loss,
 )
-from rico.metrics.correlation import row_correlation
+from rico.metrics.pearson import pearson_delta_torch
 
 
-@metric(metric_id="hopfield_objective", mode="stateless")
+@metric(metric_id="hopfield_objective")
 def hopfield_objective(
-    context: MetricContext[MetricConfig],
     similarity: Tensor,
     reference: Tensor,
     values: Tensor,
     target: Tensor,
     temperature: float,
-    weights: LossWeights,
+    donor_kl: float,
+    matched_gene_mse: float,
 ) -> float:
-    """Measure the same scalar used for the FIT optimizer update."""
+    """Recompute the training loss across all FIT perturbations.
+
+    For each training perturbation, predict its expression change from the
+    measured responses of other training perturbations. In ``donor_kl``, a
+    donor is a training perturbation that supplies one of those responses.
+    Masking the diagonal excludes the perturbation's own response.
+
+    The teacher assigns weights from similarities between reconstructed
+    expression profiles. The KL term compares these weights in ``reference``
+    with the model's retrieval probabilities. The MSE term compares the
+    weighted average of ``values`` with the measured response in ``target``.
+    Scale each term by its corresponding loss coefficient and sum the results.
+    """
+    weights = LossWeights(donor_kl=donor_kl, matched_gene_mse=matched_gene_mse)
     with torch.no_grad():
-        terms = loss_terms(similarity, reference, values, target, temperature)
+        terms = loss_terms(
+            similarity,
+            reference,
+            values,
+            target,
+            temperature,
+        )
+
         return float(weighted_loss(terms, weights))
 
 
-@metric(metric_id="hopfield_selection_pearson", mode="stateless")
+@metric(metric_id="hopfield_selection_pearson")
 def hopfield_selection_pearson(
-    context: MetricContext[MetricConfig], predictions: Tensor, targets: Tensor
+    predictions: Tensor,
+    targets: Tensor,
 ) -> float:
-    """Average per-perturbation Pearson correlation for checkpoint selection."""
-    return float(row_correlation(predictions, targets).mean())
+    """Score the retrieval settings selected at one training epoch.
+
+    For each TUNE perturbation, correlate predicted and measured changes
+    across genes. Average the correlations in float64 on the prediction device, using
+    the same calculation that ranks the candidate settings.
+    """
+    return pearson_delta_torch(predictions, targets)
