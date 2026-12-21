@@ -108,6 +108,10 @@ def test_native_graph(tmp_path: Path, model: str, refit: bool) -> None:
         assert ("build_hopfield_dataset" in graphs) == (model != "mil")
         assert ("fit_control_distribution" in graphs) == (model != "hopfield")
         assert ("fit_mil_interaction_identity" in graphs) == (model != "hopfield")
+        if model != "mil":
+            hopfield = graphs["build_hopfield_dataset"].spec
+            assert isinstance(hopfield, ComputationDraft)
+            assert "control_components" not in hopfield.inputs
         assert "build_benchmark_truth" in graphs
         for stage in graphs.values():
             if isinstance(stage.spec, ComputationDraft):

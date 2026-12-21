@@ -51,7 +51,14 @@ def load_teacher_checkpoint(
             load_tensor_file(inputs["teacher"], device="cuda"),
         )
         input_hashes = checkpoint.get("input_sha256")
-        if input_hashes is None:
+        if not input_hashes or set(input_hashes) != {
+            "response_data",
+            "dependency",
+            "cell_pool",
+            "manifest",
+            "response_components",
+            "control_components",
+        }:
             raise ValueError("Teacher initialization lacks input identities")
         for name, expected in input_hashes.items():
             if file_sha256(inputs[name]) != expected:

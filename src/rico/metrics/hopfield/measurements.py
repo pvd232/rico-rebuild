@@ -11,7 +11,7 @@ from rico.loss.hopfield.objective import (
     loss_terms,
     weighted_loss,
 )
-from rico.metrics.pearson import selection_pearson
+from rico.metrics.pearson import pearson_delta_torch
 
 
 @metric(metric_id="hopfield_objective")
@@ -61,4 +61,4 @@ def hopfield_selection_pearson(
     across genes. Average the correlations in float64 on the prediction device, using
     the same calculation that ranks the candidate settings.
     """
-    return selection_pearson(predictions, targets)
+    return pearson_delta_torch(predictions, targets)

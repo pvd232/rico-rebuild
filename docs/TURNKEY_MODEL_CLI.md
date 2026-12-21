@@ -163,6 +163,11 @@ bank and metadata by URL, size and SHA-256. Their original run completed both
 files before failing during control-state projection. VIPER downloads and
 verifies the pair directly. The replay computes the projection again.
 
+The control bank describes patterns fitted to residualized control expression.
+Projection estimates nonnegative coefficients from log-normalized expression
+on the same genes. The two transformations differ. Atlas-wide quality control
+precedes the split. FIT, TUNE and HOLD separate perturbation identities.
+
 To fit a new control-program bank as well, add `--refit-control-programs`.
 For individual steps use `python -m rico.commands.reconstruct` with
 `foundation`, `responses`, `family` or `dataset`. The `responses` command fits

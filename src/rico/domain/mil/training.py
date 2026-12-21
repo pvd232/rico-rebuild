@@ -12,7 +12,7 @@ import torch
 
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.loss.mil.teacher import teacher_terms
-from rico.metrics.pearson import selection_pearson
+from rico.metrics.pearson import pearson_delta_torch
 from rico.metrics.training import LogScalar
 
 from .config import ModelConfig
@@ -121,7 +121,7 @@ def train_teacher(
             batch = order[at : at + settings.batch_size]
             optimizer.zero_grad(set_to_none=True)
             for ids in pool.chunks(batch, settings.sampling, epoch):
-                bag, mask = pool.view(ids, settings.sampling, epoch)
+                bag, mask = pool.view(ids, settings.sampling, epoch, track=True)
                 rows = torch.as_tensor(ids, device="cuda")
                 key, coefficients = model(fit["identity"][rows], bag, mask)
                 parts = teacher_terms(
@@ -442,7 +442,7 @@ def train(
             "tune",
             gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
         )
-        value = selection_pearson(prediction, data.tune_truth)
+        value = pearson_delta_torch(prediction, data.tune_truth)
         if log_selection is not None:
             log_selection(value, epoch=epoch, step=epoch)
         row.update(

@@ -202,8 +202,13 @@ def declare_reconstruction(
             shared["control_components"] = baselines.outputs[settings.correction]
 
     if "hopfield" in models:
+        # MIL conditions on control state even when neither model adds a shift.
+        hopfield_inputs = shared.copy()
+        zero_shift = settings.correction == "zero"
+        if zero_shift:
+            hopfield_inputs.pop("control_components", None)
         (hopfield,) = declare_hopfield_source_pipeline(
-            shared, rebuild_truth=False, zero_shift="control_components" not in shared
+            hopfield_inputs, rebuild_truth=False, zero_shift=zero_shift
         )
         stages.append(hopfield)
     if "mil" in models:

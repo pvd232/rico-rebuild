@@ -8,7 +8,7 @@ import torch
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import load_tensor_file
 from rico.files import FileSource, open_binary
-from rico.metrics.pearson import selection_pearson
+from rico.metrics.pearson import pearson_delta_torch
 
 
 def _shift_weights(
@@ -59,7 +59,7 @@ def _fit_response_maps(
     selected_penalty = 100.0
     for penalty in (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0):
         beta = _shift_weights(design, target, penalty)
-        score = selection_pearson((query["tune"] @ beta).float(), tune_target)
+        score = pearson_delta_torch((query["tune"] @ beta).float(), tune_target)
         candidates.append({"penalty": penalty, "tune_correlation": score})
         if score > best_score:
             best_score, selected_penalty, hopfield_beta = score, penalty, beta
