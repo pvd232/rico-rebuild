@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[Final four-model comparison](FOUR.md) · MIL Response64 reached **0.629966** mean HOLD Pearson Δ after joint training and donor reliability weighting. The sections below document the earlier inference-only experiment.
+
 The experiment asks whether a single model can recover response signal outside its fixed 128-dimensional basis using its own donor weights. Family64 and Rank 8 are evaluated separately. Each number averages per-perturbation Pearson correlations over 5,000 genes, then over seeds 123464, 123465 and 123466. Each model uses 1,703 FIT donors. There are 82 TUNE and 272 HOLD perturbations.
 
 ## Main finding
