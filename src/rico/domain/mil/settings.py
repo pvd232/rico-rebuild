@@ -60,6 +60,21 @@ class PredictorLoss(Settings):
     gene_correlation: NonNegativeFloat = 0.2
     reconstruction_ridge: PositiveFloat = 0.01
 
+    @model_validator(mode="after")
+    def require_predictor_signal(self) -> Self:
+        """Ridge conditions the reconstruction solve and supplies no loss on its own."""
+        if not any(
+            (
+                self.coefficient,
+                self.metric_regularization,
+                self.alignment,
+                self.reconstruction,
+                self.gene_correlation,
+            )
+        ):
+            raise ValueError("At least one MIL predictor loss weight must be positive")
+        return self
+
 
 class TeacherUpdates(Settings):
     """Fit cell attention on sampled FIT cells and compute retrieval keys from all cells.

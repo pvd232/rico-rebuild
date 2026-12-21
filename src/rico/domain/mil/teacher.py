@@ -220,15 +220,31 @@ class ResidentCellPool:
             or np.any(np.diff(self.offsets) <= 0)
         ):
             raise ValueError("Invalid FIT cell offsets")
+        # Each row index addresses the concatenated FIT cells. A cell from a
+        # different perturbation would give the teacher the wrong response.
+        for i, rows in self.farthest.items():
+            if not 0 <= i < len(self.offsets) - 1 or rows.ndim != 1 or not rows.size:
+                raise ValueError(f"Invalid farthest-cell group {i}")
+            start, stop = self.offsets[i : i + 2]
+            if (
+                (rows < start).any()
+                or (rows >= stop).any()
+                or len(np.unique(rows)) != len(rows)
+            ):
+                raise ValueError(
+                    f"Invalid farthest-cell membership for FIT perturbation {i}"
+                )
         self.seen = np.zeros(len(values), np.int32)
 
     def indices(
         self, i: int, mode: Literal["all", "farthest"], epoch: int = 0
     ) -> np.ndarray:
         start, stop = self.offsets[i : i + 2]
-        if mode == "farthest" and i in self.farthest:
+        if mode == "farthest":
+            if i not in self.farthest:
+                raise ValueError(f"Missing farthest cells for FIT perturbation {i}")
             return self.farthest[i]
-        if mode not in ("all", "farthest"):
+        if mode != "all":
             raise ValueError("Unsupported cell sampling mode: " + mode)
         return np.arange(start, stop)
 
@@ -243,7 +259,6 @@ class ResidentCellPool:
         width = max(map(len, rows))
         gather = np.full((len(rows), width), -1, np.int64)
         for i, row in enumerate(rows):
-            assert len(row) == len(np.unique(row))
             gather[i, : len(row)] = row
             if track:
                 self.seen[row] += 1

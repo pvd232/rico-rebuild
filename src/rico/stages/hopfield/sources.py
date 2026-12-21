@@ -97,9 +97,8 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
             "coefficient_fit": dictionary["coefficient_fit"],
             "decoder": dictionary["decoder"],
             "matched_fit": values,
-            "values": values.clone(),
-            "truth_fit": truth[: len(partitions.fit)],
-            "shift_fit": shifts["fit"],
+            # The retrieval values and supervised FIT targets share storage.
+            "values": values,
         },
     )
     save_tensor_file(

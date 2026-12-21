@@ -6,7 +6,7 @@ import torch
 from rico.domain.hopfield.asymmetric.training import select_policy
 from rico.metrics.correlation import row_correlation
 from rico.metrics.hopfield.measurements import hopfield_selection_pearson
-from rico.metrics.pearson import pearson_delta_torch, selection_pearson
+from rico.metrics.pearson import pearson_delta_torch
 
 
 def test_float64_resolves_a_float32_policy_tie() -> None:
@@ -48,7 +48,7 @@ def test_invalid_policy_cannot_win_on_a_subset() -> None:
     y = torch.tensor([[0.0, 1.0, 2.0], [0.0, 1.0, 2.0]])
     shift = torch.zeros_like(y)
     shift[1, 0] = torch.nan
-    with pytest.raises(ValueError, match="Nonfinite TUNE prediction"):
+    with pytest.raises(ValueError, match="Nonfinite prediction"):
         select_policy(torch.zeros(2, 1), y[:1], shift, y, 1, counts=(1,))
 
 
@@ -68,9 +68,9 @@ def test_selection_matches_saved_score(device: str) -> None:
     """Compare the score used during training with CPU replay, including a constant row."""
     target = torch.tensor([[1.0, 3.0, 2.0], [1.0, 2.0, 3.0], [0.0, 0.0, 0.0]])
     prediction = torch.tensor([[1.0, 2.0, 4.0], [0.0, 1.0, 2.0], [2.0, 1.0, 3.0]])
-    assert selection_pearson(prediction.to(device), target.to(device)) == pytest.approx(
-        pearson_delta_torch(prediction, target), abs=1e-12, rel=0
-    )
+    assert pearson_delta_torch(
+        prediction.to(device), target.to(device)
+    ) == pytest.approx(pearson_delta_torch(prediction, target), abs=1e-12, rel=0)
 
 
 def test_selection_requires_complete_targets() -> None:
@@ -79,6 +79,6 @@ def test_selection_requires_complete_targets() -> None:
     target = y.clone()
     target[0, 1] = torch.inf
     with pytest.raises(ValueError, match="Nonfinite"):
-        selection_pearson(y, target)
+        pearson_delta_torch(y, target)
     with pytest.raises(ValueError, match="nonempty"):
-        selection_pearson(y[:0], y[:0])
+        pearson_delta_torch(y[:0], y[:0])

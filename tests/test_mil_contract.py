@@ -16,6 +16,8 @@ from rico.domain.mil.serialization import (
     save_tune_checkpoint,
     tensor_tree,
 )
+from rico.domain.mil.settings import PredictorLoss
+from rico.domain.mil.teacher import ResidentCellPool
 from rico.domain.mil.tensors import InputManifest
 from rico.loss.mil.objective import ObjectiveInputs
 from rico.metrics.mil.measurements import recompute_mil_objective
@@ -69,6 +71,9 @@ def test_metric_matches_canonical_torch_for_live_and_artifact_inputs(
         [[1, 2, 4], [1, 1, 1], [1e-10, 2e-10, 0], [np.nan, 0, 1]], dtype=np.float32
     )
     y = np.array([[2, 1, 0], [2, 2, 2], [0, 2e-10, 1e-10], [1, 2, 3]], dtype=np.float32)
+    with pytest.raises(ValueError, match="Nonfinite"):
+        pearson_delta(p, y)
+    p, y = p[:-1], y[:-1]
     expected = pearson_delta_torch(p, y, device="cpu")
     path = tmp_path / "predictions.npz"
     np.savez(path, prediction=p, target=y)
@@ -229,3 +234,29 @@ def test_verified_tensor_input_uses_a_scoped_binary_stream(tmp_path: Path) -> No
     path.write_bytes(b"invalid archive")
     with pytest.raises(ValueError, match="hash mismatch"):
         load_tensor_input("dependency", source, manifest, device="cpu")
+
+
+@pytest.mark.parametrize("rows", [[-1], [2], [0, 0], []])
+def test_farthest_cells_must_belong_to_their_perturbation(rows: list[int]) -> None:
+    with pytest.raises(ValueError, match="farthest-cell"):
+        ResidentCellPool(torch.zeros(4, 1), np.array([0, 2, 4]), {0: np.array(rows)})
+
+
+def test_missing_selection_cannot_silently_change_the_sampling_rule() -> None:
+    pool = ResidentCellPool(torch.zeros(4, 1), np.array([0, 2, 4]), {0: np.array([1])})
+    with pytest.raises(ValueError, match="Missing farthest"):
+        pool.indices(1, "farthest")
+    pool.view([0], "farthest", track=True)
+    pool.view([1], "all")
+    np.testing.assert_array_equal(pool.seen, [0, 1, 0, 0])
+
+
+def test_ridge_alone_does_not_train_the_predictor() -> None:
+    with pytest.raises(ValueError, match="predictor loss"):
+        PredictorLoss(
+            coefficient=0,
+            metric_regularization=0,
+            alignment=0,
+            reconstruction=0,
+            gene_correlation=0,
+        )
