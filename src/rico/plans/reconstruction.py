@@ -33,9 +33,7 @@ from rico.plans.model_inputs import ModelName
 from rico.plans.priors.control import declare_control_reconstruction
 from rico.plans.priors.family import declare_family_fit
 from rico.plans.priors.interactions import interaction_stages
-from rico.plans.priors.mil import mil_priors
 from rico.plans.response_sources import declare_response_source_pipeline
-from rico.plans.source_foundation import declare_source_foundation
 from rico.priors.supervised_family import BASE_RIDGE
 from rico.stages.hopfield.sources import response_dictionary
 
@@ -103,6 +101,10 @@ def declare_reconstruction(
     refit: bool,
 ) -> ExperimentDraft:
     """Build the requested datasets in one graph. HOLD truth has no training consumers."""
+    # The download declarations inspect the local aria2c executable. Prediction
+    # and CPU scoring only read saved tensors and need no download program.
+    from rico.plans.source_foundation import declare_source_foundation
+
     if set(archives) != set(archive_groups(models, settings, refit)):
         raise ValueError("Missing or unexpected archived sources")
     foundation = declare_source_foundation(
@@ -205,6 +207,8 @@ def declare_reconstruction(
         )
         stages.append(hopfield)
     if "mil" in models:
+        from rico.plans.priors.mil import mil_priors
+
         priors, features = mil_priors(
             root,
             catalog=catalog,

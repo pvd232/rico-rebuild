@@ -62,7 +62,7 @@ def execute_plan(root: Path, reference: PlanFile, *, resume: bool) -> RunFile:
             return execution.retry(path, root=root).reference
         except RunAdmissionError as error:
             if error.reason == "successful_history":
-                return runs.resolve(error.run_id, root=root)
+                return runs.resolve(path.with_name("resolved.yaml"), root=root)
             if error.reason != "no_history":
                 raise
     return execution.run(path, root=root).reference

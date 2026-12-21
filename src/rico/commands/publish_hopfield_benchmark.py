@@ -102,6 +102,11 @@ def main() -> None:
         help="Select the FIT loss while retaining the same TUNE selection rule.",
     )
     parser.add_argument(
+        "--fixed-mse-weight",
+        type=float,
+        help="Matched expression MSE coefficient required for --objective fixed.",
+    )
+    parser.add_argument(
         "--donor-grid", choices=("standard", "restricted"), default="standard"
     )
     parser.add_argument("--candidate-only", action="store_true")
@@ -118,7 +123,10 @@ def main() -> None:
         preset=args.preset,
         seed=args.seed,
         training_config=HopfieldTrainConfig(
-            seed=args.seed, objective=args.objective, donor_grid=args.donor_grid
+            seed=args.seed,
+            objective=args.objective,
+            fixed_mse_weight=args.fixed_mse_weight,
+            donor_grid=args.donor_grid,
         ),
         confirm=not args.candidate_only,
         publish_cloud=args.publish_cloud,

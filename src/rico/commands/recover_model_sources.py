@@ -232,7 +232,9 @@ def archived_downloads(root: Path, groups: tuple[str, ...]) -> dict[str, StageDr
             group: recovery_stage(
                 source_pins(root, group),
                 receipts,
-                stage_id="recover_" + group.replace("-", "_"),
+                stage_id="recover_" + group.replace("-", "_")
+                if group in ARCHIVED_INPUTS
+                else "recover_rico_sources",
             )
             for group in groups
         }
@@ -240,25 +242,18 @@ def archived_downloads(root: Path, groups: tuple[str, ...]) -> dict[str, StageDr
 
 def execute(root: Path, group: str) -> Path:
     """Return new artifact pointers only after VIPER verifies every file."""
-    pins = source_pins(root, group)
-    token = os.environ.get(CREDENTIAL.variable)
-    if not token:
-        raise ValueError(
-            f"Set {CREDENTIAL.variable} to read the archived RICO source files"
-        )
-    with httpx.Client(
-        headers={"Authorization": f"Bearer {token}"}, timeout=60
-    ) as client:
-        stage = recovery_stage(pins, CachedReceipts(client))
+    stage = archived_downloads(root, (group,))[group]
     with workflow(root):
         result = execution.run(
-            plan(stage=stage, output=next(iter(pins)), framework="numpy"),
+            plan(stage=stage, output=next(iter(stage.outputs)), framework="numpy"),
             root=root,
         )
     if result.status != "succeeded":
         raise RuntimeError(f"Source recovery failed at {result.path}")
     destination = result.path.parent / "source_inputs.json"
-    write_references(destination, {name: result.outputs[name].pointer for name in pins})
+    write_references(
+        destination, {name: result.outputs[name].pointer for name in stage.outputs}
+    )
     return destination
 
 

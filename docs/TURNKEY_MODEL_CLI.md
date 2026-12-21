@@ -180,6 +180,10 @@ Resume an interrupted invocation with the same arguments and `--resume`:
   --model both --run-id source_to_score --train --resume
 ```
 
+VIPER rechecks the frozen plan and its attempt history. A failed attempt
+can repeat HTTP downloads, including the atlas. A completed reconstruction
+reuses its saved run. Keep the original source credentials available on retry.
+
 Changed configurations or named input bindings require a new run ID. JSON
 mapping order does not change those settings. A completed training seed is
 reused even if creating its inference index previously failed. An interruption

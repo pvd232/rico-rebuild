@@ -180,6 +180,17 @@ def _train(
     return results
 
 
+def selected_models(model: str) -> tuple[ModelName, ...]:
+    """Choose which training datasets the reconstruction must produce."""
+    if model == "both":
+        return ("mil", "hopfield")
+    if model == "mil":
+        return ("mil",)
+    if model == "hopfield":
+        return ("hopfield",)
+    raise ValueError("Expected mil, hopfield or both")
+
+
 def run(
     root: Path,
     run_id: str,
@@ -188,7 +199,7 @@ def run(
     train: bool = False,
     resume: bool = False,
     refit_control_programs: bool = False,
-    study: TrainingStudy = TrainingStudy(),
+    study: TrainingStudy | None = None,
 ) -> Path:
     """Build source-backed datasets and train only when explicitly requested."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", run_id):
@@ -196,16 +207,14 @@ def run(
             "Run ID must contain 1-64 letters, digits, underscores or hyphens"
         )
     root = root.resolve()
+    if study is None:
+        study = TrainingStudy.model_validate_json(
+            (root / "configs/studies/paper.json").read_bytes(), extra="forbid"
+        )
     directory = root / "experiments" / run_id
     if directory.exists() and not resume:
         raise ValueError("Run already exists; use --resume or a new run ID")
-    if model not in {"mil", "hopfield", "both"}:
-        raise ValueError("Expected mil, hopfield or both")
-    models: tuple[ModelName, ...] = ("mil", "hopfield")
-    if model == "mil":
-        models = ("mil",)
-    elif model == "hopfield":
-        models = ("hopfield",)
+    models = selected_models(model)
     if train:
         for name in models:
             training_settings(root, name, study)
@@ -283,11 +292,10 @@ def main() -> None:
                 args.model,
                 train=args.train,
                 study=TrainingStudy.model_validate_json(
-                    (
-                        args.study or args.root / "configs/studies/paper.json"
-                    ).read_bytes(),
-                    extra="forbid",
-                ),
+                    args.study.read_bytes(), extra="forbid"
+                )
+                if args.study
+                else None,
                 resume=args.resume,
                 refit_control_programs=args.refit_control_programs,
             )
@@ -297,7 +305,7 @@ def main() -> None:
     elif args.command == "evaluate":
         print(json.dumps({"pearson_delta": evaluate(args.predictions, args.truth)}))
     else:
-        models = ("mil", "hopfield") if args.model == "both" else (args.model,)
+        models = selected_models(args.model)
         report = smoke(args.root.resolve(), models)
         if args.output:
             write_json_atomic(args.output, report)

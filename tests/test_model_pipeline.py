@@ -196,7 +196,7 @@ def test_native_reconstruction_resume(tmp_path: Path) -> None:
             "done", reason="successful_history", run_id="01M49ZW4M1H2RX8QM447KP45C7"
         )
         assert rebuild_models.execute_plan(tmp_path, ref, resume=True) == completed
-        resolve.assert_called_once()
+        resolve.assert_called_once_with(path.with_name("resolved.yaml"), root=tmp_path)
         path.write_bytes(b"replaced")
         with pytest.raises(ValueError, match="plan changed"):
             rebuild_models.execute_plan(tmp_path, ref, resume=True)
@@ -338,6 +338,9 @@ def test_prediction_uses_confirmed_outputs_and_keeps_truth_separate(
 
 
 def test_resume_preserves_summary_when_training_fails(tmp_path: Path) -> None:
+    shutil.copytree(
+        Path(__file__).parents[1] / "configs/studies", tmp_path / "configs/studies"
+    )
     directory = tmp_path / "experiments/resumed"
     directory.mkdir(parents=True)
     summary = directory / "pipeline.json"
@@ -348,7 +351,7 @@ def test_resume_preserves_summary_when_training_fails(tmp_path: Path) -> None:
             model_pipeline,
             "build_inputs",
             return_value={"hopfield": Path("new_hopfield")},
-        ),
+        ) as build,
         patch.object(model_pipeline, "training_settings"),
         patch.object(
             model_pipeline, "_train", side_effect=ValueError("settings changed")
@@ -358,6 +361,7 @@ def test_resume_preserves_summary_when_training_fails(tmp_path: Path) -> None:
             model_pipeline.run(tmp_path, "resumed", "hopfield", train=True, resume=True)
         assert json.loads(summary.read_bytes()) == previous
         model_pipeline.run(tmp_path, "resumed", "hopfield", resume=True)
+        assert build.call_args.kwargs["settings"].transport.epsilon == 1.0
     assert json.loads(summary.read_bytes())["mil"] == previous["mil"]
 
 
