@@ -1,5 +1,6 @@
 """Observe FIT-only interaction projection and preservation of the caller's RNG."""
 
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,7 @@ import torch
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.mil_identity import fit_interaction_identity
+from tests.stage_inputs import LocalInput
 
 
 @pytest.mark.parametrize("width", [112, 128])
@@ -32,16 +34,20 @@ def test_query_interactions_do_not_change_fit_identity(
     path = tmp_path / "union.npz"
     values = np.random.default_rng(19).normal(size=(137, 144)).astype(np.float32)
 
-    def fit() -> dict[str, object]:
-        np.savez(path, E=values[::-1], hgnc_ids=ids[::-1])
-        return fit_interaction_identity(
-            path, catalog_path, partitions, device="cpu", width=width
-        )
-
+    fit = partial(
+        fit_interaction_identity,
+        LocalInput(path),
+        LocalInput(catalog_path),
+        partitions,
+        device="cpu",
+        width=width,
+    )
     before = torch.get_rng_state().clone()
+    np.savez(path, E=values[::-1], hgnc_ids=ids[::-1])
     first = fit()
     torch.testing.assert_close(before, torch.get_rng_state(), rtol=0, atol=0)
     values[132:] *= np.arange(144, dtype=np.float32)[None] + 1
+    np.savez(path, E=values[::-1], hgnc_ids=ids[::-1])
     second = fit()
     assert isinstance(first["features"], torch.Tensor)
     assert isinstance(second["features"], torch.Tensor)

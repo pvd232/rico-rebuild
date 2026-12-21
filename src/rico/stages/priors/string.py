@@ -13,11 +13,12 @@ from rico.priors.string import string_matrix
 def string_interactions(context: StageContext[BuildConfig]) -> None:
     """Persist the mapped gene graph and its source hashes and coverage."""
     string_matrix(
-        context.inputs["aliases"],
-        context.inputs["links"],
-        context.inputs["catalog"],
+        context.input_file("aliases"),
+        context.input_file("links"),
+        context.input_file("catalog"),
         PerturbationSplitOrder.model_validate_json(
-            context.inputs["partitions"].read_bytes()
+            context.input_file("partitions").read_bytes()
         ),
-        context.outputs["graph"].parent,
+        context.outputs["graph"],
+        context.outputs["metadata"],
     )

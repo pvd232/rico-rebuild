@@ -9,6 +9,7 @@ import numpy as np
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.string import string_matrix
+from tests.stage_inputs import LocalInput
 
 
 def test_string_mapping_and_gene_edge_confidence(tmp_path: Path) -> None:
@@ -43,15 +44,16 @@ def test_string_mapping_and_gene_edge_confidence(tmp_path: Path) -> None:
         )
     output = tmp_path / "graph"
     path = string_matrix(
-        tmp_path / "9606.protein.aliases.v12.0.txt.gz",
-        tmp_path / "9606.protein.links.v12.0.txt.gz",
+        LocalInput(tmp_path / "9606.protein.aliases.v12.0.txt.gz"),
+        LocalInput(tmp_path / "9606.protein.links.v12.0.txt.gz"),
         catalog_path,
         PerturbationSplitOrder(fit=("G1",), tune=("OLD2",), hold=("G3",)),
-        output,
+        output / "string.npz",
+        tmp_path / "metadata" / "string.json",
     )
     with np.load(path) as saved:
         np.testing.assert_allclose(saved["E"], [[0, 0.9, 0], [0.9, 0, 0], [0, 0, 0]])
-    receipt = json.loads((output / "string.json").read_text())
+    receipt = json.loads((tmp_path / "metadata" / "string.json").read_text())
     assert receipt["ambiguous_proteins_excluded"] == 1
     assert receipt["gene_edges"] == 1
     assert receipt["coverage"]["hold"]["mapped"] == 1

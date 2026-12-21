@@ -12,12 +12,14 @@ import numpy as np
 
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import file_sha256
-from rico.identifiers import load_gene_catalog
+from rico.files import FileSource, open_binary
+from rico.identifiers import GeneCatalog, load_gene_catalog
 
 
-def map_proteins(aliases: Path, catalog_path: Path) -> tuple[dict[str, int], int]:
-    """Join exact HGNC, Ensembl gene and approved-symbol aliases; reject conflicts."""
-    catalog = load_gene_catalog(catalog_path)
+def map_proteins(
+    aliases: FileSource, catalog: GeneCatalog
+) -> tuple[dict[str, int], int]:
+    """Map a protein only when its HGNC, Ensembl and approved symbol matches agree."""
     identifiers = {gene.hgnc_id: row for row, gene in enumerate(catalog.genes)}
     ensembl = {
         gene.ensembl_gene_id: row
@@ -26,7 +28,10 @@ def map_proteins(aliases: Path, catalog_path: Path) -> tuple[dict[str, int], int
     }
     symbols = {gene.symbol: row for row, gene in enumerate(catalog.genes)}
     candidates: dict[str, set[int]] = defaultdict(set)
-    with gzip.open(aliases, "rt") as source:
+    with (
+        open_binary(aliases) as stream,
+        gzip.open(stream, "rt", encoding="utf-8") as source,
+    ):
         next(source)
         for line in source:
             protein, alias, provider = line.rstrip("\n").split("\t", 2)
@@ -46,20 +51,24 @@ def map_proteins(aliases: Path, catalog_path: Path) -> tuple[dict[str, int], int
 
 
 def string_matrix(
-    aliases: Path,
-    links: Path,
-    catalog_path: Path,
+    aliases: FileSource,
+    links: FileSource,
+    catalog_path: FileSource,
     partitions: PerturbationSplitOrder,
-    output: Path,
+    destination: Path,
+    metadata_path: Path,
 ) -> Path:
     """Collapse mapped protein edges by maximum confidence into a weighted gene graph."""
-    output.mkdir(parents=True, exist_ok=True)
-    destination = output / "string.npz"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    metadata_path.parent.mkdir(parents=True, exist_ok=True)
     catalog = load_gene_catalog(catalog_path)
-    mapping, ambiguous = map_proteins(aliases, catalog_path)
+    mapping, ambiguous = map_proteins(aliases, catalog)
     matrix = np.zeros((len(catalog.genes), len(catalog.genes)), np.float32)
     retained_records = 0
-    with gzip.open(links, "rt") as source:
+    with (
+        open_binary(links) as stream,
+        gzip.open(stream, "rt", encoding="utf-8") as source,
+    ):
         header = next(source).split()
         score_column = header.index("combined_score")
         for line in source:
@@ -109,7 +118,7 @@ def string_matrix(
         "retained_protein_records": retained_records,
         "gene_edges": int(np.count_nonzero(np.triu(matrix, 1))),
         "coverage": coverage,
-        "source_sha256": {str(path): file_sha256(path) for path in (aliases, links)},
+        "source_sha256": {"aliases": file_sha256(aliases), "links": file_sha256(links)},
     }
-    (output / "string.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
     return destination

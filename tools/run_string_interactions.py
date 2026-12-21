@@ -41,7 +41,8 @@ def main() -> None:
         args.downloads / "9606.protein.links.v12.0.txt.gz",
         shared["catalog"],
         partitions,
-        args.output / "graph",
+        args.output / "graph" / "string.npz",
+        args.output / "graph" / "string.json",
     )
     results_path = args.output / "results.json"
     results = json.loads(results_path.read_text()) if results_path.exists() else []
