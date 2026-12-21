@@ -17,3 +17,7 @@
 The added state is REACTOME:BiochemicalReaction2813. The 3,789 FIT-supported states still yield 2,980 supported groups. The fallback pool grew from 10,495 to 10,496 states and the total representation remains 2,981. With the [earlier seed 123464](../ridge_family64_rr_e05_s123464/RESULT.md) process weights fixed, the maximum absolute change in normalized activity over HOLD was 3.77 × 10⁻⁷. The graph comparison therefore combines the interaction source change with a small pooling change.
 
 The new assembly changed only response_data.pt and its manifest. The saved dependency tensors, cell pool and TUNE targets match the preceding assembly byte for byte. The rebuilt control baseline differs from the historical paper targets. See the [target comparison](../ridge_family64_rr_e05_s123464/RESULT.md) before comparing scores.
+
+## Physical interaction replication
+
+The [combined physical graph](../response64_qc_physical_v2/runs/canonical/01MACSD4KP09NH0RDS8M2XHZ8N/resolved.yaml) also produced a [fresh 112-component projection](../rr_prior_providers_1221/runs/canonical/01MAD0HD1X29R7M32RC5PMX8DW/resolved.yaml). Its [byte and tensor comparison](providers_comparison.json) exactly reproduces the archived 112 features used for 0.633560 HOLD. The other entries in [comparison.json](comparison.json) compare the archived features to the separate STRING projection. Both variants use the same [verified FIT and TUNE targets](fit_audit.json).

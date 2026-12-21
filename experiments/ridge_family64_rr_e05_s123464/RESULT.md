@@ -24,3 +24,13 @@ The same checkpoint and unchanged predictions give the following results. The ve
 The [historical target hashes](target_comparison.json) match the [frozen MIL bundle](../../configs/inputs/mil_frozen_bundle.json). Perturbation order and the 5,000-gene axis agree. Subtracting the original targets from the rebuilt targets gives a shared gene-specific offset with maximum residual below 1.6 × 10⁻⁷. The mean offsets on TUNE and HOLD agree within 4.3 × 10⁻⁹. This is consistent with the [change to control QC](https://github.com/pvd232/rico-rebuild/commit/c10b892541f0d47536e3e1a35cdb9795e08f1ee8) and the [global control subtraction](../../src/rico/data/response_truth.py).
 
 On the original targets the HOLD difference for this seed is −0.000900. The comparison does not isolate a PPI effect. Upstream inputs and TUNE selection also changed.
+
+## Did the model train on rebuilt targets?
+
+Yes. The teacher and predictor started fresh. The predictor trained for 14 passes on the new control baseline. The [training input audit](../rr_prior_comparison_1221/fit_audit.json) compared all 1,703 × 5,000 FIT loss targets against the global response deltas derived from the 10,462 controls. Every value matched. The matched residuals and all 82 TUNE references also matched. HOLD outcomes were excluded from the training inputs. [Training reads those FIT targets directly](../../src/rico/domain/mil/training.py).
+
+## Did the physical interaction features reproduce?
+
+Yes. The [original dataset assembly](../rr_qc_e05_mil_inputs/runs/canonical/01MACT8Q6Q2W0VYS16RPZF4KFP/stages/build_mil_dataset/spec.yaml) used a recovered copy of the 112 features. The [six-source union build](../response64_qc_physical_v2/runs/canonical/01MACSD4KP09NH0RDS8M2XHZ8N/stages/build_ppi_union/spec.yaml) reconstructed profiles from BioGRID, IntAct, HuRI, APID, Complex Portal and ComPPI. A separate [FIT-only projection](../rr_prior_providers_1221/runs/canonical/01MAD0HD1X29R7M32RC5PMX8DW/resolved.yaml) reduced 12,360 columns to 112. The resulting file matched the recovered input byte for byte. After the FIT scaling step, all 230,384 values agreed exactly with the tensor supplied to this model. See the [array and file checks](../rr_prior_comparison_1221/providers_comparison.json).
+
+The 128-dimensional spectral features are a different projection. STRING112 uses a different source graph. Neither supplied the 112 coordinates for this run. This check addresses the physical interaction features only. The [process graph comparison](../rr_prior_comparison_1221/README.md) records the additional unsupported reaction in the refreshed pipeline.
