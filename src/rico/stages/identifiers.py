@@ -14,7 +14,7 @@ from rico.serialization import canonical_model_json_bytes
 def gene_catalog(context: StageContext[BuildConfig]) -> None:
     """Write the catalog, source crosswalk, and UniProt request manifest."""
     catalog, identity_map, request_manifest = build_k562_gene_catalog(
-        context.input_file("slim_atlas"),
+        context.input_file("raw_atlas"),
         context.input_file("hgnc_complete_set"),
     )
     outputs = {

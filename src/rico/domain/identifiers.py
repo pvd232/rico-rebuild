@@ -332,15 +332,15 @@ def _validate_request_chunks(
 
 
 def build_k562_gene_catalog(
-    slim_h5ad: FileSource,
+    raw_h5ad: FileSource,
     hgnc_json: FileSource,
 ) -> tuple[
     GeneCatalog,
     K562PerturbationIdentityMap,
     UniProtFeatureRequestManifest,
 ]:
-    """Build canonical identities and protein requests from verified source bytes."""
-    target_pairs = _read_target_pairs(slim_h5ad)
+    """Build canonical identities and protein requests from raw atlas cell labels and HGNC records."""
+    target_pairs = _read_target_pairs(raw_h5ad)
     records = _read_hgnc_records(hgnc_json)
     approved, previous, aliases, by_ensembl = _index_hgnc_records(records)
 
@@ -400,9 +400,9 @@ def build_k562_gene_catalog(
     return catalog, identity_map, request_manifest
 
 
-def _read_target_pairs(slim_h5ad: FileSource) -> tuple[tuple[str, str], ...]:
-    """Read and validate the unique perturbation identities from the slim atlas."""
-    with open_binary(slim_h5ad) as stream, FastH5ADLoader(stream) as atlas:
+def _read_target_pairs(raw_h5ad: FileSource) -> tuple[tuple[str, str], ...]:
+    """Read and validate the unique perturbation identities from the raw atlas."""
+    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as atlas:
         source_labels = tuple(str(value) for value in atlas.read_obs_column("gene"))
         source_ensembl_ids = tuple(
             str(value).split(".", maxsplit=1)[0]

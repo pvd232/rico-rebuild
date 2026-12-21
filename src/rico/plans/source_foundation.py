@@ -52,9 +52,11 @@ def declare_source_foundation(
             use_bami_exclusions=True,
         )
     )
+    # Target identities come from the raw cell labels. Filtering cells or
+    # normalizing expression cannot change which targets enter the catalog.
     stages.update(
         declare_gene_catalog_pipeline(
-            slim_atlas=stages["build_slim_atlas"].outputs["slim_atlas"],
+            raw_atlas=atlas_input,
             source_catalog_path=source_catalog,
         )
     )

@@ -88,9 +88,11 @@ class GeneAnnotations:
             memberships.append(terms)
         columns = tuple(sorted(set().union(*memberships)))
         column_index = {term: index for index, term in enumerate(columns)}
-        matrix = np.zeros((len(catalog.genes), len(columns)), dtype=np.float32)
+        # Each cell answers whether a gene has a term. Keep one byte per
+        # answer until the ridge fit converts the matrix to floating point.
+        matrix = np.zeros((len(catalog.genes), len(columns)), dtype=np.bool_)
         for index, terms in enumerate(memberships):
-            matrix[index, [column_index[term] for term in terms]] = 1.0
+            matrix[index, [column_index[term] for term in terms]] = True
         return cls(catalog, columns, matrix, dict(source_hashes))
 
     @classmethod

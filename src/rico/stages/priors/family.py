@@ -59,7 +59,7 @@ def fit_annotation_coordinates(
     ):
         identifiers = archive["hgnc_ids"].astype(str).tolist()
         columns = tuple(archive["columns"].astype(str).tolist())
-        matrix = archive["matrix"].copy()
+        matrix = archive["matrix"]
     if identifiers != [gene.hgnc_id for gene in catalog.genes]:
         raise ValueError("Annotation row identities differ from the gene catalog")
     if len(columns) != ANNOTATION_WIDTH or len(set(columns)) != len(columns):

@@ -90,7 +90,7 @@ def test_source_annotations_preserve_groups_go_and_isoform_memberships() -> None
     np.testing.assert_array_equal(
         result.rows_for(["HGNC:10", "HGNC:1"]), result.matrix[[-1, 0]]
     )
-    assert result.matrix.dtype == np.float32
+    assert result.matrix.dtype == np.bool_
     assert result.source_hashes == {"hgnc": "a" * 64}
 
 
