@@ -322,6 +322,7 @@ def _select_cells(
     splits: PerturbationSplitOrder,
     *,
     control_label: str,
+    control_cell_ids_sha256: str,
 ) -> _SelectedCells:
     """Select controls plus fit and tune cells while excluding every hold row."""
     if "gene" not in atlas.obs_keys:
@@ -362,9 +363,15 @@ def _select_cells(
     if missing_tune:
         raise ValueError(f"atlas lacks tune perturbations: {sorted(missing_tune)[:8]}")
 
+    # A different QC rule can select a different set of controls from the
+    # same raw atlas. The fitted bank records their IDs in atlas order.
+    cell_ids = atlas.obs_names[rows].astype(str)
+    controls = tuple(cell_ids[split_labels == "control"].tolist())
+    if ordered_strings_sha256(controls) != control_cell_ids_sha256:
+        raise ValueError("Control cells differ from those used to fit the program bank")
     return _SelectedCells(
         rows=rows,
-        cell_ids=atlas.obs_names[rows].astype(str),
+        cell_ids=cell_ids,
         perturbation_labels=selected_labels,
         split_labels=split_labels,
     )
@@ -574,6 +581,7 @@ def build_control_state_projection(
             atlas,
             splits,
             control_label=config.control_label,
+            control_cell_ids_sha256=bank.metadata.control_cell_ids_sha256,
         )
         execution = _project_selected_cells(
             atlas,

@@ -19,6 +19,7 @@ from rico.commands import (
 from rico.config import ControlStateProjectionConfig
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.control_state import PerturbationSplitOrder, _select_cells
+from rico.hashing import ordered_strings_sha256
 from rico.plans.model_inputs import read_references, write_references
 from rico.plans.response_sources import declare_response_source_pipeline
 from rico.stages.response_sources import ResponseSplitConfig, perturbation_splits
@@ -134,7 +135,19 @@ def test_partition_materialization_checks_atlas_membership(
 
     if not missing:
         with FastH5ADLoader(atlas_path) as reader:
-            selected = _select_cells(reader, partitions, control_label="non-targeting")
+            with pytest.raises(ValueError, match="Control cells differ"):
+                _select_cells(
+                    reader,
+                    partitions,
+                    control_label="non-targeting",
+                    control_cell_ids_sha256=ordered_strings_sha256(("other",)),
+                )
+            selected = _select_cells(
+                reader,
+                partitions,
+                control_label="non-targeting",
+                control_cell_ids_sha256=ordered_strings_sha256(("ctrl",)),
+            )
         assert selected.cell_ids.tolist() == ["ctrl", "fit", "tune"]
         assert selected.split_labels.tolist() == ["control", "fit", "tune"]
 
