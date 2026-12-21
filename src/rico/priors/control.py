@@ -11,7 +11,7 @@ from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import file_sha256, load_tensor_file
 from rico.files import FileSource, open_binary
 from rico.identifiers import load_gene_catalog
-from rico.priors.gene_annotations import ANNOTATION_WIDTH
+from rico.priors.gene_annotations import validate_memberships
 from rico.priors.supervised_family import fit_grouped
 
 CONTROL_PRIOR_PENALTIES = {
@@ -33,10 +33,10 @@ def _prior_rows(
         lookup = {identity: row for row, identity in enumerate(ids)}
         if values.ndim != 2 or len(values) != len(ids) or not np.isfinite(values).all():
             raise ValueError(f"Control {name} matrix axis differs")
-        if name == "gene_annotations" and (
-            values.shape[1] != ANNOTATION_WIDTH or not np.isin(values, (0, 1)).all()
-        ):
-            raise ValueError("Control annotations require 6,766 binary columns")
+        if name == "gene_annotations":
+            validate_memberships(
+                len(ids), tuple(archive["columns"].astype(str).tolist()), values
+            )
         return values[[lookup[identity] for identity in identities]]
 
 
@@ -59,6 +59,8 @@ def fit_control_family(
     main = load_tensor_file(main_family, device="cpu")
     if main["catalog_file_sha256"] != file_sha256(catalog_path):
         raise ValueError("Main and control catalogs differ")
+    if main["memberships_sha256"] != file_sha256(priors["gene_annotations"]):
+        raise ValueError("Main and control gene annotations differ")
     identities = main["hgnc_ids"]
     labels = {
         label.casefold(): gene.hgnc_id

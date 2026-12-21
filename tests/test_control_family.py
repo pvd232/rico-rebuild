@@ -30,27 +30,29 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     ids = [gene.hgnc_id for gene in catalog.genes]
     partitions = PerturbationSplitOrder(fit=("A", "B"), tune=("C",), hold=("T",))
     main = tmp_path / "main.pt"
-    torch.save(
-        {
-            "hgnc_ids": [ids[2], ids[0], ids[1], ids[3]],
-            "catalog_file_sha256": file_sha256(catalog_path),
-        },
-        main,
-    )
     priors = {}
     for name in CONTROL_PRIOR_PENALTIES:
         path = tmp_path / (name + ".npz")
         annotation = name == "gene_annotations"
         values = (
-            random.integers(0, 2, size=(4, 6766)).astype(np.float32)
+            random.integers(0, 2, size=(4, 7)).astype(np.float32)
             if annotation
             else random.normal(size=(4, 3)).astype(np.float32)
         )
         if annotation:
-            np.savez(path, hgnc_ids=ids[::-1], matrix=values)
+            columns = [f"GO:{i:07d}" for i in range(7)]
+            np.savez(path, hgnc_ids=ids[::-1], matrix=values, columns=columns)
         else:
             np.savez(path, hgnc_ids=ids[::-1], E=values)
         priors[name] = path
+    torch.save(
+        {
+            "hgnc_ids": [ids[2], ids[0], ids[1], ids[3]],
+            "memberships_sha256": file_sha256(priors["gene_annotations"]),
+            "catalog_file_sha256": file_sha256(catalog_path),
+        },
+        main,
+    )
     geometry = tmp_path / "geometry.pt"
     payload = {
         "perturbations": partitions.fit,
@@ -79,7 +81,7 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     assert set(priors) == {"gene_annotations", "ppi_spectral", "corum"}
     assert receipt["widths"] == {
         **dict.fromkeys(priors, 3),
-        "gene_annotations": 6766,
+        "gene_annotations": 7,
     }
     assert receipt["fit_only"] is True
     with pytest.raises(ValueError, match="only annotation, PPI and CORUM"):
@@ -101,11 +103,16 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     torch.save(payload, geometry)
     changed, _ = fit(priors=priors)
     np.testing.assert_allclose(changed["family_fit"], -first["family_fit"])
-    obsolete = priors["gene_annotations"]
-    np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 8810), np.float32))
-    with pytest.raises(ValueError, match="6,766 binary"):
-        fit(priors=priors)
-    np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 6766), np.float32))
+    # A different release can have the same dimensions and genes.
+    other = tmp_path / "other.npz"
+    np.savez(
+        other,
+        hgnc_ids=ids[::-1],
+        columns=[f"GO:{i:07d}" for i in range(7)],
+        matrix=np.ones((4, 7), bool),
+    )
+    with pytest.raises(ValueError, match="gene annotations differ"):
+        fit(priors={**priors, "gene_annotations": other})
     bad = priors["corum"]
     np.savez(bad, hgnc_ids=[ids[0]] * 4, E=np.ones((4, 3), np.float32))
     with pytest.raises(ValueError, match="corum identities"):

@@ -18,6 +18,7 @@ def _write_metadata(path: Path, catalog: Path, memberships: Path) -> None:
     path.write_text(
         json.dumps(
             {
+                "columns": {"HGNC_GROUP:": 0, "GO:": 17, "KW:": 0},
                 "source_hashes": {"catalog": file_sha256(catalog)},
                 "memberships_sha256": file_sha256(memberships),
             }
@@ -40,11 +41,11 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
     metadata = tmp_path / "metadata.json"
     members = tmp_path / "members.npz"
     random = np.random.default_rng(9)
-    matrix = random.integers(0, 2, (5, 6766)).astype(np.float32)
+    matrix = random.integers(0, 2, (5, 17)).astype(np.float32)
     np.savez(
         members,
         hgnc_ids=[gene.hgnc_id for gene in catalog.genes],
-        columns=[f"GO:{index:07d}" for index in range(6766)],
+        columns=[f"GO:{index:07d}" for index in range(17)],
         matrix=matrix,
     )
     _write_metadata(metadata, catalog_path, members)
@@ -78,7 +79,7 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
     np.savez(
         query_members,
         hgnc_ids=[gene.hgnc_id for gene in catalog.genes],
-        columns=[f"GO:{index:07d}" for index in range(6766)],
+        columns=[f"GO:{index:07d}" for index in range(17)],
         matrix=changed,
     )
     with pytest.raises(ValueError, match="membership matrix"):
@@ -125,7 +126,7 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
             ),
             device="cpu",
         )
-    columns = [f"GO:{index:07d}" for index in range(6766)]
+    columns = [f"GO:{index:07d}" for index in range(17)]
     columns[0] = "JOUNG:feature"
     np.savez(
         members,

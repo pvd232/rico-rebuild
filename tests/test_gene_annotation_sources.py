@@ -118,3 +118,22 @@ def test_perturbation_order_does_not_change_gene_membership() -> None:
     assert not np.array_equal(first.matrix, second.matrix)
     ids = [gene.hgnc_id for gene in catalog.genes]
     np.testing.assert_array_equal(first.matrix, second.rows_for(ids))
+
+
+def test_annotation_axes_follow_actual_terms() -> None:
+    import pytest
+
+    from rico.priors.gene_annotations import validate_memberships
+
+    terms = ("GO:0000001", "KW:Nucleus")
+    matrix = np.array([[0, 1]])
+    assert validate_memberships(1, terms, matrix) == {
+        "HGNC_GROUP:": 0,
+        "GO:": 1,
+        "KW:": 1,
+    }
+    for invalid in ((), terms[::-1], terms[:1] * 2, terms[:1]):
+        with pytest.raises(ValueError):
+            validate_memberships(1, invalid, matrix)
+    with pytest.raises(ValueError, match="binary"):
+        validate_memberships(1, terms, matrix * 2)

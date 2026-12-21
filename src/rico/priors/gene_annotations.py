@@ -24,12 +24,32 @@ class AnnotationInputs(TypedDict):
     source_hashes: dict[str, str]
 
 
-# Counts from the pinned K562 catalog and UniProt release. The sorted term
-# names define the column order, independent of the order of the TSV files.
-COLUMN_COUNTS = {"HGNC_GROUP:": 676, "GO:": 5628, "KW:": 462}
-ANNOTATION_WIDTH = sum(COLUMN_COUNTS.values())
-
+TERM_PREFIXES = ("HGNC_GROUP:", "GO:", "KW:")
 TYPES = ("hgnc", "go_mf", "go_bp", "go_cc", "keyword")
+
+
+def validate_memberships(
+    gene_count: int, columns: tuple[str, ...], matrix: np.ndarray
+) -> dict[str, int]:
+    """Check the gene and term axes and count the terms in each database.
+
+    A database release can add or retire terms. The actual column labels
+    identify the vocabulary, even if two releases have the same term count.
+    """
+    if not columns or len(set(columns)) != len(columns):
+        raise ValueError("Annotation columns must be nonempty and unique")
+    if any(
+        not term.startswith(TERM_PREFIXES) or term in TERM_PREFIXES for term in columns
+    ):
+        raise ValueError("Expected only HGNC and UniProt annotations")
+    if columns != tuple(sorted(columns)):
+        raise ValueError("Annotation columns must follow sorted term order")
+    if matrix.shape != (gene_count, len(columns)) or not np.isin(matrix, (0, 1)).all():
+        raise ValueError("Expected one binary membership per gene and term")
+    return {
+        prefix: sum(term.startswith(prefix) for term in columns)
+        for prefix in TERM_PREFIXES
+    }
 
 
 @dataclass(frozen=True)
@@ -99,14 +119,14 @@ class GeneAnnotations:
     def from_unified(
         cls, catalog: GeneCatalog, inputs: AnnotationInputs
     ) -> GeneAnnotations:
-        """Read the historical 6,757-column graph used by the original preparation tools."""
+        """Read the historical annotation graph used by the original preparation tools."""
         by_id = {g.hgnc_id: g for g in catalog.genes}
         aligned = GeneCatalog(genes=tuple(by_id[h] for h in inputs["gene_hgnc_ids"]))
         terms = tuple(inputs["annotation_terms"])
         n = len(aligned.genes)
-        if len(terms) != len(set(terms)) or len(terms) != 6757:
+        if not terms or len(terms) != len(set(terms)):
             raise ValueError("Annotation vocabulary changed")
-        if any(not t.startswith(("HGNC_GROUP:", "GO:", "KW:")) for t in terms):
+        if any(not t.startswith(TERM_PREFIXES) for t in terms):
             raise ValueError("Nonbiological annotation column")
         matrix = np.zeros((n, len(terms)), np.float32)
         for name in TYPES:
