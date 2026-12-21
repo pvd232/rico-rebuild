@@ -1,0 +1,285 @@
+\documentclass{article}
+
+% --- NeurIPS style ---
+% Use numeric citations like your original:
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+% Choose ONE of: (a) submission (default: remove [preprint]/[final]),
+% (b) preprint (for arXiv), or (c) final (camera-ready)
+\usepackage[preprint]{neurips_2023}
+
+% --- Typical packages (safe with NeurIPS style) ---
+\usepackage{amsmath, amssymb}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{url}
+
+\title{Biologically Associative Memory for Genetic Perturbation Inference (BAMI)}
+\newcommand{\rgssm}{RGSSM\xspace}
+% In submission mode this is ignored and an anonymous block is shown.
+% Fill in authors if you switch to [preprint] or [final].
+\author{}
+
+\usepackage{xspace}
+\input{metrics.tex}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Genetic perturbations are noisy.
+\end{abstract}
+
+
+\section{Introduction}
+
+\section{Recurrence of control programs}
+\label{sec:control-recurrence}
+
+We assessed how often the same expression programs emerged across
+independent initializations of the factorization on K562 control cells.
+Each of 12 restarts contributed 30 candidate programs. We grouped the
+candidates into 30 consensus clusters and counted a restart once per
+cluster, even if it contributed several candidates. We retained clusters
+represented in at least 70\% of restarts, which required at least 9 of 12.
+
+Among the \RetainedPrograms{} retained programs, \CompletePrograms{}
+(\CompleteShare{}) appeared in every restart. Across retained programs,
+the mean fraction of restarts represented was \MeanCoverage{}.
+Thus, most retained programs were absent from at least one restart,
+even though the average coverage was high. These estimates describe
+recurrence conditional on the coverage threshold.
+
+\ifdefined\OriginalShare
+\input{similarity.tex}
+\subsection{Agreement of gene weights across restarts}
+\label{sec:control-similarity}
+
+We held the fit and cluster assignments fixed and recomputed similarity
+from the stored 2,000-gene vectors. For candidate sets $A$ and $B$ from
+different restarts, we averaged the cosine over all cross-set pairs,
+\[
+  S(A,B)=\frac{1}{|A||B|}\sum_{x\in A}\sum_{y\in B}
+    \frac{x^\top y}{\lVert x\rVert_2\lVert y\rVert_2}.
+\]
+For each program, we gave equal weight to each unordered pair of
+restarts in which it appeared. Averaging these scores equally across
+the \RetainedPrograms{} programs gave a mean cosine of \ProgramConsistency{}.
+
+We then asked whether the original assignments aligned the gene weights
+better than exchanging two program labels in one restart. For each of
+the 51 archived program pairs, we compared all pairs of restarts $r,s$
+containing both programs. Writing $A_r$ and $B_r$ for the two candidate
+sets in restart $r$, the advantage of the original pairing was
+\[
+  \Delta=\tfrac12\big[S(A_r,A_s)+S(B_r,B_s)-S(A_r,B_s)-S(B_r,A_s)\big].
+\]
+Across \ComparisonCount{} comparisons, \OriginalWins{} (\OriginalShare{})
+favored the original pairing, \SwapWins{} favored the exchange, and
+\ComparisonTies{} were tied. The mean advantage was \MeanSeparation{}.
+Replacing the previous dot products with cosine changed the winner in
+\ChangedWinners{} comparisons.
+
+These comparisons share programs and restarts. They describe separation
+within the selected panel and leave generalization to held-out cells open.
+\fi
+
+\ifdefined\MeanRecovery
+\input{recovery.tex}
+\subsection{Recovery from disjoint groups of restarts}
+\label{sec:consensus-recovery}
+
+The preceding comparison used consensus labels learned from all 12
+restarts. To test how much agreement survived separate clustering, we
+enumerated all $\binom{12}{6}/2=\PartitionCount{}$ balanced splits. In
+each half we clustered the 180 stored candidates with Euclidean
+$k$-means ($k=30$, ten initializations, seed 0) and retained centers
+represented in at least five of six restarts. Each half therefore used
+its own candidate vectors and labels. Both halves shared the same cells,
+gene panel, preprocessing and original NMF stopping rule.
+
+Let $A$ and $B$ contain the retained centers from each half. We found the
+one-to-one assignment $M$ maximizing total cosine similarity and scored
+the split by
+\[
+  R(A,B)=\frac{\sum_{(i,j)\in M}\cos(A_i,B_j)}{\max(|A|,|B|)} .
+\]
+This denominator gives unmatched centers a score of zero. We checked
+each assignment against rational bounds on all pairwise cosines before
+rounding the split score to binary64.
+
+The number of retained centers ranged from \SmallestHalf{} to
+\LargestHalf{} per half. The two halves retained the same number in
+\EqualCountShare{} of splits. The mean matched cosine was
+\MatchedCosine{} when giving each split equal weight. Including unmatched
+centers reduced mean recovery to \MeanRecovery{} (median \MedianRecovery{},
+range \LowestRecovery{}--\HighestRecovery{}). Across all splits,
+\UnmatchedCenters{} of \AllCenters{} centers were unmatched.
+Of \MatchedPairs{} assigned pairs, \MutualMatches{} were mutual nearest
+neighbors. The mean gap between the two highest cosines for each center
+in the opposite half was \NeighborMargin{}.
+
+\paragraph{Which programs remained distinguishable?}
+After fixing the assignment, we located the nearest center in each half
+for each original reference program. The table counts splits where both
+references mapped to distinct centers and retained their pairing, shared
+a nearest center in either half, exchanged partners, or had another
+outcome. These reference labels served only to interpret the matches.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\hline
+Reference pair & Aligned & Shared center & Exchanged & Other \\
+\hline
+\RecoveryRows
+\hline
+\end{tabular}
+\end{center}
+
+Because splits reuse restarts, these frequencies describe sensitivity to
+consensus construction within the saved fit. Independent cells would be
+needed to assess generalization.
+\fi
+
+
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{vanguard}
+The Vanguard Group.
+\emph{Investor questionnaire}. October 2022, publication
+BBBBQRFG 102022. Answer key and allocation insert, PDF pages 6--7.
+\url{https://workplace.vanguard.com/content/dam/inst/iig-transformation/offers/vrpa/pdf/participant-education-resources/investor-questionnaire.pdf}.
+
+\bibitem{vanguardprinciples}
+The Vanguard Group.
+\emph{Vanguard's Principles for Investing Success}.
+Vanguard Research, November 2023, publication ISGPRINC 112023.
+Balance, pp.\ 8--9.
+\url{https://corporate.vanguard.com/content/dam/corp/research/pdf/vanguards_principles_for_investing_success.pdf}.
+
+\bibitem{corterchen}
+James E. Corter and Yuh-Jia Chen.
+Do investment risk tolerance attitudes predict portfolio risk?
+\emph{Journal of Business and Psychology}, 20(3):369--381, 2006.
+Vanguard instrument RQ3; pp.\ 374--376 and Table 1.
+\href{https://doi.org/10.1007/s10869-005-9010-5}{doi:10.1007/s10869-005-9010-5}.
+\url{https://www.tc.columbia.edu/faculty/jec34/faculty-profile/files/mentrisktoleranceattitudespredictportfoliorisk.PDF}.
+
+\bibitem{vanguardrisk}
+Vanguard Asset Management.
+\emph{Investment risk and financial advice: A guide to using Vanguard's risk
+profiling tool as a starting point to discovering a client's true risk profile}.
+2012, publication VAM-2012-08-29-0074.
+Byrne--Blake instrument development, pp.\ 19--21;
+Grable--Lytton reading reference, p.\ 31.
+\url{https://www.vanguard.co.uk/content/dam/intl/europe/documents/en/investor-risk-profiling-en.pdf}.
+
+\bibitem{pratt}
+John W. Pratt.
+Risk aversion in the small and in the large.
+\emph{Econometrica}, 32(1--2):122--136, 1964.
+Sections 3 and 10--11.
+\href{https://doi.org/10.2307/1913738}{doi:10.2307/1913738}.
+\url{https://msuweb.montclair.edu/~lebelp/PrattRiskSmalllargeEC1964.pdf}.
+
+\bibitem{merton}
+Robert C. Merton.
+Lifetime portfolio selection under uncertainty: The continuous-time case.
+\emph{The Review of Economics and Statistics}, 51(3):247--257, 1969.
+Sections IV and VIII; equations (58)--(60), pp.\ 255--256.
+\href{https://doi.org/10.2307/1926560}{doi:10.2307/1926560}.
+\url{https://r.jordan.im/download/investing/merton1969.pdf}.
+
+\bibitem{sznitman}
+Alain-Sol Sznitman.
+\emph{Brownian Motion and Stochastic Calculus}, Chapters 0--7.
+ETH Z\"urich lecture notes, Spring Term 2013.
+Chapter 4 (stochastic integrals); Chapter 6, Theorems 6.4--6.5
+(It\^{o}'s formula and exponential martingales).
+\url{https://ethz.ch/content/dam/ethz/special-interest/math/department/Research/Research_Groups/Sznitman/Lectures/BrMoStCa13.pdf}.
+
+\bibitem{boyd}
+Stephen Boyd and Lieven Vandenberghe.
+\emph{Convex Optimization}.
+Cambridge University Press, 2004.
+Sections 4.2.3 (pp.\ 139--140), 5.2.3 (pp.\ 226--227),
+and 5.5.3 (pp.\ 243--244).
+\href{https://doi.org/10.1017/CBO9780511804441}{doi:10.1017/CBO9780511804441}.
+\url{https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf}.
+
+\bibitem{fieberg}
+Christian Fieberg, Lars Hornuf, Maximilian Meiler, and David J. Streich.
+\emph{Using Large Language Models for Financial Advice}.
+CESifo Working Paper 11666, January 30, 2025.
+Sections 3.1--3.2 and 3.5; Table 2.
+\url{https://www.cesifo.org/DocDL/cesifo1_wp11666.pdf}.
+
+\bibitem{kanzhou}
+Raymond Kan and Guofu Zhou.
+Optimal portfolio choice with parameter uncertainty.
+\emph{Journal of Financial and Quantitative Analysis}, 42(3):621--656, 2007.
+Page 625, equations (7)--(9).
+\href{https://doi.org/10.1017/S0022109000004129}{doi:10.1017/S0022109000004129}.
+\url{https://guofuzhou.github.io/KZ_JFQA_W07.pdf}.
+
+\bibitem{arena}
+Wei-Lin Chiang et al.
+Chatbot Arena: An open platform for evaluating LLMs by human preference.
+\emph{Proceedings of the 41st International Conference on Machine Learning},
+PMLR 235:8359--8388, 2024. Section 3.1.
+\url{https://proceedings.mlr.press/v235/chiang24b.html}.
+
+\bibitem{finben}
+Qianqian Xie et al.
+FinBen: A holistic financial benchmark for large language models.
+\emph{Advances in Neural Information Processing Systems 37},
+Datasets and Benchmarks Track, 2024. Table 2 and question-answering evaluation.
+\href{https://doi.org/10.52202/079017-3033}{doi:10.52202/079017-3033}.
+\url{https://proceedings.neurips.cc/paper_files/paper/2024/file/adb1d9fa8be4576d28703b396b82ba1b-Paper-Datasets_and_Benchmarks_Track.pdf}.
+
+\bibitem{finsearch}
+Liang Hu et al.
+FinSearchComp: Towards a realistic, expert-level evaluation of financial search
+and reasoning. \emph{ICLR}, 2026. Sections 2.5--2.6.
+\url{https://proceedings.iclr.cc/paper_files/paper/2026/file/4d42358702dff82e1436550a05ade260-Paper-Conference.pdf}.
+
+\bibitem{longmemeval}
+Di Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang, and Dong Yu.
+LongMemEval: Benchmarking chat assistants on long-term interactive memory.
+\emph{ICLR}, 2025. Sections 3.1--3.3.
+\url{https://proceedings.iclr.cc/paper_files/paper/2025/file/d813d324dbf0598bbdc9c8e79740ed01-Paper-Conference.pdf}.
+
+\bibitem{sharpe}
+William F. Sharpe. The Sharpe ratio.
+\emph{The Journal of Portfolio Management}, 21(1):49--58, 1994.
+Sections ``The Ex Post Sharpe Ratio'' and ``Time Dependence.''
+\url{https://web.stanford.edu/~wfsharpe/art/sr/SR.htm}.
+
+\bibitem{openai-models}
+OpenAI. GPT-6.1 Sol and GPT-6.2 Sol model documentation.
+API identifiers and supported reasoning controls. Accessed November 20, 2026.
+\url{https://developers.openai.com/api/docs/models/gpt-6.1-sol}.
+\url{https://developers.openai.com/api/docs/models/gpt-6.2-sol}.
+\url{https://developers.openai.com/api/docs/models}.
+
+\bibitem{anthropic-model}
+Anthropic. Claude models overview.
+Claude Opus 5.5 API identifier. Accessed November 20, 2026.
+\url{https://platform.claude.com/docs/en/models/overview}.
+
+\bibitem{google-model}
+Google Cloud. Gemini 4 Argon model documentation.
+API identifier and generation-parameter semantics. Accessed November 20, 2026.
+\url{https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-argon}.
+
+\bibitem{qwen-models}
+QwenCloud. Text generation and visual understanding.
+Qwen3.8-Max version catalogue. Accessed November 20, 2026.
+\url{https://docs.qwencloud.com/developer-guides/getting-started/text-generation-models}.
+
+\bibitem{qwen-simulator}
+Qwen Team. Qwen3-8B model card.
+Model identifier, chat template, and thinking-mode configuration.
+Accessed November 20, 2026.
+\url{https://huggingface.co/Qwen/Qwen3-8B}.
+
+\end{thebibliography}
+\end{document}
