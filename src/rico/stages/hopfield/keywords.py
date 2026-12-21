@@ -120,9 +120,15 @@ def restore_keywords(context: StageContext[FamilyConfig]) -> None:
     if width == 128:
         # Extend the same centered FIT SVD. Preserve every old coordinate
         # exactly, including signs, scaling and floating-point rounding.
-        extended, _ = fit_projection(state["memory"], 128, center=True, whiten=True)
-        if not torch.equal(extended[:, :64], target):
-            raise ValueError("Family128 changed the original FIT target")
+        extended, frame = fit_projection(state["memory"], 128, center=True, whiten=True)
+        # Compare the transform itself. Re-multiplying the same factors
+        # with a different cuBLAS workspace can change float32 rounding.
+        frozen = state["family_frame"]
+        if not torch.equal(frame["mean"], frozen["mean"]) or not torch.equal(
+            frame["projection"][:, :64], frozen["projection"]
+        ):
+            raise ValueError("Family128 changed the original FIT projection")
+        torch.testing.assert_close(extended[:, :64], target)
         family = torch.cat(
             (family, project(6766, extended[:, 64:].contiguous(), penalty)), dim=1
         )
