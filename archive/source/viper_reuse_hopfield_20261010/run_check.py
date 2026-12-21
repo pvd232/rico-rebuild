@@ -6,7 +6,7 @@
 `main` provides the reproducible command-line entry point.
 
 Example: PYTHONPATH=/path/to/viper/src python -m
-experiments.viper_reuse_hopfield_20261010.run_check --label candidate --device mps
+archive.source.viper_reuse_hopfield_20261010.run_check --label candidate --device mps
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ from viper.stages import ResolvedInternalSpec
 from viper.storage import LocalArtifactStore, workflow
 from viper.verification import verify_run_result
 
-from experiments.viper_reuse_hopfield_20261010.prediction_stage import (
+from archive.source.viper_reuse_hopfield_20261010.prediction_stage import (
     SEEDS,
     SPLITS,
     LocalPredictionConfig,
@@ -56,8 +56,8 @@ from experiments.viper_reuse_hopfield_20261010.prediction_stage import (
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
 
-DIRECTORY = Path(__file__).resolve().parent
-ROOT = DIRECTORY.parents[1]
+ROOT = Path(__file__).resolve().parents[3]
+DIRECTORY = ROOT / "experiments" / "viper_reuse_hopfield_20261010"
 
 
 def certified_inputs(root: Path) -> tuple[dict[str, StageInputDraft], dict[str, Any]]:

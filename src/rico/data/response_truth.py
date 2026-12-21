@@ -38,7 +38,8 @@ def build_hold_truth(
             gene_ids=tuple(genes),
         ).values
     control_mean = values.astype(np.float64).mean(0)
-    means, counts = [], []
+    means: list[np.ndarray] = []
+    counts: list[int] = []
     with open_binary(raw_atlas) as stream, FastH5ADLoader(stream) as raw:
         labels = raw.read_obs_column("gene").astype(str)
         columns = {str(name): row for row, name in enumerate(raw.var_names)}

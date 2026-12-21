@@ -304,7 +304,8 @@ def main() -> None:
         reference_genes[row["reference"]].append(row["hgnc_id"])
     loss = PhysicalLoss(records, reference_genes, ids)
     controls = _index_reaction_controllers(records)
-    seeds, producers, consumers = {}, defaultdict(set), defaultdict(list)
+    seeds: dict[tuple[int, int, int], float] = {}
+    producers, consumers = defaultdict(set), defaultdict(list)
     counters = Counter()
 
     def seed_entity(entity: str, pid: str, channel: str) -> None:

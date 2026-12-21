@@ -31,7 +31,9 @@ def reuse_dictionary(baseline_shared: Path, shared_dir: Path, population: Path) 
         for name in current.files:
             np.testing.assert_array_equal(current[name], previous[name])
     if dictionary_path.exists():
-        retained = torch.load(dictionary_path, map_location="cpu", weights_only=True)
+        retained: dict[str, object] = torch.load(
+            dictionary_path, map_location="cpu", weights_only=True
+        )
     else:
         retained = {}
     if retained.get("population_sha256") != population_hash:
