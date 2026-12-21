@@ -6,19 +6,16 @@ import argparse
 from collections.abc import Mapping
 from pathlib import Path
 
-from viper import execution
 from viper.artifact_values import Artifact, ArtifactPointer, StageArtifactRef
 from viper.authoring import (
     StageDraft,
     experiment,
-    plan,
     replicate,
     variant,
 )
 from viper.roles import DataRole
-from viper.runtime import CUDAComputeSpec
-from viper.storage import workflow
 
+from rico.commands.compute import GPU, run_study
 from rico.plans.hopfield_sources import declare_hopfield_source_pipeline
 from rico.plans.model_inputs import DATASET_FILES, resolve_inputs, write_references
 
@@ -49,16 +46,7 @@ def execute(
         ),
         replicates=(replicate(seed=0),),
     )
-    with workflow(root):
-        result = execution.run(
-            plan(
-                experiment=study,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Input reconstruction failed: {result.path}")
+    result = run_study(root, study, compute=GPU)
     model_inputs = {
         name: ArtifactPointer(
             run=result.reference,

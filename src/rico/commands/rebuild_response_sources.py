@@ -5,14 +5,12 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from viper import execution
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.artifacts import artifact
-from viper.authoring import experiment, plan, replicate, variant
+from viper.authoring import experiment, replicate, variant
 from viper.roles import DataRole
-from viper.runtime import CUDAComputeSpec
-from viper.storage import workflow
 
+from rico.commands.compute import GPU, run_study
 from rico.commands.rebuild_control_programs import execute as rebuild_control_programs
 from rico.config import ResponseSettings
 from rico.domain.control_state import PerturbationSplitOrder
@@ -85,16 +83,7 @@ def execute(
         ),
         replicates=(replicate(seed=0),),
     )
-    with workflow(root):
-        result = execution.run(
-            plan(
-                experiment=study,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Response reconstruction failed: {result.path}")
+    result = run_study(root, study, compute=GPU)
     outputs = {
         f"{stage_id}/{name}": ArtifactPointer(
             run=result.reference,

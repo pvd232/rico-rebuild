@@ -2,12 +2,10 @@
 
 from pathlib import Path
 
-from viper import execution
-from viper.authoring import StageDraft, download, experiment, plan, replicate, variant
+from viper.authoring import StageDraft, download, experiment, replicate, variant
 from viper.http import HttpRequestSpec, HttpRetrievalPolicy
-from viper.runtime import CUDAComputeSpec
-from viper.storage import workflow
 
+from rico.commands.compute import GPU, run_study
 from rico.plans.mil import artifact
 from rico.plans.model_inputs import write_references
 
@@ -64,16 +62,7 @@ def run_prior(
         ),
         replicates=(replicate(seed=seed),),
     )
-    with workflow(root):
-        result = execution.run(
-            plan(
-                experiment=study,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1) if gpu else "cpu",
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"{experiment_id} failed at {result.path}")
+    result = run_study(root, study, compute=GPU if gpu else "cpu")
     destination = result.path.parent / "source_inputs.json"
     write_references(
         destination,

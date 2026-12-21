@@ -7,10 +7,8 @@ import json
 from pathlib import Path
 
 from viper import execution
-from viper.authoring import plan
-from viper.runtime import CUDAComputeSpec
-from viper.storage import workflow
 
+from rico.commands.compute import GPU, run_study
 from rico.plans.mil import declare_mil
 from rico.plans.model_inputs import load_model_inputs
 from rico.stages.mil import (
@@ -50,17 +48,7 @@ def execute(
         acquired["benchmark_truth"],
         train_config,
     )
-    with workflow(root):
-        candidate = execution.run(
-            plan(
-                experiment=study,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-                benchmark=specification,
-            ),
-            root=root,
-        )
-    if candidate.status != "succeeded":
-        raise RuntimeError(f"MIL candidate failed: {candidate.path}")
+    candidate = run_study(root, study, compute=GPU, benchmark=specification)
     confirmation = execution.benchmark(candidate.path, root=root) if confirm else None
     result: dict[str, object] = dict(
         candidate=str(candidate.path.relative_to(root)),

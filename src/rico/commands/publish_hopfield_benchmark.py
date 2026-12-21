@@ -8,11 +8,9 @@ from pathlib import Path
 from typing import get_args
 
 from viper import cloud, execution
-from viper.authoring import plan
 from viper.cloud import ViperCloudDestination
-from viper.runtime import CUDAComputeSpec
-from viper.storage import workflow
 
+from rico.commands.compute import GPU, run_study
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.model_inputs import load_model_inputs
 from rico.stages.hopfield.config import HopfieldTrainConfig, Objective
@@ -56,17 +54,7 @@ def execute(
         config=training_config,
         prepared=prepared,
     )
-    with workflow(root):
-        candidate = execution.run(
-            plan(
-                experiment=study,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-                benchmark=specification,
-            ),
-            root=root,
-        )
-    if candidate.status != "succeeded":
-        raise RuntimeError("Hopfield candidate failed")
+    candidate = run_study(root, study, compute=GPU, benchmark=specification)
     confirmation = execution.benchmark(candidate.path, root=root) if confirm else None
     result: dict[str, object] = dict(
         candidate=str(candidate.path),

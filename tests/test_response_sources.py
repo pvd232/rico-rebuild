@@ -228,9 +228,8 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
                     for name in ("slim_atlas", "panel")
                 ],
             ),
-            patch.object(
-                rebuild_control_programs.execution,
-                "run",
+            patch(
+                "viper.execution.run",
                 return_value=Mock(
                     status="succeeded",
                     path=tmp_path / "fit" / "resolved.yaml",
@@ -267,9 +266,8 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
                 )
             ],
         ) as resolve,
-        patch.object(
-            rebuild_response_sources.execution,
-            "run",
+        patch(
+            "viper.execution.run",
             return_value=Mock(
                 status="succeeded",
                 path=tmp_path / "response" / "resolved.yaml",

@@ -2,15 +2,13 @@
 
 from pathlib import Path
 
-from viper import execution
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.artifacts import artifact
-from viper.authoring import experiment, plan, replicate, stage, variant
+from viper.authoring import experiment, replicate, stage, variant
 from viper.outputs import output
 from viper.roles import DataRole
-from viper.runtime import CUDAComputeSpec
-from viper.storage import workflow
 
+from rico.commands.compute import GPU, run_study
 from rico.config import ControlProgramBankConfig
 from rico.plans.model_inputs import read_references, write_references
 from rico.stages.control_programs import control_program_bank, control_residuals
@@ -75,16 +73,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         ),
         replicates=(replicate(seed=9),),
     )
-    with workflow(root):
-        result = execution.run(
-            plan(
-                experiment=study,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Control program reconstruction failed: {result.path}")
+    result = run_study(root, study, compute=GPU)
     outputs = {"raw_atlas": refs["raw_atlas"]}
     for name in bank.spec.outputs:
         outputs[name] = ArtifactPointer(

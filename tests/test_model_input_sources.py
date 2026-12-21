@@ -169,10 +169,9 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
     reference = current["responses"].run
     with (
         patch.object(rebuild_hopfield_inputs, "resolve_inputs", return_value=declared),
-        patch.object(rebuild_hopfield_inputs, "plan") as plan,
-        patch.object(
-            rebuild_hopfield_inputs.execution,
-            "run",
+        patch("rico.commands.compute.plan") as plan,
+        patch(
+            "viper.execution.run",
             return_value=Mock(
                 status="succeeded", path=tmp_path / "resolved.yaml", reference=reference
             ),
@@ -268,9 +267,8 @@ def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:
                 bytes=K562_GWPS_REQUEST.expected_body_bytes,
             ),
         ),
-        patch.object(
-            rebuild_source_foundation.execution,
-            "run",
+        patch(
+            "viper.execution.run",
             return_value=Mock(
                 status="succeeded", path=tmp_path / "resolved.yaml", reference=completed
             ),
@@ -317,7 +315,7 @@ def test_atlas_reuse_rejects_another_file_before_building(
         patch.object(
             rebuild_source_foundation, "artifact_reference", return_value=file
         ),
-        patch.object(rebuild_source_foundation.execution, "run") as run,
+        patch("viper.execution.run") as run,
         pytest.raises(ValueError, match="Figshare file"),
     ):
         rebuild_source_foundation.execute(

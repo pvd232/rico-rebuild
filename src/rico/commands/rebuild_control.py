@@ -5,12 +5,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from viper import execution
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
-from viper.authoring import experiment, plan, replicate, variant
-from viper.runtime import CUDAComputeSpec
-from viper.storage import workflow
+from viper.authoring import experiment, replicate, variant
 
+from rico.commands.compute import GPU, run_study
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.control import declare_control_reconstruction
@@ -38,16 +36,7 @@ def execute(
         ),
         replicates=(replicate(seed=0),),
     )
-    with workflow(root):
-        result = execution.run(
-            plan(
-                experiment=study,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Control reconstruction failed at {result.path}")
+    result = run_study(root, study, compute=GPU)
     outputs = {}
     for name, stage in (
         ("control_components", "fit_control_shifts"),

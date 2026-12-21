@@ -7,9 +7,9 @@ from typing import Literal
 from viper import execution
 from viper.authoring import experiment, plan, replicate, variant
 from viper.roles import DataRole
-from viper.runtime import CUDAComputeSpec
 from viper.storage import workflow
 
+from rico.commands.compute import GPU, run_study
 from rico.domain.mil.serialization import file_sha256
 from rico.plans.hopfield_sources import HOPFIELD_SOURCES
 from rico.plans.mil_sources import SOURCE_FILES
@@ -35,7 +35,7 @@ def execute(root: Path, source_inputs: Path, *, penalty: float = BASE_RIDGE) -> 
         result = execution.run(
             plan(
                 stage=family,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+                compute=GPU,
             ),
             root=root,
         )
@@ -88,18 +88,7 @@ def refit_shared_family(
         ),
         replicates=(replicate(seed=0),),
     )
-    with workflow(root):
-        result = execution.run(
-            plan(
-                experiment=study,
-                compute="cpu"
-                if device == "cpu"
-                else CUDAComputeSpec(model="NVIDIA L4", count=1),
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Family64 fit failed at {result.path}")
+    result = run_study(root, study, compute="cpu" if device == "cpu" else GPU)
     sources["family"] = result.outputs["family"]
     directory = result.path.parent
     for model, names in (("hopfield", HOPFIELD_SOURCES), ("mil", sorted(SOURCE_FILES))):

@@ -7,9 +7,9 @@ from pathlib import Path
 
 from viper import execution
 from viper.authoring import plan, stage
-from viper.runtime import CUDAComputeSpec
 from viper.storage import workflow
 
+from rico.commands.compute import GPU
 from rico.config import ResponseProgramBankConfig
 from rico.plans.mil import artifact
 from rico.plans.model_inputs import resolve_inputs, write_references
@@ -42,7 +42,7 @@ def execute(
         result = execution.run(
             plan(
                 stage=dictionary,
-                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+                compute=GPU,
             ),
             root=root,
         )

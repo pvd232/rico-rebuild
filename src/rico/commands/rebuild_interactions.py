@@ -5,11 +5,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from viper import execution
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
-from viper.authoring import plan
-from viper.storage import workflow
 
+from rico.commands.compute import run_study
 from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.interactions import (
     InteractionBuildConfigs,
@@ -75,10 +73,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
             corum=CorumConfig(source=identities["corum"]),
         ),
     )
-    with workflow(root):
-        result = execution.run(plan(experiment=study, compute="cpu"), root=root)
-    if result.status != "succeeded":
-        raise RuntimeError(f"Interactions reconstruction failed at {result.path}")
+    result = run_study(root, study, compute="cpu")
     outputs = {}
     for name, stage in (
         ("ppi_union", "build_ppi_union"),

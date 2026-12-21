@@ -20,15 +20,14 @@ from viper.authoring import (
     ExperimentDraft,
     download,
     experiment,
-    plan,
     replicate,
     variant,
 )
 from viper.http import HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import output
 from viper.roles import DataRole
-from viper.storage import workflow
 
+from rico.commands.compute import run_study
 from rico.commands.publish_mil_benchmark import execute as publish_mil
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
@@ -115,16 +114,7 @@ def declare_bundle(bundle: FrozenMILBundle, experiment_id: str) -> ExperimentDra
 
 def acquire(root: Path, bundle: FrozenMILBundle, experiment_id: str) -> Path:
     """Retain native input references before starting any model training."""
-    with workflow(root):
-        result = execution.run(
-            plan(
-                experiment=declare_bundle(bundle, experiment_id),
-                compute="cpu",
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Frozen bundle acquisition failed: {result.path}")
+    result = run_study(root, declare_bundle(bundle, experiment_id), compute="cpu")
     references = {
         name: ArtifactPointer(
             run=result.reference,
