@@ -97,3 +97,9 @@ The inference scripts require the original RICO prepared inputs and model checkp
 The inputs follow [the December RICO replay](../paper_replay_20261220/README.md) with three MIL seeds and original control programs. The source revision was [ac30ea89](https://github.com/pvd232/rico-rebuild/commit/ac30ea892c4b3db188b3168cf7c5bad07060e132). Each seed predicts independently. Averaging happens across evaluation scores. Each model makes its own prediction with one donor distribution.
 
 The TUNE decision is in [lock.json](lock.json). [summary.json](summary.json) records the uncertainty estimates, seed results and file digests. [tune.csv](tune.csv) and [hold.csv](hold.csv) contain perturbation scores. The reproduction instructions above refer to the extracted run archive.
+
+## Read the implementation
+
+- [Residual inference, selection and audit](RESIDUAL_CODE.md) show how the model reuses its own donor distribution. The [residual archive](archives/RICO-MIL-residual-recovery.zip) reproduces these tables.
+- [Previous donor study](DONOR_METHODS.md) covers the ensemble, direct retrieval, signed kernel and supervised donor comparisons. [Training and evaluation code](DONOR_CODE.md) and the [donor archive](archives/RICO-MIL-donor-study.zip) preserve the earlier experiments.
+- To reproduce the statistics, extract each archive in its own directory and run `python3 audit.py` from there with NumPy installed. The archives contain scores and model digests. Rerunning GPU inference requires the separate original inputs and checkpoints.
