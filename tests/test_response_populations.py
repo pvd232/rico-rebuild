@@ -80,7 +80,11 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     monkeypatch.setattr(populations, "_load_control_state", Mock(return_value=state))
     monkeypatch.setattr(populations, "_load_program_bank", Mock(return_value=bank))
     # Each treated cell receives the expression profile of one control.
-    transport = Mock(return_value=SimpleNamespace(plan=torch.eye(2)))
+    transport = Mock(
+        return_value=SimpleNamespace(
+            plan=torch.eye(2), maximum_scaling_update=torch.tensor(1e-6)
+        )
+    )
     monkeypatch.setattr(populations, "_sinkhorn_plan", transport)
     cells_path = tmp_path / "mil_cells.npy"
     build = partial(
@@ -103,6 +107,8 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     bank.metadata.programs_sha256 = state.metadata.program_bank_sha256
     result = build()
     assert transport.call_count == 2
+    np.testing.assert_array_equal(result["transport_converged"], [True, True])
+    np.testing.assert_allclose(result["transport_maximum_scaling_update"], [1e-6, 1e-6])
     assert all(call.args[0].shape == (2, 2) for call in transport.call_args_list)
     assert result["restored_cell_count"] == 2
     np.testing.assert_array_equal(result["residual_cell_ids"], ["f0", "f1"])
@@ -133,7 +139,8 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     # Assign every treated cell to c0 so that the two control averages
     # differ. Changing subtraction must affect both means and FIT cells.
     transport.return_value = SimpleNamespace(
-        plan=torch.tensor([[1.0, 0.0], [1.0, 0.0]])
+        plan=torch.tensor([[1.0, 0.0], [1.0, 0.0]]),
+        maximum_scaling_update=torch.tensor(0.1),
     )
     solver = Mock(wraps=populations.solve_dense_nnls_tensor)
     monkeypatch.setattr(populations, "solve_dense_nnls_tensor", solver)
@@ -145,6 +152,8 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
         projection=ControlStateProjectionConfig(max_iterations=75, tolerance=1e-4),
     )
     assert transport.call_args.args[-1] == config
+    np.testing.assert_array_equal(matched["transport_converged"], [False, False])
+    assert matched["transport_convergence_tolerance"] == config.convergence_tolerance
     assert solver.call_args.kwargs["max_iterations"] == 75
     assert solver.call_args.kwargs["tolerance"] == 1e-4
     whiten.assert_not_called()
@@ -166,6 +175,7 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     )
     assert global_response["control_subtraction"] == "global"
     assert "matched_control_means" not in global_response
+    assert "transport_converged" not in global_response
 
 
 def test_sequential_control_read_preserves_requested_order(tmp_path: Path) -> None:

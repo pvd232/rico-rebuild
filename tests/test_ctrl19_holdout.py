@@ -79,6 +79,8 @@ def test_interleaved_cells_follow_split_order_and_predict_hold(tmp_path: Path) -
         family64=LocalInput(family),
         config=Ctrl19HoldoutConfig(clusters=2, epochs=2, hidden_width=8),
     )
+    assert result.metadata.method == "fit_only_distribution_mlp"
+    assert result.metadata.clusters == 2
     rows = result.arrays
     np.testing.assert_array_equal(rows["ctrl19_fit"], [[6, 2], [3, 0]])
     np.testing.assert_array_equal(rows["ctrl19_tune"], [[9, 1]])

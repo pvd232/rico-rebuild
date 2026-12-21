@@ -122,8 +122,8 @@ def _match_controls(
     control_coefficients: np.ndarray,
     transport: MatchedControlTransportConfig,
     device: str,
-) -> torch.Tensor:
-    """Return a probability distribution over controls for each treated cell.
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return each treated cell's control weights and the final maximum scaling update.
 
     The OT cost is squared distance per control program. Whitening uses
     the control population alone to estimate the covariance.
@@ -138,16 +138,17 @@ def _match_controls(
     wc = torch.as_tensor(joined[: len(control_coefficients)], device=device)
     wf = torch.as_tensor(joined[len(control_coefficients) :], device=device)
     cost = _pairwise_squared_distances(wf, wc) / float(coefficients.shape[1])
-    plan = _sinkhorn_plan(
+    solution = _sinkhorn_plan(
         cost,
         torch.full((len(coefficients),), 1.0 / len(coefficients), device=device),
         torch.full(
             (len(control_coefficients),), 1.0 / len(control_coefficients), device=device
         ),
         transport,
-    ).plan
+    )
+    plan = solution.plan
     weights = plan / plan.sum(1, keepdim=True).clamp_min(1e-30)
-    return weights
+    return weights, solution.maximum_scaling_update
 
 
 @torch.no_grad()
@@ -200,6 +201,7 @@ def build_response_populations(
     known = {str(name): row for row, name in enumerate(state.cell_ids)}
     means: list[np.ndarray] = []
     anchors: list[np.ndarray] = []
+    scaling_updates: list[torch.Tensor] = []
     cell_ids: list[str] = []
     cell_names: list[str] = []
     offsets = [0]
@@ -260,9 +262,10 @@ def build_response_populations(
                     coefficients[missing] = np.asarray(
                         [restored[str(cell)] for cell in ids[missing]]
                     )
-                weights = _match_controls(
+                weights, update = _match_controls(
                     coefficients, state.coefficients[control_mask], transport, device
                 )
+                scaling_updates.append(update)
                 anchors.append((weights.mean(0) @ controls).cpu().numpy())
                 reference = (
                     weights @ controls if group_index < len(partitions.fit) else None
@@ -301,4 +304,12 @@ def build_response_populations(
     )
     if transport is not None:
         result["matched_control_means"] = np.asarray(anchors)
+        # One value per perturbation in FIT then TUNE order. The tolerance
+        # describes convergence after the fixed budget and never truncates a fit.
+        updates = torch.stack(scaling_updates).cpu().numpy()
+        result["transport_maximum_scaling_update"] = updates
+        result["transport_convergence_tolerance"] = np.asarray(
+            transport.convergence_tolerance
+        )
+        result["transport_converged"] = updates <= transport.convergence_tolerance
     return result

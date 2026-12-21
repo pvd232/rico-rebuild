@@ -44,7 +44,7 @@ class Ctrl19HoldoutMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = 1
-    method: Literal["fit_only_k64_distribution_mlp"] = "fit_only_k64_distribution_mlp"
+    method: Literal["fit_only_distribution_mlp"] = "fit_only_distribution_mlp"
     query_source: Literal["family64"] = "family64"
     cluster_target_surface: str = "split_scoped_control_cells"
     tune_cluster_assignment: str = "fixed_training_centroids"
