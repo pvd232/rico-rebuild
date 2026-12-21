@@ -479,3 +479,26 @@ def test_paper_study_reproduces_locked_tune_choices() -> None:
         and c.fixed_mse_weight == 443.4873806627321
         for c in hop
     )
+
+
+@pytest.mark.parametrize("name", model_pipeline.PAPER_ABLATIONS)
+def test_paper_comparisons_keep_the_reference_seeds(name: str) -> None:
+    root = Path(__file__).parents[1]
+    model = "mil" if name == "all_cells" else "hopfield"
+    study = model_pipeline.paper_ablation(root, name, model)
+    reference = model_pipeline.TrainingStudy.model_validate_json(
+        (root / "configs/studies/paper.json").read_bytes()
+    )
+    assert (study.mil_seeds, study.hopfield_seeds) == (
+        reference.mil_seeds,
+        reference.hopfield_seeds,
+    )
+    assert study != reference
+    assert study.reconstruction.predictor == reference.reconstruction.predictor
+    for selected in model_pipeline.selected_models(model):
+        _, recipes = model_pipeline.training_settings(root, selected, study)
+        assert len(recipes) == 3
+    if name == "unwhitened":
+        assert not study.reconstruction.transport.whiten
+    if name == "global":
+        assert study.reconstruction.subtraction == "global"

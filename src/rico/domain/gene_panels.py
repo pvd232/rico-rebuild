@@ -71,11 +71,11 @@ class ImmediateEarlyGeneSet(GenePanelRecord):
         description="Ordered core immediate-early-gene symbols.",
     )
     source_repository: str = Field(
-        description="Repository that supplied the retained MANTRA blacklist."
+        description="Repository that supplied the immediate-early gene list."
     )
     source_commit: str = Field(
         pattern=r"^[0-9a-f]{40}$",
-        description="Commit containing the retained MANTRA blacklist.",
+        description="Commit containing the immediate-early gene list.",
     )
     source_path: str = Field(
         description="Repository-relative source file containing the blacklist."

@@ -46,6 +46,26 @@ representations. The calibration stage also reports what the new FIT gradients
 would imply. To use that measurement, set the objective to "calibrated" and
 remove "fixed_mse_weight".
 
+For paired comparisons use `--ablation` with a fresh run ID. The command
+reads the paper study and preserves both seed lists. Each row below names
+one change to the reference fit.
+
+| Model | Argument | Change |
+|---|---|---|
+| Both | `global` | Subtract the mean control profile from each treated cell. |
+| Both | `unwhitened` | Disable whitening only for transport distances. |
+| Both | `epsilon_half` | Reduce the transport entropy penalty from 1 to 0.5. |
+| Hopfield | `kl_only`, `equal_gradient`, `mse_only` | Replace the fixed loss with one of the three objective comparisons. |
+| Hopfield | `restricted_retrieval` | Restrict the candidate counts of FIT perturbations used to predict each query. |
+| MIL | `all_cells` | Train the cell teacher on every FIT cell in each perturbation. |
+
+Use `--model hopfield` or `--model mil` for a comparison specific to one model.
+The original accession URLs identify the 33 UniProt queries. VIPER fetches
+the archived TSV files using the same read credential as the control bank
+and verifies each SHA-256 digest and byte count. The gene panel records
+[BAMI's twelve immediate-early genes](https://github.com/pvd232/bami/blob/c75e01006ffbee2110b04f7bb823a5e0d60c15e4/config/immediate_early_genes.json)
+and their source revision directly in the stage settings.
+
 An explicit study replaces the paper study. Start with a copy of the paper
 file for a paired ablation. The examples below use the underlying recipe defaults.
 

@@ -50,6 +50,10 @@ class UniProtResponseChunkPin(UniProtSourceModel):
         pattern=r"^chunk_\d{3}$",
         description="Request chunk whose exact response body is pinned.",
     )
+    archive_url: HttpUrl | None = Field(
+        default=None,
+        description="Stored copy of the exact TSV returned by the provider.",
+    )
     url: HttpUrl = Field(
         description="Complete UniProt request URL used for this chunk."
     )

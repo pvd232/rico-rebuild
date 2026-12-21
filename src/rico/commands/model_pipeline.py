@@ -86,6 +86,44 @@ class TrainingStudy(BaseModel):
         return self
 
 
+PAPER_ABLATIONS = (
+    "global",
+    "unwhitened",
+    "epsilon_half",
+    "kl_only",
+    "equal_gradient",
+    "mse_only",
+    "restricted_retrieval",
+    "all_cells",
+)
+
+
+def paper_ablation(root: Path, name: str, model: str) -> TrainingStudy:
+    """Change one choice in the paper recipe, keeping the same seeds and evaluation.
+
+    The loss comparisons replace both the objective and its fixed coefficient.
+    Disabling whitening applies only to transport, leaving clustering unchanged.
+    """
+    study = json.loads((root / "configs/studies/paper.json").read_bytes())
+    reconstruction = study["reconstruction"]
+    if name == "global":
+        reconstruction["subtraction"] = "global"
+    elif name == "unwhitened":
+        reconstruction["transport"]["whiten"] = False
+    elif name == "epsilon_half":
+        reconstruction["transport"]["epsilon"] = 0.5
+    elif name == "all_cells" and model == "mil":
+        study["mil"] = {"teacher": {"sampling": "all"}}
+    elif name == "restricted_retrieval" and model == "hopfield":
+        study["hopfield"]["donor_grid"] = "restricted"
+    elif name in ("kl_only", "equal_gradient", "mse_only") and model == "hopfield":
+        study["hopfield"]["objective"] = name
+        del study["hopfield"]["fixed_mse_weight"]
+    else:
+        raise ValueError(f"Ablation {name} does not apply to model selection {model}")
+    return TrainingStudy.model_validate(study)
+
+
 def training_settings(
     root: Path, model: ModelName, study: TrainingStudy
 ) -> tuple[str, list[MILTrainConfig | HopfieldTrainConfig]]:
@@ -255,7 +293,9 @@ def main() -> None:
     )
     reconstruction.add_argument("--run-id", required=True)
     reconstruction.add_argument("--train", action="store_true")
-    reconstruction.add_argument(
+    recipe = reconstruction.add_mutually_exclusive_group()
+    recipe.add_argument("--ablation", choices=PAPER_ABLATIONS)
+    recipe.add_argument(
         "--study",
         type=Path,
         help="Study JSON (default: configs/studies/paper.json in the workspace)",
@@ -285,17 +325,20 @@ def main() -> None:
     inspection.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.command == "run":
+        study = None
+        if args.study:
+            study = TrainingStudy.model_validate_json(
+                args.study.read_bytes(), extra="forbid"
+            )
+        elif args.ablation:
+            study = paper_ablation(args.root, args.ablation, args.model)
         print(
             run(
                 args.root,
                 args.run_id,
                 args.model,
                 train=args.train,
-                study=TrainingStudy.model_validate_json(
-                    args.study.read_bytes(), extra="forbid"
-                )
-                if args.study
-                else None,
+                study=study,
                 resume=args.resume,
                 refit_control_programs=args.refit_control_programs,
             )

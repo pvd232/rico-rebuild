@@ -49,6 +49,7 @@ def declare_source_foundation(
         declare_gene_panel_pipeline(
             raw_atlas=atlas_input,
             cell_qc=stages["select_cells"].outputs["cell_qc"],
+            use_bami_exclusions=True,
         )
     )
     stages.update(
