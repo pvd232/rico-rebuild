@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[RTX missing-node diagnostics](rtx_fusion/README.md) · Graph messages improved average precision for 1,509 artificially hidden STRING profiles from 0.5515 to 0.7060. The seven genuinely missing evaluation queries showed mixed response changes.
+
 [PPI in donor retrieval](RETRIEVAL.md) · Halving the retrieval weight raised mean HOLD from **0.622722** to **0.624197** across three rebuilt checkpoints. TUNE changed by **+0.000004**. The eight selected queries still averaged **252.7** effective donors.
 
 [Dynamic graph and stronger process supervision](GAIN.md) · Raising the process weight to 0.30 raised the median sampled process-to-MIL gradient ratio to **65.36%**. HOLD reached **0.626170** against **0.626227** for masked reconstruction alone. Both stronger weights beat their matching shuffled means. The paired intervals include zero.
