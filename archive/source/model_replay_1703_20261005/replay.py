@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from viper.repository import read_source
 
 from rico.domain.mil.serialization import file_sha256
-from rico.repository import read_git_source
 from tools.check_model_parity import FileInput, Request, compare_arrays, measure
 
 ROOT = Path.cwd().resolve()
@@ -41,7 +41,7 @@ def main() -> None:
     """Bind original inputs, replay each selected model once and compare TUNE."""
     runtime = ROOT / ".viper/runtime/parity-1703"
     runtime.mkdir(parents=True, exist_ok=True)
-    source = read_git_source(ROOT)
+    source = read_source(ROOT)
     hashes = {
         str(path.relative_to(ROOT)): file_sha256(path)
         for path in sorted((ROOT / "src/rico").rglob("*.py"))

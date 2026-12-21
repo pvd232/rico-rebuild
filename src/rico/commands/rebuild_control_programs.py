@@ -9,10 +9,10 @@ from viper.authoring import experiment, plan, replicate, stage, variant
 from viper.outputs import output
 from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.config import ControlProgramBankConfig
 from rico.plans.model_inputs import read_references, write_references
-from rico.repository import git_source_environment, read_git_source
 from rico.stages.control_programs import control_program_bank, control_residuals
 
 
@@ -75,12 +75,10 @@ def execute(root: Path, source_inputs: Path) -> Path:
         ),
         replicates=(replicate(seed=9),),
     )
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 experiment=study,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
             ),
             root=root,

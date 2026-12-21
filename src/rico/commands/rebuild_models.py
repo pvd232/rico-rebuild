@@ -16,6 +16,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from viper.repository import read_source
 
 from rico.commands import recover_model_sources
 from rico.config import ResponseProgramBankConfig, ResponseSettings
@@ -24,7 +25,6 @@ from rico.files import write_json_atomic
 from rico.hashing import sha256_file
 from rico.plans.model_inputs import References, read_references, write_references
 from rico.priors.supervised_family import BASE_RIDGE
-from rico.repository import read_git_source
 
 
 class ReconstructionConfig(ResponseSettings):
@@ -107,7 +107,7 @@ def bind_reconstruction(
     }
     configuration["refit_control_programs"] = refit_control_programs
     configuration["reconstruction"] = settings.model_dump(mode="json")
-    configuration["source_commit"] = read_git_source(root).commit
+    configuration["source_commit"] = read_source(root).commit
     configuration["uv_lock_sha256"] = sha256_file(root / "uv.lock")
     bound = directory / "configuration.json"
     if not bound.exists() and (

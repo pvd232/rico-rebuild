@@ -34,6 +34,7 @@ from viper.authoring import (
 from viper.evidence import VerificationPolicy
 from viper.outputs import StageOutputs, output
 from viper.references import GitFileRef
+from viper.repository import read_source
 from viper.restoration import ArtifactRestoreSelector
 from viper.runtime import (
     CPUComputeSpec,
@@ -42,7 +43,7 @@ from viper.runtime import (
     observe_python_env,
 )
 from viper.stages import ResolvedInternalSpec
-from viper.storage import LocalArtifactStore
+from viper.storage import LocalArtifactStore, workflow
 from viper.verification import verify_run_result
 
 from experiments.viper_reuse_hopfield_20261010.prediction_stage import (
@@ -54,7 +55,6 @@ from experiments.viper_reuse_hopfield_20261010.prediction_stage import (
 )
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
-from rico.repository import git_source_environment, read_git_source
 
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parents[1]
@@ -204,7 +204,7 @@ def recheck_saved(label: str, device: str) -> Path:
     if not report["runs"]:
         raise ValueError("No saved measurement to check")
     report["original_report_sha256"] = file_sha256(original)
-    report["checker_source_commit"] = read_git_source(ROOT).commit
+    report["checker_source_commit"] = read_source(ROOT).commit
     report["checker_file_sha256"] = file_sha256(Path(__file__))
     report["comparison_standard"] = (
         "exact dtype, prediction bits, axes and certified single-thread CPU score; zero tolerance"
@@ -232,7 +232,7 @@ def run_check(label: str, device: Literal["cpu", "mps", "cuda"], repeats: int) -
         raise FileExistsError(diagnostic)
     diagnostic.parent.mkdir(parents=True, exist_ok=True)
     inputs, models = certified_inputs(ROOT)
-    source = read_git_source(ROOT)
+    source = read_source(ROOT)
     prediction = stage(
         predict_certified,
         stage_id="predict_certified_hopfield",
@@ -283,10 +283,10 @@ def run_check(label: str, device: Literal["cpu", "mps", "cuda"], repeats: int) -
     original_predictions: Path | None = None
     for index in range(repeats):
         started = time.perf_counter()
-        with git_source_environment(source):
+        with workflow(ROOT):
             completed = execution.run(
                 plan(experiment=study, source=source, env=environment),
-                repository_root=ROOT,
+                root=ROOT,
             )
         wall_seconds = time.perf_counter() - started
         run_directory = completed.path.parent

@@ -28,6 +28,7 @@ from rico.commands.model_prediction import evaluate
 from rico.plans.model_inputs import read_references, write_references
 from tests.stage_inputs import LocalInput
 from tests.test_model_input_sources import archived_pointers
+from tests.test_model_repository_source import init_workspace
 
 
 class FixtureRuns:
@@ -88,7 +89,7 @@ def test_original_source_commands_connect_and_resume_without_training(
     shutil.copyfile(repository / "uv.lock", tmp_path / "uv.lock")
     runs = FixtureRuns()
     captured = runs.captured
-    monkeypatch.setattr("rico.repository.resolve_root", Mock(return_value=repository))
+    init_workspace(tmp_path)
     monkeypatch.setattr(recover_model_sources, "execute", runs.recover)
     monkeypatch.setattr("rico.plans.model_inputs.artifact", runs.artifact)
     monkeypatch.setattr(

@@ -8,11 +8,11 @@ from pathlib import Path
 from viper import execution
 from viper.authoring import plan, stage
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.config import ResponseProgramBankConfig
 from rico.plans.mil import artifact
 from rico.plans.model_inputs import resolve_inputs, write_references
-from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.sources import response_dictionary
 
 
@@ -38,12 +38,10 @@ def execute(
         input_roots="download",
         reuse="verified",
     )
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 stage=dictionary,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
             ),
             root=root,

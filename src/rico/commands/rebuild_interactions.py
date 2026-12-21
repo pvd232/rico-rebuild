@@ -8,6 +8,7 @@ from pathlib import Path
 from viper import execution
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.authoring import plan
+from viper.storage import workflow
 
 from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.interactions import (
@@ -23,7 +24,6 @@ from rico.priors.interactions import (
     SourceIdentity,
 )
 from rico.priors.sources import load_prior_source_catalog
-from rico.repository import git_source_environment, read_git_source
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
@@ -75,11 +75,8 @@ def execute(root: Path, source_inputs: Path) -> Path:
             corum=CorumConfig(source=identities["corum"]),
         ),
     )
-    source = read_git_source(root)
-    with git_source_environment(source):
-        result = execution.run(
-            plan(experiment=study, source=source, compute="cpu"), root=root
-        )
+    with workflow(root):
+        result = execution.run(plan(experiment=study, compute="cpu"), root=root)
     if result.status != "succeeded":
         raise RuntimeError(f"Interactions reconstruction failed at {result.path}")
     outputs = {}

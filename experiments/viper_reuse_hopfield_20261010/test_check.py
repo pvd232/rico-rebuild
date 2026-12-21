@@ -191,7 +191,7 @@ def test_saved_recheck_never_repeats_measurement(
     monkeypatch.setattr(checker, "DIRECTORY", tmp_path)
     monkeypatch.setattr(checker, "SEEDS", (123457,))
     monkeypatch.setattr(
-        checker, "read_git_source", lambda _: SimpleNamespace(commit="checker")
+        checker, "read_source", lambda _: SimpleNamespace(commit="checker")
     )
 
     def forbidden_forward(*args: object, **kwargs: object) -> None:

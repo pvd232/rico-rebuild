@@ -11,10 +11,10 @@ from viper import cloud, execution
 from viper.authoring import plan
 from viper.cloud import ViperCloudDestination
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.model_inputs import load_model_inputs
-from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig, Objective
 
 
@@ -32,7 +32,6 @@ def execute(
 ) -> dict[str, object]:
     """Train and independently confirm source-assembled or saved prepared inputs."""
     root = Path(root).resolve()
-    source = read_git_source(root)
     if preset != "expanded":
         raise ValueError("The published Family64 model uses the expanded preset")
     training_config = training_config or HopfieldTrainConfig(
@@ -57,11 +56,10 @@ def execute(
         config=training_config,
         prepared=prepared,
     )
-    with git_source_environment(source):
+    with workflow(root):
         candidate = execution.run(
             plan(
                 experiment=study,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
                 benchmark=specification,
             ),
@@ -69,10 +67,7 @@ def execute(
         )
     if candidate.status != "succeeded":
         raise RuntimeError("Hopfield candidate failed")
-    with git_source_environment(source):
-        confirmation = (
-            execution.benchmark(candidate.path, root=root) if confirm else None
-        )
+    confirmation = execution.benchmark(candidate.path, root=root) if confirm else None
     result: dict[str, object] = dict(
         candidate=str(candidate.path),
         confirmation=str(confirmation.path) if confirmation else None,

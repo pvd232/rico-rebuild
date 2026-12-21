@@ -9,10 +9,10 @@ from pathlib import Path
 from viper import execution
 from viper.authoring import plan
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.plans.mil import declare_mil
 from rico.plans.model_inputs import load_model_inputs
-from rico.repository import git_source_environment, read_git_source
 from rico.stages.mil import (
     MILTrainConfig,
 )
@@ -32,7 +32,6 @@ def execute(
     train_config = train_config or MILTrainConfig(propagation_depth=propagation_depth)
     propagation_depth = train_config.propagation_depth
     root = root.resolve()
-    source = read_git_source(root)
     acquired = load_model_inputs(root / model_inputs, "mil", root=root)
     inputs = {
         name: acquired[name]
@@ -51,11 +50,10 @@ def execute(
         acquired["benchmark_truth"],
         train_config,
     )
-    with git_source_environment(source):
+    with workflow(root):
         candidate = execution.run(
             plan(
                 experiment=study,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
                 benchmark=specification,
             ),
@@ -63,10 +61,7 @@ def execute(
         )
     if candidate.status != "succeeded":
         raise RuntimeError(f"MIL candidate failed: {candidate.path}")
-    with git_source_environment(source):
-        confirmation = (
-            execution.benchmark(candidate.path, root=root) if confirm else None
-        )
+    confirmation = execution.benchmark(candidate.path, root=root) if confirm else None
     result: dict[str, object] = dict(
         candidate=str(candidate.path.relative_to(root)),
         confirmation=str(confirmation.path.relative_to(root))

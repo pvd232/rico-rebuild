@@ -27,13 +27,13 @@ from viper.authoring import (
 from viper.http import HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import output
 from viper.roles import DataRole
+from viper.storage import workflow
 
 from rico.commands.publish_mil_benchmark import execute as publish_mil
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
 from rico.plans.model_inputs import DATASET_FILES, write_references
 from rico.priors.sources import PrimitiveSourceFile
-from rico.repository import git_source_environment, read_git_source
 from rico.stages.mil.config import MILTrainConfig
 
 
@@ -115,12 +115,10 @@ def declare_bundle(bundle: FrozenMILBundle, experiment_id: str) -> ExperimentDra
 
 def acquire(root: Path, bundle: FrozenMILBundle, experiment_id: str) -> Path:
     """Retain native input references before starting any model training."""
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 experiment=declare_bundle(bundle, experiment_id),
-                source=source,
                 compute="cpu",
             ),
             root=root,
@@ -221,8 +219,7 @@ def main() -> None:
         replay[split] = compare_predictions(reference, actual)
         write(out / "candidate_comparison.json", replay)
         print("EXACT_COMPARISON", split, replay[split]["pearson_delta"], flush=True)
-    with git_source_environment(read_git_source(root)):
-        confirmation = execution.benchmark(root / candidate, root=root)
+    confirmation = execution.benchmark(root / candidate, root=root)
     report = {
         "status": confirmation.status,
         "independently_verified": confirmation.status == "verified",

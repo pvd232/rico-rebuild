@@ -8,6 +8,7 @@ from viper import execution
 from viper.authoring import experiment, plan, replicate, variant
 from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.domain.mil.serialization import file_sha256
 from rico.plans.hopfield_sources import HOPFIELD_SOURCES
@@ -19,7 +20,6 @@ from rico.plans.priors.family import (
     declare_family_fit,
 )
 from rico.priors.supervised_family import BASE_RIDGE
-from rico.repository import git_source_environment, read_git_source
 
 
 def execute(root: Path, source_inputs: Path, *, penalty: float = BASE_RIDGE) -> Path:
@@ -31,12 +31,10 @@ def execute(root: Path, source_inputs: Path, *, penalty: float = BASE_RIDGE) -> 
     root = root.resolve()
     inputs = resolve_inputs(root / source_inputs, root=root, expected=FAMILY_INPUTS)
     family = declare_family_fit(inputs, device="cuda", penalty=penalty)
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 stage=family,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
             ),
             root=root,
@@ -90,12 +88,10 @@ def refit_shared_family(
         ),
         replicates=(replicate(seed=0),),
     )
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 experiment=study,
-                source=source,
                 compute="cpu"
                 if device == "cpu"
                 else CUDAComputeSpec(model="NVIDIA L4", count=1),

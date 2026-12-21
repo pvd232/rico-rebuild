@@ -25,9 +25,9 @@ from viper.http import EnvSecretRef, HttpOrigin, HttpRequestSpec, HttpRetrievalP
 from viper.outputs import OutputDraft, output
 from viper.roles import DataRole
 from viper.serialization import parse_yaml_bytes
+from viper.storage import workflow
 
 from rico.plans.model_inputs import write_references
-from rico.repository import git_source_environment, read_git_source
 
 BUCKET = "mantra-mlfg-prod-uscentral1-8e7a"
 ORIGIN = HttpOrigin(scheme="https", host="storage.googleapis.com", port=443)
@@ -218,12 +218,9 @@ def execute(root: Path, group: str) -> Path:
         headers={"Authorization": f"Bearer {token}"}, timeout=60
     ) as client:
         stage = recovery_stage(pins, CachedReceipts(client))
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
-            plan(
-                stage=stage, output=next(iter(pins)), framework="numpy", source=source
-            ),
+            plan(stage=stage, output=next(iter(pins)), framework="numpy"),
             root=root,
         )
     if result.status != "succeeded":

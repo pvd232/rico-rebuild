@@ -9,11 +9,11 @@ from viper import execution
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.authoring import experiment, plan, replicate, variant
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.control import declare_control_reconstruction
-from rico.repository import git_source_environment, read_git_source
 
 
 def execute(
@@ -38,12 +38,10 @@ def execute(
         ),
         replicates=(replicate(seed=0),),
     )
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 experiment=study,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
             ),
             root=root,

@@ -140,7 +140,7 @@ def test_reconstruction_refuses_unbound_or_changed_settings(tmp_path: Path) -> N
     lock = tmp_path / "uv.lock"
     lock.write_text("first")
     with patch.object(
-        rebuild_models, "read_git_source", return_value=Mock(commit="a" * 40)
+        rebuild_models, "read_source", return_value=Mock(commit="a" * 40)
     ) as source:
         rebuild_models.bind_reconstruction(tmp_path, directory, False)
         rebuild_models.bind_reconstruction(tmp_path, directory, False)

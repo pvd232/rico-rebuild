@@ -11,13 +11,13 @@ from viper.artifacts import artifact
 from viper.authoring import experiment, plan, replicate, variant
 from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.commands.rebuild_control_programs import execute as rebuild_control_programs
 from rico.config import ResponseSettings
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.plans.model_inputs import read_references, write_references
 from rico.plans.response_sources import declare_response_source_pipeline
-from rico.repository import git_source_environment, read_git_source
 
 
 def execute(
@@ -85,12 +85,10 @@ def execute(
         ),
         replicates=(replicate(seed=0),),
     )
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 experiment=study,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
             ),
             root=root,

@@ -6,10 +6,10 @@ from viper import execution
 from viper.authoring import StageDraft, download, experiment, plan, replicate, variant
 from viper.http import HttpRequestSpec, HttpRetrievalPolicy
 from viper.runtime import CUDAComputeSpec
+from viper.storage import workflow
 
 from rico.plans.mil import artifact
 from rico.plans.model_inputs import write_references
-from rico.repository import git_source_environment, read_git_source
 
 
 def download_source(
@@ -64,12 +64,10 @@ def run_prior(
         ),
         replicates=(replicate(seed=seed),),
     )
-    source = read_git_source(root)
-    with git_source_environment(source):
+    with workflow(root):
         result = execution.run(
             plan(
                 experiment=study,
-                source=source,
                 compute=CUDAComputeSpec(model="NVIDIA L4", count=1) if gpu else "cpu",
             ),
             root=root,

@@ -10,11 +10,11 @@ from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.artifacts import artifact, artifact_reference
 from viper.authoring import plan
 from viper.roles import DataRole
+from viper.storage import workflow
 
 from rico.plans.atlas_foundation import K562_GWPS_REQUEST
 from rico.plans.model_inputs import write_references
 from rico.plans.source_foundation import declare_source_foundation_experiment
-from rico.repository import git_source_environment, read_git_source
 
 
 def execute(
@@ -27,7 +27,6 @@ def execute(
 ) -> Path:
     """Execute source preparation and publish references to its completed outputs."""
     root = root.resolve()
-    source = read_git_source(root)
     pointer = None
     atlas = None
     if raw_atlas is not None:
@@ -54,10 +53,8 @@ def execute(
         uniprot_pins=root / uniprot_pins,
         raw_atlas=atlas,
     )
-    with git_source_environment(source):
-        result = execution.run(
-            plan(experiment=study, source=source, compute="cpu"), root=root
-        )
+    with workflow(root):
+        result = execution.run(plan(experiment=study, compute="cpu"), root=root)
     if result.status != "succeeded":
         raise RuntimeError(f"K562 source preparation failed: {result.path}")
     outputs = {
