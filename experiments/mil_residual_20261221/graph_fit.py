@@ -71,7 +71,19 @@ def prepare(folder: Path, parent: Path) -> dict[str, str]:
         '                    env.context["student_features"]["fit"],',
         '                    intervention.features(model,env,"fit"),',
     )
-    for file in (runner, g, t, i, Path(__file__).with_name("graph_layers.py")):
+    # Gene nodes use the affine context path. The preceding relation-share
+    # calculation only reaches the region output and had zero learned effect.
+    context = root / "context.py"
+    substitute(
+        context,
+        "    available = present[:, 8:].any(1, keepdim=True)",
+        """    available = present[:, 8:].any(1, keepdim=True)
+    if hasattr(layer, "node_share"):
+        # Scale both affine terms without changing the established base.
+        logit = F.layer_norm(target, (64,)) @ layer.node_share
+        direction = direction * (1 + logit.tanh() * present[:, :8].any(1, keepdim=True))""",
+    )
+    for file in (runner, g, t, i, context, Path(__file__).with_name("graph_layers.py")):
         compile(file.read_text(), str(file), "exec")
         patches[file.stem] = digest(file)
     return patches

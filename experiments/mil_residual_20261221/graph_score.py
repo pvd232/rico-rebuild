@@ -49,6 +49,10 @@ def verify(arm: str, seed: int) -> dict:
             assert spec["patches"][module] == digest(
                 Path(inference.__file__).with_name(module + ".py")
             )
+        if arm == "graph":
+            assert spec["patches"]["context"] == digest(
+                Path(inference.__file__).with_name("context.py")
+            )
         baseline = read(Path(f"results/joint_{seed}/training.json"))
         for a, b in zip(report["history"], baseline["history"], strict=False):
             assert a["stream_sha256"] == b["stream_sha256"]
