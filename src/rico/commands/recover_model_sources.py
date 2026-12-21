@@ -19,7 +19,6 @@ from urllib.parse import quote
 
 import httpx
 from pydantic import HttpUrl
-from viper import execution
 from viper.authoring import StageDraft, download, plan
 from viper.http import EnvSecretRef, HttpOrigin, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import OutputDraft, output
@@ -28,6 +27,7 @@ from viper.serialization import parse_yaml_bytes
 from viper.storage import workflow
 
 from rico.artifacts import artifact_by_name
+from rico.commands.compute import execute_plan
 from rico.plans.model_inputs import write_references
 
 BUCKET = "mantra-mlfg-prod-uscentral1-8e7a"
@@ -286,12 +286,10 @@ def execute(root: Path, group: str) -> Path:
     """Return new artifact pointers only after VIPER verifies every file."""
     stage = archived_downloads(root, (group,))[group]
     with workflow(root):
-        result = execution.run(
+        result = execute_plan(
+            root,
             plan(stage=stage, output=next(iter(stage.outputs)), framework="numpy"),
-            root=root,
         )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Source recovery failed at {result.path}")
     destination = result.path.parent / "source_inputs.json"
     write_references(
         destination, {name: result.outputs[name].pointer for name in stage.outputs}

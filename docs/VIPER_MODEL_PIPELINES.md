@@ -56,9 +56,9 @@ download run for the HOLD split and truth. Supply its pointer file separately
 to both commands. The dataset stages receive no HOLD outcomes.
 
 ```bash
-uv run --locked python -m rico.commands.rebuild_hopfield_inputs \
+uv run --locked python -m rico.commands.assemble_dataset --model hopfield \
     --source-inputs "$HOPFIELD_SOURCES" --benchmark-inputs "$BENCHMARK_SOURCES"
-uv run --locked python -m rico.commands.rebuild_mil_inputs \
+uv run --locked python -m rico.commands.assemble_dataset --model mil \
     --source-inputs "$MIL_SOURCES" --benchmark-inputs "$BENCHMARK_SOURCES"
 ```
 
@@ -346,7 +346,7 @@ python -m rico.commands.publish_hopfield_benchmark \
 
 The model commands require completed reconstruction references. The input paths
 above are also their defaults. To assemble a new dataset, use
-`rico.commands.rebuild_mil_inputs` or `rico.commands.rebuild_hopfield_inputs`
+`rico.commands.assemble_dataset --model mil` or `rico.commands.assemble_dataset --model hopfield`
 with references to the completed response, annotation, control and prior builds.
 Each assembly retains `model_inputs.json`; cloud promotion makes those references
 portable. Downstream stages verify the original download ancestry.

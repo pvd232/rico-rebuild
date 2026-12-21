@@ -69,25 +69,29 @@ def execute_plan(root: Path, reference: PlanFile, *, resume: bool) -> RunFile:
 
 
 def dataset_references(
-    reference: RunFile, model: ModelName
+    reference: RunFile,
+    model: ModelName,
+    *,
+    benchmark: dict[str, ArtifactPointer] | None = None,
 ) -> dict[str, ArtifactPointer]:
-    """Bind every model file and both HOLD measurements to the same successful run."""
+    """Retain the producer of each dataset file and each independently measured HOLD artifact."""
     outputs = {
         name: StageArtifactRef(stage_id=f"build_{model}_dataset", artifact_name=name)
         for name in DATASET_FILES[model]
     }
-    outputs.update(
-        {
-            f"benchmark_{name}": StageArtifactRef(
-                stage_id="build_benchmark_truth", artifact_name=name
-            )
-            for name in ("split", "truth")
-        }
-    )
+    if benchmark is None:
+        outputs.update(
+            {
+                f"benchmark_{name}": StageArtifactRef(
+                    stage_id="build_benchmark_truth", artifact_name=name
+                )
+                for name in ("split", "truth")
+            }
+        )
     return {
         name: ArtifactPointer(run=reference, artifact=producer)
         for name, producer in outputs.items()
-    }
+    } | (benchmark or {})
 
 
 def build_inputs(

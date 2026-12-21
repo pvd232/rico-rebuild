@@ -11,7 +11,7 @@ from viper.authoring import ComputationDraft, input
 from viper.references import is_gcs_file
 from viper.roles import DataRole
 
-from rico.commands import rebuild_hopfield_inputs, rebuild_source_foundation
+from rico.commands import assemble_dataset, rebuild_source_foundation
 from rico.plans.atlas_foundation import K562_GWPS_REQUEST
 from rico.plans.mil import declare_training_pipeline
 from rico.plans.model_inputs import (
@@ -167,7 +167,7 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
             del declared[name]
     reference = current["responses"].run
     with (
-        patch.object(rebuild_hopfield_inputs, "resolve_inputs", return_value=declared),
+        patch.object(assemble_dataset, "resolve_inputs", return_value=declared),
         patch("rico.commands.compute.plan") as plan,
         patch(
             "viper.execution.run",
@@ -176,8 +176,11 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
             ),
         ),
     ):
-        result = rebuild_hopfield_inputs.execute(
-            ROOT, source, benchmark_inputs=benchmark if reuse_truth else None
+        result = assemble_dataset.assemble(
+            ROOT,
+            source,
+            model="hopfield",
+            benchmark_inputs=benchmark if reuse_truth else None,
         )
     stages = plan.call_args.kwargs["experiment"].variants["canonical"].stages
     assert list(stages) == (
