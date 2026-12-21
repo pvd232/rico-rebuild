@@ -30,6 +30,7 @@ from rico.domain.identifiers import (
     _index_hgnc_records,
     _resolve_hgnc_record,
 )
+from rico.files import BinaryInput
 from rico.identifiers import GeneCatalog, GeneIdentity, load_gene_catalog
 
 ROOT = Path("/home/machina/rico-controlstate-stopping-experiment")
@@ -96,7 +97,7 @@ def parse_biopax(stream: IO[bytes]) -> dict[str, dict[str, Any]]:
         if depth == 2:
             key = e.get(RDF + "ID") or e.get(RDF + "about", "").split("#")[-1]
             if key:
-                row = {
+                row: dict[str, Any] = {
                     "id": key,
                     "type": e.tag.split("}")[-1],
                     "refs": {},
@@ -183,7 +184,7 @@ def _validate_split_identities(
 
 
 def _index_source_identities(
-    hgnc: Path,
+    hgnc: Path | BinaryInput,
 ) -> tuple[
     list[dict[str, Any]],
     dict[str, set[str]],
@@ -193,7 +194,7 @@ def _index_source_identities(
     dict[str, set[str]],
 ]:
     """Index approved and unambiguous HGNC identifiers from the source catalog."""
-    docs = json.loads(hgnc.read_text())["response"]["docs"]
+    docs = json.loads(hgnc.read_bytes())["response"]["docs"]
     symbol = {d["hgnc_id"]: d["symbol"] for d in docs}
     exact = {v: k for k, v in symbol.items()}
     approved, previous, alias_index, _ = _index_hgnc_records(docs)
@@ -271,7 +272,10 @@ def _map_sequence_references(
     uniprot: dict[str, set[str]],
 ) -> tuple[list[str], dict[str, str], dict[str, set[str]], list[str]]:
     """Map human sequence references to unambiguous gene identities."""
-    refgenes, unmapped_refs, ambiguous_refs, reference_mapping_method = {}, [], [], {}
+    refgenes: dict[str, set[str]] = {}
+    unmapped_refs: list[str] = []
+    ambiguous_refs: list[str] = []
+    reference_mapping_method: dict[str, str] = {}
 
     for key, row in records.items():
         if row["type"] not in {"ProteinReference", "RnaReference", "DnaReference"}:
@@ -301,7 +305,8 @@ def _physical_gene_lookup(
     records: dict[str, dict[str, Any]], refgenes: dict[str, set[str]]
 ) -> tuple[set[str], Callable[[str], frozenset[str]]]:
     """Resolve physical members recursively while recording membership cycles."""
-    cache, cycles = {}, set()
+    cache: dict[str, frozenset[str]] = {}
+    cycles: set[str] = set()
 
     def genes(key: str, visiting: frozenset[str] = frozenset()) -> frozenset[str]:
         if key in cache:
@@ -542,7 +547,8 @@ def _build_coverage_ledger(
     symbol: dict[str, str],
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Record split-specific process coverage and disconnected perturbations."""
-    ledger, summary = [], {}
+    ledger: list[dict[str, Any]] = []
+    summary: dict[str, Any] = {}
     for split, names in perts.items():
         rows = []
         for name, gene, node in zip(names, ids[split], split_nodes[split]):
@@ -652,7 +658,8 @@ def _extend_gene_catalog(
     )
     ensembl_counts = Counter(documents[g].get("ensembl_gene_id") for g in all_gene_ids)
     entrez_counts = Counter(documents[g].get("entrez_id") for g in all_gene_ids)
-    extended, secondary_ambiguities = [], []
+    extended: list[GeneIdentity] = []
+    secondary_ambiguities: list[dict[str, str]] = []
     for gene in sorted(all_gene_ids):
         if gene in catalog_by_id:
             extended.append(catalog_by_id[gene])
@@ -773,7 +780,9 @@ def main() -> None:
     tp53 = exact["TP53"]
     controls = _index_reaction_controls(records)
 
-    processes, assignments, exclusions = {}, {}, Counter()
+    processes: dict[str, dict[str, Any]] = {}
+    assignments: dict[tuple[str, str, str], list[str]] = {}
+    exclusions: Counter[str] = Counter()
 
     def assign(gene: str, process: str, role: str, witness: list[str]) -> None:
         if gene in symbol:

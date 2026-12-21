@@ -14,10 +14,12 @@ from rico.priors.process_exposures import build_process_exposures
 
 @build(config=BuildConfig)
 def process_exposures(context: StageContext[BuildConfig]) -> None:
-    """Retain the process seed arrays and FIT sharing required by the direct readout."""
+    """Record each gene’s process memberships and the process groups supported by FIT genes."""
     partitions = PerturbationSplitOrder.model_validate_json(
-        context.inputs["partitions"].read_bytes()
+        context.input_file("partitions").read_bytes()
     )
-    arrays, metadata = build_process_exposures(context.inputs, partitions)
+    arrays, metadata = build_process_exposures(
+        {name: context.input_file(name) for name in context.inputs}, partitions
+    )
     write_deterministic_npz(context.outputs["graph"], **arrays)
     context.outputs["metadata"].write_text(json.dumps(metadata, indent=2) + "\n")

@@ -555,15 +555,15 @@ def compress_ppi_spectral(union: UnionResult, config: CompressionConfig) -> Arra
     return ArrayResult(matrix, union.mask.copy(), union.hgnc_ids, metadata)
 
 
-def _complex_members(
+def complex_members[T](
     identifier: str,
-    direct_rows: Mapping[str, set[int]],
+    direct_rows: Mapping[str, set[T]],
     references: Mapping[str, set[str]],
-) -> set[int]:
+) -> set[T]:
     """Collect genes from a CORUM complex and its referenced subcomplexes."""
     pending = [identifier]
     seen = set()
-    members: set[int] = set()
+    members: set[T] = set()
     while pending:
         current = pending.pop()
         if current in seen:
@@ -617,7 +617,7 @@ def build_corum(
         }
 
     complexes = {
-        identifier: _complex_members(identifier, direct_rows, references)
+        identifier: complex_members(identifier, direct_rows, references)
         for identifier, element in elements.items()
         if element.tag.rsplit("}", 1)[-1] == "Complex"
     }

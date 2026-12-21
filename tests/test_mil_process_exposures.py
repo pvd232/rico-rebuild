@@ -8,6 +8,7 @@ import torch
 
 from rico.domain.mil.programs import ProcessProgramEncoder
 from rico.priors.process_exposures import corum_memberships
+from tests.stage_inputs import LocalInput
 
 
 def test_compact_process_states_preserve_direct_readout():
@@ -53,7 +54,7 @@ def test_corum_nested_membership_excludes_ambiguous_accessions(tmp_path: Path):
     with gzip.open(source, "wb") as stream:
         stream.write(xml)
     memberships = corum_memberships(
-        source,
+        LocalInput(source),
         {
             "P12345": {"HGNC:1"},
             "Q12345": {"HGNC:2"},
