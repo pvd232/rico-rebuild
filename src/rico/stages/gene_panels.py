@@ -56,13 +56,19 @@ def control_program_panel(context: StageContext[ControlProgramPanelConfig]) -> N
     )
 
 
-@build(config=GenePanelConfig)
-def gene_panels(context: StageContext[GenePanelConfig]) -> None:
+class PanelInputs(GenePanelConfig):
+    """Freeze a published exclusion list when the study supplies it directly."""
+
+    exclusions: ImmediateEarlyGeneSet | None = None
+
+
+@build(config=PanelInputs)
+def gene_panels(context: StageContext[PanelInputs]) -> None:
     """Build distinct control 2K and ordered GEARS 5K panel records."""
     qc_record = CellQcRecord.model_validate_json(
         context.input_file("cell_qc").read_text()
     )
-    ieg_record = ImmediateEarlyGeneSet.model_validate_json(
+    ieg_record = context.config.exclusions or ImmediateEarlyGeneSet.model_validate_json(
         context.input_file("immediate_early_genes").read_text()
     )
     control = build_control_program_panel(

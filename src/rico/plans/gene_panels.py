@@ -24,11 +24,13 @@ from viper.roles import DataRole
 from rico.config import (
     Aria2Config,
     ControlProgramPanelConfig,
-    GenePanelConfig,
     ImmediateEarlyGeneConfig,
 )
+from rico.domain.gene_panels import CORE_IMMEDIATE_EARLY_GENES, ImmediateEarlyGeneSet
+from rico.hashing import ordered_strings_sha256
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
 from rico.stages.gene_panels import (
+    PanelInputs,
     control_program_panel,
     gene_panels,
     immediate_early_genes,
@@ -151,19 +153,26 @@ def declare_gene_panel_build_pipeline(
     raw_atlas: StageInputDraft,
     cell_qc: StageInputDraft,
     gears_archive: StageInputDraft,
-    immediate_early_genes: StageInputDraft,
+    immediate_early_genes: StageInputDraft | ImmediateEarlyGeneSet,
 ) -> dict[str, StageDraft]:
     """Build both gene panels from completed source-acquisition artifacts."""
+    inputs: dict[str, StageInputDraft] = {
+        "raw_atlas": raw_atlas,
+        "cell_qc": cell_qc,
+        "gears_archive": gears_archive,
+    }
+    exclusions = None
+    if isinstance(immediate_early_genes, ImmediateEarlyGeneSet):
+        exclusions = immediate_early_genes
+    else:
+        inputs["immediate_early_genes"] = immediate_early_genes
     panels = stage(
         gene_panels,
         stage_id="build_gene_panels",
-        config=GenePanelConfig(source_archive_sha256=GEARS_K562_ARCHIVE_SHA256),
-        inputs={
-            "raw_atlas": raw_atlas,
-            "cell_qc": cell_qc,
-            "gears_archive": gears_archive,
-            "immediate_early_genes": immediate_early_genes,
-        },
+        config=PanelInputs(
+            source_archive_sha256=GEARS_K562_ARCHIVE_SHA256, exclusions=exclusions
+        ),
+        inputs=inputs,
         outputs={
             "control_program_panel": output(
                 relative_path="control_program_gene_panel.json",
@@ -183,9 +192,31 @@ def declare_gene_panel_pipeline(
     *,
     raw_atlas: StageInputDraft,
     cell_qc: StageInputDraft,
+    use_bami_exclusions: bool = False,
 ) -> dict[str, StageDraft]:
     """Declare official GEARS acquisition followed by both K562 panel builds."""
     acquisition = declare_gears_download()
+    if use_bami_exclusions:
+        # These twelve ordered symbols are identical to the original IEG_CORE.
+        # The stage records the BAMI file identity alongside the actual symbols.
+        exclusions = ImmediateEarlyGeneSet(
+            symbols=CORE_IMMEDIATE_EARLY_GENES,
+            symbols_sha256=ordered_strings_sha256(CORE_IMMEDIATE_EARLY_GENES),
+            source_repository="https://github.com/pvd232/bami.git",
+            source_commit="c75e01006ffbee2110b04f7bb823a5e0d60c15e4",
+            source_path="config/immediate_early_genes.json",
+            source_sha256="bad8747ab6090c13eaa53175b4f43c0260d4131a2363123067696634895398bc",
+            source_bytes=216,
+        )
+        return {
+            "download_gears_k562": acquisition,
+            **declare_gene_panel_build_pipeline(
+                raw_atlas=raw_atlas,
+                cell_qc=cell_qc,
+                gears_archive=acquisition.outputs["gears_archive"],
+                immediate_early_genes=exclusions,
+            ),
+        }
     ieg_source, ieg = declare_immediate_early_gene_build()
     return {
         "download_gears_k562": acquisition,
