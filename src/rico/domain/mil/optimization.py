@@ -65,6 +65,15 @@ def optimizers(
             role="backbone",
         )
     )
+    if model.supervised is not None:
+        groups.append(
+            dict(
+                params=[model.supervised.weight],
+                weight_decay=0.0,
+                lr=settings.learning_rate,
+                role="backbone",
+            )
+        )
     optimizer = torch.optim.AdamW(groups, fused=True)
     gain_optimizer = torch.optim.Adam(
         [model.shared_decoder.activity_gain], lr=settings.gain_rate

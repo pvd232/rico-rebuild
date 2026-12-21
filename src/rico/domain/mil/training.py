@@ -20,6 +20,7 @@ from .inference import predict_split, prepare, program_predict
 from .inputs import PreparedResponseData, ResponseEnvironment
 from .model import construct_model
 from .optimization import constrain, optimizers, schedule_rates
+from .response64 import SupervisedIdentity
 from .retrieval import PriorWeightedDonorRetrieval
 from .serialization import state_sha256, tensor_sha256, tensor_tree
 from .settings import PredictorLoss, PredictorUpdates, TeacherUpdates, TuneThresholds
@@ -166,6 +167,8 @@ def objective_inputs(
 ) -> ObjectiveInputs:
     """Retrieve FIT responses for the coefficient and gene prediction losses."""
     features, fit = env.context["student_features"]["fit"], env.fit
+    if model.supervised is not None:
+        features = model.supervised.features(features, 0)
     identity = features[rows]
     if model.training:
         noise_std = env.context.get("student_family_noise_std")
@@ -195,6 +198,8 @@ def objective_inputs(
     prediction = (
         program_predict(model, weights @ fit["memory"], rows) + env.shifts["fit"][rows]
     )
+    if model.supervised is not None:
+        prediction = model.supervised.correct(prediction, weights, adjusted=False)
     return ObjectiveInputs(
         coefficients=pred,
         response_basis=fit["decoder"],
@@ -251,10 +256,14 @@ def predictor_pass(
             prepared = prepare(env.episodes, env.episodes.roots["fit"][rows], hidden)
             batch = objective_inputs(data, model, env, rows, prepared, hidden, settings)
             result = compute_objective(batch, recipe.loss)
+        total, parts = result.total, result.terms
+        if model.supervised is not None:
+            penalty = model.supervised.penalty()
+            total = total + penalty
+            parts = {**parts, "identity": penalty}
         if log_loss is not None:
             step = (epoch - 1) * len(batches) + batch_number
-            log_loss(result.total.detach(), epoch=epoch, step=step)
-        total, parts = result.total, result.terms
+            log_loss(total.detach(), epoch=epoch, step=step)
         total.backward()
         if gain.grad is not None:
             gain_sum.add_(gain.grad.detach(), alpha=len(rows))
@@ -360,6 +369,16 @@ def restore_teacher(
     return teacher, optimizer
 
 
+def attach_supervised_identity(
+    model: PriorWeightedDonorRetrieval, state: DependencyState
+) -> None:
+    """Construct the student layer only for an explicitly prepared supervised dataset."""
+    if "supervised_response64" in state:
+        model.supervised = SupervisedIdentity(
+            state["supervised_response64"], state["family_target"]
+        )
+
+
 def train(
     data: PreparedResponseData,
     state: DependencyState,
@@ -403,6 +422,7 @@ def train(
         recipe.architecture,
         gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
     )
+    attach_supervised_identity(model, state)
     optimizer, gain_optimizer = optimizers(model, recipe.predictor)
     best, selected_epoch = -float("inf"), None
     history: list[PredictorEpoch] = []

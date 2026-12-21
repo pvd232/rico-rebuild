@@ -17,6 +17,7 @@ from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.config import ResponseProxy
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
 from rico.domain.mil.inputs import EPISODE_FIELDS, PreparedResponseData
+from rico.domain.mil.response64 import initialize, residual_inputs, scaled
 from rico.domain.mil.serialization import (
     file_sha256,
     load_tensor_file,
@@ -25,7 +26,7 @@ from rico.domain.mil.serialization import (
 from rico.domain.mil.tensors import ArrayEdge, PreparedResponsePayload, RegulatoryAssets
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.files import BinaryInput, open_binary
-from rico.identifiers import load_gene_catalog
+from rico.identifiers import GeneCatalog, load_gene_catalog
 
 
 def _rows(source: list[str], target: list[str]) -> list[int]:
@@ -208,6 +209,42 @@ def _interaction_features(
     return interaction, scalar
 
 
+def _supervised_design(
+    inputs: Mapping[str, Path | BinaryInput],
+    digest: str,
+    flat_ids: list[str],
+    device: str,
+) -> torch.Tensor:
+    source_path = inputs["supervised_annotations"]
+    if file_sha256(source_path) != digest:
+        raise ValueError("Two-step map requires matching annotation evidence")
+    with (
+        open_binary(source_path) as stream,
+        np.load(stream, allow_pickle=False) as a,
+    ):
+        order = _rows(a["hgnc_ids"].astype(str).tolist(), flat_ids)
+        design = torch.as_tensor(a["matrix"][order], device=device)
+    return design
+
+
+def _model_axis(
+    catalog: GeneCatalog, partitions: PerturbationSplitOrder, ids: list[str]
+) -> tuple[dict[str, str], list[str]]:
+    labels = {
+        name.casefold(): gene.hgnc_id
+        for gene in catalog.genes
+        for name in (gene.symbol, *gene.aliases, gene.hgnc_id, gene.ensembl_gene_id)
+        if name
+    }
+    flat_ids = [
+        labels[name.casefold()]
+        for name in partitions.fit + partitions.tune + partitions.hold
+    ]
+    if len(set(flat_ids)) != len(flat_ids) or set(flat_ids) != set(ids):
+        raise ValueError("Model partition does not cover unique catalog genes")
+    return labels, flat_ids
+
+
 @torch.no_grad()
 def assemble_mil_inputs(
     inputs: Mapping[str, Path | BinaryInput],
@@ -227,18 +264,7 @@ def assemble_mil_inputs(
     perts = {s: list(getattr(partitions, s)) for s in ("fit", "tune", "hold")}
     catalog = load_gene_catalog(inputs["catalog"])
     ids = [gene.hgnc_id for gene in catalog.genes]
-    labels = {
-        name.casefold(): gene.hgnc_id
-        for gene in catalog.genes
-        for name in (gene.symbol, *gene.aliases, gene.hgnc_id, gene.ensembl_gene_id)
-        if name
-    }
-    flat_ids = [
-        labels[name.casefold()]
-        for name in partitions.fit + partitions.tune + partitions.hold
-    ]
-    if len(set(flat_ids)) != len(flat_ids) or set(flat_ids) != set(ids):
-        raise ValueError("Model partition does not cover unique catalog genes")
+    labels, flat_ids = _model_axis(catalog, partitions, ids)
     axis = {identity: row for row, identity in enumerate(ids)}
     roots = {
         s: torch.tensor([axis[labels[p.casefold()]] for p in names], device=device)
@@ -292,6 +318,24 @@ def assemble_mil_inputs(
     if geometry["gene_ids"] != genes or dictionary["gene_ids"] != genes:
         raise ValueError("Response output gene identities differ")
     _check_dictionary(dictionary, perts["fit"], inputs["population_responses"])
+    if "supervised_annotations" in inputs:
+        design = _supervised_design(
+            inputs, main["memberships_sha256"], flat_ids, device
+        )
+        n = len(partitions.fit)
+        x, w = initialize(design, state["family_target"])
+        family = student = proxy = scaled(x @ w, n)
+        bank, reliability = residual_inputs(
+            inputs["supervised_atlas"], perts["fit"], genes, truth[:n], state["basis"]
+        )
+        state.update(
+            family=family,
+            student_family=student,
+            proxy_family=proxy,
+            supervised_response64=dict(
+                annotations=x, weight=w, bank=bank, reliability=reliability
+            ),
+        )
     gene_family = torch.empty_like(proxy)
     for s in perts:
         gene_family[roots[s]] = proxy[split_rows[s]]

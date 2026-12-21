@@ -11,6 +11,7 @@ from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
 from rico.domain.mil.model import construct_model
 from rico.domain.mil.serialization import file_sha256, load_tensor_file, seed_all
+from rico.domain.mil.training import attach_supervised_identity
 from rico.files import open_binary
 from rico.stages.mil.config import ResponseEvalConfig
 
@@ -36,6 +37,7 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
         ModelConfig(**saved["architecture"]),
         gene_temperature_multiplier=multiplier,
     )
+    attach_supervised_identity(model, saved["dependency"])
     model.load_state_dict(saved["model"], strict=True)
     split = context.config.split
     with (
@@ -60,6 +62,7 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
             split,
             torch.as_tensor(rows, device="cuda"),
             gene_temperature_multiplier=multiplier,
+            adjust_residual=True,
         )
         .cpu()
         .numpy()

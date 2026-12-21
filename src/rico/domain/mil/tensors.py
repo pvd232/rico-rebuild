@@ -72,6 +72,7 @@ class ProxySettings(TypedDict):
 
 
 class DependencyState(TypedDict):
+    supervised_response64: NotRequired[dict[str, Tensor]]
     proxy_settings: NotRequired[ProxySettings]
     basis: Tensor
     encoder: Tensor
