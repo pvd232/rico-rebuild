@@ -6,9 +6,11 @@ from viper.authoring import StageDraft, StageInputDraft, stage
 from viper.outputs import output
 from viper.roles import DataRole
 
-from rico.config import ControlStateProjectionConfig
+from rico.config import ResponseSettings
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.stages.response_sources import (
+    GeometryConfig,
+    PopulationConfig,
     ResponseSplitConfig,
     control_state,
     perturbation_splits,
@@ -25,6 +27,7 @@ def declare_response_source_pipeline(
     control_program_bank_metadata: StageInputDraft,
     response_program_panel: StageInputDraft,
     partitions: PerturbationSplitOrder,
+    settings: ResponseSettings = ResponseSettings(),
 ) -> dict[str, StageDraft]:
     """Reconstruct the adopted FIT/TUNE responses from download-rooted measurements."""
     splits = stage(
@@ -43,7 +46,7 @@ def declare_response_source_pipeline(
     projection = stage(
         control_state,
         stage_id="build_control_state_projection",
-        config=ControlStateProjectionConfig(max_iterations=1500),
+        config=settings.projection,
         inputs={
             "slim_atlas": slim_atlas,
             "control_program_bank": control_program_bank,
@@ -64,7 +67,11 @@ def declare_response_source_pipeline(
     populations = stage(
         response_populations,
         stage_id="build_response_populations",
-        config=ResponseSplitConfig(partitions=partitions),
+        config=PopulationConfig(
+            partitions=partitions,
+            projection=settings.projection,
+            transport=settings.transport if settings.subtraction == "matched" else None,
+        ),
         inputs={
             "raw_atlas": raw_atlas,
             "slim_atlas": slim_atlas,
@@ -89,7 +96,7 @@ def declare_response_source_pipeline(
     geometry = stage(
         response_geometry,
         stage_id="fit_response_geometry",
-        config=ResponseSplitConfig(partitions=partitions),
+        config=GeometryConfig(partitions=partitions, geometry=settings.geometry),
         inputs={
             "population_responses": populations.outputs["population_responses"],
             "mil_cell_residuals": populations.outputs["mil_cell_residuals"],

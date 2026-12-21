@@ -18,6 +18,8 @@ from rico.stages.priors.control import (
 
 def declare_control_reconstruction(
     inputs: Mapping[str, StageInputDraft],
+    *,
+    predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(device="cuda"),
 ) -> tuple[StageDraft, StageDraft, StageDraft, StageDraft]:
     """Predict control states and fit gene expression corrections on FIT.
 
@@ -49,7 +51,7 @@ def declare_control_reconstruction(
     distribution = stage(
         control_distribution,
         stage_id="fit_control_distribution",
-        config=Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only"),
+        config=predictor,
         inputs={
             "family": family.outputs["family"],
             "control_state": inputs["control_state"],

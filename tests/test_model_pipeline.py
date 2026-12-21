@@ -338,3 +338,16 @@ def test_study_expands_defaults_and_preserves_reference_curve() -> None:
     _, hopfield = model_pipeline.training_settings(root, "hopfield", study)
     assert [item.seed for item in hopfield] == [123457, 123458, 123459]
     assert hopfield[0].model_dump(mode="json")["objective"] == "calibrated"
+
+
+def test_study_distinguishes_subtraction_from_correction() -> None:
+    """A spelling error must never select matched controls instead of global."""
+    study = model_pipeline.TrainingStudy.model_validate_json(
+        '{"reconstruction":{"subtraction":"global"}}', extra="forbid"
+    )
+    assert study.reconstruction.subtraction == "global"
+    assert study.reconstruction.correction == "zero"
+    with pytest.raises(ValueError):
+        model_pipeline.TrainingStudy.model_validate_json(
+            '{"reconstruction":{"substraction":"global"}}'
+        )

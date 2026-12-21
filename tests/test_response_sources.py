@@ -39,7 +39,14 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
         )
     }
     partitions = PerturbationSplitOrder(fit=("A",), tune=("B",), hold=("C",))
-    stages = declare_response_source_pipeline(**sources, partitions=partitions)
+    stages = declare_response_source_pipeline(
+        raw_atlas=sources["raw_atlas"],
+        slim_atlas=sources["slim_atlas"],
+        control_program_bank=sources["control_program_bank"],
+        control_program_bank_metadata=sources["control_program_bank_metadata"],
+        response_program_panel=sources["response_program_panel"],
+        partitions=partitions,
+    )
     assert tuple(stages) == (
         "build_perturbation_splits",
         "build_control_state_projection",
@@ -139,6 +146,17 @@ def test_reconstruction_refuses_unbound_or_changed_settings(tmp_path: Path) -> N
         rebuild_models.bind_reconstruction(tmp_path, directory, False)
         with pytest.raises(ValueError, match="settings changed"):
             rebuild_models.bind_reconstruction(tmp_path, directory, True)
+        with pytest.raises(ValueError, match="settings changed"):
+            rebuild_models.bind_reconstruction(
+                tmp_path,
+                directory,
+                False,
+                rebuild_models.ReconstructionConfig(subtraction="global"),
+            )
+        with pytest.raises(ValueError, match="zero correction"):
+            rebuild_models.ReconstructionConfig(
+                subtraction="global", correction="direct_ridge"
+            )
         source.return_value.commit = "b" * 40
         with pytest.raises(ValueError, match="settings changed"):
             rebuild_models.bind_reconstruction(tmp_path, directory, False)

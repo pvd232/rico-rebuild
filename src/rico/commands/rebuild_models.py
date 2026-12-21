@@ -6,12 +6,44 @@ import json
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
+from typing import Literal, Self
+
+from pydantic import ConfigDict, Field, model_validator
 
 from rico.commands import recover_model_sources
+from rico.config import ResponseSettings
+from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.files import write_json_atomic
 from rico.hashing import sha256_file
 from rico.plans.model_inputs import References, read_references, write_references
+from rico.priors.supervised_family import BASE_RIDGE
 from rico.repository import read_git_source
+
+
+class ReconstructionConfig(ResponseSettings):
+    """Define the observations that train both models and the correction they predict.
+
+    Subtraction changes FIT expression before the dictionary and teacher are
+    fitted. Correction selects the shift added to model predictions. Matched
+    responses with zero correction are the reference recipe.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    correction: Literal["zero", "direct_ridge", "control_components"] = "zero"
+    family_penalty: float = Field(default=BASE_RIDGE, gt=0, allow_inf_nan=False)
+    predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(
+        device="cuda", refit_scope="fit_only"
+    )
+
+    @model_validator(mode="after")
+    def check_predictor(self) -> Self:
+        if self.subtraction == "global" and self.correction != "zero":
+            raise ValueError(
+                "Global responses already use the scoring reference. Select zero correction."
+            )
+        if self.predictor.refit_scope != "fit_only":
+            raise ValueError("Control clusters must be fitted on FIT cells only")
+        return self
 
 
 def step(
@@ -41,7 +73,10 @@ def step(
 
 
 def bind_reconstruction(
-    root: Path, directory: Path, refit_control_programs: bool
+    root: Path,
+    directory: Path,
+    refit_control_programs: bool,
+    settings: ReconstructionConfig = ReconstructionConfig(),
 ) -> None:
     """Prevent a resumed build from mixing source revisions or control banks."""
     configuration = {
@@ -49,6 +84,7 @@ def bind_reconstruction(
         for path in sorted((root / "configs").rglob("*.json"))
     }
     configuration["refit_control_programs"] = refit_control_programs
+    configuration["reconstruction"] = settings.model_dump(mode="json")
     configuration["source_commit"] = read_git_source(root).commit
     configuration["uv_lock_sha256"] = sha256_file(root / "uv.lock")
     bound = directory / "configuration.json"
@@ -81,7 +117,11 @@ def _recover(root: Path, group: str, _request: Path) -> Path:
 
 
 def build_inputs(
-    root: Path, run_id: str, *, refit_control_programs: bool = False
+    root: Path,
+    run_id: str,
+    *,
+    refit_control_programs: bool = False,
+    settings: ReconstructionConfig = ReconstructionConfig(),
 ) -> dict[str, Path]:
     """Fit Family64 once and share its gene coordinates across both datasets."""
     # Prediction and CPU scoring need no atlas or control fitting modules.
@@ -92,7 +132,7 @@ def build_inputs(
     )
 
     directory = root / "experiments" / run_id / "records" / "reconstruction"
-    bind_reconstruction(root, directory, refit_control_programs)
+    bind_reconstruction(root, directory, refit_control_programs, settings)
     foundation = step(directory, "foundation", {}, partial(_foundation, root, run_id))
     raw = foundation["download_k562_gwps/raw_atlas"]
     slim = foundation["build_slim_atlas/slim_atlas"]
@@ -124,6 +164,7 @@ def build_inputs(
             rebuild_response_sources.execute,
             root,
             source_artifacts=bank_path,
+            settings=settings,
             partitions=Path("configs/inputs/model_partition.json"),
             experiment_id=run_id + "_responses",
         ),
@@ -144,7 +185,7 @@ def build_inputs(
             "response_geometry": geometry,
             "partitions": partitions,
         },
-        partial(rebuild_family.execute, root),
+        partial(rebuild_family.execute, root, penalty=settings.family_penalty),
     )
     from rico.commands import (
         rebuild_control,
@@ -178,7 +219,16 @@ def build_inputs(
             "population_responses": populations,
             "gene_annotations": foundation["build_gene_annotations/memberships"],
         },
-        partial(rebuild_control.execute, root),
+        partial(
+            rebuild_control.execute,
+            root,
+            predictor=settings.predictor,
+            experiment_id=(
+                "model_control_no_joung_source_rebuild"
+                if settings == ReconstructionConfig()
+                else run_id + "_control"
+            ),
+        ),
     )
     dictionary = step(
         directory,
@@ -195,7 +245,7 @@ def build_inputs(
         "population_responses": populations,
         "family": family["family"],
         "dictionary": dictionary["dictionary"],
-        "control_components": control["zero"],
+        "control_components": control[settings.correction],
     }
     hopfield = step(
         directory,

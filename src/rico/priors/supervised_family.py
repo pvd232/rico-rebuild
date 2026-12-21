@@ -13,6 +13,10 @@ import torch
 
 from rico.domain.mil.serialization import tensor_sha256
 
+# The control fit specifies relative penalties across three prior blocks.
+# The main annotation fit supplies its own absolute ridge coefficient.
+BASE_RIDGE = 100_000.0
+
 
 def _validate_fit_inputs(
     blocks: Mapping[str, torch.Tensor | np.ndarray],
@@ -38,9 +42,13 @@ def fit_grouped(
     rows: torch.Tensor,
     target: torch.Tensor,
     penalties: Mapping[str, float],
+    *,
+    base_ridge: float = BASE_RIDGE,
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor], dict[str, object]]:
     """Fit source contributions on FIT rows and apply the same transform to queries."""
     _validate_fit_inputs(blocks, rows, target, penalties)
+    if not 0 < base_ridge < float("inf"):
+        raise ValueError("Ridge penalty must be positive and finite")
     rows = rows.to(device=target.device, dtype=torch.long)
     tensors = []
     widths = {}
@@ -69,7 +77,7 @@ def fit_grouped(
         [
             torch.full(
                 (widths[n],),
-                100000.0 * penalties[n],
+                base_ridge * penalties[n],
                 device=target.device,
                 dtype=torch.float64,
             )
@@ -100,6 +108,7 @@ def fit_grouped(
         dict(
             widths=widths,
             penalties=penalties,
+            base_ridge=base_ridge,
             fit_only=True,
             standardization="FIT columns; 1% block RMS floor",
             precision="float64",

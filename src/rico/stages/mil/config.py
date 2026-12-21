@@ -13,7 +13,10 @@ class MILTrainConfig(TrainConfig):
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     seed: int = Field(
-        default=123464, ge=0, description="Seed shared by the teacher and predictor."
+        default=123464,
+        ge=0,
+        le=2**32 - 24,
+        description="Seed shared by the teacher and predictor.",
     )
     predictor_passes: int = Field(
         default=32, gt=0, description="Maximum passes over FIT perturbations."

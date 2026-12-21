@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 import torch
 
+from rico.config import ControlStateProjectionConfig, MatchedControlTransportConfig
 from rico.domain import response_populations as populations
 from rico.domain.control_state import PerturbationSplitOrder
 from tests.stage_inputs import LocalInput
@@ -60,7 +61,9 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     normalized = populations.normalize_original_counts(counts[legal])
     slim_path = tmp_path / "slim.h5ad"
     ad.AnnData(
-        normalized, obs=observation.iloc[legal].copy(), var=variables.copy()
+        normalized,
+        obs=observation.iloc[[int(i) for i in legal]].copy(),
+        var=variables.copy(),
     ).write_h5ad(slim_path)
     state = SimpleNamespace(
         cell_ids=np.asarray(names)[legal],
@@ -126,6 +129,43 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
         atol=1e-6,
     )
     assert np.isfinite(result["residuals"]).all()
+
+    # Assign every treated cell to c0 so that the two control averages
+    # differ. Changing subtraction must affect both means and FIT cells.
+    transport.return_value = SimpleNamespace(
+        plan=torch.tensor([[1.0, 0.0], [1.0, 0.0]])
+    )
+    solver = Mock(wraps=populations.solve_dense_nnls_tensor)
+    monkeypatch.setattr(populations, "solve_dense_nnls_tensor", solver)
+    whiten = Mock(wraps=populations._whiten_on_controls)
+    monkeypatch.setattr(populations, "_whiten_on_controls", whiten)
+    config = MatchedControlTransportConfig(whiten=False, epsilon=0.25)
+    matched = build(
+        transport=config,
+        projection=ControlStateProjectionConfig(max_iterations=75, tolerance=1e-4),
+    )
+    assert transport.call_args.args[-1] == config
+    assert solver.call_args.kwargs["max_iterations"] == 75
+    assert solver.call_args.kwargs["tolerance"] == 1e-4
+    whiten.assert_not_called()
+    np.testing.assert_allclose(
+        np.load(cells_path), all_treated[:2] - normalized[0], atol=1e-6
+    )
+    assert not np.allclose(matched["residuals"], matched["global_control_truth"])
+    transport.reset_mock()
+    solver.reset_mock()
+    global_response = build(transport=None)
+    transport.assert_not_called()
+    solver.assert_not_called()
+    np.testing.assert_allclose(np.load(cells_path), all_treated[:2] - anchor, atol=1e-6)
+    np.testing.assert_array_equal(
+        global_response["residuals"], matched["global_control_truth"]
+    )
+    np.testing.assert_array_equal(
+        global_response["global_control_truth"], matched["global_control_truth"]
+    )
+    assert global_response["control_subtraction"] == "global"
+    assert "matched_control_means" not in global_response
 
 
 def test_sequential_control_read_preserves_requested_order(tmp_path: Path) -> None:

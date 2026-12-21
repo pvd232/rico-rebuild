@@ -18,10 +18,11 @@ from rico.plans.priors.family import (
     declare_annotation_family,
     declare_family_fit,
 )
+from rico.priors.supervised_family import BASE_RIDGE
 from rico.repository import git_source_environment, read_git_source
 
 
-def execute(root: Path, source_inputs: Path) -> Path:
+def execute(root: Path, source_inputs: Path, *, penalty: float = BASE_RIDGE) -> Path:
     """Fit Family64 when the atlas pipeline already supplied the annotation matrix.
 
     The atlas pipeline needs the fitted file before it can assemble the
@@ -29,7 +30,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
     """
     root = root.resolve()
     inputs = resolve_inputs(root / source_inputs, root=root, expected=FAMILY_INPUTS)
-    family = declare_family_fit(inputs, device="cuda")
+    family = declare_family_fit(inputs, device="cuda", penalty=penalty)
     source = read_git_source(root)
     with git_source_environment(source):
         result = execution.run(
@@ -53,6 +54,7 @@ def refit_shared_family(
     source_inputs: Path,
     *,
     device: Literal["cpu", "cuda"],
+    penalty: float = BASE_RIDGE,
 ) -> Path:
     """Replace only the shared Family64 reference in two new source lists.
 
@@ -69,10 +71,18 @@ def refit_shared_family(
         raise ValueError("The annotation inputs must all be training sources")
     if file_sha256(priors["catalog"]) != file_sha256(sources["catalog"]):
         raise ValueError("The annotation and model gene catalogs differ")
-    matrix, family = declare_annotation_family(priors, sources, device=device)
+    matrix, family = declare_annotation_family(
+        priors, sources, device=device, penalty=penalty
+    )
     study = experiment(
         # CPU and CUDA fit configurations need distinct immutable declarations.
-        experiment_id=f"shared_family64_full_annotations_{device}",
+        experiment_id=f"shared_family64_full_annotations_{device}"
+        + (
+            ""
+            if penalty == BASE_RIDGE
+            else "_ridge_"
+            + str(float(penalty)).replace(".", "_").replace("+", "p").replace("-", "m")
+        ),
         variants=(
             variant(
                 "canonical", stages=(matrix, family), estimator=family.outputs["family"]
@@ -120,10 +130,15 @@ def main() -> None:
         help="Pointers from recover_model_sources mil",
     )
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    parser.add_argument("--penalty", type=float, default=BASE_RIDGE)
     args = parser.parse_args()
     print(
         refit_shared_family(
-            Path.cwd(), args.annotations, args.source_inputs, device=args.device
+            Path.cwd(),
+            args.annotations,
+            args.source_inputs,
+            device=args.device,
+            penalty=args.penalty,
         )
     )
 

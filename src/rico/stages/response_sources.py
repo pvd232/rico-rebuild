@@ -7,7 +7,11 @@ from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.config import ControlStateProjectionConfig
+from rico.config import (
+    ControlStateProjectionConfig,
+    MatchedControlTransportConfig,
+    ResponseGeometryConfig,
+)
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.data.response_truth import build_hold_truth
 from rico.domain.control_programs import write_deterministic_npz
@@ -30,6 +34,19 @@ class ResponseSplitConfig(BuildConfig):
     partitions: PerturbationSplitOrder = Field(
         description="Disjoint FIT, TUNE and HOLD perturbations in model row order."
     )
+
+
+class PopulationConfig(ResponseSplitConfig):
+    """Restore missing cells with the QC projection. A null transport uses global controls."""
+
+    projection: ControlStateProjectionConfig
+    transport: MatchedControlTransportConfig | None
+
+
+class GeometryConfig(ResponseSplitConfig):
+    """Only FIT responses determine the directions stored for both models."""
+
+    geometry: ResponseGeometryConfig
 
 
 @build(config=BuildConfig)
@@ -55,8 +72,8 @@ def benchmark_truth(context: StageContext[BuildConfig]) -> None:
     )
 
 
-@build(config=ResponseSplitConfig)
-def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
+@build(config=PopulationConfig)
+def response_populations(context: StageContext[PopulationConfig]) -> None:
     """Rebuild shared model responses from all original treated cells."""
     panel = ResponseProgramPanel.model_validate_json(
         context.input_file("response_program_panel").read_bytes()
@@ -73,18 +90,21 @@ def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
         response_gene_ids=tuple(gene.ensembl_gene_id for gene in panel.genes),
         partitions=context.config.partitions,
         cell_residuals_destination=context.outputs["mil_cell_residuals"],
+        projection=context.config.projection,
+        transport=context.config.transport,
         device="cuda",
     )
     write_deterministic_npz(context.outputs["population_responses"], **result)
 
 
-@build(config=ResponseSplitConfig)
-def response_geometry(context: StageContext[ResponseSplitConfig]) -> None:
+@build(config=GeometryConfig)
+def response_geometry(context: StageContext[GeometryConfig]) -> None:
     """Persist the FIT response basis and teacher cell pool before downstream fitting."""
     result = build_response_geometry(
         context.input_file("population_responses"),
         context.input_file("mil_cell_residuals"),
         context.config.partitions,
+        config=context.config.geometry,
         device="cuda",
     )
     save_tensor_file(

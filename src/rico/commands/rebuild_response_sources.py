@@ -13,6 +13,7 @@ from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
 
 from rico.commands.rebuild_control_programs import execute as rebuild_control_programs
+from rico.config import ResponseSettings
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.plans.model_inputs import read_references, write_references
 from rico.plans.response_sources import declare_response_source_pipeline
@@ -24,6 +25,7 @@ def execute(
     source_inputs: Path,
     *,
     source_artifacts: Path | None = None,
+    settings: ResponseSettings = ResponseSettings(),
     partitions: Path,
     experiment_id: str = "model_response_source_rebuild",
 ) -> Path:
@@ -60,6 +62,7 @@ def execute(
     if any(value.data_role != DataRole.TRAIN for value in inputs.values()):
         raise ValueError("Projection requires training atlas, panel and program files")
     stages = declare_response_source_pipeline(
+        settings=settings,
         raw_atlas=inputs["raw_atlas"],
         slim_atlas=inputs["slim_atlas"],
         response_program_panel=inputs["response_program_panel"],

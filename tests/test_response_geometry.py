@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import torch
 
+from rico.config import ResponseGeometryConfig
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.response_geometry import (
     _project_fit_cells,
@@ -70,6 +71,21 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
                 LocalInput(summaries), LocalInput(cell_path), partitions, device="cpu"
             )
         )
+    wider = build_response_geometry(
+        summaries,
+        cell_path,
+        partitions,
+        device="cpu",
+        config=ResponseGeometryConfig(
+            family_width=128, cell_width=32, anchor_width=96, farthest_cells=1
+        ),
+    )
+    assert isinstance(wider.state["family_target"], torch.Tensor)
+    assert wider.state["family_target"].shape == (len(fit), 128)
+    assert isinstance(wider.state["anchors"], torch.Tensor)
+    assert wider.state["anchors"].shape == (len(fit), 96)
+    assert wider.cell_values.shape == (520, 32)
+    assert all(len(indices) == 1 for indices in wider.farthest.values())
     first, second = results
     for name, value in first.state.items():
         if isinstance(value, torch.Tensor):

@@ -8,7 +8,11 @@ import h5py
 import numpy as np
 import torch
 
-from rico.config import MatchedControlTransportConfig
+from rico.config import (
+    ControlStateProjectionConfig,
+    MatchedControlTransportConfig,
+    ResponseSettings,
+)
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.control_state import PerturbationSplitOrder, _load_program_bank
 from rico.domain.matched_control_residuals import (
@@ -42,7 +46,7 @@ def population_responses(
     matched_control_means: np.ndarray,
     global_control_mean: np.ndarray,
 ) -> dict[str, np.ndarray]:
-    """Share all-treated OT responses across model and control-representation fits."""
+    """Subtract the chosen reference from training means and score against the global mean."""
     if original_means.shape != matched_control_means.shape:
         raise ValueError("Treated and matched-control population axes differ")
     return {
@@ -83,6 +87,7 @@ def _restore_cell_states(
     columns: np.ndarray,
     kernel: DenseNNLSKernel,
     device: str,
+    projection: ControlStateProjectionConfig,
 ) -> tuple[dict[str, np.ndarray], float, float, bool]:
     """Project missing FIT/TUNE cells in batches without admitting HOLD or controls."""
     restored: dict[str, np.ndarray] = {}
@@ -96,8 +101,8 @@ def _restore_cell_states(
         fitted = solve_dense_nnls_tensor(
             torch.as_tensor(expression[:, columns], device=device),
             kernel,
-            max_iterations=1500,
-            tolerance=1e-5,
+            max_iterations=projection.max_iterations,
+            tolerance=projection.tolerance,
         )
         restored.update(
             zip(
@@ -112,6 +117,39 @@ def _restore_cell_states(
     return restored, kkt, update, converged
 
 
+def _match_controls(
+    coefficients: np.ndarray,
+    control_coefficients: np.ndarray,
+    transport: MatchedControlTransportConfig,
+    device: str,
+) -> torch.Tensor:
+    """Return a probability distribution over controls for each treated cell.
+
+    The OT cost is squared distance per control program. Whitening uses
+    the control population alone to estimate the covariance.
+    """
+    joined = np.concatenate((control_coefficients, coefficients))
+    if transport.whiten:
+        joined = _whiten_on_controls(
+            joined,
+            np.arange(len(joined)) < len(control_coefficients),
+            ridge=transport.whitening_ridge,
+        )
+    wc = torch.as_tensor(joined[: len(control_coefficients)], device=device)
+    wf = torch.as_tensor(joined[len(control_coefficients) :], device=device)
+    cost = _pairwise_squared_distances(wf, wc) / float(coefficients.shape[1])
+    plan = _sinkhorn_plan(
+        cost,
+        torch.full((len(coefficients),), 1.0 / len(coefficients), device=device),
+        torch.full(
+            (len(control_coefficients),), 1.0 / len(control_coefficients), device=device
+        ),
+        transport,
+    ).plan
+    weights = plan / plan.sum(1, keepdim=True).clamp_min(1e-30)
+    return weights
+
+
 @torch.no_grad()
 def build_response_populations(
     *,
@@ -124,11 +162,14 @@ def build_response_populations(
     response_gene_ids: tuple[str, ...],
     partitions: PerturbationSplitOrder,
     cell_residuals_destination: Path,
+    projection: ControlStateProjectionConfig = ResponseSettings().projection,
+    transport: MatchedControlTransportConfig | None = ResponseSettings().transport,
     device: str,
 ) -> dict[str, np.ndarray]:
     """Estimate a control expression profile for each FIT and TUNE perturbation.
 
-    Controls must pass QC. Treated cells omitted from the slim atlas get
+    A null transport uses one global mean and skips matching. In the
+    matched arm, treated cells omitted from the slim atlas get
     NNLS coefficients from their original counts. Only FIT cell residuals
     enter the cell matrix used to supervise MIL.
     """
@@ -157,7 +198,6 @@ def build_response_populations(
     controls = torch.as_tensor(control_values, device=device)
     global_control_mean = control_values.astype(np.float64).mean(0)
     known = {str(name): row for row, name in enumerate(state.cell_ids)}
-    kernel = prepare_dense_nnls(bank.programs, device=device)
     means: list[np.ndarray] = []
     anchors: list[np.ndarray] = []
     cell_ids: list[str] = []
@@ -180,9 +220,16 @@ def build_response_populations(
             np.isin(raw_labels, names)
             & np.asarray([str(cell) not in known for cell in raw.obs_names], dtype=bool)
         )
-        restored, restored_kkt, restored_update, restored_converged = (
-            _restore_cell_states(raw, missing_rows, control_columns, kernel, device)
-        )
+        restored: dict[str, np.ndarray] = {}
+        restored_kkt = restored_update = 0.0
+        restored_converged = True
+        if transport is not None:
+            kernel = prepare_dense_nnls(bank.programs, device=device)
+            restored, restored_kkt, restored_update, restored_converged = (
+                _restore_cell_states(
+                    raw, missing_rows, control_columns, kernel, device, projection
+                )
+            )
         count = sum(len(group) for group in groups[: len(partitions.fit)])
         cells = np.lib.format.open_memmap(
             cell_residuals_destination,
@@ -197,34 +244,32 @@ def build_response_populations(
             output = expression[:, output_columns]
             means.append(output.astype(np.float64).mean(0))
             ids = raw.obs_names[group].astype(str)
-            shared = np.asarray(
-                [known.get(str(cell), -1) for cell in ids], dtype=np.int64
-            )
-            coefficients = np.empty((len(group), bank.programs.shape[1]), np.float32)
-            coefficients[shared >= 0] = state.coefficients[shared[shared >= 0]]
-            missing = np.flatnonzero(shared < 0)
-            if len(missing):
-                coefficients[missing] = np.asarray(
-                    [restored[str(cell)] for cell in ids[missing]]
+            if transport is None:
+                anchors.append(global_control_mean)
+                reference = torch.as_tensor(global_control_mean, device=device)
+            else:
+                shared = np.asarray(
+                    [known.get(str(cell), -1) for cell in ids], dtype=np.int64
                 )
-            joined = np.concatenate((state.coefficients[control_mask], coefficients))
-            whitened = _whiten_on_controls(
-                joined, np.arange(len(joined)) < len(control_ids), ridge=1e-4
-            )
-            wc = torch.as_tensor(whitened[: len(control_ids)], device=device)
-            wf = torch.as_tensor(whitened[len(control_ids) :], device=device)
-            cost = _pairwise_squared_distances(wf, wc) / float(bank.programs.shape[1])
-            transport = _sinkhorn_plan(
-                cost,
-                torch.full((len(group),), 1.0 / len(group), device=device),
-                torch.full((len(control_ids),), 1.0 / len(control_ids), device=device),
-                MatchedControlTransportConfig(),
-            ).plan
-            weights = transport / transport.sum(1, keepdim=True).clamp_min(1e-30)
-            anchors.append((weights.mean(0) @ controls).cpu().numpy())
-            if group_index >= len(partitions.fit):
+                coefficients = np.empty(
+                    (len(group), bank.programs.shape[1]), np.float32
+                )
+                coefficients[shared >= 0] = state.coefficients[shared[shared >= 0]]
+                missing = np.flatnonzero(shared < 0)
+                if len(missing):
+                    coefficients[missing] = np.asarray(
+                        [restored[str(cell)] for cell in ids[missing]]
+                    )
+                weights = _match_controls(
+                    coefficients, state.coefficients[control_mask], transport, device
+                )
+                anchors.append((weights.mean(0) @ controls).cpu().numpy())
+                reference = (
+                    weights @ controls if group_index < len(partitions.fit) else None
+                )
+            if reference is None or group_index >= len(partitions.fit):
                 continue
-            residual = torch.as_tensor(output, device=device) - weights @ controls
+            residual = torch.as_tensor(output, device=device) - reference
             lo = offsets[-1]
             cells[lo : lo + len(group)] = residual.cpu().numpy()
             offsets.append(lo + len(group))
@@ -242,7 +287,9 @@ def build_response_populations(
             ["fit"] * len(partitions.fit) + ["tune"] * len(partitions.tune)
         ),
         response_gene_ids=genes,
-        matched_control_means=np.asarray(anchors),
+        control_subtraction=np.asarray(
+            "matched" if transport is not None else "global"
+        ),
         residual_cell_ids=np.asarray(cell_ids),
         residual_cell_perturbation_labels=np.asarray(cell_names),
         residual_cell_split_labels=np.full(len(cell_ids), "fit"),
@@ -252,4 +299,6 @@ def build_response_populations(
         restored_maximum_update=np.asarray(restored_update),
         restored_converged=np.asarray(restored_converged),
     )
+    if transport is not None:
+        result["matched_control_means"] = np.asarray(anchors)
     return result

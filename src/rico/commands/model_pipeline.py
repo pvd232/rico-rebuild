@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from rico.commands import publish_hopfield_benchmark, publish_mil_benchmark
 from rico.commands.model_prediction import evaluate, predict, smoke
-from rico.commands.rebuild_models import build_inputs
+from rico.commands.rebuild_models import ReconstructionConfig, build_inputs
 from rico.domain.mil.serialization import file_sha256
 from rico.files import write_json_atomic
 from rico.plans.model_inputs import ModelName, read_references
@@ -69,6 +69,10 @@ class TrainingStudy(BaseModel):
     """Seeds and changes to the training settings named by each model file."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+    reconstruction: ReconstructionConfig = Field(
+        default_factory=ReconstructionConfig,
+        description="Control subtraction, response projections and gene priors shared by both models.",
+    )
     mil_seeds: tuple[int, ...] = Field(
         default=(123464,),
         min_length=1,
@@ -202,7 +206,12 @@ def run(
     if train:
         for name in models:
             training_settings(root, name, study)
-    inputs = build_inputs(root, run_id, refit_control_programs=refit_control_programs)
+    inputs = build_inputs(
+        root,
+        run_id,
+        refit_control_programs=refit_control_programs,
+        settings=study.reconstruction,
+    )
     result: dict[str, Any] = {
         "model_inputs": {name: str(inputs[name]) for name in models}
     }
@@ -230,7 +239,7 @@ def main() -> None:
     reconstruction.add_argument(
         "--study",
         type=Path,
-        help="JSON seed lists and overrides for the referenced training recipes",
+        help="JSON reconstruction settings, seed lists and model overrides",
     )
     reconstruction.add_argument("--resume", action="store_true")
     reconstruction.add_argument("--refit-control-programs", action="store_true")
@@ -263,7 +272,9 @@ def main() -> None:
                 args.run_id,
                 args.model,
                 train=args.train,
-                study=TrainingStudy.model_validate_json(args.study.read_bytes())
+                study=TrainingStudy.model_validate_json(
+                    args.study.read_bytes(), extra="forbid"
+                )
                 if args.study
                 else TrainingStudy(),
                 resume=args.resume,

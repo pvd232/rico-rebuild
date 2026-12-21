@@ -8,6 +8,7 @@ from typing import Literal
 
 import numpy as np
 import torch
+from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
@@ -20,7 +21,7 @@ from rico.domain.mil.serialization import (
 from rico.files import BinaryInput, open_binary
 from rico.identifiers import load_gene_catalog
 from rico.priors.gene_annotations import ANNOTATION_WIDTH, GeneAnnotations
-from rico.priors.supervised_family import fit_grouped
+from rico.priors.supervised_family import BASE_RIDGE, fit_grouped
 
 
 def fit_annotation_coordinates(
@@ -31,8 +32,9 @@ def fit_annotation_coordinates(
     geometry: Path | BinaryInput,
     partitions: PerturbationSplitOrder,
     device: str,
+    penalty: float = BASE_RIDGE,
 ) -> dict[str, object]:
-    """Predict 64 FIT response coordinates from 6,766 binary annotations.
+    """Predict FIT response coordinates from 6,766 binary annotations.
 
     The catalog orders the membership matrix. The response target follows
     FIT order, so align all rows to FIT, TUNE, HOLD before choosing FIT rows.
@@ -74,8 +76,14 @@ def fit_annotation_coordinates(
     if tuple(payload["perturbations"]) != partitions.fit:
         raise ValueError("Response geometry FIT order differs from the partition")
     target = payload["state"]["family_target"]
-    if target.shape != (len(partitions.fit), 64):
-        raise ValueError("Response geometry requires 64 coordinates per FIT gene")
+    if (
+        target.ndim != 2
+        or target.shape[0] != len(partitions.fit)
+        or target.shape[1] not in (64, 128)
+    ):
+        raise ValueError(
+            "Response geometry requires 64 or 128 coordinates per FIT gene"
+        )
     labels = {
         label.casefold(): gene.hgnc_id
         for gene in catalog.genes
@@ -87,9 +95,12 @@ def fit_annotation_coordinates(
         raise ValueError("Perturbation splits must cover the catalog")
     design = annotations.rows_for(canonical)
     rows = torch.arange(len(partitions.fit), device=device)
-    # fit_grouped multiplies this block's 1.0 by the base penalty of 100,000.
     family, parts, receipt = fit_grouped(
-        {"gene_annotations": design}, rows, target, {"gene_annotations": 1.0}
+        {"gene_annotations": design},
+        rows,
+        target,
+        {"gene_annotations": 1.0},
+        base_ridge=penalty,
     )
     return {
         "family": family,
@@ -110,11 +121,17 @@ class FamilyFitConfig(BuildConfig):
     """Run the same double-precision ridge solve on a CPU or the replay GPU."""
 
     device: Literal["cpu", "cuda"] = "cuda"
+    penalty: float = Field(
+        default=BASE_RIDGE,
+        gt=0,
+        allow_inf_nan=False,
+        description="Absolute L2 penalty on the FIT annotation coefficients.",
+    )
 
 
 @build(config=FamilyFitConfig)
 def annotation_family(context: StageContext[FamilyFitConfig]) -> None:
-    """Save the 64 predicted response coordinates for each perturbed gene.
+    """Save the predicted response coordinates for each perturbed gene.
 
     Hopfield uses them to compare a query gene with FIT genes. MIL combines
     them with protein interaction features and uses them to select similar
@@ -129,5 +146,6 @@ def annotation_family(context: StageContext[FamilyFitConfig]) -> None:
             context.input_file("partitions").read_bytes()
         ),
         device=context.config.device,
+        penalty=context.config.penalty,
     )
     save_tensor_file(context.outputs["family"], family)

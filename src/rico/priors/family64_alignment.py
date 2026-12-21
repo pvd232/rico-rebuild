@@ -30,8 +30,15 @@ def align_family64(
         raise ValueError("The supervised partition is absent from the split")
     ids = payload["hgnc_ids"]
     values = payload["family"]
-    if len(ids) != len(set(ids)) or values.shape != (len(ids), 64):
-        raise ValueError("Family64 requires unique canonical rows and 64 columns")
+    if (
+        len(ids) != len(set(ids))
+        or values.ndim != 2
+        or values.shape[0] != len(ids)
+        or values.shape[1] not in (64, 128)
+    ):
+        raise ValueError(
+            "Family64 requires unique canonical rows and 64 or 128 columns"
+        )
     if not torch.isfinite(values).all():
         raise ValueError("Nonfinite Family64 values")
     labels = {

@@ -79,12 +79,18 @@ def fit_control_family(
     if tuple(response["perturbations"]) != partitions.fit:
         raise ValueError("Control response geometry FIT order differs")
     target = response["state"]["family_target"]
-    if target.shape != (len(partitions.fit), 64):
+    # Widening the query representation keeps the separate control
+    # regression on the original leading 64 FIT coordinates.
+    if (
+        target.ndim != 2
+        or target.shape[0] != len(partitions.fit)
+        or target.shape[1] not in (64, 128)
+    ):
         raise ValueError("Control response target requires 64 coordinates per FIT gene")
     family, _, receipt = fit_grouped(
         blocks,
         torch.arange(len(partitions.fit), device=device),
-        target,
+        target[:, :64],
         CONTROL_PRIOR_PENALTIES,
     )
     family = (family * 1.4).cpu().numpy()
@@ -102,7 +108,7 @@ def fit_control_family(
         **receipt,
         "scale": 1.4,
         "target": "family_target",
-        "response_population": "all original treated cells minus all-treated OT anchor",
+        "response_population": response["state"].get("control_subtraction", "matched"),
         "source_hashes": {name: file_sha256(path) for name, path in priors.items()},
         "geometry_sha256": file_sha256(geometry),
         "main_family_sha256": file_sha256(main_family),

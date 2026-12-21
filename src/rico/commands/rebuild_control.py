@@ -10,18 +10,25 @@ from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.authoring import experiment, plan, replicate, variant
 from viper.runtime import CUDAComputeSpec
 
+from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.control import declare_control_reconstruction
 from rico.repository import git_source_environment, read_git_source
 
 
-def execute(root: Path, source_inputs: Path) -> Path:
+def execute(
+    root: Path,
+    source_inputs: Path,
+    *,
+    predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(device="cuda"),
+    experiment_id: str = "model_control_no_joung_source_rebuild",
+) -> Path:
     """Fit the control predictor from annotation, physical PPI and CORUM inputs."""
     root = root.resolve()
     inputs = resolve_inputs(root / source_inputs, root=root)
-    stages = declare_control_reconstruction(inputs)
+    stages = declare_control_reconstruction(inputs, predictor=predictor)
     study = experiment(
-        experiment_id="model_control_no_joung_source_rebuild",
+        experiment_id=experiment_id,
         variants=(
             variant(
                 "canonical",
