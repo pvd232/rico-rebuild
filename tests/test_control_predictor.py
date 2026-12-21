@@ -27,9 +27,9 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         "perts_fit": np.array(partitions.fit),
         "perts_tune": np.array(partitions.tune),
         "perts_hold": np.array(partitions.hold),
-        "family64_fit": np.ones((2, 64), np.float32),
-        "family64_tune": np.ones((1, 64), np.float32),
-        "family64_hold_proxy": np.ones((1, 64), np.float32),
+        "family_fit": np.ones((2, 64), np.float32),
+        "family_tune": np.ones((1, 64), np.float32),
+        "family_hold_proxy": np.ones((1, 64), np.float32),
     }
     np.savez(family, **family_rows)
     distribution = tmp_path / "distribution.npz"
@@ -43,7 +43,7 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         cluster_probability_fit=probabilities,
         cluster_probability_tune=probabilities[:1],
         cluster_probability_hold=probabilities[1:],
-        ctrl19_fit=observed,
+        control_fit=observed,
         cluster_decoder=np.eye(clusters, 2, dtype=np.float32),
         **{"mlp.layers.0.weight": np.ones((2, 64), np.float32)},
     )
@@ -92,7 +92,7 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         for value in zero_values.values():
             assert torch.count_nonzero(value) == 0
     direct_design = np.column_stack(
-        (family_rows["family64_fit"].astype(np.float64), np.ones(2))
+        (family_rows["family_fit"].astype(np.float64), np.ones(2))
     )
     direct_penalty = np.diag([100.0] * 64 + [0.0])
     direct_expected = np.linalg.solve(
@@ -144,5 +144,5 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     assert torch.equal(beta, second_beta)
     family_rows["perts_fit"] = np.array(["B", "A"])
     np.savez(family, **family_rows)
-    with pytest.raises(ValueError, match="Family64 perturbation order"):
+    with pytest.raises(ValueError, match="Family perturbation order"):
         fit()

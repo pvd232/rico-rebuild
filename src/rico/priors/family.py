@@ -107,22 +107,22 @@ class PathwayHallmarkConfig(PriorBuildConfig):
     )
 
 
-class Family64Config(PriorBuildConfig):
-    """Configure the retained grouped-ridge family64 transform."""
+class FamilyConfig(PriorBuildConfig):
+    """Configure the retained grouped-ridge family transform."""
 
     refit_scope: RefitScope = Field(
         default="fit_and_tune",
         description="Response-bearing splits allowed to fit direct response SVD target geometry.",
     )
-    target_mode: Literal[
-        "coefficient_then_svd", "direct_svd64", "direct_whiten_svd64"
-    ] = Field(
-        default="coefficient_then_svd",
-        description=(
-            "Response target fitted by grouped ridge: full coefficients followed by "
-            "prediction SVD, direct fit to raw coefficient SVD coordinates, or "
-            "direct fit to whitened coefficient SVD coordinates."
-        ),
+    target_mode: Literal["coefficient_then_svd", "direct_svd", "direct_whiten_svd"] = (
+        Field(
+            default="coefficient_then_svd",
+            description=(
+                "Response target fitted by grouped ridge: full coefficients followed by "
+                "prediction SVD, direct fit to raw coefficient SVD coordinates, or "
+                "direct fit to whitened coefficient SVD coordinates."
+            ),
+        )
     )
     dimensions: int = Field(
         default=64,
@@ -226,14 +226,14 @@ class BaselineComparison(BaseModel):
     )
 
 
-class Family64Metadata(BaseModel):
+class FamilyMetadata(BaseModel):
     """Describe the fitted grouped-ridge and fit-only 64D response projection."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = Field(
         default=1,
-        description="Serialization version of the family64 build metadata.",
+        description="Serialization version of the family build metadata.",
     )
     source_names: tuple[str, ...] = Field(
         min_length=1,
@@ -249,11 +249,11 @@ class Family64Metadata(BaseModel):
         gt=0.0,
         description="Global scale applied to the source-specific ridge penalties.",
     )
-    target_mode: Literal[
-        "coefficient_then_svd", "direct_svd64", "direct_whiten_svd64"
-    ] = Field(
-        default="coefficient_then_svd",
-        description="Grouped-ridge target construction used for family64 rows.",
+    target_mode: Literal["coefficient_then_svd", "direct_svd", "direct_whiten_svd"] = (
+        Field(
+            default="coefficient_then_svd",
+            description="Grouped-ridge target construction used for family rows.",
+        )
     )
     refit_scope: RefitScope = "fit_and_tune"
     split_hgnc_ids: dict[str, tuple[str, ...]] = Field(
@@ -282,13 +282,13 @@ class Family64Metadata(BaseModel):
 
 
 @dataclass(frozen=True)
-class Family64Build:
-    """Hold split family64 rows and the canonical identities that own them."""
+class FamilyBuild:
+    """Hold split family rows and the canonical identities that own them."""
 
     features: dict[str, np.ndarray]
     hgnc_ids: dict[str, tuple[str, ...]]
     labels: dict[str, tuple[str, ...]]
-    metadata: Family64Metadata
+    metadata: FamilyMetadata
 
 
 @dataclass(frozen=True)
@@ -726,18 +726,18 @@ def _joung_signed_matrix(
     return matrix, mask, unresolved_labels
 
 
-def assemble_family64(
+def assemble_family(
     catalog: GeneCatalog,
     blocks: dict[str, PriorBuild],
     split_identity_path: Path,
     coefficient_targets_path: Path,
-    config: Family64Config,
-) -> Family64Build:
+    config: FamilyConfig,
+) -> FamilyBuild:
     """Fit grouped ridge on fit coefficients and project all frozen splits."""
     if tuple(blocks) != config.source_names:
-        raise ValueError("family64 blocks differ from the declared source order")
+        raise ValueError("family blocks differ from the declared source order")
     if set(config.penalties) != set(config.source_names):
-        raise ValueError("family64 penalties differ from the declared source names")
+        raise ValueError("family penalties differ from the declared source names")
     expected_ids = tuple(gene.hgnc_id for gene in catalog.genes)
     labels, split_ids = _load_split_identities(catalog, split_identity_path)
     coefficients, coefficient_labels = _load_coefficient_targets(
@@ -747,13 +747,13 @@ def assemble_family64(
         raise ValueError("fit coefficient rows differ from the frozen split identity")
     if coefficient_labels["tune"] != split_ids["tune"]:
         raise ValueError("tune coefficient rows differ from the frozen split identity")
-    raw, widths = _family64_source_matrices(expected_ids, blocks, split_ids)
-    augmented = _standardize_family64_sources(raw)
-    if config.target_mode in {"direct_svd64", "direct_whiten_svd64"}:
-        ridge_targets = _direct_svd64_coefficient_targets(
+    raw, widths = _family_source_matrices(expected_ids, blocks, split_ids)
+    augmented = _standardize_family_sources(raw)
+    if config.target_mode in {"direct_svd", "direct_whiten_svd"}:
+        ridge_targets = _direct_svd_coefficient_targets(
             coefficients,
             config.dimensions,
-            whiten=config.target_mode == "direct_whiten_svd64",
+            whiten=config.target_mode == "direct_whiten_svd",
             refit_scope=config.refit_scope,
         )
         predicted = _grouped_ridge_predictions(augmented, ridge_targets, widths, config)
@@ -763,11 +763,11 @@ def assemble_family64(
         )
     else:
         predicted = _grouped_ridge_predictions(augmented, coefficients, widths, config)
-        features = _project_family64_features(predicted, config.dimensions)
+        features = _project_family_features(predicted, config.dimensions)
         tune_correlation = family_row_correlation_mean(
             predicted["tune"], coefficients["tune"]
         )
-    metadata = Family64Metadata(
+    metadata = FamilyMetadata(
         source_names=config.source_names,
         source_widths=widths,
         penalties={name: config.penalties[name] for name in config.source_names},
@@ -782,7 +782,7 @@ def assemble_family64(
             split: array_bytes_sha256(values) for split, values in features.items()
         },
     )
-    return Family64Build(
+    return FamilyBuild(
         features=features,
         hgnc_ids=split_ids,
         labels=labels,
@@ -790,7 +790,7 @@ def assemble_family64(
     )
 
 
-def _family64_source_matrices(
+def _family_source_matrices(
     expected_ids: tuple[str, ...],
     blocks: dict[str, PriorBuild],
     split_ids: dict[str, tuple[str, ...]],
@@ -823,7 +823,7 @@ def _family64_source_matrices(
     )
 
 
-def _standardize_family64_sources(
+def _standardize_family_sources(
     raw: dict[str, np.ndarray],
 ) -> dict[str, np.ndarray]:
     """Fit source scaling on fit rows and append one intercept column."""
@@ -846,7 +846,7 @@ def _grouped_ridge_predictions(
     augmented: dict[str, np.ndarray],
     coefficients: dict[str, np.ndarray],
     widths: dict[str, int],
-    config: Family64Config,
+    config: FamilyConfig,
 ) -> dict[str, np.ndarray]:
     """Fit source-penalized ridge and predict every split."""
     if config.compute_device == "cuda":
@@ -860,7 +860,7 @@ def _grouped_ridge_predictions(
 
 def _ridge_penalty_vector(
     widths: dict[str, int],
-    config: Family64Config,
+    config: FamilyConfig,
 ) -> np.ndarray:
     """Return positive per-feature penalties, excluding the intercept column."""
     penalties = np.empty(sum(widths.values()), dtype=np.float32)
@@ -870,7 +870,7 @@ def _ridge_penalty_vector(
         penalties[cursor:end] = config.penalties[name] * config.ridge_scale
         cursor = end
     if np.any(penalties <= 0.0):
-        raise ValueError("family64 feature ridge penalties must be positive")
+        raise ValueError("family feature ridge penalties must be positive")
     return penalties
 
 
@@ -878,7 +878,7 @@ def _grouped_ridge_predictions_cpu_primal(
     augmented: dict[str, np.ndarray],
     coefficients: dict[str, np.ndarray],
     widths: dict[str, int],
-    config: Family64Config,
+    config: FamilyConfig,
 ) -> dict[str, np.ndarray]:
     """Retain the historical CPU primal solve for canonical reproducibility."""
     diagonal = np.ones(augmented["fit"].shape[1], dtype=np.float32)
@@ -900,7 +900,7 @@ def _grouped_ridge_predictions_cuda_dual(
     augmented: dict[str, np.ndarray],
     coefficients: dict[str, np.ndarray],
     widths: dict[str, int],
-    config: Family64Config,
+    config: FamilyConfig,
 ) -> dict[str, np.ndarray]:
     """Solve wide grouped ridge in FIT-row space while keeping tensors on CUDA.
 
@@ -911,7 +911,7 @@ def _grouped_ridge_predictions_cuda_dual(
         beta = Lambda^-1 X.T (I + X Lambda^-1 X.T)^-1 Y.
     """
     if not torch.cuda.is_available():
-        raise RuntimeError("family64 CUDA ridge requested but CUDA is unavailable")
+        raise RuntimeError("family CUDA ridge requested but CUDA is unavailable")
 
     device = torch.device("cuda")
     fit_x = torch.as_tensor(
@@ -947,7 +947,7 @@ def _grouped_ridge_predictions_cuda_dual(
     return predictions
 
 
-def _direct_svd64_coefficient_targets(
+def _direct_svd_coefficient_targets(
     coefficients: dict[str, np.ndarray],
     dimensions: int,
     *,
@@ -973,7 +973,7 @@ def _direct_svd64_coefficient_targets(
     rank = min(dimensions, vt.shape[0])
     if rank != dimensions:
         raise ValueError(
-            "family64 direct SVD target requires "
+            "family direct SVD target requires "
             f"{dimensions} response dimensions; got {rank}"
         )
     basis = vt[:rank].T.astype(np.float32)
@@ -992,7 +992,7 @@ def _direct_svd64_coefficient_targets(
     }
 
 
-def _project_family64_features(
+def _project_family_features(
     predicted: dict[str, np.ndarray],
     dimensions: int,
 ) -> dict[str, np.ndarray]:
@@ -1009,7 +1009,7 @@ def _project_family64_features(
     rank = min(dimensions, vt.shape[0])
     if rank != dimensions:
         raise ValueError(
-            f"family64 requires {dimensions} response dimensions; got {rank}"
+            f"family requires {dimensions} response dimensions; got {rank}"
         )
     basis = vt[:rank].T.astype(np.float32)
     return {
@@ -1048,8 +1048,8 @@ def compare_baselines(
     )
 
 
-def compare_family64_baselines(
-    current: Family64Build,
+def compare_family_baselines(
+    current: FamilyBuild,
     *,
     historical_path: Path | None = None,
     repeated_modern_path: Path | None = None,
@@ -1058,12 +1058,12 @@ def compare_family64_baselines(
     historical_exact = (
         None
         if historical_path is None
-        else _family64_matches_path(current, historical_path)
+        else _family_matches_path(current, historical_path)
     )
     repeated_exact = (
         None
         if repeated_modern_path is None
-        else _family64_matches_path(current, repeated_modern_path)
+        else _family_matches_path(current, repeated_modern_path)
     )
     if historical_exact:
         classification = "exact_historical"
@@ -1158,7 +1158,7 @@ def _load_coefficient_targets(
     return coefficients, resolved
 
 
-def _family64_matches_path(current: Family64Build, path: Path) -> bool:
+def _family_matches_path(current: FamilyBuild, path: Path) -> bool:
     """Compare every emitted split and perturbation sequence with one archive."""
     with np.load(path, allow_pickle=True) as archive:
         for split, matrix_key, label_key in (

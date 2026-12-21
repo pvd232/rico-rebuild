@@ -86,19 +86,21 @@ def _control_features(
 ) -> dict[str, np.ndarray]:
     """Check the control predictor inputs before combining the three splits.
 
-    The archive uses historical Family64 field names. Its column count is
+    The number of annotation-derived coordinates is
     independent of the number of output clusters.
     """
     result = {}
     with open_binary(family) as stream, np.load(stream, allow_pickle=False) as archive:
         for split, names, key in (
-            ("fit", partitions.fit, "family64_fit"),
-            ("tune", partitions.tune, "family64_tune"),
-            ("hold", partitions.hold, "family64_hold_proxy"),
+            ("fit", partitions.fit, "family_fit"),
+            ("tune", partitions.tune, "family_tune"),
+            ("hold", partitions.hold, "family_hold_proxy"),
         ):
             if archive["perts_" + split].astype(str).tolist() != list(names):
-                raise ValueError("Control Family64 perturbation order differs")
-            values = archive[key]
+                raise ValueError("Control Family perturbation order differs")
+            values = archive[
+                key if key in archive else key.replace("family_", "family64_")
+            ]
             if (
                 values.ndim != 2
                 or len(values) != len(names)
@@ -125,7 +127,7 @@ def build_control_shift_baselines(
 ) -> dict[str, dict[str, object]]:
     """Vary only the correction; preserve common MLP conditioning and OT targets.
 
-    Direct ridge uses the same clean control Family64 as the distribution MLP.
+    Direct ridge uses the same clean control Family as the distribution MLP.
     FIT outcomes fit coefficients; TUNE selects Hopfield's ridge penalty.
     Neither baseline reads HOLD outcomes.
     """
@@ -216,7 +218,7 @@ def _probabilities(
             raise ValueError("Control distribution requires fitted MLP weights")
         return (
             probabilities,
-            archive["ctrl19_fit"].copy(),
+            archive["control_fit" if "control_fit" in archive else "ctrl19_fit"].copy(),
             decoder,
             weights,
         )

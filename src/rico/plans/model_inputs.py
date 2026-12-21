@@ -52,7 +52,7 @@ DATASET_FILES: dict[ModelName, dict[str, str]] = {
         "responses": "responses.pt",
         "queries": "queries.pt",
         "validation": "validation.pt",
-        "family": "family64.pt",
+        "family": "family.pt",
         "split": "splits.json",
         "catalog": "gene_catalog.json",
     },

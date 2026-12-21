@@ -12,10 +12,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, _fit_distribution_mlp
+from rico.domain.control import ControlPredictorConfig, _fit_distribution_mlp
 from rico.domain.mil.serialization import file_sha256, save_tensor_file, tensor_sha256
 from rico.identifiers import load_gene_catalog
-from rico.priors.family64 import load_prior_build
+from rico.priors.family import load_prior_build
 from rico.priors.gene_annotations import GeneAnnotations
 from rico.priors.supervised_family import fit_grouped
 
@@ -120,7 +120,7 @@ def main() -> None:
             features,
             bio["control_targets"]["fit"].numpy(),
             bio["control_targets"]["tune"].numpy(),
-            Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only"),
+            ControlPredictorConfig(device="cuda", refit_scope="fit_only"),
         )
     observed = bio["observed_control_fit"].cuda().double()
     design = torch.cat(

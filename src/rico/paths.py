@@ -25,7 +25,7 @@ class CanonicalWorkspacePaths:
     # Control State Holdout (Predictive 64D Cluster Posterior & 19D holdout)
     CONTROL_STATE = Path("inputs/control_state/control_state.npz")
     CONTROL_STATE_JSON = Path("inputs/control_state/control_state.json")
-    CTRL19_HOLDOUT = Path("inputs/control_state/ctrl19_holdout.npz")
+    CONTROL_PREDICTION = Path("inputs/control_state/ctrl19_holdout.npz")
 
     # Regenerated Core & Response Targets
     GENE_CATALOG = Path("inputs/regenerated/gene_catalog.json")

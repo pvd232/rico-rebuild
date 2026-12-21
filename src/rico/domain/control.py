@@ -24,7 +24,13 @@ from rico.serialization import model_json_bytes
 from rico.types import RefitScope
 
 
-class Ctrl19HoldoutConfig(EmbedConfig):
+class ControlPredictorConfig(EmbedConfig):
+    """Fit a distribution over control states for each perturbed gene.
+
+    The number of clusters sets the classifier output width. The fitted
+    control programs determine the number of coefficients in each state.
+    """
+
     refit_scope: RefitScope = "fit_only"
     device: Literal["cpu", "cuda", "mps"] = "cpu"
     clusters: int = Field(default=64, gt=1)
@@ -40,12 +46,12 @@ class Ctrl19HoldoutConfig(EmbedConfig):
     seed: int = 0
 
 
-class Ctrl19HoldoutMetadata(BaseModel):
+class ControlPredictionMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = 1
     method: Literal["fit_only_distribution_mlp"] = "fit_only_distribution_mlp"
-    query_source: Literal["family64"] = "family64"
+    query_source: Literal["family"] = "family"
     cluster_target_surface: str = "split_scoped_control_cells"
     tune_cluster_assignment: str = "fixed_training_centroids"
     refit_scope: RefitScope = "fit_only"
@@ -63,13 +69,13 @@ class Ctrl19HoldoutMetadata(BaseModel):
 
 
 @dataclass(frozen=True)
-class Ctrl19HoldoutBuild:
+class ControlPrediction:
     arrays: dict[str, np.ndarray]
-    metadata: Ctrl19HoldoutMetadata
+    metadata: ControlPredictionMetadata
 
 
 class _DistributionMLP(nn.Module):
-    def __init__(self, input_width: int, config: Ctrl19HoldoutConfig) -> None:
+    def __init__(self, input_width: int, config: ControlPredictorConfig) -> None:
         super().__init__()
         layers: list[nn.Module] = []
         width = input_width
@@ -91,7 +97,7 @@ class _DistributionMLP(nn.Module):
         return self.layers(values)
 
 
-def _mean_ctrl19_by_perturbation(
+def _mean_control_by_perturbation(
     coefficients: np.ndarray,
     labels: np.ndarray,
     split_labels: np.ndarray,
@@ -122,7 +128,7 @@ def _mean_ctrl19_by_perturbation(
     return (means[: len(fit)], means[len(fit) :])
 
 
-def _load_family64(
+def _load_family(
     path: FileSource,
     fit: tuple[str, ...],
     tune: tuple[str, ...],
@@ -138,22 +144,24 @@ def _load_family64(
         for split, key in label_keys.items():
             labels = tuple(np.asarray(archive[key]).astype(str).tolist())
             if labels != expected[split]:
-                raise ValueError(f"family64 {split} perturbation order changed")
+                raise ValueError(f"family {split} perturbation order changed")
+        # Earlier control regressions included their original width in the array keys.
+        prefix = "family" if "family_fit" in archive else "family64"
         values = {
-            "fit": np.asarray(archive["family64_fit"], dtype=np.float32),
-            "tune": np.asarray(archive["family64_tune"], dtype=np.float32),
-            "hold": np.asarray(archive["family64_hold_proxy"], dtype=np.float32),
+            "fit": np.asarray(archive[f"{prefix}_fit"], dtype=np.float32),
+            "tune": np.asarray(archive[f"{prefix}_tune"], dtype=np.float32),
+            "hold": np.asarray(archive[f"{prefix}_hold_proxy"], dtype=np.float32),
         }
     widths = {array.shape[1] for array in values.values() if array.ndim == 2}
     if len(widths) != 1 or any(
         not np.isfinite(array).all() for array in values.values()
     ):
-        raise ValueError("family64 split matrices must be finite and share one width")
+        raise ValueError("family split matrices must be finite and share one width")
     return values
 
 
 def _cluster_probabilities(
-    labels: np.ndarray, config: Ctrl19HoldoutConfig
+    labels: np.ndarray, config: ControlPredictorConfig
 ) -> np.ndarray:
     """Spread the smoothing mass uniformly and assign the rest to the cell's cluster."""
     result = np.full(
@@ -168,7 +176,7 @@ def _cluster_probabilities(
 def _cluster_targets(
     fit: np.ndarray,
     tune: np.ndarray,
-    config: Ctrl19HoldoutConfig,
+    config: ControlPredictorConfig,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, np.ndarray]]:
     fit_values = np.asarray(fit, dtype=np.float64)
     tune_values = np.asarray(tune, dtype=np.float64)
@@ -251,7 +259,7 @@ def _fit_distribution_mlp(
     features: dict[str, np.ndarray],
     target_fit: np.ndarray,
     target_tune: np.ndarray,
-    config: Ctrl19HoldoutConfig,
+    config: ControlPredictorConfig,
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], int, float]:
     torch.manual_seed(config.seed)
     device = torch.device(config.device)
@@ -294,7 +302,7 @@ def _fit_distribution_mlp(
                 for name, tensor in model.state_dict().items()
             }
     if not best_state:
-        raise ValueError("ctrl19 holdout MLP did not select a checkpoint")
+        raise ValueError("control holdout MLP did not select a checkpoint")
     model.load_state_dict(best_state)
     model.eval()
     probabilities: dict[str, np.ndarray] = {}
@@ -336,13 +344,13 @@ def _mean_cluster_targets_by_perturbation(
     return (sums / counts[:, None]).astype(np.float32)
 
 
-def build_ctrl19_holdout(
+def build_control_prediction(
     *,
     control_state: FileSource,
     perturbation_splits: Path | BinaryInput,
-    family64: FileSource,
-    config: Ctrl19HoldoutConfig,
-) -> Ctrl19HoldoutBuild:
+    family: FileSource,
+    config: ControlPredictorConfig,
+) -> ControlPrediction:
     splits = read_perturbation_split_order(perturbation_splits)
     with (
         open_binary(control_state) as stream,
@@ -351,7 +359,7 @@ def build_ctrl19_holdout(
         coefficients = np.asarray(archive["coefficients"], dtype=np.float32)
         labels = archive["perturbation_labels"].astype(str)
         split_labels = archive["split_labels"].astype(str)
-    ctrl_fit, ctrl_tune = _mean_ctrl19_by_perturbation(
+    ctrl_fit, ctrl_tune = _mean_control_by_perturbation(
         coefficients, labels, split_labels, splits.fit, splits.tune
     )
 
@@ -363,7 +371,7 @@ def build_ctrl19_holdout(
     tune_cell_coeffs = coefficients[tune_indices]
     tune_cell_pert_names = labels[tune_indices]
 
-    features = _load_family64(family64, splits.fit, splits.tune, splits.hold)
+    features = _load_family(family, splits.fit, splits.tune, splits.hold)
     target_fit, target_tune, decoder, fitted = _cluster_targets(
         fit_cell_coeffs, tune_cell_coeffs, config
     )
@@ -389,9 +397,9 @@ def build_ctrl19_holdout(
         "perts_fit": np.asarray(splits.fit, dtype=str),
         "perts_tune": np.asarray(splits.tune, dtype=str),
         "perts_hold": np.asarray(splits.hold, dtype=str),
-        "ctrl19_fit": ctrl_fit,
-        "ctrl19_tune": ctrl_tune,
-        "ctrl19_hold": np.asarray(probabilities["hold"] @ decoder, dtype=np.float32),
+        "control_fit": ctrl_fit,
+        "control_tune": ctrl_tune,
+        "control_hold": np.asarray(probabilities["hold"] @ decoder, dtype=np.float32),
         "cluster_probability_fit": probabilities["fit"],
         "cluster_probability_tune": probabilities["tune"],
         "cluster_probability_hold": probabilities["hold"],
@@ -400,7 +408,7 @@ def build_ctrl19_holdout(
         **fitted,
         **weights,
     }
-    metadata = Ctrl19HoldoutMetadata(
+    metadata = ControlPredictionMetadata(
         refit_scope=config.refit_scope,
         clusters=config.clusters,
         control_dimensions=ctrl_fit.shape[1],
@@ -415,13 +423,13 @@ def build_ctrl19_holdout(
             name: typed_array_sha256(value) for name, value in arrays.items()
         },
     )
-    return Ctrl19HoldoutBuild(arrays=arrays, metadata=metadata)
+    return ControlPrediction(arrays=arrays, metadata=metadata)
 
 
-def write_ctrl19_holdout(
+def write_control_prediction(
     artifact: Path,
     metadata: Path,
-    result: Ctrl19HoldoutBuild,
+    result: ControlPrediction,
 ) -> None:
     write_deterministic_npz(artifact, **result.arrays)
     write_bytes_atomic(metadata, model_json_bytes(result.metadata))

@@ -20,15 +20,13 @@ def assemble_inputs(context: StageContext[BuildConfig]) -> None:
         raise ValueError("HOLD responses entered the response bank")
     for split in ("fit", "tune", "hold"):
         if queries["ids_" + split] != family["symbols"][split]:
-            raise ValueError(
-                "Family64 split order differs from the response/query axis"
-            )
+            raise ValueError("Family split order differs from the response/query axis")
     if len(responses["coefficient_fit"]) != len(family["values"]["fit"]):
         raise ValueError("Response-bank rows differ from the supervised partition")
     if "family_fit" in responses or any(
         "family_" + s in queries for s in ("tune", "hold")
     ):
-        raise ValueError("Canonical inputs must supply Family64 separately")
+        raise ValueError("Canonical inputs must supply Family separately")
     responses["family_fit"] = family["values"]["fit"]
     for split in ("tune", "hold"):
         queries["family_" + split] = family["values"][split]

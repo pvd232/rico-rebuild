@@ -32,7 +32,7 @@ from rico.stages.hopfield.config import (
     HopfieldEvalConfig,
     HopfieldTrainConfig,
 )
-from rico.stages.hopfield.family import FamilySelectionConfig, select_family64
+from rico.stages.hopfield.family import FamilySelectionConfig, select_family
 from rico.stages.hopfield.inference import (
     donor_memory,
     encode_queries,
@@ -68,11 +68,11 @@ def declare_hopfield_training(
             "Hopfield requires responses, queries, validation, family, split and catalog"
         )
     selected = stage(
-        select_family64,
-        stage_id="select_family64",
+        select_family,
+        stage_id="select_family",
         config=FamilySelectionConfig(scale=family_scale),
         inputs={k: inputs[k] for k in ("family", "split", "catalog")},
-        outputs={"family": artifact("family64.pt")},
+        outputs={"family": artifact("family.pt")},
         file_access="declared",
         input_roots="download",
         reuse="verified",

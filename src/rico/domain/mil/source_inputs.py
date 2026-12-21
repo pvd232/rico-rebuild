@@ -72,7 +72,7 @@ def _adjacency(
     interaction: torch.Tensor,
     relations: list[set[tuple[int, int]]],
 ) -> list[list[ArrayEdge]]:
-    """Combine PPI112 cosine top-four neighbors with untruncated regulatory edges."""
+    """Combine protein interaction cosine top-four neighbors with untruncated regulatory edges."""
     normalized = F.normalize(interaction, dim=1)
     similarity = normalized @ normalized.T
     similarity.fill_diagonal_(-torch.inf)
@@ -141,7 +141,7 @@ def _graph(
 ) -> RegulatoryNeighborhoods:
     """Compile query-specific neighborhoods using only FIT donor responses."""
     text = load_tensor_file(inputs["genept"], device=device)
-    ppi = load_tensor_file(inputs["ppi112"], device=device)
+    ppi = load_tensor_file(inputs["interaction_features"], device=device)
     if text["fit_hgnc_ids"] != [ids[int(row)] for row in roots["fit"]]:
         raise ValueError("GenePT fitting population differs")
     text_values = text["features"][_rows(text["hgnc_ids"], ids)]
@@ -298,7 +298,7 @@ def assemble_mil_inputs(
     graph = _graph(
         inputs, ids, labels, roots, gene_family, state["graph_values"], device
     )
-    ppi = load_tensor_file(inputs["ppi112"], device=device)
+    ppi = load_tensor_file(inputs["interaction_features"], device=device)
     if ppi["fit_hgnc_ids"] != flat_ids[: len(partitions.fit)]:
         raise ValueError("PPI identity fitting population differs")
     interaction, scalar = _interaction_features(ppi, flat_ids, split_rows["fit"])

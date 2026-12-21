@@ -1,4 +1,4 @@
-"""Apply a declared split to canonical Family64 coordinates."""
+"""Apply a declared split to canonical Family coordinates."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from rico.domain.mil.serialization import (
     save_tensor_file,
 )
 from rico.identifiers import load_gene_catalog
-from rico.priors.family64_alignment import FamilyCoordinates, align_family64
+from rico.priors.family_alignment import FamilyCoordinates, align_family
 
 
 class FamilySelectionConfig(BuildConfig):
@@ -22,12 +22,12 @@ class FamilySelectionConfig(BuildConfig):
 
 
 @build(config=FamilySelectionConfig)
-def select_family64(context: StageContext[FamilySelectionConfig]) -> None:
+def select_family(context: StageContext[FamilySelectionConfig]) -> None:
     family = load_tensor_file(context.input_file("family"), device="cpu")
     split = json.loads(context.input_file("split").read_text())
     if file_sha256(context.input_file("catalog")) != family["catalog_file_sha256"]:
-        raise ValueError("Family64 catalog changed")
-    values, identities = align_family64(
+        raise ValueError("Family catalog changed")
+    values, identities = align_family(
         FamilyCoordinates(
             family=family["family"],
             hgnc_ids=family["hgnc_ids"],

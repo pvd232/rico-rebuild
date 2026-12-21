@@ -1,6 +1,6 @@
 # Hopfield model
 
-This package implements asymmetric response retrieval. Family64 describes each
+This package implements asymmetric response retrieval. Family describes each
 query; response-derived keys describe the FIT donors. Their shared encoder
 produces normalized embeddings whose similarities weight donor responses.
 

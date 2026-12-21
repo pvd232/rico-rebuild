@@ -119,7 +119,7 @@ def test_original_source_commands_connect_and_resume_without_training(
     }
     assembly = graphs["model_mil_1703_source_rebuild"]["build_mil_dataset"].spec
     correction = assembly.inputs["control_components"]
-    interactions = assembly.inputs["ppi112"]
+    interactions = assembly.inputs["interaction_features"]
     assert isinstance(correction, _SavedInput)
     assert isinstance(interactions, _SavedInput)
     assert correction.artifact.artifact_name == "zero"
@@ -130,9 +130,7 @@ def test_original_source_commands_connect_and_resume_without_training(
         == string["download_string_aliases"].outputs["source"]
     )
     assert "ppi_union" not in string["fit_mil_interaction_identity"].spec.inputs
-    control = graphs["model_control_no_joung_source_rebuild"][
-        "fit_control_family64"
-    ].spec
+    control = graphs["model_control_no_joung_source_rebuild"]["fit_control_family"].spec
     ppi = control.inputs["ppi_spectral"]
     corum = control.inputs["corum"]
     assert isinstance(ppi, _SavedInput) and isinstance(corum, _SavedInput)

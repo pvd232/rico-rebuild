@@ -16,15 +16,15 @@ import torch
 
 from rico.config import MatchedControlTransportConfig, ResponseProgramBankConfig
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.control import (
+    ControlPredictorConfig,
+    _fit_distribution_mlp,
+    _load_family,
+    _mean_cluster_targets_by_perturbation,
+)
 from rico.domain.control_predictor import build_control_components
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder, _load_program_bank
-from rico.domain.ctrl19_holdout import (
-    Ctrl19HoldoutConfig,
-    _fit_distribution_mlp,
-    _load_family64,
-    _mean_cluster_targets_by_perturbation,
-)
 from rico.domain.matched_control_residuals import (
     _pairwise_squared_distances,
     _sinkhorn_plan,
@@ -350,19 +350,21 @@ def prepare_shared(
             )
             for split_name in ("fit", "tune")
         ]
-        features = _load_family64(
+        features = _load_family(
             control_family, partitions.fit, partitions.tune, partitions.hold
         )
         probabilities, weights, epoch, tune = _fit_distribution_mlp(
             features,
             targets[0],
             targets[1],
-            Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only"),
+            ControlPredictorConfig(device="cuda", refit_scope="fit_only"),
         )
         arrays.update(weights)
         for split_name in ("fit", "tune", "hold"):
             arrays["cluster_probability_" + split_name] = probabilities[split_name]
-        arrays["ctrl19_hold"] = probabilities["hold"] @ arrays["cluster_decoder"]
+        arrays["control_hold" if "control_fit" in arrays else "ctrl19_hold"] = (
+            probabilities["hold"] @ arrays["cluster_decoder"]
+        )
         write_deterministic_npz(distribution, **arrays)
         write_json(
             output / "control_distribution.json",

@@ -17,7 +17,7 @@ class ModelConfig:
     loading_conditioner: str = "off"
     program_enabled: bool = True
     heterograph_enabled: bool = True
-    identity_encoder: str = "prepared_family64"
+    identity_encoder: str = "prepared_family"
     corum_annotation: str = "off"
     graph_annotation: str = "off"
     unified_width: int = 0
@@ -25,6 +25,11 @@ class ModelConfig:
     proxy_mode: str = "off"
     annotation_trainable: bool = True
     annotation_mode: str = "graph"
+
+    def __post_init__(self) -> None:
+        """Read the feature name stored in published checkpoints."""
+        if self.identity_encoder == "prepared_family64":
+            object.__setattr__(self, "identity_encoder", "prepared_family")
 
     def validate(self, rank: int = 32) -> None:
         """Require the current response graph and direct pooled program architecture."""

@@ -29,15 +29,15 @@ def test_split_is_required_input():
 
 
 def test_current_graph_applies_split_before_training():
-    """Align Family64 before bank assembly and keep every consumer download-rooted."""
+    """Align Family before bank assembly and keep every consumer download-rooted."""
     stages, _, _, _ = declare_hopfield_training(_inputs())
     names = [s.stage_id for s in stages]
     assert (
-        names.index("select_family64")
+        names.index("select_family")
         < names.index("hopfield_inputs")
         < names.index("train_hopfield")
     )
-    assert not {"fit_hopfield_family", "export_mil_family64", "replace_family64"} & set(
+    assert not {"fit_hopfield_family", "export_mil_family", "replace_family"} & set(
         names
     )
     for stage in stages:

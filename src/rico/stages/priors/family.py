@@ -1,4 +1,4 @@
-"""Fit the shared model Family64 from biological annotations and FIT responses."""
+"""Fit the shared model Family from biological annotations and FIT responses."""
 
 from __future__ import annotations
 
@@ -63,9 +63,9 @@ def fit_annotation_coordinates(
     if identifiers != [gene.hgnc_id for gene in catalog.genes]:
         raise ValueError("Annotation row identities differ from the gene catalog")
     if len(columns) != ANNOTATION_WIDTH or len(set(columns)) != len(columns):
-        raise ValueError("Main Family64 requires 6,766 unique annotation columns")
+        raise ValueError("Main Family requires 6,766 unique annotation columns")
     if any(not term.startswith(("HGNC_GROUP:", "GO:", "KW:")) for term in columns):
-        raise ValueError("Main Family64 accepts only HGNC and UniProt annotations")
+        raise ValueError("Main Family accepts only HGNC and UniProt annotations")
     if (
         matrix.shape != (len(identifiers), len(columns))
         or not np.isin(matrix, (0, 1)).all()

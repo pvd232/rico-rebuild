@@ -152,7 +152,7 @@ class ControlStateSolverDiagnostics(ControlStateRecord):
 
 
 class ControlStateMetadata(ControlStateRecord):
-    """Bind ctrl19 coefficients to their source axes and solver execution."""
+    """Bind control coefficients to their source axes and solver execution."""
 
     schema_version: Literal[1] = 1
     expression_surface: Literal["log1p_cp10k"] = "log1p_cp10k"
@@ -240,7 +240,7 @@ class ControlStateMetadata(ControlStateRecord):
 
 @dataclass(frozen=True)
 class ControlStateProjection:
-    """Carry one validated ctrl19 projection before persistence."""
+    """Carry one validated control projection before persistence."""
 
     coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
@@ -609,7 +609,7 @@ def write_control_state_projection(
     metadata_destination: Path,
     projection: ControlStateProjection,
 ) -> None:
-    """Persist ctrl19 coordinates and their complete typed execution record."""
+    """Persist control coordinates and their complete typed execution record."""
     write_deterministic_npz(
         destination,
         coefficients=projection.coefficients,

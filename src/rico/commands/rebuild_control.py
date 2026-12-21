@@ -9,7 +9,7 @@ from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.authoring import experiment, replicate, variant
 
 from rico.commands.compute import GPU, run_study
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
+from rico.domain.control import ControlPredictorConfig
 from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.control import declare_control_reconstruction
 
@@ -18,7 +18,7 @@ def execute(
     root: Path,
     source_inputs: Path,
     *,
-    predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(device="cuda"),
+    predictor: ControlPredictorConfig = ControlPredictorConfig(device="cuda"),
     experiment_id: str = "model_control_no_joung_source_rebuild",
 ) -> Path:
     """Fit the control predictor from annotation, physical PPI and CORUM inputs."""

@@ -20,7 +20,7 @@ from viper.repository import read_source
 
 from rico.commands import recover_model_sources
 from rico.config import ResponseProgramBankConfig, ResponseSettings
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
+from rico.domain.control import ControlPredictorConfig
 from rico.files import write_json_atomic
 from rico.hashing import sha256_file
 from rico.plans.model_inputs import (
@@ -46,7 +46,7 @@ class ReconstructionConfig(ResponseSettings):
         refit_scope="fit_only"
     )
     family_penalty: float = Field(default=BASE_RIDGE, gt=0, allow_inf_nan=False)
-    predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(
+    predictor: ControlPredictorConfig = ControlPredictorConfig(
         device="cuda", refit_scope="fit_only"
     )
 
@@ -354,8 +354,8 @@ def build_inputs(
             **shared,
             "response_geometry": geometry,
             "cell_pool": response["fit_response_geometry/cell_pool"],
-            "ppi112": string["ppi112"],
-            "genept": genept["genept64"],
+            "interaction_features": string["interaction_features"],
+            "genept": genept["genept"],
             "depmap": depmap["depmap"],
             "process": process["process_exposures"],
             "regulatory": regulatory["regulatory_assets"],

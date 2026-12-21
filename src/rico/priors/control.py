@@ -52,7 +52,7 @@ def fit_control_family(
     """Fit annotation, PPI and CORUM blocks against the shared all-treated FIT response target."""
     if set(priors) != set(CONTROL_PRIOR_PENALTIES):
         raise ValueError(
-            "Control Family64 requires only annotation, PPI and CORUM priors"
+            "Control Family requires only annotation, PPI and CORUM priors"
         )
     catalog = load_gene_catalog(catalog_path)
     canonical = [gene.hgnc_id for gene in catalog.genes]
@@ -97,9 +97,9 @@ def fit_control_family(
     arrays = {}
     offset = 0
     for split, names, key in (
-        ("fit", partitions.fit, "family64_fit"),
-        ("tune", partitions.tune, "family64_tune"),
-        ("hold", partitions.hold, "family64_hold_proxy"),
+        ("fit", partitions.fit, "family_fit"),
+        ("tune", partitions.tune, "family_tune"),
+        ("hold", partitions.hold, "family_hold_proxy"),
     ):
         arrays["perts_" + split] = np.asarray(names)
         arrays[key] = family[offset : offset + len(names)]

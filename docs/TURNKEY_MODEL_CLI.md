@@ -113,7 +113,7 @@ environment, sufficient storage, and access to the source objects referenced in
 ```
 
 The command obtains the source foundation, uses the existing control-program
-bank by default, and connects response reconstruction, main Family64, the
+bank by default, and connects response reconstruction, shared gene family coordinates, the
 separate control predictor, the response dictionary, MIL priors, and final
 assemblies. Response reconstruction produces the HOLD split and truth once.
 Both models use the same benchmark pointers. The model selector limits input

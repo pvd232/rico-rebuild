@@ -4,12 +4,12 @@ from pathlib import Path
 
 import numpy as np
 
-from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.ctrl19_holdout import (
-    Ctrl19HoldoutConfig,
+from rico.domain.control import (
+    ControlPredictorConfig,
     _cluster_targets,
-    build_ctrl19_holdout,
+    build_control_prediction,
 )
+from rico.domain.control_state import PerturbationSplitOrder
 from tests.stage_inputs import LocalInput
 
 
@@ -30,7 +30,7 @@ def test_cluster_targets_fit_kmeans_on_fit_cells_only() -> None:
         ],
         dtype=np.float32,
     )
-    config = Ctrl19HoldoutConfig(
+    config = ControlPredictorConfig(
         clusters=2,
         cluster_whitening=False,
         target_smoothing=0.0,
@@ -69,21 +69,21 @@ def test_interleaved_cells_follow_split_order_and_predict_hold(tmp_path: Path) -
         perts_fit=splits.fit,
         perts_tune=splits.tune,
         perts_hold=splits.hold,
-        family64_fit=np.eye(2, 64, dtype=np.float32),
-        family64_tune=np.ones((1, 64), np.float32),
-        family64_hold_proxy=np.zeros((1, 64), np.float32),
+        family_fit=np.eye(2, 64, dtype=np.float32),
+        family_tune=np.ones((1, 64), np.float32),
+        family_hold_proxy=np.zeros((1, 64), np.float32),
     )
-    result = build_ctrl19_holdout(
+    result = build_control_prediction(
         control_state=LocalInput(state),
         perturbation_splits=LocalInput(order),
-        family64=LocalInput(family),
-        config=Ctrl19HoldoutConfig(clusters=2, epochs=2, hidden_width=8),
+        family=LocalInput(family),
+        config=ControlPredictorConfig(clusters=2, epochs=2, hidden_width=8),
     )
     assert result.metadata.method == "fit_only_distribution_mlp"
     assert result.metadata.clusters == 2
     rows = result.arrays
-    np.testing.assert_array_equal(rows["ctrl19_fit"], [[6, 2], [3, 0]])
-    np.testing.assert_array_equal(rows["ctrl19_tune"], [[9, 1]])
+    np.testing.assert_array_equal(rows["control_fit"], [[6, 2], [3, 0]])
+    np.testing.assert_array_equal(rows["control_tune"], [[9, 1]])
     np.testing.assert_allclose(
-        rows["ctrl19_hold"], rows["cluster_probability_hold"] @ rows["cluster_decoder"]
+        rows["control_hold"], rows["cluster_probability_hold"] @ rows["cluster_decoder"]
     )

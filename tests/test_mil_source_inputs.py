@@ -92,7 +92,7 @@ def sources(tmp_path: Path) -> SourceFixture:
     for name, width, field in (
         ("family", 64, "family"),
         ("genept", 64, "features"),
-        ("ppi112", 112, "features"),
+        ("interaction_features", 112, "features"),
     ):
         save_tensor_file(
             inputs[name],

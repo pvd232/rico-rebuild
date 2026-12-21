@@ -30,7 +30,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         genept_identity,
         stage_id="fit_mil_genept_identity",
         inputs={**inputs, "source": acquisition.outputs["source"]},
-        outputs={"identity": artifact("priors/genept64.pt")},
+        outputs={"identity": artifact("priors/genept.pt")},
         input_roots="download",
         reuse="verified",
     )
@@ -39,7 +39,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         "model_mil_genept_source_rebuild",
         (acquisition, projection),
         estimator="identity",
-        outputs={"genept64": "identity"},
+        outputs={"genept": "identity"},
         gpu=True,
         seed=123561,
     )

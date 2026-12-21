@@ -31,7 +31,7 @@ def execute(
     """Train and independently confirm source-assembled or saved prepared inputs."""
     root = Path(root).resolve()
     if preset != "expanded":
-        raise ValueError("The published Family64 model uses the expanded preset")
+        raise ValueError("The published Family model uses the expanded preset")
     training_config = training_config or HopfieldTrainConfig(
         seed=seed, training_temperature=0.075
     )

@@ -1,4 +1,4 @@
-"""Persist separate control Family64 coordinates and control-cluster predictions."""
+"""Persist separate control Family coordinates and control-cluster predictions."""
 
 from __future__ import annotations
 
@@ -7,17 +7,17 @@ import json
 from viper.config import BuildConfig
 from viper.stages import StageContext, build, embed
 
+from rico.domain.control import (
+    ControlPredictorConfig,
+    build_control_prediction,
+    write_control_prediction,
+)
 from rico.domain.control_predictor import (
     build_control_components,
     build_control_shift_baselines,
 )
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.ctrl19_holdout import (
-    Ctrl19HoldoutConfig,
-    build_ctrl19_holdout,
-    write_ctrl19_holdout,
-)
 from rico.domain.mil.serialization import save_tensor_file
 from rico.priors.control import CONTROL_PRIOR_PENALTIES, fit_control_family
 
@@ -39,16 +39,16 @@ def control_family(context: StageContext[BuildConfig]) -> None:
     context.outputs["metadata"].write_text(json.dumps(receipt, indent=2) + "\n")
 
 
-@embed(config=Ctrl19HoldoutConfig)
-def control_distribution(context: StageContext[Ctrl19HoldoutConfig]) -> None:
+@embed(config=ControlPredictorConfig)
+def control_distribution(context: StageContext[ControlPredictorConfig]) -> None:
     """Cluster FIT cell coefficients and select the cluster predictor by TUNE KL divergence."""
-    result = build_ctrl19_holdout(
+    result = build_control_prediction(
         control_state=context.input_file("control_state"),
         perturbation_splits=context.input_file("partitions"),
-        family64=context.input_file("family"),
+        family=context.input_file("family"),
         config=context.config,
     )
-    write_ctrl19_holdout(
+    write_control_prediction(
         context.outputs["predictions"], context.outputs["metadata"], result
     )
 

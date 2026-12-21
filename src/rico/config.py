@@ -263,7 +263,7 @@ class ControlStateProjectionConfig(ViperBuildConfig):
 
 
 class MatchedControlTransportConfig(ViperBuildConfig):
-    """Configure GPU Sinkhorn matching in the ctrl19 state space."""
+    """Configure GPU Sinkhorn matching in the control state space."""
 
     whiten: bool = Field(
         default=True,
@@ -292,7 +292,7 @@ class MatchedControlTransportConfig(ViperBuildConfig):
     cost_scale: float = Field(
         default=1.0,
         gt=0.0,
-        description="Multiplier applied to squared ctrl19 distances.",
+        description="Multiplier applied to squared control distances.",
     )
     whitening_ridge: float = Field(
         default=1.0e-4,

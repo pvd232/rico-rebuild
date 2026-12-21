@@ -44,7 +44,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         interaction_identity,
         stage_id="fit_mil_interaction_identity",
         inputs={**inputs, "interactions": graph.outputs["graph"]},
-        outputs={"identity": artifact("priors/ppi112.pt")},
+        outputs={"identity": artifact("priors/interaction_features.pt")},
         input_roots="download",
         reuse="verified",
     )
@@ -53,7 +53,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         "model_mil_interaction_source_rebuild",
         (*downloads.values(), graph, projection),
         estimator="identity",
-        outputs={"ppi112": "identity"},
+        outputs={"interaction_features": "identity"},
         gpu=True,
     )
 

@@ -1,4 +1,4 @@
-"""Verify biological Family64 fitting and split alignment from rebuilt responses."""
+"""Verify biological Family fitting and split alignment from rebuilt responses."""
 
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ import torch
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import file_sha256
 from rico.identifiers import GeneCatalog, GeneIdentity
-from rico.priors.family64_alignment import align_family64
+from rico.priors.family_alignment import align_family
 from rico.stages.priors.family import fit_annotation_coordinates
 
 
@@ -106,7 +106,7 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
     assert not torch.equal(refit["family"][3:], result["family"][3:])
     family_path = tmp_path / "family.pt"
     torch.save(result, family_path)
-    aligned, identities = align_family64(
+    aligned, identities = align_family(
         torch.load(family_path, weights_only=True),
         {"fit": partitions.fit, "tune": partitions.tune, "hold": partitions.hold},
         catalog,

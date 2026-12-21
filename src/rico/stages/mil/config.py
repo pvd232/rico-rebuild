@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from pydantic import ConfigDict, Field, PositiveInt, model_validator
+from pydantic import ConfigDict, Field, PositiveInt, field_validator, model_validator
 from viper.config import EvalConfig, TrainConfig
 
 from rico.domain.mil.config import ResponseProxy
@@ -47,7 +47,7 @@ class MILTrainConfig(TrainConfig):
     ag_context: Literal["affine"] = "affine"
     program_enabled: Literal[True] = True
     heterograph_enabled: Literal[True] = True
-    identity_encoder: Literal["prepared_family64"] = "prepared_family64"
+    identity_encoder: Literal["prepared_family"] = "prepared_family"
     corum_annotation: Literal["off"] = "off"
     graph_annotation: Literal["off"] = "off"
     minimum_passes: int = Field(
@@ -69,6 +69,12 @@ class MILTrainConfig(TrainConfig):
     thresholds: TuneThresholds = TuneThresholds()
     selection_metric: Literal["pearson_delta"] = "pearson_delta"
     selection_split: Literal["tune"] = "tune"
+
+    @field_validator("identity_encoder", mode="before")
+    @classmethod
+    def read_published_encoder(cls, name: object) -> object:
+        """Preserve the meaning of the encoder in the published training recipe."""
+        return "prepared_family" if name == "prepared_family64" else name
 
     @model_validator(mode="after")
     def check_budget(self) -> Self:

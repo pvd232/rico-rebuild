@@ -97,7 +97,7 @@ def test_missing_source_fails_before_constructing_model_plan(tmp_path: Path):
 
 
 def test_mil_uses_shared_family_and_requires_download_ancestry():
-    """Keep the assembled Family64 and exclude HOLD truth from the training graph."""
+    """Keep the assembled Family and exclude HOLD truth from the training graph."""
     inputs = {
         name: input(name, path=f"inputs/{filename}", data_role=DataRole.TUNE)
         for name, filename in DATASET_FILES["mil"].items()
@@ -120,7 +120,7 @@ def test_mil_uses_shared_family_and_requires_download_ancestry():
         assert stage.spec.input_roots == "download"
     assert "benchmark_truth" not in training.spec.inputs
     assert "memberships" not in training.spec.inputs
-    assert "fit_family64" not in {stage.stage_id for stage in stages}
+    assert "fit_family" not in {stage.stage_id for stage in stages}
     assert "annotation_memberships" not in {stage.stage_id for stage in stages}
 
 

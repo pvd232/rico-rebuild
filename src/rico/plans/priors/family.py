@@ -67,14 +67,14 @@ def declare_family_fit(
     """Fit response coordinates from a gene-by-term matrix and FIT responses."""
     if set(inputs) != FAMILY_INPUTS:
         raise ValueError(
-            "Family64 requires the annotation matrix, metadata, catalog, response geometry and split"
+            "Family requires the annotation matrix, metadata, catalog, response geometry and split"
         )
     return stage(
         annotation_family,
-        stage_id="fit_main_family64",
+        stage_id="fit_main_family",
         config=FamilyFitConfig(device=device, penalty=penalty),
         inputs=inputs,
-        outputs={"family": artifact("family/main_family64.pt", "validation")},
+        outputs={"family": artifact("family/main_family.pt", "validation")},
         input_roots="download",
         reuse="verified",
     )

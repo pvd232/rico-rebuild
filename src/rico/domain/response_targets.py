@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rico.config import ResponseTargetBundleConfig
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.atlas import read_slim_atlas_metadata
+from rico.domain.control import ControlPredictionMetadata
 from rico.domain.control_programs import (
     ControlProgramBankMetadata,
     write_deterministic_npz,
@@ -24,7 +25,6 @@ from rico.domain.control_state import (
     PerturbationSplitOrder,
     read_perturbation_split_order,
 )
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutMetadata
 from rico.domain.gene_panels import ControlProgramPanel, ResponseProgramPanel
 from rico.domain.matched_control_residuals import MatchedControlResidualMetadata
 from rico.domain.response_programs import ResponseProgramBankMetadata
@@ -284,7 +284,7 @@ class ResponseTargetBaseMetadata(BaseModel):
     scoring_surface: Literal["global_control_log1p_cp10k_pearson_delta"] = (
         "global_control_log1p_cp10k_pearson_delta"
     )
-    training_surface: Literal["ctrl19_matched_fit_tune"] = "ctrl19_matched_fit_tune"
+    training_surface: Literal["control_matched_fit_tune"] = "control_matched_fit_tune"
     fit_perturbation_count: int = Field(gt=0)
     tune_perturbation_count: int = Field(gt=0)
     hold_perturbation_count: int = Field(gt=0)
@@ -322,14 +322,14 @@ class ResponseTargetBundleMetadata(BaseModel):
     scoring_surface: Literal["global_control_log1p_cp10k_pearson_delta"] = (
         "global_control_log1p_cp10k_pearson_delta"
     )
-    training_surface: Literal["ctrl19_matched_fit_tune"] = "ctrl19_matched_fit_tune"
+    training_surface: Literal["control_matched_fit_tune"] = "control_matched_fit_tune"
     model_consumers: tuple[Literal["hopfield", "mil"], ...] = (
         "hopfield",
         "mil",
     )
     training_array_sha256: dict[str, str]
     source_artifacts: tuple[SourceArtifactIdentity, ...] = Field(min_length=1)
-    ctrl19_holdout: Ctrl19HoldoutMetadata
+    control_prediction: ControlPredictionMetadata
     hold_shift_ridge: HoldShiftRidgeDiagnostics
 
 
@@ -388,12 +388,12 @@ class _GlobalTruth:
 
 @dataclass(frozen=True)
 class _Descriptors:
-    """Carry raw ctrl19 rows in benchmark split order."""
+    """Carry raw control rows in benchmark split order."""
 
     fit: np.ndarray
     tune: np.ndarray
     hold: np.ndarray
-    metadata: Ctrl19HoldoutMetadata
+    metadata: ControlPredictionMetadata
 
 
 def _read_json(path: Path) -> dict[str, object]:
@@ -672,7 +672,7 @@ def _load_matched_targets(
     metadata_path: Path,
     splits: PerturbationSplitOrder,
 ) -> _MatchedTargets:
-    """Load and validate the ordered fit/tune ctrl19-matched response targets."""
+    """Load and validate the ordered fit/tune control-matched response targets."""
     metadata = MatchedControlResidualMetadata.model_validate_json(
         metadata_path.read_text(encoding="utf-8")
     )
@@ -929,37 +929,37 @@ def _build_global_truth(
 
 def _read_descriptors(
     path: Path,
-    metadata: Ctrl19HoldoutMetadata,
+    metadata: ControlPredictionMetadata,
     splits: PerturbationSplitOrder,
 ) -> _Descriptors:
-    """Read and authenticate the S6 ctrl19 archive against its metadata."""
+    """Read and authenticate the S6 control archive against its metadata."""
     with np.load(path, allow_pickle=False) as archive:
         required = {
-            "ctrl19_fit",
-            "ctrl19_tune",
-            "ctrl19_hold",
+            "control_fit",
+            "control_tune",
+            "control_hold",
             "perts_fit",
             "perts_tune",
             "perts_hold",
         }
         observed_keys = set(archive.files)
         if not required.issubset(observed_keys):
-            raise ValueError("ctrl19 holdout archive lacks required arrays")
+            raise ValueError("control holdout archive lacks required arrays")
         if observed_keys != set(metadata.array_sha256):
-            raise ValueError("ctrl19 holdout archive differs from its metadata schema")
+            raise ValueError("control holdout archive differs from its metadata schema")
         for name, expected_sha256 in metadata.array_sha256.items():
             if typed_array_sha256(np.asarray(archive[name])) != expected_sha256:
-                raise ValueError(f"ctrl19 holdout array bytes changed: {name}")
+                raise ValueError(f"control holdout array bytes changed: {name}")
         observed = {
             split: tuple(np.asarray(archive[f"perts_{split}"]).astype(str).tolist())
             for split in ("fit", "tune", "hold")
         }
         if observed != {"fit": splits.fit, "tune": splits.tune, "hold": splits.hold}:
-            raise ValueError("ctrl19 perturbation order changed")
+            raise ValueError("control perturbation order changed")
         values = _Descriptors(
-            fit=np.asarray(archive["ctrl19_fit"], dtype=np.float32, order="C"),
-            tune=np.asarray(archive["ctrl19_tune"], dtype=np.float32, order="C"),
-            hold=np.asarray(archive["ctrl19_hold"], dtype=np.float32, order="C"),
+            fit=np.asarray(archive["control_fit"], dtype=np.float32, order="C"),
+            tune=np.asarray(archive["control_tune"], dtype=np.float32, order="C"),
+            hold=np.asarray(archive["control_hold"], dtype=np.float32, order="C"),
             metadata=metadata,
         )
     return values
@@ -969,30 +969,30 @@ def _validate_descriptor_dimensions(
     values: _Descriptors,
     splits: PerturbationSplitOrder,
 ) -> None:
-    """Validate ctrl19 split dimensions, metadata counts, and finite values."""
+    """Validate control split dimensions, metadata counts, and finite values."""
     if (
         values.fit.shape[1] != values.tune.shape[1]
         or values.fit.shape[1] != values.hold.shape[1]
     ):
-        raise ValueError("ctrl19 widths differ across splits")
+        raise ValueError("control widths differ across splits")
     if values.fit.shape[0] != len(splits.fit):
-        raise ValueError("ctrl19 fit rows differ from split order")
+        raise ValueError("control fit rows differ from split order")
     if values.tune.shape[0] != len(splits.tune):
-        raise ValueError("ctrl19 tune rows differ from split order")
+        raise ValueError("control tune rows differ from split order")
     if values.hold.shape[0] != len(splits.hold):
-        raise ValueError("ctrl19 hold rows differ from split order")
+        raise ValueError("control hold rows differ from split order")
     if values.fit.shape[1] != values.metadata.control_dimensions:
-        raise ValueError("ctrl19 width differs from its metadata")
+        raise ValueError("control width differs from its metadata")
     if (
         values.metadata.fit_rows != len(splits.fit)
         or values.metadata.tune_rows != len(splits.tune)
         or values.metadata.hold_rows != len(splits.hold)
     ):
-        raise ValueError("ctrl19 row counts differ from its metadata")
+        raise ValueError("control row counts differ from its metadata")
     if not all(
         np.isfinite(value).all() for value in (values.fit, values.tune, values.hold)
     ):
-        raise ValueError("ctrl19 rows must be finite")
+        raise ValueError("control rows must be finite")
 
 
 def _load_descriptors(
@@ -1000,8 +1000,8 @@ def _load_descriptors(
     metadata_path: Path,
     splits: PerturbationSplitOrder,
 ) -> _Descriptors:
-    """Load S6 ctrl19 rows whose hold values use no hold response."""
-    metadata = Ctrl19HoldoutMetadata.model_validate_json(
+    """Load S6 control rows whose hold values use no hold response."""
+    metadata = ControlPredictionMetadata.model_validate_json(
         metadata_path.read_text(encoding="utf-8")
     )
     values = _read_descriptors(path, metadata, splits)
@@ -1358,8 +1358,8 @@ def build_response_target_bundle(
     *,
     response_target_base: Path,
     response_target_base_metadata: Path,
-    ctrl19_holdout: Path,
-    ctrl19_holdout_metadata: Path,
+    control_prediction: Path,
+    control_prediction_metadata: Path,
     config: ResponseTargetBundleConfig,
 ) -> ResponseTargetBundle:
     """Add the S6 legal hold shift to the preliminary R5 target base."""
@@ -1413,8 +1413,8 @@ def build_response_target_bundle(
         hold=tuple(training_arrays["perts_hold"].astype(str).tolist()),
     )
     descriptors = _load_descriptors(
-        ctrl19_holdout,
-        ctrl19_holdout_metadata,
+        control_prediction,
+        control_prediction_metadata,
         splits,
     )
     hold_shift, ridge = _predict_hold_shift(
@@ -1430,8 +1430,8 @@ def build_response_target_bundle(
         _source_identity(
             "response_target_base_metadata", response_target_base_metadata
         ),
-        _source_identity("ctrl19_holdout", ctrl19_holdout),
-        _source_identity("ctrl19_holdout_metadata", ctrl19_holdout_metadata),
+        _source_identity("control_prediction", control_prediction),
+        _source_identity("control_prediction_metadata", control_prediction_metadata),
     )
     metadata = ResponseTargetBundleMetadata(
         bundle_id=_bundle_id(
@@ -1443,7 +1443,7 @@ def build_response_target_bundle(
         base_metadata=base_metadata,
         training_array_sha256=training_digests,
         source_artifacts=sources,
-        ctrl19_holdout=descriptors.metadata,
+        control_prediction=descriptors.metadata,
         hold_shift_ridge=ridge,
     )
     return ResponseTargetBundle(

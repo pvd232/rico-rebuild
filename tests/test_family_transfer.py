@@ -6,7 +6,7 @@ from viper.config import BuildConfig
 from viper.stages import StageContext
 
 from rico.identifiers import GeneCatalog, GeneIdentity
-from rico.priors.family64_alignment import FamilyCoordinates, align_family64
+from rico.priors.family_alignment import FamilyCoordinates, align_family
 from rico.stages.hopfield.inputs import assemble_inputs
 from tests.stage_inputs import LocalInput
 
@@ -28,7 +28,7 @@ def fixture() -> tuple[GeneCatalog, FamilyCoordinates, dict[str, list[str]]]:
 
 def test_canonical_alignment_and_scale():
     catalog, family, splits = fixture()
-    aligned, _ = align_family64(
+    aligned, _ = align_family(
         family, splits, catalog, supervised_partition="fit", scale=1.4
     )
     assert torch.equal(aligned["fit"], family["family"][[1]] * 1.4)
@@ -40,14 +40,14 @@ def test_reject_supervised_split_leakage():
     catalog, family, splits = fixture()
     family["fit_hgnc_ids"] = ["HGNC:1", "HGNC:3"]
     with pytest.raises(ValueError, match="FIT membership"):
-        align_family64(family, splits, catalog, supervised_partition="fit")
+        align_family(family, splits, catalog, supervised_partition="fit")
 
 
 def test_reject_overlapping_queries():
     catalog, family, splits = fixture()
     splits["hold"] = ["G1"]
     with pytest.raises(ValueError, match="overlapping"):
-        align_family64(family, splits, catalog, supervised_partition="fit")
+        align_family(family, splits, catalog, supervised_partition="fit")
 
 
 def test_split_names_are_supplied_separately():
@@ -57,9 +57,7 @@ def test_split_names_are_supplied_separately():
         "validation": splits["tune"],
         "test": splits["hold"],
     }
-    actual, _ = align_family64(
-        family, renamed, catalog, supervised_partition="training"
-    )
+    actual, _ = align_family(family, renamed, catalog, supervised_partition="training")
     assert torch.equal(actual["training"], family["family"][[1]])
 
 

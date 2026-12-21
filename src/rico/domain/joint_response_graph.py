@@ -1,8 +1,7 @@
-"""Joint relation-aware response graph; exact query-specific two-hop computation.
+"""Compute two-hop neighborhoods for each perturbation query.
 
-No legacy graph output is added. Inputs and donor exclusion reproduce the saved
-response64 / GenePT64 / Family64-KNN16 contract. Relation operators share the
-node states at each layer. Fixed FIT response values remain inference assets.
+Relation-specific layers share node states. The fixed FIT responses,
+GenePT embeddings and gene family coordinates provide those states.
 """
 
 from __future__ import annotations

@@ -11,12 +11,12 @@ Start with [model.py](model.py), which constructs the predictor, and
 |---|---|---|
 | Prepared inputs | [inputs.py](inputs.py) | Validate input hashes and axes; assemble split-specific tensors and graph neighborhoods. |
 | Cell teacher | [teacher.py](teacher.py) | Learn response coordinates from cell bags. |
-| Query | [query.py](query.py) | Project the 176-coordinate Family64/Interaction112 input into a 128-coordinate retrieval query. |
+| Query | [query.py](query.py) | Project the family and interaction features into a retrieval query. |
 | Donor retrieval | [retrieval.py](retrieval.py) | Learn query/donor similarity and relative prior weighting; retrieve donor response values. |
 | Graph neighborhoods | [graph_neighborhoods.py](graph_neighborhoods.py) | Assemble gene-centered relation edges and response seeds with query and hidden-donor exclusion. |
 | Graph encoding | [graph_encoder.py](graph_encoder.py), [graph.py](graph.py), [context.py](context.py) | Encode regulatory evidence, apply relation attention, and project graph context into the query network. |
 | Projection constraints | [spectral_constraints.py](spectral_constraints.py) | Bound singular values of regulatory evidence projections. |
-| Donor proxies | [inputs.py](inputs.py) | Build and validate Family64-derived graph donor proxies. |
+| Donor proxies | [inputs.py](inputs.py) | Build and validate Family-derived graph donor proxies. |
 | Gene programs | [programs.py](programs.py), [decoder.py](decoder.py) | Predict program activities and decode responses through the fixed response basis. |
 | Objective | [objective.py](../../loss/mil/objective.py), [reconstruction.py](../../loss/mil/reconstruction.py) | Compute predictor and reconstruction losses. |
 | Optimization | [optimization.py](optimization.py) | Define optimizer groups and apply parameter constraints. |

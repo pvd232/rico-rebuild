@@ -16,7 +16,7 @@ SOURCE_FILES = frozenset(
         "control_components",
         "dictionary",
         "family",
-        "ppi112",
+        "interaction_features",
         "genept",
         "regulatory",
         "signed_edges",

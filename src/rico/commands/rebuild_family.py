@@ -1,4 +1,4 @@
-"""Fit one Family64 model and supply its predictions to both RICO models."""
+"""Fit one Family model and supply its predictions to both RICO models."""
 
 import argparse
 from pathlib import Path
@@ -23,7 +23,7 @@ from rico.priors.supervised_family import BASE_RIDGE
 
 
 def execute(root: Path, source_inputs: Path, *, penalty: float = BASE_RIDGE) -> Path:
-    """Fit Family64 when the atlas pipeline already supplied the annotation matrix.
+    """Fit Family when the atlas pipeline already supplied the annotation matrix.
 
     The atlas pipeline needs the fitted file before it can assemble the
     control and response datasets. Return a single family pointer for it.
@@ -40,7 +40,7 @@ def execute(root: Path, source_inputs: Path, *, penalty: float = BASE_RIDGE) -> 
             root=root,
         )
     if result.status != "succeeded":
-        raise RuntimeError(f"Family64 fit failed at {result.path}")
+        raise RuntimeError(f"Family fit failed at {result.path}")
     path = result.path.parent / "source_inputs.json"
     write_references(path, {"family": result.outputs["family"].pointer})
     return path
@@ -54,7 +54,7 @@ def refit_shared_family(
     device: Literal["cpu", "cuda"],
     penalty: float = BASE_RIDGE,
 ) -> Path:
-    """Replace only the shared Family64 reference in two new source lists.
+    """Replace only the shared Family reference in two new source lists.
 
     The recovered MIL inputs include the six files used by Hopfield. Both
     lists retain the original response dictionary and control predictions.
@@ -74,7 +74,7 @@ def refit_shared_family(
     )
     study = experiment(
         # CPU and CUDA fit configurations need distinct immutable declarations.
-        experiment_id=f"shared_family64_full_annotations_{device}"
+        experiment_id=f"shared_family_full_annotations_{device}"
         + (
             ""
             if penalty == BASE_RIDGE

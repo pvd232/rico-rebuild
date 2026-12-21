@@ -19,7 +19,7 @@ from rico.stages.mil.components import apply_components
 
 @build(config=BuildConfig)
 def canonical_proxy_geometry(context: StageContext[BuildConfig]) -> None:
-    """Compute FIT-standardized Family64 cosine geometry for response-graph donor proxies."""
+    """Compute FIT-standardized Family cosine geometry for response-graph donor proxies."""
 
     manifest = read_manifest(context.input_file("manifest"))
     data = load_response_data(context.input_file("response_data"), manifest)

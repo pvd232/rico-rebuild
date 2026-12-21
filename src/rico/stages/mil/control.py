@@ -7,7 +7,7 @@ import torch
 from viper.config import EmbedConfig
 from viper.stages import StageContext, embed
 
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, _DistributionMLP
+from rico.domain.control import ControlPredictorConfig, _DistributionMLP
 from rico.domain.mil.inputs import load_tensor_input, read_manifest
 from rico.domain.mil.serialization import save_tensor_file
 
@@ -30,7 +30,7 @@ def predict_control_state(context: StageContext[EmbedConfig]) -> None:
     }
     # Only linear layers have a matrix weight. LayerNorm uses a vector.
     linear = [v for v in weights.values() if v.ndim == 2]
-    config = Ctrl19HoldoutConfig(
+    config = ControlPredictorConfig(
         device="cuda",
         refit_scope="fit_only",
         clusters=state["control"]["fit"].shape[1],

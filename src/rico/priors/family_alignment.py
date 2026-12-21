@@ -1,4 +1,4 @@
-"""Canonical, split-safe alignment of fitted Family64 coordinates."""
+"""Canonical, split-safe alignment of fitted Family coordinates."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class FamilyCoordinates(TypedDict):
     fit_hgnc_ids: list[str]
 
 
-def align_family64(
+def align_family(
     payload: FamilyCoordinates,
     split_symbols: Mapping[str, Sequence[str]],
     catalog: GeneCatalog,
@@ -36,11 +36,9 @@ def align_family64(
         or values.shape[0] != len(ids)
         or values.shape[1] not in (64, 128)
     ):
-        raise ValueError(
-            "Family64 requires unique canonical rows and 64 or 128 columns"
-        )
+        raise ValueError("Family requires unique canonical rows and 64 or 128 columns")
     if not torch.isfinite(values).all():
-        raise ValueError("Nonfinite Family64 values")
+        raise ValueError("Nonfinite Family values")
     labels = {
         label.casefold(): gene.hgnc_id
         for gene in catalog.genes
@@ -48,7 +46,7 @@ def align_family64(
     }
     known = {gene.hgnc_id for gene in catalog.genes}
     if not set(ids) <= known:
-        raise ValueError("Unknown canonical Family64 identities")
+        raise ValueError("Unknown canonical Family identities")
     lookup = {h: i for i, h in enumerate(ids)}
     canonical = {
         s: [labels[name.casefold()] for name in names]
@@ -62,7 +60,7 @@ def align_family64(
         fit_ids
     ):
         raise ValueError(
-            "Supervised Family64 FIT membership differs from the declared supervised partition"
+            "Supervised Family FIT membership differs from the declared supervised partition"
         )
     aligned = {
         s: values[[lookup[h] for h in rows]].clone() * scale

@@ -27,8 +27,8 @@ class TransportRecord(BaseModel):
 class TransportDiagnostics(TransportRecord):
     """Record the numerical state of one complete Sinkhorn execution."""
 
-    method: Literal["unbalanced_sinkhorn_ctrl19"] = Field(
-        default="unbalanced_sinkhorn_ctrl19",
+    method: Literal["unbalanced_sinkhorn_control"] = Field(
+        default="unbalanced_sinkhorn_control",
         description="Transport algorithm and cost space used for matching.",
     )
     epsilon: float = Field(
@@ -56,7 +56,7 @@ class TransportDiagnostics(TransportRecord):
     )
     whitening_ridge: float = Field(
         ge=0.0,
-        description="Diagonal ridge used to whiten ctrl19 on control cells.",
+        description="Diagonal ridge used to whiten control on control cells.",
     )
     control_cell_count: int = Field(
         gt=0,
@@ -153,7 +153,7 @@ class MatchedControlResidualMetadata(TransportRecord):
     )
     control_state_coefficients_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
-        description="Digest of the cellwise ctrl19 coordinates used as transport cost.",
+        description="Digest of the cellwise control coordinates used as transport cost.",
     )
     treated_means_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
@@ -197,7 +197,7 @@ class _SinkhornResult:
 
 @dataclass(frozen=True)
 class _ControlState:
-    """Carry validated cellwise ctrl19 coordinates and aligned identities."""
+    """Carry validated cellwise control coordinates and aligned identities."""
 
     coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
@@ -321,7 +321,7 @@ def _load_control_state(
     state_path: FileSource,
     metadata_path: Path | BinaryInput,
 ) -> _ControlState:
-    """Load and validate one complete cellwise ctrl19 artifact."""
+    """Load and validate one complete cellwise control artifact."""
     metadata = ControlStateMetadata.model_validate_json(metadata_path.read_bytes())
     state = _read_control_state_archive(state_path, metadata)
     _validate_control_state_shapes(state)
@@ -336,7 +336,7 @@ def _whiten_on_controls(
     *,
     ridge: float,
 ) -> np.ndarray:
-    """Center and whiten ctrl19 using only canonical control cells."""
+    """Center and whiten control using only canonical control cells."""
     controls = coefficients[control_mask]
     if controls.shape[0] == 0:
         raise ValueError("transport requires canonical control cells")

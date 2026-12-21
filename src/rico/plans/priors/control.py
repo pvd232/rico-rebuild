@@ -1,4 +1,4 @@
-"""Connect biological control priors to the separate Family64 and MLP fits."""
+"""Connect biological control priors to the separate Family and MLP fits."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from viper.authoring import StageDraft, StageInputDraft, stage
 
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
+from rico.domain.control import ControlPredictorConfig
 from rico.plans.mil import artifact
 from rico.stages.priors.control import (
     control_distribution,
@@ -19,7 +19,7 @@ from rico.stages.priors.control import (
 def declare_control_reconstruction(
     inputs: Mapping[str, StageInputDraft],
     *,
-    predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(device="cuda"),
+    predictor: ControlPredictorConfig = ControlPredictorConfig(device="cuda"),
 ) -> tuple[StageDraft, StageDraft, StageDraft, StageDraft]:
     """Predict control states and fit gene expression corrections on FIT.
 
@@ -39,11 +39,11 @@ def declare_control_reconstruction(
         raise ValueError("Control reconstruction input names differ")
     family = stage(
         control_family,
-        stage_id="fit_control_family64",
+        stage_id="fit_control_family",
         inputs={name: inputs[name] for name in names},
         outputs={
-            "family": artifact("control/family64.npz", "validation"),
-            "metadata": artifact("control/family64.json", "validation"),
+            "family": artifact("control/family.npz", "validation"),
+            "metadata": artifact("control/family.json", "validation"),
         },
         input_roots="download",
         reuse="verified",

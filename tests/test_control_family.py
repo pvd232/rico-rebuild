@@ -95,12 +95,12 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     torch.save(payload, geometry)
     priors = dict(reversed(list(priors.items())))
     second, _ = fit(priors=priors)
-    np.testing.assert_array_equal(first["family64_fit"], second["family64_fit"])
+    np.testing.assert_array_equal(first["family_fit"], second["family_fit"])
     np.testing.assert_array_equal(first["perts_hold"], ["T"])
     payload["state"]["family_target"] *= -1
     torch.save(payload, geometry)
     changed, _ = fit(priors=priors)
-    np.testing.assert_allclose(changed["family64_fit"], -first["family64_fit"])
+    np.testing.assert_allclose(changed["family_fit"], -first["family_fit"])
     obsolete = priors["gene_annotations"]
     np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 8810), np.float32))
     with pytest.raises(ValueError, match="6,766 binary"):

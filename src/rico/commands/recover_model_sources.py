@@ -178,6 +178,10 @@ def source_pins(root: Path, group: str) -> dict[str, Record]:
         BENCHMARK if model == "mil" else set()
     ):
         raise ValueError("Unexpected benchmark membership")
+    # The historical receipt identifies its original stage and output.
+    # Only the local input name changes when we recover that output.
+    if "ppi112" in pins:
+        pins["interaction_features"] = pins.pop("ppi112")
     excluded = {
         "mil": BENCHMARK,
         "hopfield": ATLAS,

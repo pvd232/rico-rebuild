@@ -16,10 +16,10 @@ import numpy as np
 import torch
 
 from rico.config import ResponseProgramBankConfig
+from rico.domain.control import ControlPredictorConfig, build_control_prediction
 from rico.domain.control_predictor import build_control_components
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, build_ctrl19_holdout
 from rico.domain.hopfield.asymmetric.training import fit_encoder
 from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inputs import (
@@ -50,7 +50,7 @@ from rico.stages.hopfield.config import (
     HopfieldEvalConfig,
     HopfieldTrainConfig,
 )
-from rico.stages.hopfield.family import FamilySelectionConfig, select_family64
+from rico.stages.hopfield.family import FamilySelectionConfig, select_family
 from rico.stages.hopfield.inference import (
     donor_memory,
     encode_queries,
@@ -211,11 +211,11 @@ def shared_inputs(
         write_json(output / "control_family.json", receipt)
     distribution_path = output / "control_distribution.npz"
     if not distribution_path.exists():
-        distribution = build_ctrl19_holdout(
+        distribution = build_control_prediction(
             control_state=control_state,
             perturbation_splits=partition_path,
-            family64=control_family,
-            config=Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only"),
+            family=control_family,
+            config=ControlPredictorConfig(device="cuda", refit_scope="fit_only"),
         )
         write_deterministic_npz(distribution_path, **distribution.arrays)
         write_json(
@@ -265,7 +265,7 @@ def hopfield_inputs(shared: dict[str, Path], output: Path) -> dict[str, Path]:
     files["split"] = output / "split.json"
     invoke(source_dataset, shared, files)
     selected = output / "selected_family.pt"
-    invoke(select_family64, files, {"family": selected}, FamilySelectionConfig())
+    invoke(select_family, files, {"family": selected}, FamilySelectionConfig())
     files["family"] = selected
     prepared = {"fit_data": output / "fit_data.pt", "queries": output / "queries.pt"}
     invoke(assemble_inputs, files, prepared)
@@ -348,7 +348,7 @@ def mil_inputs(
     inputs = shared.copy()
     for name, function, original in (
         ("genept", fit_genept_identity, "genept_archive"),
-        ("ppi112", fit_interaction_identity, "ppi_union"),
+        ("interaction_features", fit_interaction_identity, "ppi_union"),
     ):
         destination = output / f"{name}.pt"
         if not destination.exists():
