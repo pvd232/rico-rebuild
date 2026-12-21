@@ -42,7 +42,7 @@ path. Keep all three paths in the same VIPER workspace.
 
 ```bash
 recover_sources() {
-    RICO_GCS_TOKEN="$(gcloud auth print-access-token)" \
+    RICO_DATA_TOKEN="$(gcloud auth print-access-token)" \
         uv run --locked python -m rico.commands.recover_model_sources "$1"
 }
 HOPFIELD_SOURCES="$(recover_sources hopfield)"

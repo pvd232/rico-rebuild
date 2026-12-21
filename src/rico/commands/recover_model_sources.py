@@ -32,7 +32,7 @@ from rico.plans.model_inputs import write_references
 BUCKET = "mantra-mlfg-prod-uscentral1-8e7a"
 ORIGIN = HttpOrigin(scheme="https", host="storage.googleapis.com", port=443)
 CREDENTIAL = EnvSecretRef(
-    variable="RICO_GCS_TOKEN",
+    variable="RICO_DATA_TOKEN",
     header="authorization",
     prefix="Bearer ",
     authorized_origins=frozenset({ORIGIN}),
@@ -217,7 +217,11 @@ def recovery_stage(
 def execute(root: Path, group: str) -> Path:
     """Return new artifact pointers only after VIPER verifies every file."""
     pins = source_pins(root, group)
-    token = os.environ[CREDENTIAL.variable]
+    token = os.environ.get(CREDENTIAL.variable)
+    if not token:
+        raise ValueError(
+            f"Set {CREDENTIAL.variable} to read the archived RICO source files"
+        )
     with httpx.Client(
         headers={"Authorization": f"Bearer {token}"}, timeout=60
     ) as client:
@@ -248,7 +252,7 @@ class CachedReceipts:
 
 
 def main() -> None:
-    """Use a short-lived Google access token supplied through RICO_GCS_TOKEN."""
+    """Use a short-lived Google access token supplied through RICO_DATA_TOKEN."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "group",

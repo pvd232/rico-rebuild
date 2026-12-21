@@ -23,6 +23,14 @@ training reproduced its checkpoint bytes exactly. See the
 [Hopfield certification](HOPFIELD_CERTIFICATION.md) and
 [MIL certification](STRING112_CERTIFICATION.md).
 
+## Source access
+
+Use the locked environment with aria2c on PATH. The raw replay reads original
+provider files and the archived RICO measurements using RICO_DATA_TOKEN.
+Supply a short-lived Google access token through the process environment.
+The identity needs storage.objects.get on the pinned objects in the
+mantra-mlfg-prod-uscentral1-8e7a bucket. Keep the token out of study files.
+
 ## Choose an experiment
 
 The run command defaults to [the paper study](../configs/studies/paper.json).

@@ -39,7 +39,6 @@ from rico.domain.mil.source_inputs import assemble_mil_inputs
 from rico.domain.mil.teacher import ResidentCellPool
 from rico.domain.mil.training import TrainingRecipe, initialize_teacher, train
 from rico.domain.response_geometry import build_response_geometry
-from rico.loss.hopfield.objective import LossWeights
 from rico.metrics.pearson import pearson_delta_torch
 from rico.priors.control import fit_control_family
 from rico.priors.genept import fit_genept_identity
@@ -64,6 +63,7 @@ from rico.stages.hopfield.preparation import (
     response_teacher,
 )
 from rico.stages.hopfield.sources import response_dictionary, source_dataset
+from rico.stages.hopfield.training import calibration_weights
 from rico.stages.mil.config import MILTrainConfig, ResponseEvalConfig
 from rico.stages.mil.evaluation import evaluate_response
 from rico.stages.priors.family import fit_annotation_coordinates
@@ -257,7 +257,11 @@ def shared_inputs(
     }
 
 
-def hopfield_inputs(shared: dict[str, Path], output: Path) -> dict[str, Path]:
+def hopfield_inputs(
+    shared: dict[str, Path],
+    output: Path,
+    config: HopfieldTrainConfig = HopfieldTrainConfig(),
+) -> dict[str, Path]:
     """Assemble response-only donors and Family64 queries using the existing stages."""
     files = {
         name: output / f"{name}.pt"
@@ -271,13 +275,18 @@ def hopfield_inputs(shared: dict[str, Path], output: Path) -> dict[str, Path]:
     prepared = {"fit_data": output / "fit_data.pt", "queries": output / "queries.pt"}
     invoke(assemble_inputs, files, prepared)
     files.update(prepared)
-    for function, key, name in (
-        (donor_key_geometry, "keys", "keys.pt"),
-        (response_teacher, "teacher", "teacher.pt"),
-        (loss_calibration, "calibration", "calibration.json"),
+    for function, key, name, settings in (
+        (donor_key_geometry, "keys", "keys.pt", config.keys),
+        (response_teacher, "teacher", "teacher.pt", config.teacher),
+        (
+            loss_calibration,
+            "calibration",
+            "calibration.json",
+            HopfieldCalibrationConfig.from_training(config),
+        ),
     ):
         destination = output / name
-        invoke(function, files, {key: destination}, HopfieldCalibrationConfig())
+        invoke(function, files, {key: destination}, settings)
         files[key] = destination
     return files
 
@@ -302,7 +311,10 @@ def train_hopfield(
             files["teacher"], map_location="cuda", weights_only=True
         )["reference"]
         from_calibration = json.loads(files["calibration"].read_text())
-        weights = LossWeights(**from_calibration["weights"])
+        weights = calibration_weights(from_calibration, config)
+        for name, digest in from_calibration["input_sha256"].items():
+            if file_sha256(files[name]) != digest:
+                raise ValueError(f"Hopfield calibration belongs to different {name}")
         checkpoint, _, prediction, history = fit_encoder(
             data, key, reference, weights, queries, validation["truth"], config
         )
@@ -538,7 +550,11 @@ def main() -> None:
     if args.model in ("all", "hopfield"):
         directory = args.output / "artifacts/hopfield"
         directory.mkdir(parents=True, exist_ok=True)
-        files = hopfield_inputs(shared, directory)
+        files = hopfield_inputs(
+            shared,
+            directory,
+            HopfieldTrainConfig.model_validate(source["hopfield_config"]),
+        )
         files.update(test=test, scoring_truth=truth)
         for seed in (123457, 123458, 123459):
             if any(
