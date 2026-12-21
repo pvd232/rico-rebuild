@@ -14,6 +14,17 @@ from rico.priors.family64_alignment import align_family64
 from rico.stages.priors.family import fit_annotation_coordinates
 
 
+def _write_metadata(path: Path, catalog: Path, memberships: Path) -> None:
+    path.write_text(
+        json.dumps(
+            {
+                "source_hashes": {"catalog": file_sha256(catalog)},
+                "memberships_sha256": file_sha256(memberships),
+            }
+        )
+    )
+
+
 def test_original_family_joins_catalog_and_shares_all_model_coordinates(
     tmp_path: Path,
 ) -> None:
@@ -27,9 +38,6 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
     catalog_path = tmp_path / "catalog.json"
     catalog_path.write_text(catalog.model_dump_json())
     metadata = tmp_path / "metadata.json"
-    metadata.write_text(
-        json.dumps({"source_hashes": {"catalog": file_sha256(catalog_path)}})
-    )
     members = tmp_path / "members.npz"
     random = np.random.default_rng(9)
     matrix = random.integers(0, 2, (5, 6766)).astype(np.float32)
@@ -39,6 +47,7 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
         columns=[f"GO:{index:07d}" for index in range(6766)],
         matrix=matrix,
     )
+    _write_metadata(metadata, catalog_path, members)
     geometry = tmp_path / "geometry.pt"
     target = torch.from_numpy(random.normal(size=(3, 64)).astype(np.float32))
     torch.save(
@@ -72,9 +81,20 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
         columns=[f"GO:{index:07d}" for index in range(6766)],
         matrix=changed,
     )
+    with pytest.raises(ValueError, match="membership matrix"):
+        fit_annotation_coordinates(
+            memberships=query_members,
+            annotation_metadata=metadata,
+            catalog_path=catalog_path,
+            geometry=geometry,
+            partitions=partitions,
+            device="cpu",
+        )
+    query_metadata = tmp_path / "changed_queries.json"
+    _write_metadata(query_metadata, catalog_path, query_members)
     refit = fit_annotation_coordinates(
         memberships=query_members,
-        annotation_metadata=metadata,
+        annotation_metadata=query_metadata,
         catalog_path=catalog_path,
         geometry=geometry,
         partitions=partitions,
@@ -113,6 +133,7 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
         columns=columns,
         matrix=matrix,
     )
+    _write_metadata(metadata, catalog_path, members)
     with pytest.raises(ValueError, match="only HGNC and UniProt"):
         fit_annotation_coordinates(
             memberships=members,

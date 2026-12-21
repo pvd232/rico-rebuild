@@ -7,10 +7,11 @@ from pathlib import Path
 
 from viper import execution
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
-from viper.artifacts import artifact
+from viper.artifacts import artifact, artifact_reference
 from viper.authoring import plan
 from viper.roles import DataRole
 
+from rico.plans.atlas_foundation import K562_GWPS_REQUEST
 from rico.plans.model_inputs import write_references
 from rico.plans.source_foundation import declare_source_foundation_experiment
 from rico.repository import git_source_environment, read_git_source
@@ -34,6 +35,19 @@ def execute(
         atlas = artifact(pointer, root=root)
         if atlas.data_role != DataRole.TRAIN or atlas.name != "raw_atlas":
             raise ValueError("Expected the raw K562 training atlas")
+        # Verification of the producing run establishes which file it wrote.
+        # Check that this specific file is the K562 release used by the panel.
+        saved = artifact_reference(
+            pointer.run,
+            pointer.artifact,
+            root=root,
+            benchmark_result=pointer.benchmark_result,
+        )
+        if (saved.sha256, saved.bytes) != (
+            K562_GWPS_REQUEST.expected_body_sha256,
+            K562_GWPS_REQUEST.expected_body_bytes,
+        ):
+            raise ValueError("Saved atlas differs from K562 Figshare file 35773219")
     study = declare_source_foundation_experiment(
         experiment_id,
         source_catalog=root / source_catalog,

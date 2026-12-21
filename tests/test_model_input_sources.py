@@ -13,6 +13,7 @@ from viper.roles import DataRole
 
 from rico.commands import rebuild_hopfield_inputs, rebuild_source_foundation
 from rico.commands.rebuild_models import step
+from rico.plans.atlas_foundation import K562_GWPS_REQUEST
 from rico.plans.mil import declare_training_pipeline
 from rico.plans.model_inputs import (
     DATASET_FILES,
@@ -260,6 +261,14 @@ def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:
             rebuild_source_foundation, "artifact", return_value=atlas
         ) as resolve,
         patch.object(
+            rebuild_source_foundation,
+            "artifact_reference",
+            return_value=Mock(
+                sha256=K562_GWPS_REQUEST.expected_body_sha256,
+                bytes=K562_GWPS_REQUEST.expected_body_bytes,
+            ),
+        ),
+        patch.object(
             rebuild_source_foundation.execution,
             "run",
             return_value=Mock(
@@ -282,3 +291,40 @@ def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:
     for key, pointer in outputs.items():
         assert pointer.run == completed
         assert key == f"{pointer.artifact.stage_id}/{pointer.artifact.artifact_name}"
+
+
+@pytest.mark.parametrize("field", ["sha256", "bytes"])
+def test_atlas_reuse_rejects_another_file_before_building(
+    tmp_path: Path, field: str
+) -> None:
+    """Two runs can name their training output raw_atlas while holding different counts."""
+    saved = tmp_path / "atlas.json"
+    pointer = ArtifactPointer(
+        run=archived_pointers("hopfield")["responses"].run,
+        artifact=StageArtifactRef(
+            stage_id="download_k562_gwps", artifact_name="raw_atlas"
+        ),
+    )
+    saved.write_text(pointer.model_dump_json())
+    atlas = input("raw_atlas", path="inputs/k562/raw.h5ad", data_role=DataRole.TRAIN)
+    file = Mock(
+        sha256=K562_GWPS_REQUEST.expected_body_sha256,
+        bytes=K562_GWPS_REQUEST.expected_body_bytes,
+    )
+    setattr(file, field, "0" * 64 if field == "sha256" else 1)
+    with (
+        patch.object(rebuild_source_foundation, "artifact", return_value=atlas),
+        patch.object(
+            rebuild_source_foundation, "artifact_reference", return_value=file
+        ),
+        patch.object(rebuild_source_foundation.execution, "run") as run,
+        pytest.raises(ValueError, match="Figshare file"),
+    ):
+        rebuild_source_foundation.execute(
+            ROOT,
+            "reuse_k562_atlas",
+            raw_atlas=saved,
+            source_catalog=Path("configs/priors/source_catalog.json"),
+            uniprot_pins=Path("configs/priors/uniprot_feature_sources.json"),
+        )
+    run.assert_not_called()

@@ -46,6 +46,11 @@ def fit_annotation_coordinates(
     metadata = json.loads(annotation_metadata.read_bytes())
     if metadata["source_hashes"]["catalog"] != file_sha256(catalog_path):
         raise ValueError("Annotation metadata belongs to another gene catalog")
+    # Two matrices can have identical axes and different membership values.
+    # Only the matrix recorded alongside the source digests can inherit them.
+    membership_digest = file_sha256(memberships)
+    if metadata.get("memberships_sha256") != membership_digest:
+        raise ValueError("Annotation metadata does not describe this membership matrix")
     with (
         open_binary(memberships) as stream,
         np.load(stream, allow_pickle=False) as archive,
@@ -94,7 +99,7 @@ def fit_annotation_coordinates(
         "hgnc_ids": canonical,
         "fit_hgnc_ids": canonical[: len(partitions.fit)],
         "catalog_file_sha256": file_sha256(catalog_path),
-        "memberships_sha256": file_sha256(memberships),
+        "memberships_sha256": membership_digest,
         "geometry_sha256": file_sha256(geometry),
         "annotation_source_hashes": annotations.source_hashes,
         "receipt": receipt,

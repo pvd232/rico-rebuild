@@ -9,7 +9,7 @@ from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
 from rico.domain.identifiers import UniProtFeatureRequestManifest
-from rico.hashing import sha256_bytes
+from rico.hashing import sha256_bytes, sha256_file
 from rico.identifiers import GeneCatalog
 from rico.priors.gene_annotations import COLUMN_COUNTS, GeneAnnotations
 from rico.priors.uniprot import UniProtFeatureSourceIndex, parse_uniprot_feature_rows
@@ -93,6 +93,13 @@ def gene_annotations(context: StageContext[BuildConfig]) -> None:
         matrix=result.matrix,
     )
     context.outputs["metadata"].write_text(
-        json.dumps({"columns": counts, "source_hashes": result.source_hashes}, indent=2)
+        json.dumps(
+            {
+                "columns": counts,
+                "source_hashes": result.source_hashes,
+                "memberships_sha256": sha256_file(context.outputs["memberships"]),
+            },
+            indent=2,
+        )
         + "\n"
     )

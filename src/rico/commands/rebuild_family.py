@@ -71,10 +71,8 @@ def refit_shared_family(
         raise ValueError("The annotation and model gene catalogs differ")
     matrix, family = declare_annotation_family(priors, sources, device=device)
     study = experiment(
-        experiment_id="shared_family64_full_annotations",
-        # The original declaration used a different annotation stage ID.
-        # VIPER retains the immutable declaration for each experiment version.
-        version=2,
+        # CPU and CUDA fit configurations need distinct immutable declarations.
+        experiment_id=f"shared_family64_full_annotations_{device}",
         variants=(
             variant(
                 "canonical", stages=(matrix, family), estimator=family.outputs["family"]
