@@ -41,6 +41,7 @@ PAIRS = (
     ("control", "control_noise"),
     ("base", "joint_noise"),
     ("base", "learned"),
+    ("base", "direct"),
     ("hop_response", "prior_response"),
     ("hop_control", "prior_control"),
     ("hop_control", "hop_response"),
@@ -83,6 +84,18 @@ def collect(bundle: ZipFile, split: str, count: int) -> dict[str, np.ndarray]:
         }
     for arm, m in result.items():
         np.testing.assert_allclose(m.mean(), audit["means"][split][arm], atol=1e-7)
+    # Post hoc timing diagnostic. Compare trajectories before attributing
+    # a difference in scores to the epoch at which weights were retained.
+    with ZipFile(ROOT / "archives/mask.zip") as mask:
+        early = arrays(mask, f"mask/{split}.npz", names)
+        result["direct"] = np.stack([early[f"direct_{s}"] for s in MIL])
+        for s in MIL:
+            before = json.loads(mask.read(f"mask/direct_{s}/training.json"))
+            now = json.loads(bundle.read(f"final/base_{s}/training.json"))
+            for x, y in zip(before["history"][:9], now["history"], strict=True):
+                x.pop("pass_seconds")
+                y.pop("pass_seconds")
+                assert x == y
     with ZipFile(ROOT / "archives/graph.zip") as graph:
         old = arrays(graph, f"graph/{split}.npz", names)
         result["control_noise"] = np.stack([old[f"control_noise_{s}"] for s in MIL])

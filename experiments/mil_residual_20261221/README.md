@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[Matched graph and identity comparisons](FINAL.md) · At epoch nine, frozen Response64 scored **0.630340** on HOLD, trainable Response64 scored **0.630275** and frozen Control64 scored **0.626490**. Includes both two-step Hopfield fits.
+
 [FIT support and ridge removals](MASK.md) · Masking unsupported features recovered **0.008557** HOLD Pearson Δ for the dynamic graph. The simpler ridge-free MIL model scored **0.629770**.
 
 [Two-step annotation encoder](TWO_STEP.md) · The learned map selected on TUNE scored **0.630274** on HOLD against **0.630396** for the ridge reference. The variant removing the remaining ridge fits also changed graph learning and loss scaling.
