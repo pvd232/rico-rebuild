@@ -62,3 +62,22 @@ For each selected checkpoint, zero the 403 weight rows in a copy of the matrix a
 | Clean | 0.5506 | 0.0324 | 77.79% |
 
 This identifies a source of coordinate drift. It does not establish the effect on prediction. No rescoring or reselection used the modified weights. A follow-up can freeze the 403 rows at zero from initialization while retaining every annotation column. Independently, the clean arm changed the coefficient-loss multiplier from 12.6672 to 267.5270, a factor of 21.12. Match the effective scale in a separate contrast to isolate the effect of the auxiliary losses.
+
+## Results on December 21, 2026
+
+The TUNE lock selected **supervised** at 12:15:45 UTC before HOLD scoring began. Every selected checkpoint reproduced its TUNE predictions within the specified tolerances. The additive control shift was zero on every split in all 15 checkpoints. The training and evaluation scripts ran directly outside VIPER. Seeds 123464, 123465 and 123466 contribute equally to each mean. Each seed supplies one model. We averaged scores across seeds and never combined their predictions.
+
+| Model | TUNE | HOLD | HOLD change vs reference | Paired 95% interval |
+|---|---:|---:|---:|---:|
+| Original ridge with residual reliability | 0.667906 | 0.630396 | — | — |
+| Frozen two-step map | 0.667825 | 0.630478 | +0.000082 | [−0.000084, +0.000261] |
+| Learned map | 0.668177 | 0.630416 | +0.000020 | [−0.000259, +0.000321] |
+| **Learned with FIT supervision** | **0.668591** | **0.630274** | −0.000122 | [−0.000497, +0.000256] |
+| Add dynamic graph proxies | 0.662972 | 0.621097 | −0.009299 | [−0.014081, −0.004848] |
+| Remove remaining ridge fits and control conditioning | 0.663819 | 0.621508 | −0.008888 | [−0.013952, −0.004242] |
+
+The main annotation ridge can be replaced with two gradient steps and joint student training while retaining a similar score in this experiment. The selected model beat the reference on 164 of 272 HOLD perturbations, but larger losses elsewhere left its mean slightly lower in all three seeds. Its paired interval crosses zero. The experiment establishes neither superiority nor formal equivalence. The frozen map's slightly higher observed HOLD score does not change the choice.
+
+The selected model still uses the auxiliary control predictor, process initialization and variable-projection reconstruction. Only the final arm removes all three. Its weaker result follows a similar drop in the preceding dynamic graph comparison. The next controlled test would keep the graph fixed while removing those components one at a time. Retain the original reference and label this as an exploratory comparison on the existing split.
+
+Run `python step_report.py` here to regenerate [the score summary](step.json) from [the archive](archives/step.zip). The archive includes the locked selection, training histories, run specifications, paired per-perturbation scores and transfer hashes. The reference arrays agree exactly with [the graph study](archives/graph.zip). The private checkpoint bundles were verified on the scoring VM and again locally. The archive SHA-256 is `c6c6203b86ace7531e319365e3d47806ad15f7f2bc53ed7662cd17999717777b`.

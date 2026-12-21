@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[Two-step annotation encoder](TWO_STEP.md) · The learned map selected on TUNE scored **0.630274** on HOLD against **0.630396** for the ridge reference. The variant removing the remaining ridge fits also changed graph learning and loss scaling.
+
 [Graph and donor-reliability follow-up](GRAPH.md) · Estimating noise outside the decoder raised mean HOLD Pearson Δ to **0.630396** for Response64 and **0.627072** for Control64.
 
 [Original four-model comparison](FOUR.md) · MIL Response64 reached **0.629966** mean HOLD Pearson Δ after joint training and donor reliability weighting. The sections below document the earlier inference-only experiment.
