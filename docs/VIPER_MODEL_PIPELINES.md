@@ -20,9 +20,58 @@ Stage functions own declared file access and persistence. Numerical modules own
 tensor computation. Registered metrics compute measurements from tensors or
 prediction artifacts. Commands create execution environments and submit plans.
 
-The design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/a6bc9452a04796fa17397896903bdc13e8afd8bb/docs/how-to/stages.md)
+## Recover the historical model inputs with modern VIPER
+
+Use this path to check the migration against historical RICO. The recovered
+Family64 coordinates use the historical annotation vocabulary. A run with
+6,766 annotations requires a new Family64 fit and downstream assembly.
+
+Each checked-in reference in `configs/inputs/control_comparison_*.json`
+pins a run by file length and SHA-256. The recovery command verifies that
+record, the successful attempt, and the producer stage in sequence. It checks
+the declared output path and data role against the saved file, then gives
+VIPER the archived URL, length and SHA-256. The frozen request version lists
+the run, attempt and stage hashes followed by the stage ID and output name.
+The new provenance graph begins at the download of the archived file.
+The historical records document the computations before that boundary.
+
+Run from a clean checkout with the source and `uv.lock` committed. The active
+Google account needs read access to the archive. Pass a short-lived token to
+the recovery process alone. Each invocation prints its own `source_inputs.json`
+path. Keep all three paths in the same VIPER workspace.
+
+```bash
+recover_sources() {
+    RICO_GCS_TOKEN="$(gcloud auth print-access-token)" \
+        uv run --locked python -m rico.commands.recover_model_sources "$1"
+}
+HOPFIELD_SOURCES="$(recover_sources hopfield)"
+MIL_SOURCES="$(recover_sources mil)"
+BENCHMARK_SOURCES="$(recover_sources benchmark)"
+```
+
+The Hopfield group contains the six shared files. The MIL group includes
+those six and nine additional files. The benchmark group has its own
+download run for the HOLD split and truth. Supply its pointer file separately
+to both commands. The dataset stages receive no HOLD outcomes.
+
+```bash
+uv run --locked python -m rico.commands.rebuild_hopfield_inputs \
+    --source-inputs "$HOPFIELD_SOURCES" --benchmark-inputs "$BENCHMARK_SOURCES"
+uv run --locked python -m rico.commands.rebuild_mil_inputs \
+    --source-inputs "$MIL_SOURCES" --benchmark-inputs "$BENCHMARK_SOURCES"
+```
+
+Both assembly commands target an L4 and print a `model_inputs.json` path. To
+reconstruct HOLD truth from the original cells, recover `hopfield-atlas`
+instead of `hopfield` and omit `--benchmark-inputs` on the Hopfield command.
+This adds the control-state projection and about 13 GB of atlas downloads.
+
+## Historical stage documentation
+
+The original design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/a6bc9452a04796fa17397896903bdc13e8afd8bb/docs/how-to/stages.md)
 and [metric guide](https://github.com/pvd232/viper/blob/a6bc9452a04796fa17397896903bdc13e8afd8bb/docs/how-to/metrics-and-benchmarks.md).
-The repository dependency remains pinned to that Viper revision.
+The active VIPER revision is pinned in `pyproject.toml` and `uv.lock`.
 
 ## MIL artifact graph
 

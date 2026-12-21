@@ -102,11 +102,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--source-inputs", type=Path, required=True)
-    parser.add_argument("--benchmark-inputs", type=Path, help="Reuse the independent benchmark split and truth instead of loading the atlases.")
+    parser.add_argument(
+        "--benchmark-inputs",
+        type=Path,
+        help="Reuse the independent benchmark split and truth instead of loading the atlases.",
+    )
     args = parser.parse_args()
     benchmark = None
     if args.benchmark_inputs is not None:
-        benchmark = resolve_inputs(args.root / args.benchmark_inputs, root=args.root, expected={"benchmark_split", "benchmark_truth"})
+        benchmark = resolve_inputs(
+            args.root / args.benchmark_inputs,
+            root=args.root,
+            expected={"benchmark_split", "benchmark_truth"},
+        )
     print(execute(args.root, args.source_inputs, benchmark_inputs=benchmark))
 
 

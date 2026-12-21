@@ -17,14 +17,22 @@ from rico.plans.model_inputs import DATASET_FILES, resolve_inputs
 from rico.repository import git_source_environment, read_git_source
 
 
-def execute(root: Path, source_inputs: Path, *, benchmark_inputs: Path | None = None) -> Path:
+def execute(
+    root: Path, source_inputs: Path, *, benchmark_inputs: Path | None = None
+) -> Path:
     """Reuse completed measurements and publish model references with their actual output roles."""
     root = root.resolve()
     inputs = resolve_inputs(root / source_inputs, root=root)
     if benchmark_inputs is not None:
         if set(inputs) != SOURCE_FILES:
             raise ValueError("Separate MIL sources must contain only the model inputs")
-        inputs.update(resolve_inputs(root / benchmark_inputs, root=root, expected={"benchmark_split","benchmark_truth"}))
+        inputs.update(
+            resolve_inputs(
+                root / benchmark_inputs,
+                root=root,
+                expected={"benchmark_split", "benchmark_truth"},
+            )
+        )
     if set(inputs) != SOURCE_FILES | {"benchmark_split", "benchmark_truth"}:
         raise ValueError(
             "MIL reconstruction requires source builds and independent benchmark truth"
@@ -89,9 +97,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--source-inputs", type=Path, required=True)
-    parser.add_argument("--benchmark-inputs", type=Path, help="Separate VIPER pointers for the independent benchmark split and truth.")
+    parser.add_argument(
+        "--benchmark-inputs",
+        type=Path,
+        help="Separate VIPER pointers for the independent benchmark split and truth.",
+    )
     args = parser.parse_args()
-    print(execute(args.root, args.source_inputs, benchmark_inputs=args.benchmark_inputs))
+    print(
+        execute(args.root, args.source_inputs, benchmark_inputs=args.benchmark_inputs)
+    )
 
 
 if __name__ == "__main__":

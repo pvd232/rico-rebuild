@@ -163,6 +163,9 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
         name: input(name, path=f"inputs/{name}", data_role=DataRole.TRAIN)
         for name in json.loads(source.read_bytes())
     }
+    if reuse_truth:
+        for name in ("raw_atlas", "slim_atlas", "control_state"):
+            del declared[name]
     reference = current["responses"].run
     with (
         patch.object(rebuild_hopfield_inputs, "resolve_inputs", return_value=declared),
