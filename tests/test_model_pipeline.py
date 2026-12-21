@@ -12,92 +12,90 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 from viper import execution
-from viper.authoring import RunPlanDraft
+from viper.artifact_values import Artifact, ArtifactPointer, StageArtifactRef
+from viper.authoring import ExperimentDraft, RunPlanDraft
+from viper.benchmark import _SavedInput
+from viper.roles import DataRole
 
-from rico.commands import model_pipeline, model_prediction, rebuild_models
+from rico.commands import (
+    model_pipeline,
+    model_prediction,
+    rebuild_models,
+    rebuild_response_sources,
+    recover_model_sources,
+)
 from rico.commands.model_prediction import evaluate
-from rico.plans.model_inputs import read_references
+from rico.plans.model_inputs import read_references, write_references
+from tests.stage_inputs import LocalInput
+from tests.test_model_input_sources import archived_pointers
+
+
+class FixtureRuns:
+    """Build real VIPER plans with saved output references in place of downloads and fits."""
+
+    def __init__(self) -> None:
+        self.reference = archived_pointers("mil")["response_data"].run
+        self.captured: list[ExperimentDraft] = []
+        self.roles: dict[tuple[str, str], DataRole] = {}
+
+    def pointer(self, stage: str, name: str) -> ArtifactPointer:
+        return ArtifactPointer(
+            run=self.reference,
+            artifact=StageArtifactRef(stage_id=stage, artifact_name=name),
+        )
+
+    def recover(self, root: Path, group: str) -> Path:
+        path = root / "recovered" / f"{group}.json"
+        pins = recover_model_sources.source_pins(root, group)
+        write_references(
+            path, {name: self.pointer("recover_rico_sources", name) for name in pins}
+        )
+        return path
+
+    def artifact(self, pointer: ArtifactPointer, *, root: Path) -> Artifact:
+        """Preserve the producer, output name and role when a consumer renames a file."""
+        ref = pointer.artifact
+        path = f"inputs/{ref.stage_id}/{ref.artifact_name}"
+        saved = _SavedInput(
+            run=pointer.run,
+            artifact=ref,
+            path=path,
+            data_role=self.roles.get((ref.stage_id, ref.artifact_name), DataRole.TRAIN),
+        )
+        return Artifact(saved, "fixture", LocalInput(root / path))
+
+    def execute(self, plan: RunPlanDraft, *, root: Path) -> SimpleNamespace:
+        self.captured.append(plan.experiment)
+        stages = plan.experiment.variants[plan.variant].stages
+        outputs = {}
+        for stage_id, stage in stages.items():
+            for name, output in stage.spec.outputs.items():
+                self.roles[stage_id, name] = output.data_role
+                outputs[name] = self.artifact(self.pointer(stage_id, name), root=root)
+        path = root / "experiments" / plan.experiment.experiment_id / "resolved.yaml"
+        return SimpleNamespace(
+            status="succeeded", path=path, reference=self.reference, outputs=outputs
+        )
 
 
 @pytest.mark.parametrize("refit", (False, True))
 def test_original_source_commands_connect_and_resume_without_training(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, refit: bool
 ) -> None:
-    """Construct every native graph, check final bindings, and reuse completed commands."""
-    from viper.benchmark import RunArtifactDraft
-    from viper.references import GcsFileRef, GitFileRef, GitSource, ResolvedRunRef
-    from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
-
-    from rico.commands import (
-        rebuild_control,
-        rebuild_control_programs,
-        rebuild_hopfield_dictionary,
-        rebuild_interactions,
-        rebuild_mil_depmap,
-        rebuild_mil_genept,
-        rebuild_mil_interaction,
-        rebuild_mil_process,
-        rebuild_mil_regulation,
-        rebuild_mil_regulatory_evidence,
-        rebuild_response_sources,
-        rebuild_source_foundation,
-    )
-
+    """Follow the prepared and refitted control banks through both dataset declarations."""
     repository = Path(__file__).parents[1]
     shutil.copytree(repository / "configs", tmp_path / "configs")
-    source = GitSource(
-        repository="https://github.com/pvd232/rico-rebuild", commit="a" * 40
+    shutil.copyfile(repository / "uv.lock", tmp_path / "uv.lock")
+    runs = FixtureRuns()
+    captured = runs.captured
+    monkeypatch.setattr("rico.repository.resolve_root", Mock(return_value=repository))
+    monkeypatch.setattr(recover_model_sources, "execute", runs.recover)
+    monkeypatch.setattr("rico.plans.model_inputs.artifact", runs.artifact)
+    monkeypatch.setattr(
+        "rico.commands.rebuild_control_programs.artifact", runs.artifact
     )
-    env = LocalEnvSpec(
-        compute=CPUComputeSpec(),
-        lockfile=GitFileRef(
-            repository=source.repository, commit=source.commit, path="pyproject.toml"
-        ),
-        python_env=observe_python_env(),
-    )
-    # Only the commands that construct a runtime need an environment fixture.
-    commands = (
-        rebuild_source_foundation,
-        rebuild_response_sources,
-        rebuild_control,
-        rebuild_control_programs,
-        rebuild_hopfield_dictionary,
-        rebuild_interactions,
-        rebuild_mil_depmap,
-        rebuild_mil_genept,
-        rebuild_mil_interaction,
-        rebuild_mil_process,
-        rebuild_mil_regulation,
-        rebuild_mil_regulatory_evidence,
-    )
-    for command in commands:
-        monkeypatch.setattr(
-            command, "build_environment", Mock(return_value=(source, env))
-        )
-    captured = []
-
-    def execute(plan: RunPlanDraft, *, repository_root: Path) -> SimpleNamespace:
-        """Retain graph declarations while substituting only external execution."""
-        captured.append(plan.experiment)
-        relative = f"experiments/{plan.experiment.experiment_id}/runs/canonical/fixture/resolved.yaml"
-        path = repository_root / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("{}")
-        reference = ResolvedRunRef(
-            sha256="a" * 64,
-            bytes=2,
-            stored_at=GcsFileRef(
-                bucket="fixture",
-                prefix="viper",
-                owner="owner",
-                workspace="rico",
-                revision="b" * 64,
-                path=relative,
-            ),
-        )
-        return SimpleNamespace(status="succeeded", path=path, reference=reference)
-
-    monkeypatch.setattr(execution, "run", execute)
+    monkeypatch.setattr(rebuild_response_sources, "artifact", runs.artifact)
+    monkeypatch.setattr(execution, "run", runs.execute)
     result = model_pipeline.run(tmp_path, "fixture_run", refit_control_programs=refit)
     indexed = json.loads(result.read_bytes())
     mil = read_references(Path(indexed["model_inputs"]["mil"]))
@@ -114,14 +112,14 @@ def test_original_source_commands_connect_and_resume_without_training(
     }
     assert mil["benchmark_truth"] == hopfield["benchmark_truth"]
     graphs = {
-        experiment.experiment_id: experiment.variants["canonical"].stages
+        experiment.experiment_id: next(iter(experiment.variants.values())).stages
         for experiment in captured
     }
     assembly = graphs["model_mil_1703_source_rebuild"]["build_mil_dataset"].spec
     correction = assembly.inputs["control_components"]
     interactions = assembly.inputs["ppi112"]
-    assert isinstance(correction, RunArtifactDraft)
-    assert isinstance(interactions, RunArtifactDraft)
+    assert isinstance(correction, _SavedInput)
+    assert isinstance(interactions, _SavedInput)
     assert correction.artifact.artifact_name == "zero"
     assert interactions.artifact.stage_id == "fit_mil_interaction_identity"
     string = graphs["model_mil_interaction_source_rebuild"]
@@ -135,10 +133,25 @@ def test_original_source_commands_connect_and_resume_without_training(
     ].spec
     ppi = control.inputs["ppi_spectral"]
     corum = control.inputs["corum"]
-    assert isinstance(ppi, RunArtifactDraft) and isinstance(corum, RunArtifactDraft)
+    assert isinstance(ppi, _SavedInput) and isinstance(corum, _SavedInput)
     assert ppi.artifact.stage_id == "compress_ppi_spectral"
     assert corum.artifact.stage_id == "compress_corum"
     assert ("model_control_program_source_rebuild" in graphs) == refit
+    membership = control.inputs["gene_annotations"]
+    assert isinstance(membership, _SavedInput)
+    assert membership.artifact.stage_id == "build_gene_annotations"
+    for name, stage_id in {
+        "depmap": "build_mil_depmap_relation",
+        "genept": "fit_mil_genept_identity",
+        "process": "build_mil_process_exposures",
+        "regulatory": "build_mil_regulatory_evidence",
+        "signed_edges": "build_mil_curated_regulation",
+        "unsigned_edges": "build_mil_curated_regulation",
+        "dictionary": "fit_hopfield_dictionary",
+    }.items():
+        value = assembly.inputs[name]
+        assert isinstance(value, _SavedInput)
+        assert value.artifact.stage_id == stage_id
     before = len(captured)
     model_pipeline.run(
         tmp_path, "fixture_run", resume=True, refit_control_programs=refit
@@ -241,7 +254,7 @@ def test_prediction_checks_checkpoint_before_forward_and_keeps_truth_separate(
     """A hash mismatch or existing output fails before a model is called."""
     checkpoint = tmp_path / "model.pt"
     checkpoint.write_bytes(b"fixture")
-    settings = {
+    settings: dict[str, object] = {
         "model": "mil",
         "checkpoint": str(checkpoint),
         "checkpoint_sha256": "wrong",
