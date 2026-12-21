@@ -73,6 +73,11 @@ class CellQcConfig(ViperBuildConfig):
 class SlimAtlasConfig(ViperBuildConfig):
     """Configure the canonical reduced H5AD written from selected cells."""
 
+    chunk_size: int = Field(
+        default=2048,
+        gt=0,
+        description="Maximum number of raw cells read per normalization block.",
+    )
     target_sum: float = Field(
         default=10_000.0,
         gt=0.0,

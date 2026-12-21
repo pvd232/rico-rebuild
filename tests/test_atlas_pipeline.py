@@ -350,7 +350,7 @@ def test_sparse_and_dense_atlases_preserve_the_same_axes(tmp_path: Path) -> None
             LocalInput(path),
             selection,
             path.with_suffix(".slim.h5ad"),
-            SlimAtlasConfig(),
+            SlimAtlasConfig(chunk_size=4),
         )
     expected = ad.read_h5ad(dense.with_suffix(".slim.h5ad"))
     actual = ad.read_h5ad(csr.with_suffix(".slim.h5ad"))
@@ -359,3 +359,27 @@ def test_sparse_and_dense_atlases_preserve_the_same_axes(tmp_path: Path) -> None
     assert expected.obs.equals(actual.obs)
     assert expected.var.equals(actual.var)
     np.testing.assert_allclose(cast(Any, actual.X).toarray(), expected.X, rtol=1e-6)
+
+
+def test_normalization_skips_empty_chunks_and_keeps_the_partial_tail(
+    tmp_path: Path,
+) -> None:
+    raw = tmp_path / "raw.h5ad"
+    counts = _write_raw_atlas(raw)
+    indices = (0, 2, 6, 9)
+    record = calculate_cell_qc(raw).model_copy(
+        update={
+            "selected_indices": indices,
+            "selected_cells": len(indices),
+            "selected_cell_ids": tuple(counts.obs_names[list(indices)]),
+        }
+    )
+    slim = tmp_path / "slim.h5ad"
+    build_slim_atlas(raw, record, slim, SlimAtlasConfig(chunk_size=3))
+    observed = ad.read_h5ad(slim)
+    expected = np.asarray(counts.X)[list(indices)].copy()
+    expected *= (10_000 / expected.sum(axis=1, dtype=np.float64)).astype(np.float32)[
+        :, None
+    ]
+    np.testing.assert_array_equal(observed.X, np.log1p(expected))
+    assert tuple(observed.obs_names) == record.selected_cell_ids

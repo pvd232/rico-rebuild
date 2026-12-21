@@ -511,7 +511,7 @@ def _fit_control_variability(
         span=policy.span,
         subset=False,
         inplace=False,
-        check_values=True,
+        check_values=False,  # Raw counts passed the integer check above.
     )
     if statistics is None:
         raise RuntimeError("Scanpy did not return highly-variable-gene statistics")
