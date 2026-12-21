@@ -33,13 +33,14 @@ def execute(
     """Assemble model inputs, reusing supplied benchmark truth without rebuilding it."""
     root = root.resolve()
     inputs = resolve_inputs(root / source_inputs, root=root)
-    stages: tuple[StageDraft, ...] = declare_hopfield_source_pipeline(inputs)
     if benchmark_inputs is not None:
         if set(benchmark_inputs) != {"benchmark_split", "benchmark_truth"} or any(
             value.data_role != DataRole.BENCHMARK for value in benchmark_inputs.values()
         ):
             raise ValueError("Saved benchmark inputs require split and truth artifacts")
-        stages = (stages[0],)
+    stages: tuple[StageDraft, ...] = declare_hopfield_source_pipeline(
+        inputs, rebuild_truth=benchmark_inputs is None
+    )
     study = experiment(
         experiment_id="model_hopfield_1703_source_rebuild",
         variants=(
@@ -101,8 +102,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--source-inputs", type=Path, required=True)
+    parser.add_argument("--benchmark-inputs", type=Path, help="Reuse the independent benchmark split and truth instead of loading the atlases.")
     args = parser.parse_args()
-    print(execute(args.root, args.source_inputs))
+    benchmark = None
+    if args.benchmark_inputs is not None:
+        benchmark = resolve_inputs(args.root / args.benchmark_inputs, root=args.root, expected={"benchmark_split", "benchmark_truth"})
+    print(execute(args.root, args.source_inputs, benchmark_inputs=benchmark))
 
 
 if __name__ == "__main__":

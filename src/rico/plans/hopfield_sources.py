@@ -12,20 +12,13 @@ from rico.stages.response_sources import benchmark_truth
 
 
 def declare_hopfield_source_pipeline(
-    inputs: Mapping[str, StageInputDraft],
-) -> tuple[StageDraft, StageDraft]:
+    inputs: Mapping[str, StageInputDraft], *, rebuild_truth: bool = True,
+) -> tuple[StageDraft, ...]:
     """Assemble inputs from the saved dictionary and isolate benchmark truth."""
-    if set(inputs) != {
-        "population_responses",
-        "partitions",
-        "control_components",
-        "control_state",
-        "raw_atlas",
-        "slim_atlas",
-        "family",
-        "catalog",
-        "dictionary",
-    }:
+    required = {"population_responses", "partitions", "control_components",
+                "dictionary", "family", "catalog"}
+    with_atlas = required | {"raw_atlas", "slim_atlas", "control_state"}
+    if set(inputs) != with_atlas and (rebuild_truth or set(inputs) != required):
         raise ValueError("Hopfield source reconstruction input names differ")
     dataset = stage(
         source_dataset,
@@ -55,6 +48,8 @@ def declare_hopfield_source_pipeline(
         input_roots="download",
         reuse="verified",
     )
+    if not rebuild_truth:
+        return (dataset,)
     truth = stage(
         benchmark_truth,
         stage_id="build_benchmark_truth",
