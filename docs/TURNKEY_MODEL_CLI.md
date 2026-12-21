@@ -118,6 +118,24 @@ loads its encoder state strictly. MIL checks the saved schema and state tensors;
 constructing its complete network requires the prepared inputs and CUDA.
 This command performs no new model forward passes.
 
+## Check training on cached control comparisons
+
+From the checkout root, use the saved FIT tensors, gene coordinates and
+validation targets from the control comparison. The paper study supplies
+the training settings. The prepared directory fixes the control matching
+and annotation fits. Use a fresh output directory for each check.
+
+```bash
+.venv/bin/python -m tools.check_prepared_models --model hopfield --all-seeds \
+  --prepared "$WORK/sensitivity/R1_100" --targets "$WORK/M" --output experiments/dev_hop
+.venv/bin/python -m tools.check_prepared_models --model mil \
+  --prepared "$WORK/sensitivity/R1_100" --targets "$WORK/M" --output experiments/dev_mil
+```
+
+These commands train directly on CUDA, select on TUNE and rescore the
+selected checkpoint on HOLD. They skip source downloads and VIPER benchmark
+confirmation. Use the source pipeline below for an independent replay.
+
 ## Reconstruct inputs
 
 Run numerical reconstruction on a configured Linux CUDA host with the project

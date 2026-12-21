@@ -275,6 +275,13 @@ def hopfield_inputs(
     prepared = {"fit_data": output / "fit_data.pt", "queries": output / "queries.pt"}
     invoke(assemble_inputs, files, prepared)
     files.update(prepared)
+    return prepare_hopfield_training(files, output, config)
+
+
+def prepare_hopfield_training(
+    files: dict[str, Path], output: Path, config: HopfieldTrainConfig
+) -> dict[str, Path]:
+    """Fit response keys, the teacher distribution and loss calibration on FIT."""
     for function, key, name, settings in (
         (donor_key_geometry, "keys", "keys.pt", config.keys),
         (response_teacher, "teacher", "teacher.pt", config.teacher),
