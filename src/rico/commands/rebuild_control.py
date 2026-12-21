@@ -3,41 +3,23 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import experiment, plan, replicate, run_artifact, variant
-from viper.benchmark import RunArtifactDraft
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.authoring import experiment, plan, replicate, variant
 from viper.runtime import CUDAComputeSpec
 
-from rico.commands.prior_source import build_environment
+from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.control import declare_control_reconstruction
-from rico.repository import git_source_environment
+from rico.repository import git_source_environment, read_git_source
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
     """Fit the control predictor from annotation, physical PPI and CORUM inputs."""
     root = root.resolve()
-    payload = json.loads((root / source_inputs).read_bytes())
-    inputs = {
-        name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
-    }
-    stages = declare_control_reconstruction(
-        {
-            **{
-                name: item
-                for name, item in inputs.items()
-                if not name.startswith("annotation/")
-            },
-        },
-        {
-            name.removeprefix("annotation/"): item
-            for name, item in inputs.items()
-            if name.startswith("annotation/")
-        },
-    )
+    inputs = resolve_inputs(root / source_inputs, root=root)
+    stages = declare_control_reconstruction(inputs)
     study = experiment(
         experiment_id="model_control_no_joung_source_rebuild",
         variants=(
@@ -49,38 +31,30 @@ def execute(root: Path, source_inputs: Path) -> Path:
         ),
         replicates=(replicate(seed=0),),
     )
-    source, environment = build_environment(root)
-    environment = environment.model_copy(
-        update={"compute": CUDAComputeSpec(model="NVIDIA L4", count=1)}
-    )
+    source = read_git_source(root)
     with git_source_environment(source):
         result = execution.run(
-            plan(experiment=study, source=source, env=environment), repository_root=root
+            plan(
+                experiment=study,
+                source=source,
+                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+            ),
+            root=root,
         )
     if result.status != "succeeded":
-        failure = result.latest_attempt.failure
-        detail = failure.message if failure is not None else result.status
-        raise RuntimeError(f"Control reconstruction failed: {detail}; {result.path}")
-    reference = run_artifact(
-        result.reference,
-        StageArtifactRef(
-            stage_id="fit_control_shifts", artifact_name="control_components"
-        ),
-        path="inputs/control/components.pt",
-        data_role="validation",
-    )
-    references = {"control_components": reference.model_dump(mode="json")}
-    for name in ("direct_ridge", "zero"):
-        references[name] = run_artifact(
-            result.reference,
-            StageArtifactRef(
-                stage_id="fit_control_shift_baselines", artifact_name=name
-            ),
-            path=f"inputs/control/{name}.pt",
-            data_role="validation",
-        ).model_dump(mode="json")
+        raise RuntimeError(f"Control reconstruction failed at {result.path}")
+    outputs = {}
+    for name, stage in (
+        ("control_components", "fit_control_shifts"),
+        ("direct_ridge", "fit_control_shift_baselines"),
+        ("zero", "fit_control_shift_baselines"),
+    ):
+        outputs[name] = ArtifactPointer(
+            run=result.reference,
+            artifact=StageArtifactRef(stage_id=stage, artifact_name=name),
+        )
     destination = result.path.parent / "source_inputs.json"
-    destination.write_text(json.dumps(references, indent=2) + "\n")
+    write_references(destination, outputs)
     return destination
 
 

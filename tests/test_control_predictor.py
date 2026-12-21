@@ -1,5 +1,6 @@
 """Observe FIT-only response shifts and reject reordered control coordinates."""
 
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +12,7 @@ from rico.domain.control_predictor import (
     build_control_shift_baselines,
 )
 from rico.domain.control_state import PerturbationSplitOrder
+from tests.stage_inputs import LocalInput
 
 
 def test_control_shift_ignores_tune_truth_and_checks_family_order(
@@ -47,27 +49,28 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     truth = np.arange(9, dtype=np.float32).reshape(3, 3)
     residuals = np.ones_like(truth)
 
-    def fit() -> dict[str, object]:
-        """Write one controlled response fixture and fit its frozen components."""
-        np.savez(
-            populations,
-            perturbation_labels=np.array(partitions.fit + partitions.tune),
-            global_control_truth=truth,
-            residuals=residuals,
-        )
-        return build_control_components(
-            family=family,
-            distribution=distribution,
-            populations=populations,
-            partitions=partitions,
-            device="cpu",
-        )
+    write_population = partial(
+        np.savez,
+        populations,
+        perturbation_labels=np.array(partitions.fit + partitions.tune),
+        global_control_truth=truth,
+        residuals=residuals,
+    )
+    fit = partial(
+        build_control_components,
+        family=LocalInput(family),
+        distribution=LocalInput(distribution),
+        populations=LocalInput(populations),
+        partitions=partitions,
+        device="cpu",
+    )
 
+    write_population()
     first = fit()
     components = tmp_path / "components.pt"
     torch.save(first, components)
     baselines = build_control_shift_baselines(
-        components=components,
+        components=LocalInput(components),
         family=family,
         populations=populations,
         partitions=partitions,
@@ -122,9 +125,10 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     )
     assert first["perturbations"] == {"fit": ["A", "B"], "tune": ["T"], "hold": ["H"]}
     truth[2] += 10000
+    write_population()
     second = fit()
     second_baselines = build_control_shift_baselines(
-        components=components,
+        components=LocalInput(components),
         family=family,
         populations=populations,
         partitions=partitions,

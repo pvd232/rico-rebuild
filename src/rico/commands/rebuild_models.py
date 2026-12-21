@@ -151,13 +151,6 @@ def build_inputs(
         rebuild_hopfield_dictionary,
         rebuild_hopfield_inputs,
         rebuild_interactions,
-        rebuild_mil_depmap,
-        rebuild_mil_genept,
-        rebuild_mil_inputs,
-        rebuild_mil_interaction,
-        rebuild_mil_process,
-        rebuild_mil_regulation,
-        rebuild_mil_regulatory_evidence,
     )
 
     physical_sources = step(
@@ -170,16 +163,7 @@ def build_inputs(
         physical_sources,
         partial(rebuild_interactions.execute, root),
     )
-    annotation = {
-        "annotation/catalog": catalog,
-        "annotation/request_manifest": request,
-        "annotation/source_index": foundation["index_uniprot_sources/source_index"],
-        "annotation/hgnc_complete_set": foundation["download_hgnc_complete_set/source"],
-    }
-    for name, reference in foundation.items():
-        if name.startswith("download_uniprot_"):
-            chunk = name.split("/", 1)[0].removeprefix("download_uniprot_")
-            annotation["annotation/response_" + chunk] = reference
+    hgnc = foundation["download_hgnc_complete_set/source"]
     control = step(
         directory,
         "control",
@@ -192,7 +176,7 @@ def build_inputs(
             "corum": physical["corum"],
             "control_state": control_state,
             "population_responses": populations,
-            **annotation,
+            "gene_annotations": foundation["build_gene_annotations/memberships"],
         },
         partial(rebuild_control.execute, root),
     )
@@ -224,6 +208,16 @@ def build_inputs(
         },
         partial(rebuild_hopfield_inputs.execute, root),
     )
+    from rico.commands import (
+        rebuild_mil_depmap,
+        rebuild_mil_genept,
+        rebuild_mil_inputs,
+        rebuild_mil_interaction,
+        rebuild_mil_process,
+        rebuild_mil_regulation,
+        rebuild_mil_regulatory_evidence,
+    )
+
     identity_inputs = {"catalog": catalog, "partitions": partitions}
     string = step(
         directory,
@@ -248,7 +242,7 @@ def build_inputs(
         "process",
         {
             **identity_inputs,
-            "hgnc": annotation["annotation/hgnc_complete_set"],
+            "hgnc": hgnc,
             "corum": physical_sources["corum"],
         },
         partial(rebuild_mil_process.execute, root),
@@ -266,7 +260,7 @@ def build_inputs(
         "regulatory",
         {
             **identity_inputs,
-            "hgnc": annotation["annotation/hgnc_complete_set"],
+            "hgnc": hgnc,
         },
         partial(rebuild_mil_regulatory_evidence.execute, root),
     )

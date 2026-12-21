@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, override
 
 import numpy as np
 import torch
@@ -18,7 +18,7 @@ from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import (
     read_perturbation_split_order,
 )
-from rico.files import write_bytes_atomic
+from rico.files import BinaryInput, FileSource, open_binary, write_bytes_atomic
 from rico.hashing import typed_array_sha256
 from rico.serialization import model_json_bytes
 from rico.types import RefitScope
@@ -86,43 +86,27 @@ class _DistributionMLP(nn.Module):
         layers.append(nn.Linear(width, config.clusters))
         self.layers = nn.Sequential(*layers)
 
+    @override
     def forward(self, values: torch.Tensor) -> torch.Tensor:
         return self.layers(values)
 
 
 def _mean_ctrl19_by_perturbation(
-    path: Path,
-    fit: tuple[str, ...],  # n_perts_fit
-    tune: tuple[str, ...],  # n_perts_tune
+    coefficients: np.ndarray,
+    labels: np.ndarray,
+    split_labels: np.ndarray,
+    fit: tuple[str, ...],
+    tune: tuple[str, ...],
 ) -> tuple[np.ndarray, np.ndarray]:
-    with np.load(path, allow_pickle=False) as archive:
-        coefficients = np.asarray(
-            archive["coefficients"], dtype=np.float32
-        )  # n_cells x perts
-        labels = np.asarray(archive["perturbation_labels"]).astype(
-            str
-        )  # n_cells x perts
-        split_labels = np.asarray(archive["split_labels"]).astype(
-            str
-        )  # n_cells x perts
+    """Average the program coefficients of each perturbation in split order."""
     if coefficients.ndim != 2 or coefficients.shape[1] == 0:
         raise ValueError("control-state coefficients must be a nonempty matrix")
 
-    ordered_keys = (
-        tuple(("fit", value) for value in fit)
-        + tuple(
-            ("tune", value)
-            for value in tune  # tuple with n_perts fit+tune, x[0] = "fit" | "tune", x[1] = pert label
-        )
-    )
-    key_to_index = {
-        key: index for index, key in enumerate(ordered_keys)
-    }  # dict.key = ordered_keys.val, dict.val = ordered_keys.index ( enumerate )
+    ordered_keys = [("fit", name) for name in fit] + [("tune", name) for name in tune]
+    key_to_index = {key: index for index, key in enumerate(ordered_keys)}
     selected_rows: list[int] = []
     group_indices: list[int] = []
-    for row, (split, perturbation) in enumerate(
-        zip(split_labels, labels, strict=True)
-    ):  # tuple[int, tuple[("fit", APOE)]]
+    for row, (split, perturbation) in enumerate(zip(split_labels, labels, strict=True)):
         index = key_to_index.get((str(split), str(perturbation)))
         if index is not None:
             selected_rows.append(row)
@@ -139,12 +123,12 @@ def _mean_ctrl19_by_perturbation(
 
 
 def _load_family64(
-    path: Path,
+    path: FileSource,
     fit: tuple[str, ...],
     tune: tuple[str, ...],
     hold: tuple[str, ...],
 ) -> dict[str, np.ndarray]:
-    with np.load(path, allow_pickle=True) as archive:
+    with open_binary(path) as stream, np.load(stream, allow_pickle=False) as archive:
         label_keys = {
             "fit": "perts_fit",
             "tune": "perts_tune",
@@ -166,6 +150,19 @@ def _load_family64(
     ):
         raise ValueError("family64 split matrices must be finite and share one width")
     return values
+
+
+def _cluster_probabilities(
+    labels: np.ndarray, config: Ctrl19HoldoutConfig
+) -> np.ndarray:
+    """Spread the smoothing mass uniformly and assign the rest to the cell's cluster."""
+    result = np.full(
+        (labels.size, config.clusters),
+        config.target_smoothing / config.clusters,
+        dtype=np.float32,
+    )
+    result[np.arange(labels.size), labels] += 1.0 - config.target_smoothing
+    return result
 
 
 def _cluster_targets(
@@ -228,17 +225,8 @@ def _cluster_targets(
         decoder_values = np.concatenate((fit_values, tune_values), axis=0)
         decoder_labels = combined_labels
 
-    def targets(labels: np.ndarray) -> np.ndarray:
-        result = np.full(
-            (labels.size, config.clusters),
-            config.target_smoothing / config.clusters,
-            dtype=np.float32,
-        )
-        result[np.arange(labels.size), labels] += 1.0 - config.target_smoothing
-        return result
-
-    target_fit = targets(fit_labels)
-    target_tune = targets(tune_labels)
+    target_fit = _cluster_probabilities(fit_labels, config)
+    target_tune = _cluster_probabilities(tune_labels, config)
     decoder = np.stack(
         [
             decoder_values[decoder_labels == cluster].mean(axis=0)
@@ -350,23 +338,22 @@ def _mean_cluster_targets_by_perturbation(
 
 def build_ctrl19_holdout(
     *,
-    control_state: Path,
-    perturbation_splits: Path,
-    family64: Path,
+    control_state: FileSource,
+    perturbation_splits: Path | BinaryInput,
+    family64: FileSource,
     config: Ctrl19HoldoutConfig,
 ) -> Ctrl19HoldoutBuild:
     splits = read_perturbation_split_order(perturbation_splits)
+    with (
+        open_binary(control_state) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
+        coefficients = np.asarray(archive["coefficients"], dtype=np.float32)
+        labels = archive["perturbation_labels"].astype(str)
+        split_labels = archive["split_labels"].astype(str)
     ctrl_fit, ctrl_tune = _mean_ctrl19_by_perturbation(
-        control_state, splits.fit, splits.tune
-    )  # n_perts_fit x 20D, n_perts_tune x 20D, 1 x n_cells
-
-    path = control_state
-    with np.load(path, allow_pickle=False) as archive:
-        coefficients = np.asarray(
-            archive["coefficients"], dtype=np.float32
-        )  # n_cells x 20
-        labels = np.asarray(archive["perturbation_labels"]).astype(str)  # n_cells
-        split_labels = np.asarray(archive["split_labels"]).astype(str)  # n_cells
+        coefficients, labels, split_labels, splits.fit, splits.tune
+    )
 
     fit_indices = np.where(split_labels == "fit")[0]
     fit_cell_coeffs = coefficients[fit_indices]
@@ -398,17 +385,13 @@ def build_ctrl19_holdout(
     probabilities, weights, selected_epoch, selected_tune = _fit_distribution_mlp(
         features, target_fit_by_pert, target_tune_by_pert, config
     )
-    ctrl19 = {
-        split: np.asarray(probabilities[split] @ decoder, dtype=np.float32)
-        for split in ("fit", "tune", "hold")
-    }
     arrays = {
         "perts_fit": np.asarray(splits.fit, dtype=str),
         "perts_tune": np.asarray(splits.tune, dtype=str),
         "perts_hold": np.asarray(splits.hold, dtype=str),
         "ctrl19_fit": ctrl_fit,
         "ctrl19_tune": ctrl_tune,
-        "ctrl19_hold": ctrl19["hold"],
+        "ctrl19_hold": np.asarray(probabilities["hold"] @ decoder, dtype=np.float32),
         "cluster_probability_fit": probabilities["fit"],
         "cluster_probability_tune": probabilities["tune"],
         "cluster_probability_hold": probabilities["hold"],

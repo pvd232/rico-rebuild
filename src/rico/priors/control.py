@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
 
 import numpy as np
 import torch
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.mil.serialization import file_sha256
+from rico.domain.mil.serialization import file_sha256, load_tensor_file
+from rico.files import FileSource, open_binary
 from rico.identifiers import load_gene_catalog
 from rico.priors.gene_annotations import ANNOTATION_WIDTH
 from rico.priors.supervised_family import fit_grouped
@@ -22,10 +22,10 @@ CONTROL_PRIOR_PENALTIES = {
 
 
 def _prior_rows(
-    path: Path, name: str, canonical: list[str], identities: list[str]
+    path: FileSource, name: str, canonical: list[str], identities: list[str]
 ) -> np.ndarray:
     """Join a canonical prior to perturbation rows without relying on file order."""
-    with np.load(path, allow_pickle=False) as archive:
+    with open_binary(path) as stream, np.load(stream, allow_pickle=False) as archive:
         ids = archive["hgnc_ids"].astype(str).tolist()
         values = archive["matrix" if name == "gene_annotations" else "E"]
         if len(ids) != len(set(ids)) or set(ids) != set(canonical):
@@ -42,11 +42,11 @@ def _prior_rows(
 
 def fit_control_family(
     *,
-    catalog_path: Path,
-    main_family: Path,
-    geometry: Path,
+    catalog_path: FileSource,
+    main_family: FileSource,
+    geometry: FileSource,
     partitions: PerturbationSplitOrder,
-    priors: Mapping[str, Path],
+    priors: Mapping[str, FileSource],
     device: str,
 ) -> tuple[dict[str, np.ndarray], dict[str, object]]:
     """Fit annotation, PPI and CORUM blocks against the shared all-treated FIT response target."""
@@ -56,7 +56,7 @@ def fit_control_family(
         )
     catalog = load_gene_catalog(catalog_path)
     canonical = [gene.hgnc_id for gene in catalog.genes]
-    main = torch.load(main_family, map_location="cpu", weights_only=True)
+    main = load_tensor_file(main_family, device="cpu")
     if main["catalog_file_sha256"] != file_sha256(catalog_path):
         raise ValueError("Main and control catalogs differ")
     identities = main["hgnc_ids"]
@@ -75,7 +75,7 @@ def fit_control_family(
         name: _prior_rows(priors[name], name, canonical, identities)
         for name in CONTROL_PRIOR_PENALTIES
     }
-    response = torch.load(geometry, map_location=device, weights_only=True)
+    response = load_tensor_file(geometry, device=device)
     if tuple(response["perturbations"]) != partitions.fit:
         raise ValueError("Control response geometry FIT order differs")
     target = response["state"]["family_target"]

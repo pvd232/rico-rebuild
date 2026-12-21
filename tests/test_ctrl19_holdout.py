@@ -1,8 +1,16 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, _cluster_targets
+from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.ctrl19_holdout import (
+    Ctrl19HoldoutConfig,
+    _cluster_targets,
+    build_ctrl19_holdout,
+)
+from tests.stage_inputs import LocalInput
 
 
 def test_cluster_targets_fit_kmeans_on_fit_cells_only() -> None:
@@ -40,4 +48,40 @@ def test_cluster_targets_fit_kmeans_on_fit_cells_only() -> None:
     np.testing.assert_array_equal(
         target_tune.argmax(axis=1),
         np.full(tune.shape[0], high_fit_cluster, dtype=np.int64),
+    )
+
+
+def test_interleaved_cells_follow_split_order_and_predict_hold(tmp_path: Path) -> None:
+    """HOLD has gene features but no measured cells. Decode its predicted mixture."""
+    state = tmp_path / "state.npz"
+    np.savez(
+        state,
+        coefficients=np.array([[2, 0], [9, 1], [4, 0], [6, 2]], np.float32),
+        perturbation_labels=["A", "B", "A", "C"],
+        split_labels=["fit", "tune", "fit", "fit"],
+    )
+    splits = PerturbationSplitOrder(fit=("C", "A"), tune=("B",), hold=("H",))
+    order = tmp_path / "splits.json"
+    order.write_text(splits.model_dump_json())
+    family = tmp_path / "family.npz"
+    np.savez(
+        family,
+        perts_fit=splits.fit,
+        perts_tune=splits.tune,
+        perts_hold=splits.hold,
+        family64_fit=np.eye(2, 64, dtype=np.float32),
+        family64_tune=np.ones((1, 64), np.float32),
+        family64_hold_proxy=np.zeros((1, 64), np.float32),
+    )
+    result = build_ctrl19_holdout(
+        control_state=LocalInput(state),
+        perturbation_splits=LocalInput(order),
+        family64=LocalInput(family),
+        config=Ctrl19HoldoutConfig(clusters=2, epochs=2, hidden_width=8),
+    )
+    rows = result.arrays
+    np.testing.assert_array_equal(rows["ctrl19_fit"], [[6, 2], [3, 0]])
+    np.testing.assert_array_equal(rows["ctrl19_tune"], [[9, 1]])
+    np.testing.assert_allclose(
+        rows["ctrl19_hold"], rows["cluster_probability_hold"] @ rows["cluster_decoder"]
     )

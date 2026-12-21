@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import torch
 
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.serialization import load_tensor_file
+from rico.files import FileSource, open_binary
 from rico.metrics.pearson import selection_pearson
 
 
@@ -84,9 +84,9 @@ def _fit_response_maps(
 @torch.no_grad()
 def build_control_shift_baselines(
     *,
-    components: Path,
-    family: Path,
-    populations: Path,
+    components: FileSource,
+    family: FileSource,
+    populations: FileSource,
     partitions: PerturbationSplitOrder,
     device: str,
 ) -> dict[str, dict[str, object]]:
@@ -96,9 +96,9 @@ def build_control_shift_baselines(
     FIT outcomes fit coefficients; TUNE selects Hopfield's ridge penalty.
     Neither baseline reads HOLD outcomes.
     """
-    base = torch.load(components, map_location=device, weights_only=True)
+    base = load_tensor_file(components, device=device)
     features = {}
-    with np.load(family, allow_pickle=False) as archive:
+    with open_binary(family) as stream, np.load(stream, allow_pickle=False) as archive:
         for split, names, key in (
             ("fit", partitions.fit, "family64_fit"),
             ("tune", partitions.tune, "family64_tune"),
@@ -114,7 +114,10 @@ def build_control_shift_baselines(
         split: list(getattr(partitions, split)) for split in features
     }:
         raise ValueError("Control baseline component order differs")
-    with np.load(populations, allow_pickle=False) as archive:
+    with (
+        open_binary(populations) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         if archive["perturbation_labels"].astype(str).tolist() != list(
             partitions.fit + partitions.tune
         ):
@@ -149,10 +152,13 @@ def build_control_shift_baselines(
 
 
 def _probabilities(
-    distribution: Path, partitions: PerturbationSplitOrder
+    distribution: FileSource, partitions: PerturbationSplitOrder
 ) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray, dict[str, np.ndarray]]:
     """Read split-aligned probabilities, observed FIT controls and fitted MLP weights."""
-    with np.load(distribution, allow_pickle=False) as archive:
+    with (
+        open_binary(distribution) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         probabilities = {}
         for split, names in (
             ("fit", partitions.fit),
@@ -189,15 +195,18 @@ def _probabilities(
 @torch.no_grad()
 def build_control_components(
     *,
-    family: Path,
-    distribution: Path,
-    populations: Path,
+    family: FileSource,
+    distribution: FileSource,
+    populations: FileSource,
     partitions: PerturbationSplitOrder,
     device: str,
 ) -> dict[str, object]:
     """Fit the response shift on FIT means and apply it to all query partitions."""
     probabilities, observed, decoder, weights = _probabilities(distribution, partitions)
-    with np.load(populations, allow_pickle=False) as archive:
+    with (
+        open_binary(populations) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         if archive["perturbation_labels"].astype(str).tolist() != list(
             partitions.fit + partitions.tune
         ):
@@ -238,7 +247,7 @@ def build_control_components(
         split: torch.as_tensor((values - mean) / scale, device=device)
         for split, values in probabilities.items()
     }
-    with np.load(family, allow_pickle=False) as archive:
+    with open_binary(family) as stream, np.load(stream, allow_pickle=False) as archive:
         for split, names in (
             ("fit", partitions.fit),
             ("tune", partitions.tune),

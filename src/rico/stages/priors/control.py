@@ -24,15 +24,15 @@ from rico.priors.control import CONTROL_PRIOR_PENALTIES, fit_control_family
 
 @build(config=BuildConfig)
 def control_family(context: StageContext[BuildConfig]) -> None:
-    """Persist control coordinates before downstream clustering or MLP fitting."""
+    """Regress FIT response coordinates on annotations, interactions and protein complexes."""
     arrays, receipt = fit_control_family(
-        catalog_path=context.inputs["catalog"],
-        main_family=context.inputs["main_family"],
-        geometry=context.inputs["response_geometry"],
+        catalog_path=context.input_file("catalog"),
+        main_family=context.input_file("main_family"),
+        geometry=context.input_file("response_geometry"),
         partitions=PerturbationSplitOrder.model_validate_json(
-            context.inputs["partitions"].read_bytes()
+            context.input_file("partitions").read_bytes()
         ),
-        priors={name: context.inputs[name] for name in CONTROL_PRIOR_PENALTIES},
+        priors={name: context.input_file(name) for name in CONTROL_PRIOR_PENALTIES},
         device="cuda",
     )
     write_deterministic_npz(context.outputs["family"], **arrays)
@@ -41,11 +41,11 @@ def control_family(context: StageContext[BuildConfig]) -> None:
 
 @embed(config=Ctrl19HoldoutConfig)
 def control_distribution(context: StageContext[Ctrl19HoldoutConfig]) -> None:
-    """Fit the retained control-cell clustering and select the MLP on TUNE KL."""
+    """Cluster FIT cell coefficients and select the cluster predictor by TUNE KL divergence."""
     result = build_ctrl19_holdout(
-        control_state=context.inputs["control_state"],
-        perturbation_splits=context.inputs["partitions"],
-        family64=context.inputs["family"],
+        control_state=context.input_file("control_state"),
+        perturbation_splits=context.input_file("partitions"),
+        family64=context.input_file("family"),
         config=context.config,
     )
     write_ctrl19_holdout(
@@ -55,13 +55,13 @@ def control_distribution(context: StageContext[Ctrl19HoldoutConfig]) -> None:
 
 @build(config=BuildConfig)
 def control_shifts(context: StageContext[BuildConfig]) -> None:
-    """Persist the frozen control inputs and FIT-fitted response shift."""
+    """Estimate the change in gene expression associated with each predicted control state."""
     result = build_control_components(
-        family=context.inputs["family"],
-        distribution=context.inputs["distribution"],
-        populations=context.inputs["population_responses"],
+        family=context.input_file("family"),
+        distribution=context.input_file("distribution"),
+        populations=context.input_file("population_responses"),
         partitions=PerturbationSplitOrder.model_validate_json(
-            context.inputs["partitions"].read_bytes()
+            context.input_file("partitions").read_bytes()
         ),
         device="cuda",
     )
@@ -72,11 +72,11 @@ def control_shifts(context: StageContext[BuildConfig]) -> None:
 def control_shift_baselines(context: StageContext[BuildConfig]) -> None:
     """Persist direct ridge and zero corrections with identical control conditioning."""
     result = build_control_shift_baselines(
-        components=context.inputs["control_components"],
-        family=context.inputs["family"],
-        populations=context.inputs["population_responses"],
+        components=context.input_file("control_components"),
+        family=context.input_file("family"),
+        populations=context.input_file("population_responses"),
         partitions=PerturbationSplitOrder.model_validate_json(
-            context.inputs["partitions"].read_bytes()
+            context.input_file("partitions").read_bytes()
         ),
         device="cuda",
     )

@@ -11,6 +11,7 @@ from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import file_sha256
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.control import CONTROL_PRIOR_PENALTIES, fit_control_family
+from tests.stage_inputs import LocalInput
 
 
 def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
@@ -65,14 +66,16 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     # Each assertion below supplies a different set or order of prior matrices.
     fit = partial(
         fit_control_family,
-        catalog_path=catalog_path,
-        main_family=main,
-        geometry=geometry,
+        catalog_path=LocalInput(catalog_path),
+        main_family=LocalInput(main),
+        geometry=LocalInput(geometry),
         partitions=partitions,
         device="cpu",
     )
 
-    first, receipt = fit(priors=priors)
+    first, receipt = fit(
+        priors={name: LocalInput(path) for name, path in priors.items()}
+    )
     assert set(priors) == {"gene_annotations", "ppi_spectral", "corum"}
     assert receipt["widths"] == {
         **dict.fromkeys(priors, 3),
@@ -107,3 +110,34 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     np.savez(bad, hgnc_ids=[ids[0]] * 4, E=np.ones((4, 3), np.float32))
     with pytest.raises(ValueError, match="corum identities"):
         fit(priors=priors)
+
+
+def test_control_predictor_reuses_gene_memberships() -> None:
+    from viper.authoring import input
+    from viper.roles import DataRole
+
+    from rico.plans.priors.control import declare_control_reconstruction
+
+    names = (
+        "catalog",
+        "gene_annotations",
+        "main_family",
+        "response_geometry",
+        "partitions",
+        "ppi_spectral",
+        "corum",
+        "control_state",
+        "population_responses",
+    )
+    sources = {
+        name: input(name, path=f"inputs/{name}.npz", data_role=DataRole.TRAIN)
+        for name in names
+    }
+    family, distribution, shifts, baselines = declare_control_reconstruction(sources)
+    assert family.spec.inputs["gene_annotations"] == sources["gene_annotations"]
+    assert distribution.spec.inputs["family"] == family.outputs["family"]
+    assert shifts.spec.inputs["distribution"] == distribution.outputs["predictions"]
+    assert (
+        baselines.spec.inputs["control_components"]
+        == shifts.outputs["control_components"]
+    )
