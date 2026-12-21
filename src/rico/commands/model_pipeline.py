@@ -216,6 +216,7 @@ def run(
     inputs = build_inputs(
         root,
         run_id,
+        models=models,
         refit_control_programs=refit_control_programs,
         settings=study.reconstruction,
     )

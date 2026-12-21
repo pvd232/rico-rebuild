@@ -115,9 +115,10 @@ environment, sufficient storage, and access to the source objects referenced in
 The command obtains the source foundation, uses the existing control-program
 bank by default, and connects response reconstruction, main Family64, the
 separate control predictor, the response dictionary, MIL priors, and final
-assemblies. The shared benchmark truth is produced with Hopfield assembly.
-Both datasets are assembled; `--model` selects which result is returned and
-which models are trained when `--train` is supplied.
+assemblies. Response reconstruction produces the HOLD split and truth once.
+Both models use the same benchmark pointers. The model selector limits input
+assembly and training to the requested models. Hopfield skips MIL priors,
+and MIL skips Hopfield dataset assembly. Both need the response dictionary.
 
 Source definitions live in [the catalogue](../configs/priors/source_catalog.json),
 [UniProt downloads](../configs/priors/uniprot_feature_sources.json), and the

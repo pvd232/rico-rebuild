@@ -23,7 +23,12 @@ from rico.config import ResponseProgramBankConfig, ResponseSettings
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.files import write_json_atomic
 from rico.hashing import sha256_file
-from rico.plans.model_inputs import References, read_references, write_references
+from rico.plans.model_inputs import (
+    ModelName,
+    References,
+    read_references,
+    write_references,
+)
 from rico.priors.supervised_family import BASE_RIDGE
 
 
@@ -142,10 +147,11 @@ def build_inputs(
     root: Path,
     run_id: str,
     *,
+    models: tuple[ModelName, ...] = ("mil", "hopfield"),
     refit_control_programs: bool = False,
     settings: ReconstructionConfig = ReconstructionConfig(),
 ) -> dict[str, Path]:
-    """Fit Family64 once and share its gene coordinates across both datasets."""
+    """Fit gene coordinates and the response dictionary once for the requested datasets."""
     # Prediction and CPU scoring need no atlas or control fitting modules.
     from rico.commands import (
         rebuild_control_programs,
@@ -269,17 +275,22 @@ def build_inputs(
         "dictionary": dictionary["dictionary"],
         "control_components": control[settings.correction],
     }
-    hopfield = step(
-        directory,
-        "hopfield",
-        {
-            **shared,
-            "control_state": control_state,
-            "raw_atlas": raw,
-            "slim_atlas": slim,
-        },
-        partial(rebuild_hopfield_inputs.execute, root),
+    shared.update(
+        benchmark_split=response["build_benchmark_truth/split"],
+        benchmark_truth=response["build_benchmark_truth/truth"],
     )
+    result: dict[str, Path] = {}
+    if "hopfield" in models:
+        hopfield = step(
+            directory,
+            "hopfield",
+            shared,
+            partial(rebuild_hopfield_inputs.execute, root),
+        )
+        result["hopfield"] = directory / "hopfield_model_inputs.json"
+        write_references(result["hopfield"], hopfield)
+    if "mil" not in models:
+        return result
     from rico.commands import (
         rebuild_mil_depmap,
         rebuild_mil_genept,
@@ -349,14 +360,9 @@ def build_inputs(
             "process": process["process_exposures"],
             "regulatory": regulatory["regulatory_assets"],
             **regulation,
-            "benchmark_split": hopfield["benchmark_split"],
-            "benchmark_truth": hopfield["benchmark_truth"],
         },
         partial(rebuild_mil_inputs.execute, root),
     )
-    result = {}
-    for model, values in (("mil", mil), ("hopfield", hopfield)):
-        path = directory / (model + "_model_inputs.json")
-        write_references(path, values)
-        result[model] = path
+    result["mil"] = directory / "mil_model_inputs.json"
+    write_references(result["mil"], mil)
     return result

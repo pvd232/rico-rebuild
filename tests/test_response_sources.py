@@ -52,6 +52,11 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
         "build_control_state_projection",
         "build_response_populations",
         "fit_response_geometry",
+        "build_benchmark_truth",
+    )
+    assert all(
+        item.data_role == DataRole.BENCHMARK
+        for item in stages["build_benchmark_truth"].spec.outputs.values()
     )
     for producer in stages.values():
         assert isinstance(producer.spec, ComputationDraft)
@@ -285,4 +290,4 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
     outputs = read_references(destination)
     assert "build_control_state_projection/control_state" in outputs
     assert "fit_response_geometry/response_geometry" in outputs
-    assert len(outputs) == 7
+    assert len(outputs) == 9

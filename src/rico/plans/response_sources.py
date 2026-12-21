@@ -12,11 +12,44 @@ from rico.stages.response_sources import (
     GeometryConfig,
     PopulationConfig,
     ResponseSplitConfig,
+    benchmark_truth,
     control_state,
     perturbation_splits,
     response_geometry,
     response_populations,
 )
+
+
+def declare_benchmark_truth(
+    *,
+    raw_atlas: StageInputDraft,
+    slim_atlas: StageInputDraft,
+    control_state: StageInputDraft,
+    population_responses: StageInputDraft,
+    partitions: StageInputDraft,
+) -> StageDraft:
+    """Measure the global-control HOLD responses once for both models."""
+    return stage(
+        benchmark_truth,
+        stage_id="build_benchmark_truth",
+        inputs={
+            "raw_atlas": raw_atlas,
+            "slim_atlas": slim_atlas,
+            "control_state": control_state,
+            "population_responses": population_responses,
+            "partitions": partitions,
+        },
+        outputs={
+            "truth": output(
+                relative_path="truth/hold.npz", data_role=DataRole.BENCHMARK
+            ),
+            "split": output(
+                relative_path="truth/hold_split.npz", data_role=DataRole.BENCHMARK
+            ),
+        },
+        input_roots="download",
+        reuse="verified",
+    )
 
 
 def declare_response_source_pipeline(
@@ -117,4 +150,11 @@ def declare_response_source_pipeline(
         "build_control_state_projection": projection,
         "build_response_populations": populations,
         "fit_response_geometry": geometry,
+        "build_benchmark_truth": declare_benchmark_truth(
+            raw_atlas=raw_atlas,
+            slim_atlas=slim_atlas,
+            control_state=projection.outputs["control_state"],
+            population_responses=populations.outputs["population_responses"],
+            partitions=splits.outputs["perturbation_splits"],
+        ),
     }

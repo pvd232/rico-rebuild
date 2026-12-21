@@ -153,6 +153,9 @@ def test_original_source_commands_connect_and_resume_without_training(
         value = assembly.inputs[name]
         assert isinstance(value, _SavedInput)
         assert value.artifact.stage_id == stage_id
+    truth = "build_benchmark_truth"
+    assert sum(truth in stages for stages in graphs.values()) == 1
+    assert truth not in graphs["model_hopfield_1703_source_rebuild"]
     before = len(captured)
     model_pipeline.run(
         tmp_path, "fixture_run", resume=True, refit_control_programs=refit
@@ -375,3 +378,36 @@ def test_partial_reconstruction_settings_preserve_study_defaults() -> None:
     assert cfg.projection.max_iterations == 1500
     assert cfg.dictionary.projection_ridge == 0.01
     assert cfg.dictionary.refit_scope == "fit_only"
+
+
+@pytest.mark.parametrize("model", ["mil", "hopfield"])
+def test_requested_model_owns_its_assembly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str
+) -> None:
+    """A single-model build never invokes the other model to get HOLD truth."""
+    repository = Path(__file__).parents[1]
+    shutil.copytree(repository / "configs", tmp_path / "configs")
+    shutil.copyfile(repository / "uv.lock", tmp_path / "uv.lock")
+    init_workspace(tmp_path)
+    runs = FixtureRuns()
+    monkeypatch.setattr(recover_model_sources, "execute", runs.recover)
+    monkeypatch.setattr("rico.plans.model_inputs.artifact", runs.artifact)
+    monkeypatch.setattr(rebuild_response_sources, "artifact", runs.artifact)
+    monkeypatch.setattr(execution, "run", runs.execute)
+    summary = model_pipeline.run(tmp_path, "only", model)
+    outputs = json.loads(summary.read_bytes())["model_inputs"]
+    assert set(outputs) == {model}
+    stages = [
+        stage
+        for study in runs.captured
+        for variant in study.variants.values()
+        for stage in variant.stages
+    ]
+    assert stages.count("build_benchmark_truth") == 1
+    assert ("build_mil_dataset" in stages) == (model == "mil")
+    assert ("build_hopfield_dataset" in stages) == (model == "hopfield")
+    assert ("fit_mil_interaction_identity" in stages) == (model == "mil")
+    assert (
+        read_references(Path(outputs[model]))["benchmark_truth"].artifact.stage_id
+        == "build_benchmark_truth"
+    )

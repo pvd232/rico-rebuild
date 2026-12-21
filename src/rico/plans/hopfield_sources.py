@@ -7,8 +7,8 @@ from collections.abc import Mapping
 from viper.authoring import StageDraft, StageInputDraft, stage
 
 from rico.plans.mil import artifact
+from rico.plans.response_sources import declare_benchmark_truth
 from rico.stages.hopfield.sources import source_dataset
-from rico.stages.response_sources import benchmark_truth
 
 HOPFIELD_SOURCES = (
     "population_responses",
@@ -50,24 +50,11 @@ def declare_hopfield_source_pipeline(
     )
     if not rebuild_truth:
         return (dataset,)
-    truth = stage(
-        benchmark_truth,
-        stage_id="build_benchmark_truth",
-        inputs={
-            name: inputs[name]
-            for name in (
-                "raw_atlas",
-                "slim_atlas",
-                "control_state",
-                "population_responses",
-                "partitions",
-            )
-        },
-        outputs={
-            "truth": artifact("truth/hold.npz", "benchmark"),
-            "split": artifact("truth/hold_split.npz", "benchmark"),
-        },
-        input_roots="download",
-        reuse="verified",
+    truth = declare_benchmark_truth(
+        raw_atlas=inputs["raw_atlas"],
+        slim_atlas=inputs["slim_atlas"],
+        control_state=inputs["control_state"],
+        population_responses=inputs["population_responses"],
+        partitions=inputs["partitions"],
     )
     return dataset, truth

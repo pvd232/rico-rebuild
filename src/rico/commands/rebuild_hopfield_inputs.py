@@ -29,6 +29,10 @@ def execute(
     """Assemble model inputs, reusing supplied benchmark truth without rebuilding it."""
     root = root.resolve()
     inputs = resolve_inputs(root / source_inputs, root=root)
+    if benchmark_inputs is None and "benchmark_split" in inputs:
+        benchmark_inputs = {
+            key: inputs.pop(key) for key in ("benchmark_split", "benchmark_truth")
+        }
     if benchmark_inputs is not None:
         if set(benchmark_inputs) != {"benchmark_split", "benchmark_truth"} or any(
             value.data_role != DataRole.BENCHMARK for value in benchmark_inputs.values()
