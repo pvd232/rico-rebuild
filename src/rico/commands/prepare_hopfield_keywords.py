@@ -25,10 +25,18 @@ from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.plans.asymmetric_hopfield import artifact
 from rico.repository import git_source_environment, read_git_source
-from rico.stages.hopfield.keywords import restore_keywords
+from rico.stages.hopfield.keywords import FamilyConfig, restore_keywords
 
 
-def prepare(root: Path, hopfield: Path, mil: Path, url: str) -> Path:
+def prepare(
+    root: Path,
+    hopfield: Path,
+    mil: Path,
+    url: str,
+    *,
+    penalty: int = 100000,
+    width: int = 64,
+) -> Path:
     """Verify the annotation source and refit only the family input.
 
     The archived MIL dependency provides the shared FIT response frame.
@@ -70,6 +78,7 @@ def prepare(root: Path, hopfield: Path, mil: Path, url: str) -> Path:
     refit = stage(
         restore_keywords,
         stage_id="refit_family",
+        config=FamilyConfig(penalty=penalty, width=width),
         inputs={
             "fit_data": inputs["fit_data"],
             "queries": inputs["queries"],
@@ -86,7 +95,11 @@ def prepare(root: Path, hopfield: Path, mil: Path, url: str) -> Path:
         reuse="never",
     )
     study = experiment(
-        experiment_id="paper_keywords_inputs",
+        experiment_id=(
+            "paper_keywords_inputs"
+            if (penalty, width) == (100000, 64)
+            else f"paper_sweep_inputs_p{penalty}_w{width}"
+        ),
         variants=(
             variant(
                 "expanded",
@@ -130,5 +143,16 @@ if __name__ == "__main__":
     parser.add_argument("--hopfield", type=Path, required=True)
     parser.add_argument("--mil", type=Path, required=True)
     parser.add_argument("--url", required=True)
+    parser.add_argument("--penalty", type=int, default=100000)
+    parser.add_argument("--width", type=int, choices=(64, 128), default=64)
     args = parser.parse_args()
-    print(prepare(Path.cwd(), args.hopfield, args.mil, args.url))
+    print(
+        prepare(
+            Path.cwd(),
+            args.hopfield,
+            args.mil,
+            args.url,
+            penalty=args.penalty,
+            width=args.width,
+        )
+    )

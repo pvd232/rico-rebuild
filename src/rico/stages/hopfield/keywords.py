@@ -20,6 +20,7 @@ from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
 from rico.domain.mil.serialization import save_tensor_file
+from rico.domain.response_geometry import fit_projection
 from rico.priors.supervised_family import fit_grouped
 
 
@@ -76,8 +77,15 @@ def _missing_keywords(
     }
 
 
-@build(config=BuildConfig)
-def restore_keywords(context: StageContext[BuildConfig]) -> None:
+class FamilyConfig(BuildConfig):
+    """Set the absolute ridge penalty and number of supervised FIT coordinates."""
+
+    penalty: int = 100000
+    width: int = 64
+
+
+@build(config=FamilyConfig)
+def restore_keywords(context: StageContext[FamilyConfig]) -> None:
     """Reproduce the reference coordinates before replacing the three query blocks."""
 
     def read(name: str) -> dict:
@@ -86,24 +94,40 @@ def restore_keywords(context: StageContext[BuildConfig]) -> None:
     fit, queries = read("fit_data"), read("queries")
     ids = [name for part in ("fit", "tune", "hold") for name in queries["ids_" + part]]
     design, names = _design(context.inputs["annotations"], ids)
-    target = read("dependency")["family_target"]
+    state = read("dependency")
+    target = state["family_target"]
+    penalty, width = context.config.penalty, context.config.width
+    if penalty <= 0 or width not in (64, 128):
+        raise ValueError("Expected positive penalty and 64 or 128 FIT coordinates")
     rows = torch.arange(1703, device="cuda")
 
-    def project(width: int) -> torch.Tensor:
+    def project(columns: int, response: torch.Tensor, ridge: int) -> torch.Tensor:
         """Fit on the first 1,703 rows and apply the same map to all queries."""
         return fit_grouped(
-            {"modern_annotations": design[:, :width].copy()},
+            {"modern_annotations": design[:, :columns].copy()},
             rows,
-            target,
-            {"modern_annotations": 1.0},
+            response,
+            # fit_grouped takes a multiplier of the historical penalty.
+            {"modern_annotations": ridge / 100000.0},
         )[0]
 
     original = torch.cat(
         (fit["family_fit"], queries["family_tune"], queries["family_hold"])
     )
-    if not torch.equal(project(6757), original):
+    if not torch.equal(project(6757, target, 100000), original):
         raise ValueError("The baseline Family64 reconstruction differs")
-    family = project(6766)
+    family = project(6766, target, penalty)
+    if width == 128:
+        # Extend the same centered FIT SVD. Preserve every old coordinate
+        # exactly, including signs, scaling and floating-point rounding.
+        extended, _ = fit_projection(state["memory"], 128, center=True, whiten=True)
+        if not torch.equal(extended[:, :64], target):
+            raise ValueError("Family128 changed the original FIT target")
+        family = torch.cat(
+            (family, project(6766, extended[:, 64:].contiguous(), penalty)), dim=1
+        )
+    if not torch.isfinite(family).all():
+        raise ValueError("Nonfinite query descriptors")
     blocks = family.split((1703, 82, 272))
     fit["family_fit"], queries["family_tune"], queries["family_hold"] = (
         block.clone() for block in blocks
@@ -114,6 +138,8 @@ def restore_keywords(context: StageContext[BuildConfig]) -> None:
         json.dumps(
             dict(
                 added=names,
+                width=width,
+                penalty=penalty,
                 baseline_exact=True,
                 distinct_before=len(torch.unique(original, dim=0)),
                 distinct_after=len(torch.unique(family, dim=0)),

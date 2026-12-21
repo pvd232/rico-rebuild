@@ -145,6 +145,9 @@ def main() -> None:
         default="calibrated",
         help="Select the FIT loss while retaining the same TUNE selection rule.",
     )
+    parser.add_argument(
+        "--donor-grid", choices=("standard", "restricted"), default="standard"
+    )
     parser.add_argument("--candidate-only", action="store_true")
     parser.add_argument(
         "--prepared",
@@ -158,7 +161,9 @@ def main() -> None:
         args.experiment_id,
         preset=args.preset,
         seed=args.seed,
-        training_config=HopfieldTrainConfig(seed=args.seed, objective=args.objective),
+        training_config=HopfieldTrainConfig(
+            seed=args.seed, objective=args.objective, donor_grid=args.donor_grid
+        ),
         confirm=not args.candidate_only,
         publish_cloud=args.publish_cloud,
         model_inputs=args.model_inputs,

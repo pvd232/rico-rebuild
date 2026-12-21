@@ -16,6 +16,10 @@ class HopfieldTrainConfig(TrainConfig):
         default="calibrated",
         description="FIT loss used by both AdamW and the VIPER objective measurement.",
     )
+    donor_grid: Literal["standard", "restricted"] = Field(
+        default="standard",
+        description="Candidate donor counts for TUNE selection. FIT always uses every non-self donor.",
+    )
     seed: int = 123457
     epochs: int = Field(default=180, ge=1)
     hidden_dim: int = 384

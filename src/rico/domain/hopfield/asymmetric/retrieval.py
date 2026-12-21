@@ -17,6 +17,15 @@ TOPKS = (200, 300, 400, 600, 800, 960, 1200, 1600)
 
 
 def views(family: torch.Tensor, response: torch.Tensor | None = None) -> torch.Tensor:
+    """Keep the shared 192-input encoder and donor layout fixed across widths.
+
+    The original query is [zeros, zeros, Family64]. A wider query uses
+    the unused first block for coordinates 65–128. The donor remains
+    [zeros, observed response, zeros], so its projection is unchanged.
+    """
+    if family.ndim == 2 and family.shape[1] == 128 and response is None:
+        first, extra = family.split(64, dim=1)
+        return torch.cat((extra, torch.zeros_like(first), first), dim=1)
     if family.ndim != 2 or family.shape[1] != 64:
         raise ValueError("Family64 must be n by 64")
     zero = torch.zeros_like(family)
