@@ -64,6 +64,38 @@ def _report_epoch(row: Mapping[str, object]) -> None:
     print("SHARED_PROGRAM_EPOCH", json_dumps(row), flush=True)
 
 
+def training_recipe(config: MILTrainConfig) -> TrainingRecipe:
+    """Use the same optimizer, teacher updates and TUNE stopping rule for every MIL fit."""
+    return TrainingRecipe(
+        seed=config.seed,
+        predictor=config.predictor,
+        teacher=config.teacher,
+        teacher_refresh_epochs=config.teacher_refresh_epochs,
+        loss=config.loss,
+        thresholds=config.thresholds,
+        predictor_passes=config.predictor_passes,
+        teacher_initial_epochs=config.teacher_initial_epochs,
+        program_rank=config.program_rank,
+        propagation_depth=config.propagation_depth,
+        architecture=ModelConfig(
+            initialization=config.initialization,
+            program_fields=config.program_fields,
+            process_fallback=config.process_fallback,
+            ag_context=config.ag_context,
+            loading_conditioner=config.loading_conditioner,
+            program_enabled=config.program_enabled,
+            heterograph_enabled=config.heterograph_enabled,
+            identity_encoder=config.identity_encoder,
+            corum_annotation=config.corum_annotation,
+            graph_annotation=config.graph_annotation,
+        ),
+        minimum_passes=config.minimum_passes,
+        plateau_patience=config.plateau_patience,
+        negative_margin=config.negative_margin,
+        reference_curve=config.reference_curve,
+    )
+
+
 @train(config=MILTrainConfig)
 def train_mil(context: StageContext[MILTrainConfig]) -> None:
     manifest = read_manifest(context.input_file("manifest"))
@@ -93,34 +125,7 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
             truth["perts"].astype(str), data.perturbations["tune"]
         )
         data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
-    recipe = TrainingRecipe(
-        seed=context.config.seed,
-        predictor=context.config.predictor,
-        teacher=context.config.teacher,
-        teacher_refresh_epochs=context.config.teacher_refresh_epochs,
-        loss=context.config.loss,
-        thresholds=context.config.thresholds,
-        predictor_passes=context.config.predictor_passes,
-        teacher_initial_epochs=context.config.teacher_initial_epochs,
-        program_rank=context.config.program_rank,
-        propagation_depth=context.config.propagation_depth,
-        architecture=ModelConfig(
-            initialization=context.config.initialization,
-            program_fields=context.config.program_fields,
-            process_fallback=context.config.process_fallback,
-            ag_context=context.config.ag_context,
-            loading_conditioner=context.config.loading_conditioner,
-            program_enabled=context.config.program_enabled,
-            heterograph_enabled=context.config.heterograph_enabled,
-            identity_encoder=context.config.identity_encoder,
-            corum_annotation=context.config.corum_annotation,
-            graph_annotation=context.config.graph_annotation,
-        ),
-        minimum_passes=context.config.minimum_passes,
-        plateau_patience=context.config.plateau_patience,
-        negative_margin=context.config.negative_margin,
-        reference_curve=context.config.reference_curve,
-    )
+    recipe = training_recipe(context.config)
     teacher_checkpoint = load_teacher_checkpoint(
         {name: context.input_file(name) for name in context.inputs}
     )

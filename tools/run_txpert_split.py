@@ -22,7 +22,6 @@ from rico.domain.control_predictor import build_control_components
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.hopfield.asymmetric.training import fit_encoder
-from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
@@ -37,7 +36,7 @@ from rico.domain.mil.serialization import (
 )
 from rico.domain.mil.source_inputs import assemble_mil_inputs
 from rico.domain.mil.teacher import ResidentCellPool
-from rico.domain.mil.training import TrainingRecipe, initialize_teacher, train
+from rico.domain.mil.training import initialize_teacher, train
 from rico.domain.response_geometry import build_response_geometry
 from rico.metrics.pearson import pearson_delta_torch
 from rico.priors.control import fit_control_family
@@ -66,6 +65,7 @@ from rico.stages.hopfield.sources import response_dictionary, source_dataset
 from rico.stages.hopfield.training import calibration_weights
 from rico.stages.mil.config import MILTrainConfig, ResponseEvalConfig
 from rico.stages.mil.evaluation import evaluate_response
+from rico.stages.mil.training import training_recipe
 from rico.stages.priors.family import fit_annotation_coordinates
 
 
@@ -448,45 +448,23 @@ def train_mil(
         state = load_tensor_input("dependency", files["dependency"], manifest)
         cells = load_tensor_input("cell_pool", files["cell_pool"], manifest)
         pool = ResidentCellPool.from_payload(cells)
+        config.proxy.check_batch(
+            len(data.split_rows["fit"]), config.predictor.batch_size
+        )
+        state["proxy_settings"] = dict(
+            neighbors=config.proxy.neighbors,
+            temperature=config.proxy.temperature,
+            hidden_fraction=config.proxy.hidden_fraction,
+        )
         with np.load(files["tune_truth"]) as truth:
+            np.testing.assert_array_equal(
+                truth["perts"].astype(str), data.perturbations["tune"]
+            )
             data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
         data.prepared_proxy_geometry = proxy_geometry(
             data.episodes, data.split_rows, state
         )
-        architecture = ModelConfig(
-            **{
-                name: getattr(config, name)
-                for name in (
-                    "initialization",
-                    "program_fields",
-                    "process_fallback",
-                    "ag_context",
-                    "loading_conditioner",
-                    "program_enabled",
-                    "heterograph_enabled",
-                    "identity_encoder",
-                    "corum_annotation",
-                    "graph_annotation",
-                )
-            }
-        )
-        recipe = TrainingRecipe(
-            **{
-                name: getattr(config, name)
-                for name in (
-                    "seed",
-                    "predictor_passes",
-                    "teacher_initial_epochs",
-                    "program_rank",
-                    "propagation_depth",
-                    "minimum_passes",
-                    "plateau_patience",
-                    "negative_margin",
-                    "reference_curve",
-                )
-            },
-            architecture=architecture,
-        )
+        recipe = training_recipe(config)
         seed_all(config.seed)
         teacher = initialize_teacher(data, state, pool, recipe)
         save_tensor_file(output / "teacher.pt", teacher)
