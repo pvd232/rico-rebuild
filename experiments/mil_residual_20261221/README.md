@@ -103,3 +103,22 @@ The TUNE decision is in [lock.json](lock.json). [summary.json](summary.json) rec
 - [Residual inference, selection and audit](RESIDUAL_CODE.md) show how the model reuses its own donor distribution. The [residual archive](archives/RICO-MIL-residual-recovery.zip) reproduces these tables.
 - [Previous donor study](DONOR_METHODS.md) covers the ensemble, direct retrieval, signed kernel and supervised donor comparisons. [Training and evaluation code](DONOR_CODE.md) and the [donor archive](archives/RICO-MIL-donor-study.zip) preserve the earlier experiments.
 - To reproduce the statistics, extract each archive in its own directory and run `python3 audit.py` from there with NumPy installed. The archives contain scores and model digests. Rerunning GPU inference requires the separate original inputs and checkpoints.
+
+## Next comparison — training with the residual
+
+The 0.629724 result above used the original checkpoints. The following experiment is prepared for training. It has no reported scores yet.
+
+[off_basis.py](trial/off_basis.py) forms a fixed bank of measured FIT responses outside the 128-column basis. The extra prediction is a weighted sum of those rows using the model’s own masked retrieval weights. Only the response bank is detached. Gradients through the weights can change which perturbations the model retrieves.
+
+- **Selection** uses residual recovery at 0.75 for TUNE checkpoint selection and inference. The training objective is unchanged.
+- **Joint** uses the same correction during training as well. The gene-space loss sees the corrected predictions. The remaining losses stay unchanged.
+
+Both arms start with the same saved 25-epoch teacher for each seed and continue the original teacher updates. The [builder](trial/build.py) edits an isolated copy of the library. The [driver](train.py) records the source hashes, seed, configuration and teacher digest. Use the original prepared workspace in an environment with the RICO dependencies and CUDA. These commands run from the repository root.
+
+```sh
+python -m experiments.mil_residual_20261221.check
+python -m experiments.mil_residual_20261221.train "$WORKSPACE" "$OUT/selection_123464" selection 123464
+python -m experiments.mil_residual_20261221.train "$WORKSPACE" "$OUT/joint_123464" joint 123464
+```
+
+Repeat for 123465 and 123466. Freeze both arms’ selected checkpoints and their mean TUNE ordering before loading any HOLD targets. Compare each result with the 0.75 inference correction at the original checkpoint. This separates the effect of checkpoint selection from the effect of training through the residual.
