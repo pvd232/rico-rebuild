@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from xml.etree import ElementTree
 
 import numpy as np
@@ -102,6 +102,15 @@ def _count_relation(
     edges[role] += 1
 
 
+def _read_mitocarta(raw: BinaryIO) -> list[list[str]]:
+    """Leave the borrowed stream open so VIPER can verify the source bytes."""
+    stream = io.TextIOWrapper(raw, encoding="utf-8")
+    try:
+        return list(csv.reader(stream, delimiter="\t"))
+    finally:
+        stream.detach()
+
+
 def _compile_processes(
     inputs: Mapping[str, Path | BinaryInput], catalog_genes: set[str]
 ) -> tuple[
@@ -159,11 +168,8 @@ def _compile_processes(
         processes[pid] = {"id": pid, "kind": "complex_activity_uncharacterized"}
         for gene in members:
             assign(gene, pid, "complex_membership", [key])
-    with (
-        open_binary(inputs["mitocarta"]) as raw,
-        io.TextIOWrapper(raw, encoding="utf-8") as stream,
-    ):
-        matrix = list(csv.reader(stream, delimiter="\t"))
+    with open_binary(inputs["mitocarta"]) as raw:
+        matrix = _read_mitocarta(raw)
     broad = {
         "Mitochondrial_central_dogma",
         "Protein_import_sorting_and_homeostasis",

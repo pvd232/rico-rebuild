@@ -1,13 +1,15 @@
 """Check that the compact process artifact preserves MIL's direct pooled readout."""
 
 import gzip
+import io
 from pathlib import Path
 
 import numpy as np
+import pytest
 import torch
 
 from rico.domain.mil.programs import ProcessProgramEncoder
-from rico.priors.process_exposures import corum_memberships
+from rico.priors.process_exposures import _read_mitocarta, corum_memberships
 from tests.stage_inputs import LocalInput
 
 
@@ -71,3 +73,17 @@ def test_corum_nested_membership_excludes_ambiguous_accessions(tmp_path: Path):
         )
         == {}
     )
+
+
+def test_mitocarta_returns_stream_to_verifier():
+    """The caller can reread the source after either parsing or a decode error."""
+    payload = b'group\t"gene\talias"\r\n'
+    with io.BytesIO(payload) as raw:
+        assert _read_mitocarta(raw) == [["group", "gene\talias"]]
+        raw.seek(0)
+        assert raw.read() == payload
+    with io.BytesIO(b"\xff") as malformed:
+        with pytest.raises(UnicodeDecodeError):
+            _read_mitocarta(malformed)
+        malformed.seek(0)
+        assert malformed.read() == b"\xff"
