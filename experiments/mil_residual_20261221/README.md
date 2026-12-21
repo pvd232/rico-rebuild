@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[Longer training and masked graph donors](WIDE.md) · At epoch 16, masked SVD256 reached **0.626227** on HOLD, Control64 **0.627295** and Response64 **0.629416**. The masked objective improved the learned graph across all three seeds.
+
 [Removing supervised identity initialization](ANNOTATIONS.md) · Across 33 new fits, trainable annotation SVD256 scored **0.624379** on HOLD. At width 64, routing annotations through the graph alone in the student scored **0.620785** against **0.620727** with both paths.
 
 [Matched graph and identity comparisons](FINAL.md) · At epoch nine, frozen Response64 scored **0.630340** on HOLD, trainable Response64 scored **0.630275** and frozen Control64 scored **0.626490**. Includes both two-step Hopfield fits.
