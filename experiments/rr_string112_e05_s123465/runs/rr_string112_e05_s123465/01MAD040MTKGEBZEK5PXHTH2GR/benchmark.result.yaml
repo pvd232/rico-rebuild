@@ -1,0 +1,123 @@
+schema_version: 1
+benchmark:
+  sha256: 9d1356887e2b93d616ec029ab529c915b38f3faa4d1874139aa7d43c7a750491
+  bytes: 1087
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 1399ddb59f25e938c80d35e3c05afa0481bd4ecba9f24f7d5fc3d4cfb3a19cbc
+    path: benchmarks/rr_string112_e05_s123465/spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: 0fbe3b7f00b0c00a8237a28e22b5ac099cb2a1b95e77d665072de2f586d63e2d
+  bytes: 991
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 327ecf129994a08f341665dc806dd51af1a94ad115b8963cec2ac1349e11acc9
+    path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: 2752b3e933a0f6983c0c23db6e1976854be11db4d86bdcaf6b9c56713c5280ef
+  bytes: 14024
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 13fa1ee9b31501c3b0ddf7dbc27c3b9052b046df414d9b11b89db3535c6bb756
+    path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/attempts/2/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_shared_program
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: b3633bb4c230a591808be1a9aa52020a64555509e557fb1d354f0f286de501e1
+    resolved_spec:
+      sha256: 16d420bc555a3a8aa55b3c459a72bf7af20f6704885a6a7588b414d26f26386a
+      bytes: 1259283
+      path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/stages/train_shared_program/resolved.yaml
+  confirmation_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 1cd31cd317dbf9257e8c0f2d6a2c1964907305fd252cf2367de1454e489447ad
+    resolved_spec:
+      sha256: 8f456f6024c04984462938b8ff3937561a7ef70e8dc0212ca38be1ccb0606508
+      bytes: 1259283
+      path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/stages/train_shared_program/resolved.yaml
+  candidate_digest: f66f7780843d913b44bfc27621fbdb57a32b71b399b77cd8c26967cce59e7ff7
+  confirmation_digest: f66f7780843d913b44bfc27621fbdb57a32b71b399b77cd8c26967cce59e7ff7
+- artifact:
+    stage_id: evaluate_response
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 45bbfb0d3dd1cb5d6139147ec7ec74f764fcc31f1233c67c1f64d321c2b8b238
+    resolved_spec:
+      sha256: 9956178cc83fbd82ce1f7bec9176acc593c02e39156409cd10b32dde59593e50
+      bytes: 652210
+      path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/stages/evaluate_response/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: cd4719d610eb88de397c3ec8e6803786d57ffbfb4e6704c3a1cae56656d1873f
+    resolved_spec:
+      sha256: 04c35a6063ce8be8d148283415a1e6ad5dd0a1b4667980e7dc6954e53e947d35
+      bytes: 652210
+      path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/stages/evaluate_response/resolved.yaml
+  candidate_digest: b0a9f5057873c4a782882fb4b5ad8a6ee8ee1ba7ca99d493dcba84cde062fc7c
+  confirmation_digest: b0a9f5057873c4a782882fb4b5ad8a6ee8ee1ba7ca99d493dcba84cde062fc7c
+metrics:
+- metric_id: pearson_delta
+  candidate_citation:
+    digest: d0065c5f82302e2ddff6ef0d21c5eac14b06d9152b1d793e36a94879c56c0399
+    selector: []
+  confirmation_citation:
+    digest: 6c09a9a780a106bd458b44e37babb0e76b52147414358be89dfd15699d7e4018
+    selector: []
+  candidate_verification:
+    sha256: 3ae5a67ca60fb9d92e182cf98caa2d6fd8ba3300290b24b8020703f41c2e88e8
+    bytes: 17938
+    stored_at:
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: 0bae96e5898fb5ddea7cd0879819f7ff55d86a34e659e73834e44c7cd610244b
+      path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/attempts/1/metric_verification/evaluate_response.pearson_delta.yaml
+  confirmation_verification:
+    sha256: 07b7b49b8869a0f2ed23053651dbbb40b5d76528feafce86234b7a4ad6624dd7
+    bytes: 17938
+    stored_at:
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: 68a88a61d526814b17f2e90d096f6292676aee9e42531b6a8a344fb365aa4b48
+      path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/attempts/2/metric_verification/evaluate_response.pearson_delta.yaml
+  candidate_value: 0.6354633402700062
+  confirmation_value: 0.6354633402700062
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-12-21T19:53:15.685127Z'

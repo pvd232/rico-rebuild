@@ -1,0 +1,799 @@
+schema_version: 1
+citation:
+  digest: 6c09a9a780a106bd458b44e37babb0e76b52147414358be89dfd15699d7e4018
+  selector: []
+production:
+  schema_version: 1
+  run_id: 01MAD040MTKGEBZEK5PXHTH2GR
+  attempt_id: 2
+  metric_id: pearson_delta
+  stage_id: evaluate_response
+  purpose: measurement
+  implementation:
+    path: src/rico/metrics/pearson_delta.py
+    symbol: saved_pearson_delta
+    sha256: aa0bb4933ad107cf2d1267efb260df87d792b5dbb8211343a74593b7c2fb8247
+    bytes: 1650
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  dependencies:
+  - dependency:
+      source: artifact
+      name: predictions
+      data_role: benchmark
+    files:
+    - sha256: 9a9f88734b6e370ec84d638d88036efa8498237d2a1ac68de6b4b1ed2f110b44
+      bytes: 10184571
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: cd4719d610eb88de397c3ec8e6803786d57ffbfb4e6704c3a1cae56656d1873f
+        path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/artifacts/evaluate_response/predictions/evaluation/predictions.npz
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      PYTHONHASHSEED: '123465'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      BLIS_NUM_THREADS: '1'
+    observed_controls:
+      backend: cuda
+      cuda:
+        linalg_library: default
+        blas_library: cublas
+        nvidia_tf32_override: null
+        torch_allow_tf32_cublas_override: null
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+      framework: torch
+    generators:
+    - family: python
+      seed: 123465
+      name: null
+      device_index: null
+      state_sha256: 84bd530ed9a6ceffcb562501c0926caabcf52cbfc589f84c54c4cc14b881246e
+    - family: numpy_legacy
+      seed: 123465
+      name: null
+      device_index: null
+      state_sha256: 50f073054c101988c76f5f860467fa52e65d9e03b6f2b9f3b29b8dd8fdd6c86c
+    - family: torch_cpu
+      seed: 123465
+      name: null
+      device_index: null
+      state_sha256: 0f0a10a3aa48c14ef99f1eedf579555c9ee3c0eaad24f435a6cb75c2770fc8c1
+    - family: torch_cuda
+      seed: 123465
+      name: null
+      device_index: 0
+      state_sha256: b3ae0f21f91355164c7b3555b02f009789cb069aa27f03551c166f935aa3481e
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 7.0.0-1021-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.196.07
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+      framework: torch
+  python_env:
+    python_version: 3.13.15
+    distributions:
+    - - anndata
+      - 0.12.19
+    - - annotated-types
+      - 0.8.0
+    - - anyio
+      - 4.16.0
+    - - aria2
+      - 0.0.1b0
+    - - array-api-compat
+      - 1.16.0
+    - - attrs
+      - 26.1.0
+    - - certifi
+      - 2026.11.20
+    - - cffi
+      - 2.1.1
+    - - charset-normalizer
+      - 3.5.3
+    - - cloudpickle
+      - 3.1.3
+    - - contourpy
+      - 1.4.0
+    - - cryptography
+      - 51.0.1
+    - - cuda-bindings
+      - 13.5.1
+    - - cuda-pathfinder
+      - 1.10.1
+    - - cuda-toolkit
+      - 13.0.3.0
+    - - cycler
+      - 0.12.1
+    - - donfig
+      - 0.8.1.post1
+    - - fast-array-utils
+      - 1.7.0
+    - - filelock
+      - 4.7.0
+    - - fonttools
+      - 4.69.1
+    - - formulaic
+      - 1.2.2
+    - - fsspec
+      - 2026.9.0
+    - - google-api-core
+      - 2.46.2
+    - - google-auth
+      - 2.63.7
+    - - google-cloud-core
+      - 2.9.2
+    - - google-cloud-storage
+      - 3.18.2
+    - - google-crc32c
+      - 1.9.1
+    - - google-resumable-media
+      - 2.11.1
+    - - googleapis-common-protos
+      - 1.76.0
+    - - h11
+      - 0.16.0
+    - - h5py
+      - 3.16.0
+    - - httpcore
+      - 1.0.9
+    - - httpx
+      - 0.28.1
+    - - idna
+      - '3.22'
+    - - iniconfig
+      - 2.3.1
+    - - interface-meta
+      - 2.0.1
+    - - jinja2
+      - 3.1.6
+    - - joblib
+      - 1.6.0
+    - - jsonschema
+      - 4.26.0
+    - - jsonschema-specifications
+      - 2025.9.1
+    - - kiwisolver
+      - 1.5.1
+    - - legacy-api-wrap
+      - '1.5'
+    - - llvmlite
+      - 0.50.0
+    - - markupsafe
+      - 3.0.4
+    - - matplotlib
+      - 3.11.2
+    - - mpmath
+      - 1.3.0
+    - - msgspec
+      - 0.23.0
+    - - narwhals
+      - 2.31.0
+    - - natsort
+      - 8.4.0
+    - - networkx
+      - '3.7'
+    - - nodeenv
+      - 1.12.0
+    - - numba
+      - 0.68.1
+    - - numcodecs
+      - 0.17.1
+    - - numpy
+      - 2.5.3
+    - - nvidia-cublas
+      - 13.1.1.3
+    - - nvidia-cuda-cupti
+      - 13.0.85
+    - - nvidia-cuda-nvrtc
+      - 13.0.88
+    - - nvidia-cuda-runtime
+      - 13.0.96
+    - - nvidia-cudnn-cu13
+      - 9.24.0.43
+    - - nvidia-cufft
+      - 12.0.0.61
+    - - nvidia-cufile
+      - 1.15.1.6
+    - - nvidia-curand
+      - 10.4.0.35
+    - - nvidia-cusolver
+      - 12.0.4.66
+    - - nvidia-cusparse
+      - 12.6.3.3
+    - - nvidia-cusparselt-cu13
+      - 0.8.1
+    - - nvidia-nccl-cu13
+      - 2.30.7
+    - - nvidia-nvjitlink
+      - 13.5.79
+    - - nvidia-nvshmem-cu13
+      - 3.4.5
+    - - nvidia-nvtx
+      - 13.0.85
+    - - opentelemetry-api
+      - 1.46.2
+    - - packaging
+      - '26.4'
+    - - pandas
+      - 2.3.3
+    - - patsy
+      - 1.0.3
+    - - pillow
+      - 13.0.0
+    - - pluggy
+      - 1.7.0
+    - - proto-plus
+      - 1.29.0
+    - - protobuf
+      - 7.37.1
+    - - pyasn1
+      - 0.6.5
+    - - pyasn1-modules
+      - 0.4.2
+    - - pycparser
+      - '3.12'
+    - - pydantic
+      - 2.13.5
+    - - pydantic-core
+      - 2.46.5
+    - - pygments
+      - 2.21.0
+    - - pynndescent
+      - 0.8.2
+    - - pyparsing
+      - 3.3.4
+    - - pyrefly
+      - 1.3.2
+    - - pyright
+      - 1.1.414
+    - - pytest
+      - 9.1.1
+    - - python-dateutil
+      - 4.0.0
+    - - pytz
+      - '2026.6'
+    - - pyyaml
+      - 6.0.5
+    - - rdflib
+      - 7.6.0
+    - - referencing
+      - 0.37.0
+    - - requests
+      - 2.34.2
+    - - rico
+      - 0.1.0
+    - - rpds-py
+      - 2026.9.1
+    - - ruff
+      - 0.13.3
+    - - scanpy
+      - 1.12.4
+    - - scikit-learn
+      - 1.9.1
+    - - scikit-misc
+      - 0.5.2
+    - - scipy
+      - 1.18.1
+    - - scverse-misc
+      - 0.1.10
+    - - seaborn
+      - 0.13.2
+    - - session-info2
+      - 0.4.2
+    - - setuptools
+      - 84.2.1
+    - - statsmodels
+      - 0.15.0
+    - - sympy
+      - 1.14.0
+    - - threadpoolctl
+      - 3.8.0
+    - - torch
+      - 2.14.0
+    - - tqdm
+      - 4.70.2
+    - - triton
+      - 3.8.0
+    - - typing-extensions
+      - 4.16.0
+    - - typing-inspection
+      - 0.4.5
+    - - tzdata
+      - '2026.6'
+    - - umap-learn
+      - 0.6.1
+    - - urllib3
+      - 2.8.1
+    - - viper-provenance
+      - 0.7.6b5
+    - - wrapt
+      - 2.5.2
+    - - zarr
+      - 3.4.2
+  value: 0.6354633402700062
+  started_at: '2026-12-21T19:53:05.041519Z'
+  completed_at: '2026-12-21T19:53:08.016564Z'
+  outcome: succeeded
+recomputation:
+  schema_version: 1
+  run_id: 01MAD040MTKGEBZEK5PXHTH2GR
+  attempt_id: 2
+  metric_id: pearson_delta
+  stage_id: evaluate_response
+  purpose: verification
+  implementation:
+    path: src/rico/metrics/pearson_delta.py
+    symbol: saved_pearson_delta
+    sha256: aa0bb4933ad107cf2d1267efb260df87d792b5dbb8211343a74593b7c2fb8247
+    bytes: 1650
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  dependencies:
+  - dependency:
+      source: artifact
+      name: predictions
+      data_role: benchmark
+    files:
+    - sha256: 9a9f88734b6e370ec84d638d88036efa8498237d2a1ac68de6b4b1ed2f110b44
+      bytes: 10184571
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: cd4719d610eb88de397c3ec8e6803786d57ffbfb4e6704c3a1cae56656d1873f
+        path: experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/artifacts/evaluate_response/predictions/evaluation/predictions.npz
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      PYTHONHASHSEED: '123465'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      BLIS_NUM_THREADS: '1'
+    observed_controls:
+      backend: cuda
+      cuda:
+        linalg_library: default
+        blas_library: cublas
+        nvidia_tf32_override: null
+        torch_allow_tf32_cublas_override: null
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+      framework: torch
+    generators:
+    - family: python
+      seed: 123465
+      name: null
+      device_index: null
+      state_sha256: 84bd530ed9a6ceffcb562501c0926caabcf52cbfc589f84c54c4cc14b881246e
+    - family: numpy_legacy
+      seed: 123465
+      name: null
+      device_index: null
+      state_sha256: 50f073054c101988c76f5f860467fa52e65d9e03b6f2b9f3b29b8dd8fdd6c86c
+    - family: torch_cpu
+      seed: 123465
+      name: null
+      device_index: null
+      state_sha256: 0f0a10a3aa48c14ef99f1eedf579555c9ee3c0eaad24f435a6cb75c2770fc8c1
+    - family: torch_cuda
+      seed: 123465
+      name: null
+      device_index: 0
+      state_sha256: b3ae0f21f91355164c7b3555b02f009789cb069aa27f03551c166f935aa3481e
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 7.0.0-1021-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.196.07
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+      framework: torch
+  python_env:
+    python_version: 3.13.15
+    distributions:
+    - - anndata
+      - 0.12.19
+    - - annotated-types
+      - 0.8.0
+    - - anyio
+      - 4.16.0
+    - - aria2
+      - 0.0.1b0
+    - - array-api-compat
+      - 1.16.0
+    - - attrs
+      - 26.1.0
+    - - certifi
+      - 2026.11.20
+    - - cffi
+      - 2.1.1
+    - - charset-normalizer
+      - 3.5.3
+    - - cloudpickle
+      - 3.1.3
+    - - contourpy
+      - 1.4.0
+    - - cryptography
+      - 51.0.1
+    - - cuda-bindings
+      - 13.5.1
+    - - cuda-pathfinder
+      - 1.10.1
+    - - cuda-toolkit
+      - 13.0.3.0
+    - - cycler
+      - 0.12.1
+    - - donfig
+      - 0.8.1.post1
+    - - fast-array-utils
+      - 1.7.0
+    - - filelock
+      - 4.7.0
+    - - fonttools
+      - 4.69.1
+    - - formulaic
+      - 1.2.2
+    - - fsspec
+      - 2026.9.0
+    - - google-api-core
+      - 2.46.2
+    - - google-auth
+      - 2.63.7
+    - - google-cloud-core
+      - 2.9.2
+    - - google-cloud-storage
+      - 3.18.2
+    - - google-crc32c
+      - 1.9.1
+    - - google-resumable-media
+      - 2.11.1
+    - - googleapis-common-protos
+      - 1.76.0
+    - - h11
+      - 0.16.0
+    - - h5py
+      - 3.16.0
+    - - httpcore
+      - 1.0.9
+    - - httpx
+      - 0.28.1
+    - - idna
+      - '3.22'
+    - - iniconfig
+      - 2.3.1
+    - - interface-meta
+      - 2.0.1
+    - - jinja2
+      - 3.1.6
+    - - joblib
+      - 1.6.0
+    - - jsonschema
+      - 4.26.0
+    - - jsonschema-specifications
+      - 2025.9.1
+    - - kiwisolver
+      - 1.5.1
+    - - legacy-api-wrap
+      - '1.5'
+    - - llvmlite
+      - 0.50.0
+    - - markupsafe
+      - 3.0.4
+    - - matplotlib
+      - 3.11.2
+    - - mpmath
+      - 1.3.0
+    - - msgspec
+      - 0.23.0
+    - - narwhals
+      - 2.31.0
+    - - natsort
+      - 8.4.0
+    - - networkx
+      - '3.7'
+    - - nodeenv
+      - 1.12.0
+    - - numba
+      - 0.68.1
+    - - numcodecs
+      - 0.17.1
+    - - numpy
+      - 2.5.3
+    - - nvidia-cublas
+      - 13.1.1.3
+    - - nvidia-cuda-cupti
+      - 13.0.85
+    - - nvidia-cuda-nvrtc
+      - 13.0.88
+    - - nvidia-cuda-runtime
+      - 13.0.96
+    - - nvidia-cudnn-cu13
+      - 9.24.0.43
+    - - nvidia-cufft
+      - 12.0.0.61
+    - - nvidia-cufile
+      - 1.15.1.6
+    - - nvidia-curand
+      - 10.4.0.35
+    - - nvidia-cusolver
+      - 12.0.4.66
+    - - nvidia-cusparse
+      - 12.6.3.3
+    - - nvidia-cusparselt-cu13
+      - 0.8.1
+    - - nvidia-nccl-cu13
+      - 2.30.7
+    - - nvidia-nvjitlink
+      - 13.5.79
+    - - nvidia-nvshmem-cu13
+      - 3.4.5
+    - - nvidia-nvtx
+      - 13.0.85
+    - - opentelemetry-api
+      - 1.46.2
+    - - packaging
+      - '26.4'
+    - - pandas
+      - 2.3.3
+    - - patsy
+      - 1.0.3
+    - - pillow
+      - 13.0.0
+    - - pluggy
+      - 1.7.0
+    - - proto-plus
+      - 1.29.0
+    - - protobuf
+      - 7.37.1
+    - - pyasn1
+      - 0.6.5
+    - - pyasn1-modules
+      - 0.4.2
+    - - pycparser
+      - '3.12'
+    - - pydantic
+      - 2.13.5
+    - - pydantic-core
+      - 2.46.5
+    - - pygments
+      - 2.21.0
+    - - pynndescent
+      - 0.8.2
+    - - pyparsing
+      - 3.3.4
+    - - pyrefly
+      - 1.3.2
+    - - pyright
+      - 1.1.414
+    - - pytest
+      - 9.1.1
+    - - python-dateutil
+      - 4.0.0
+    - - pytz
+      - '2026.6'
+    - - pyyaml
+      - 6.0.5
+    - - rdflib
+      - 7.6.0
+    - - referencing
+      - 0.37.0
+    - - requests
+      - 2.34.2
+    - - rico
+      - 0.1.0
+    - - rpds-py
+      - 2026.9.1
+    - - ruff
+      - 0.13.3
+    - - scanpy
+      - 1.12.4
+    - - scikit-learn
+      - 1.9.1
+    - - scikit-misc
+      - 0.5.2
+    - - scipy
+      - 1.18.1
+    - - scverse-misc
+      - 0.1.10
+    - - seaborn
+      - 0.13.2
+    - - session-info2
+      - 0.4.2
+    - - setuptools
+      - 84.2.1
+    - - statsmodels
+      - 0.15.0
+    - - sympy
+      - 1.14.0
+    - - threadpoolctl
+      - 3.8.0
+    - - torch
+      - 2.14.0
+    - - tqdm
+      - 4.70.2
+    - - triton
+      - 3.8.0
+    - - typing-extensions
+      - 4.16.0
+    - - typing-inspection
+      - 0.4.5
+    - - tzdata
+      - '2026.6'
+    - - umap-learn
+      - 0.6.1
+    - - urllib3
+      - 2.8.1
+    - - viper-provenance
+      - 0.7.6b5
+    - - wrapt
+      - 2.5.2
+    - - zarr
+      - 3.4.2
+  value: 0.6354633402700062
+  started_at: '2026-12-21T19:53:09.670911Z'
+  completed_at: '2026-12-21T19:53:12.631766Z'
+  outcome: succeeded
+comparator:
+  mode: exact
+  tolerance: 0.0
+passed: true
+completed_at: '2026-12-21T19:53:13.442558Z'

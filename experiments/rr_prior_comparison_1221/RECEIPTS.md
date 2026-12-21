@@ -18,6 +18,6 @@ Each score is the mean per-perturbation Pearson Δ across 272 HOLD perturbations
 | Graph | Seed | Definition | Result |
 |---|---:|---|---|
 | Physical | 123464 | [Specification](../../benchmarks/ridge_family64_rr_e05_s123464/spec.yaml) | Pending |
-| STRING | 123465 | [Specification](../../benchmarks/rr_string112_e05_s123465/spec.yaml) | Pending |
+| STRING | 123465 | [Specification](../../benchmarks/rr_string112_e05_s123465/spec.yaml) | [Verified](../../experiments/rr_string112_e05_s123465/runs/rr_string112_e05_s123465/01MAD040MTKGEBZEK5PXHTH2GR/benchmark.result.yaml) |
 
 The adjusted TUNE scores and arithmetic means in the [replay report](REPLAY.md) are separate calculations. These receipts cover individual HOLD results. [Machine-readable index](receipts.json) · [Cloud storage proofs for candidate artifacts](cloud_backings.json)
