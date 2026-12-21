@@ -20,11 +20,11 @@ from viper.authoring import (
 from viper.benchmark import RunArtifactDraft
 from viper.http import HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs
-from viper.runtime import CUDAComputeSpec
+from viper.references import GitFileRef
+from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.commands.prior_source import build_environment
 from rico.plans.asymmetric_hopfield import artifact
-from rico.repository import git_source_environment
+from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.keywords import restore_keywords
 
 
@@ -96,9 +96,13 @@ def prepare(root: Path, hopfield: Path, mil: Path, url: str) -> Path:
         ),
         replicates=(replicate(seed=123457),),
     )
-    source, env = build_environment(root)
-    env = env.model_copy(
-        update={"compute": CUDAComputeSpec(model="NVIDIA L4", count=1)}
+    source = read_git_source(root)
+    env = LocalEnvSpec(
+        compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+        lockfile=GitFileRef(
+            repository=source.repository, commit=source.commit, path="pyproject.toml"
+        ),
+        python_env=observe_python_env(),
     )
     with git_source_environment(source):
         result = execution.run(
