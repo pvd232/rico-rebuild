@@ -32,9 +32,11 @@ PAIRS = (
 ROOT = Path(__file__).resolve().parent / "archives"
 
 
-def trajectories(current: ZipFile, prior: ZipFile, reference: ZipFile) -> dict:
+def trajectories(
+    current: ZipFile, prior: ZipFile, reference: ZipFile
+) -> dict[str, object]:
     """Check common minibatch order and compare the shared training prefix."""
-    output: dict = {}
+    output: dict[str, object] = {}
     for seed in SEEDS:
         traces = []
         for arm in ARMS:
@@ -48,8 +50,9 @@ def trajectories(current: ZipFile, prior: ZipFile, reference: ZipFile) -> dict:
             assert all(
                 ("masked_proxy" in r["losses"]) == (arm == "mask256") for r in seq
             )
-            row: dict = dict(
-                native_tune=[r["metrics"]["pearson_delta"] for r in seq],
+            native_tune = [r["metrics"]["pearson_delta"] for r in seq]
+            row: dict[str, list[float] | float] = dict(
+                native_tune=native_tune,
                 alignment=[r["losses"]["alignment"] for r in seq],
                 seconds=sum(r["pass_seconds"] for r in seq),
             )
@@ -61,7 +64,7 @@ def trajectories(current: ZipFile, prior: ZipFile, reference: ZipFile) -> dict:
                 )
                 old = json.loads(archive.read(f"{folder}/{key}/training.json"))
                 assert [r["stream_sha256"] for r in old["history"]] == traces[-1][:9]
-                delta = np.array(row["native_tune"][:9]) - [
+                delta = np.array(native_tune[:9]) - [
                     r["metrics"]["pearson_delta"] for r in old["history"]
                 ]
                 row["prefix_max_abs"] = float(np.abs(delta).max())
@@ -70,7 +73,7 @@ def trajectories(current: ZipFile, prior: ZipFile, reference: ZipFile) -> dict:
     return output
 
 
-def paired(current: ZipFile, prior: ZipFile, split: str, n: int) -> dict:
+def paired(current: ZipFile, prior: ZipFile, split: str, n: int) -> dict[str, object]:
     """Bootstrap paired score changes across genes after averaging over seeds."""
     values: dict[str, np.ndarray] = {}
     with np.load(io.BytesIO(prior.read(f"raw/paired/{split}.npz"))) as old:
