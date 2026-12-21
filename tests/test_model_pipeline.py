@@ -305,3 +305,36 @@ def test_mil_prediction_sets_native_workspace_before_cuda_inputs(
             {"manifest": Path("manifest.json"), "response_data": Path("data.pt")},
             "hold",
         )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"program_rank": 8},
+        {"teacher_initial_epochs": 5},
+        {"plateau_patience": 0},
+        {"predictor_passes": 2, "minimum_passes": 3},
+        {"predictor_pasess": 32},
+    ],
+)
+def test_unsupported_mil_settings_fail_before_build(changes: dict[str, int]) -> None:
+    """Reject settings that the teacher, decoder or stopping rule cannot use."""
+    with pytest.raises(ValueError):
+        model_pipeline.MILTrainConfig.model_validate(changes)
+
+
+def test_study_expands_defaults_and_preserves_reference_curve() -> None:
+    """Overriding a budget retains the recorded TUNE trajectory and seed order."""
+    root = Path(__file__).parents[1]
+    study = model_pipeline.TrainingStudy(mil_seeds=(7, 13), mil={"predictor_passes": 8})
+    _, recipes = model_pipeline.training_settings(root, "mil", study)
+    assert [item.seed for item in recipes] == [7, 13]
+    assert all(
+        isinstance(item, model_pipeline.MILTrainConfig)
+        and item.predictor_passes == 8
+        and len(item.reference_curve) == 9
+        for item in recipes
+    )
+    _, hopfield = model_pipeline.training_settings(root, "hopfield", study)
+    assert [item.seed for item in hopfield] == [123457, 123458, 123459]
+    assert hopfield[0].model_dump(mode="json")["objective"] == "calibrated"

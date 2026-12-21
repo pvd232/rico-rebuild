@@ -79,8 +79,6 @@ def declare_training_pipeline(
         input_roots="download",
         reuse="verified",
     )
-    if config.teacher_initial_epochs != 25:
-        raise ValueError("The selected recipe requires 25 initial teacher epochs")
     stages = [response, controls]
     inputs = {
         **inputs,
@@ -109,7 +107,9 @@ def declare_training_pipeline(
     teacher = stage(
         initialize_cell_teacher,
         stage_id="initialize_cell_teacher",
-        config=CellTeacherConfig(seed=config.seed),
+        config=CellTeacherConfig(
+            seed=config.seed, epochs=config.teacher_initial_epochs
+        ),
         inputs={
             k: inputs[k]
             for k in (

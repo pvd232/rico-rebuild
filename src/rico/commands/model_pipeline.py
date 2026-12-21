@@ -6,7 +6,9 @@ import argparse
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from rico.commands import publish_hopfield_benchmark, publish_mil_benchmark
 from rico.commands.model_prediction import evaluate, predict, smoke
@@ -63,35 +65,91 @@ def inference_index(
     }
 
 
-def _train(
-    root: Path, directory: Path, model: ModelName, inputs: Path
-) -> list[dict[str, Any]]:
-    """Call the existing training command and retain each completed seed immediately."""
+class TrainingStudy(BaseModel):
+    """Seeds and changes to the training settings named by each model file."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    mil_seeds: tuple[int, ...] = Field(
+        default=(123464,),
+        min_length=1,
+        description="Independent teacher and predictor fits.",
+    )
+    hopfield_seeds: tuple[int, ...] = Field(
+        default=(123457, 123458, 123459),
+        min_length=1,
+        description="Independent shared encoder fits.",
+    )
+    mil: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="MIL settings that replace values in the referenced recipe.",
+    )
+    hopfield: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="Hopfield settings that replace values in the referenced recipe.",
+    )
+
+    @model_validator(mode="after")
+    def check_seeds(self) -> Self:
+        """Each seed owns one result file within its model."""
+        for seeds in (self.mil_seeds, self.hopfield_seeds):
+            if min(seeds) < 0 or len(set(seeds)) != len(seeds):
+                raise ValueError("Choose unique nonnegative seeds for each model")
+        if "seed" in self.mil or "seed" in self.hopfield:
+            raise ValueError("Set mil_seeds or hopfield_seeds to select replicates")
+        return self
+
+
+def training_settings(
+    root: Path, model: ModelName, study: TrainingStudy
+) -> tuple[str, list[MILTrainConfig | HopfieldTrainConfig]]:
+    """Resolve every seed against the original recipe before any fit starts."""
     pointer_name = "direct_mil" if model == "mil" else "asymmetric_hopfield"
     pointer = json.loads((root / "models" / (pointer_name + ".json")).read_bytes())
-    settings = json.loads((root / pointer["configuration"]).read_bytes())[
-        model + "_config"
+    source = pointer["configuration"]
+    settings = json.loads((root / source).read_bytes())[model + "_config"]
+    seeds = study.mil_seeds if model == "mil" else study.hopfield_seeds
+    overrides = study.mil if model == "mil" else study.hopfield
+    schema = MILTrainConfig if model == "mil" else HopfieldTrainConfig
+    unknown = overrides.keys() - schema.model_fields.keys()
+    if unknown:
+        raise ValueError(f"Unknown {model} settings: {sorted(unknown)}")
+    return source, [
+        schema.model_validate({**settings, **overrides, "seed": seed}) for seed in seeds
     ]
-    seeds = (123464,) if model == "mil" else (123457, 123458, 123459)
+
+
+def _train(
+    root: Path,
+    directory: Path,
+    model: ModelName,
+    inputs: Path,
+    study: TrainingStudy = TrainingStudy(),
+) -> list[dict[str, Any]]:
+    """Retain each seed with its input references and effective settings."""
+    source, recipes = training_settings(root, model, study)
     results = []
-    for seed in seeds:
+    for config in recipes:
+        seed = config.seed
         name = f"{directory.name}_{model}_{seed}"
         record = directory / "records" / f"{model}_{seed}.json"
-        config = {**settings, "seed": seed}
-        signature = {"inputs": json.loads(inputs.read_bytes()), "config": config}
+        signature = {
+            "inputs": json.loads(inputs.read_bytes()),
+            "configuration": source,
+            "config": config.model_dump(mode="json"),
+        }
         completed: dict[str, Any]
         if record.exists():
             completed = json.loads(record.read_bytes())
             if completed["signature"] != signature:
                 raise ValueError(f"Training settings changed for {model}/{seed}")
         else:
-            if model == "mil":
+            if isinstance(config, MILTrainConfig):
                 result = publish_mil_benchmark.execute(
                     root,
                     name,
                     model_inputs=inputs,
                     confirm=False,
-                    train_config=MILTrainConfig.model_validate(config),
+                    train_config=config,
                 )
             else:
                 result = publish_hopfield_benchmark.execute(
@@ -100,7 +158,7 @@ def _train(
                     seed=seed,
                     model_inputs=inputs,
                     confirm=False,
-                    training_config=HopfieldTrainConfig.model_validate(config),
+                    training_config=config,
                 )
             completed = {"signature": signature, "result": result}
             write_json_atomic(record, completed)
@@ -123,6 +181,7 @@ def run(
     train: bool = False,
     resume: bool = False,
     refit_control_programs: bool = False,
+    study: TrainingStudy = TrainingStudy(),
 ) -> Path:
     """Build source-backed datasets and train only when explicitly requested."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", run_id):
@@ -135,19 +194,22 @@ def run(
         raise ValueError("Run already exists; use --resume or a new run ID")
     if model not in {"mil", "hopfield", "both"}:
         raise ValueError("Expected mil, hopfield or both")
-    inputs = build_inputs(root, run_id, refit_control_programs=refit_control_programs)
     models: tuple[ModelName, ...] = ("mil", "hopfield")
     if model == "mil":
         models = ("mil",)
     elif model == "hopfield":
         models = ("hopfield",)
+    if train:
+        for name in models:
+            training_settings(root, name, study)
+    inputs = build_inputs(root, run_id, refit_control_programs=refit_control_programs)
     result: dict[str, Any] = {
         "model_inputs": {name: str(inputs[name]) for name in models}
     }
     write_json_atomic(directory / "pipeline.json", result)
     if train:
         for name in models:
-            result[name] = _train(root, directory, name, inputs[name])
+            result[name] = _train(root, directory, name, inputs[name], study)
             write_json_atomic(directory / "pipeline.json", result)
     return directory / "pipeline.json"
 
@@ -165,6 +227,11 @@ def main() -> None:
     )
     reconstruction.add_argument("--run-id", required=True)
     reconstruction.add_argument("--train", action="store_true")
+    reconstruction.add_argument(
+        "--study",
+        type=Path,
+        help="JSON seed lists and overrides for the referenced training recipes",
+    )
     reconstruction.add_argument("--resume", action="store_true")
     reconstruction.add_argument("--refit-control-programs", action="store_true")
     inference = commands.add_parser(
@@ -196,6 +263,9 @@ def main() -> None:
                 args.run_id,
                 args.model,
                 train=args.train,
+                study=TrainingStudy.model_validate_json(args.study.read_bytes())
+                if args.study
+                else TrainingStudy(),
                 resume=args.resume,
                 refit_control_programs=args.refit_control_programs,
             )

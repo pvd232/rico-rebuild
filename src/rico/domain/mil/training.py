@@ -36,7 +36,7 @@ from .tensors import (
 
 @dataclass(frozen=True)
 class TrainingRecipe:
-    seed: int = 123460
+    seed: int = 123464
     predictor_passes: int = 32
     teacher_initial_epochs: int = 25
     program_rank: int = 32
@@ -49,6 +49,12 @@ class TrainingRecipe:
 
     def __post_init__(self) -> None:
         """Validate budgets and the supported architecture before allocating a model."""
+        if (
+            self.plateau_patience <= 0
+            or self.minimum_passes < 0
+            or self.negative_margin < 0
+        ):
+            raise ValueError("Invalid MIL stopping policy")
         if (
             self.predictor_passes <= 0
             or self.predictor_passes < self.minimum_passes
