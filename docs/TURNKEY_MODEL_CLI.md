@@ -188,7 +188,25 @@ Projection estimates nonnegative coefficients from log-normalized expression
 on the same genes. The two transformations differ. Atlas-wide quality control
 precedes the split. FIT, TUNE and HOLD separate perturbation identities.
 
-To fit a new control-program bank as well, add `--refit-control-programs`.
+### Refit control programs on CUDA
+
+Build the [Lean checker](../lean/README.md) once with
+`(cd lean && lake build exactKMeans)` before adding `--refit-control-programs`.
+The refit clusters the normalized candidates from all NMF restarts on the GPU.
+Lean verifies the final centroids, assignments and squared error for each
+start. The default replay loads the pinned bank, so it skips clustering.
+
+The control-bank fit and the cell projection solve different problems.
+After consensus, the fit holds the programs fixed while updating control
+weights on the residualized expression matrix. It reuses the expression–program
+products and the program Gram matrix across those updates. Projection uses
+accelerated NNLS on normalized expression. It returns float32 coefficients
+after float64 iterations and reports the last update and the KKT residual
+of the returned coefficients. This solver can change projected cell states
+relative to the earlier float32 iteration at a fixed iteration budget.
+
+### Reconstruct individual stages
+
 For individual steps use `python -m rico.commands.reconstruct` with
 `foundation`, `responses`, `family` or `dataset`. The `responses` command fits
 and projects controls in one VIPER run unless `--source-artifacts` supplies a saved bank. Residualization and bank fitting call the existing numerical builders.
