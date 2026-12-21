@@ -14,10 +14,10 @@ from rico.priors.genept import fit_genept_identity
 def genept_identity(context: StageContext[BuildConfig]) -> None:
     """Fit the text prior on covered FIT genes and retain its PCA operator."""
     result = fit_genept_identity(
-        context.inputs["source"],
-        context.inputs["catalog"],
+        context.input_file("source"),
+        context.input_file("catalog"),
         PerturbationSplitOrder.model_validate_json(
-            context.inputs["partitions"].read_bytes()
+            context.input_file("partitions").read_bytes()
         ),
         device="cuda",
     )

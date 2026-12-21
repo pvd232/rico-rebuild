@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import io
 import pickle
 import zipfile
-from pathlib import Path
+from typing import override
 
 import numpy as np
 import torch
 from numpy._core.multiarray import _reconstruct, scalar
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.hashing import sha256_file
+from rico.domain.mil.serialization import file_sha256
+from rico.files import FileSource, open_binary
 from rico.identifiers import load_gene_catalog
 
 GENEPT_ARCHIVE_SHA256 = (
@@ -24,6 +24,7 @@ GENEPT_MEMBER = "data_embedding/GPT_3_5_gene_embeddings.pickle"
 class ArrayUnpickler(pickle.Unpickler):
     """Read NumPy arrays while rejecting executable classes in the source pickle."""
 
+    @override
     def find_class(self, module: str, name: str) -> object:
         """Allow only the array constructors used by the published embeddings."""
         allowed = {
@@ -42,11 +43,15 @@ class ArrayUnpickler(pickle.Unpickler):
 
 
 def read_genept_embeddings(
-    archive: Path, names: tuple[str, ...]
+    archive: FileSource, names: tuple[str, ...]
 ) -> dict[str, np.ndarray]:
     """Match case-insensitive gene symbols, excluding missing or invalid vectors."""
-    with zipfile.ZipFile(archive) as bundle:
-        raw = ArrayUnpickler(io.BytesIO(bundle.read(GENEPT_MEMBER))).load()
+    with (
+        open_binary(archive) as stream,
+        zipfile.ZipFile(stream) as bundle,
+        bundle.open(GENEPT_MEMBER) as vectors,
+    ):
+        raw = ArrayUnpickler(vectors).load()
     if not isinstance(raw, dict):
         raise ValueError("GenePT source must contain a gene-symbol dictionary")
     wanted = {name.upper() for name in names}
@@ -67,14 +72,14 @@ def read_genept_embeddings(
 
 
 def fit_genept_identity(
-    archive: Path,
-    catalog_path: Path,
+    archive: FileSource,
+    catalog_path: FileSource,
     partitions: PerturbationSplitOrder,
     *,
     device: str,
 ) -> dict[str, object]:
     """Fit 64 standardized PCA coordinates on covered original FIT genes only."""
-    if sha256_file(archive) != GENEPT_ARCHIVE_SHA256:
+    if file_sha256(archive) != GENEPT_ARCHIVE_SHA256:
         raise ValueError("GenePT archive differs from the original published source")
     names = partitions.fit + partitions.tune + partitions.hold
     catalog = load_gene_catalog(catalog_path)
@@ -98,7 +103,7 @@ def fit_genept_identity(
     values = torch.as_tensor(vectors, device=device)
     fit = values[covered_fit]
     mean = fit.mean(0, keepdim=True)
-    devices = [values.device.index or 0] if values.is_cuda else []
+    devices: list[int] = [values.device.index or 0] if values.is_cuda else []
     with torch.random.fork_rng(devices=devices):
         torch.manual_seed(123561)
         _, singular, basis = torch.pca_lowrank(fit - mean, q=64, center=False, niter=2)
@@ -123,7 +128,7 @@ def fit_genept_identity(
         "pc_scale": pc_scale.cpu(),
         "singular_values": singular.cpu(),
         "source_sha256": GENEPT_ARCHIVE_SHA256,
-        "catalog_sha256": sha256_file(catalog_path),
+        "catalog_sha256": file_sha256(catalog_path),
         "seed": 123561,
         "fit_only": True,
     }
