@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Mapping
+from functools import partial
 from typing import cast
 
 import torch
@@ -30,6 +32,31 @@ PROGRAM_CALIBRATION_TARGET = 0.05
 ACTIVITY_RIDGE = 0.01
 
 
+def _program_rms(
+    head: FixedBasisDecoder,
+    state: Mapping[str, torch.Tensor],
+    coefficients: torch.Tensor,
+    activity: torch.Tensor,
+    gain: float,
+) -> float:
+    """Measure the contribution of process activities relative to the FIT response RMS.
+
+    Each bisection step starts from the same decoder weights. The last
+    step leaves the calibrated gain in the model.
+    """
+    head.load_state_dict(state)
+    head.activity_gain.zero_()
+    head.activity_gain[0] = gain
+    head.constrain()
+    return float(
+        (head(coefficients, activity) - head(coefficients, torch.zeros_like(activity)))
+        .square()
+        .mean()
+        .sqrt()
+        / head.response_rms
+    )
+
+
 @torch.no_grad()
 def calibrate_program(
     model: PriorWeightedDonorRetrieval,
@@ -41,22 +68,7 @@ def calibrate_program(
     activity = model.activity(rows)
     state = copy.deepcopy(head.state_dict())
 
-    def trial(gain: float) -> float:
-        head.load_state_dict(state)
-        head.activity_gain.zero_()
-        head.activity_gain[0] = gain
-        head.constrain()
-        return float(
-            (
-                head(coefficients, activity)
-                - head(coefficients, torch.zeros_like(activity))
-            )
-            .square()
-            .mean()
-            .sqrt()
-            / head.response_rms
-        )
-
+    trial = partial(_program_rms, head, state, coefficients, activity)
     lo, hi = 0.0, 1.0
     for _ in range(20):
         mid = (lo + hi) / 2

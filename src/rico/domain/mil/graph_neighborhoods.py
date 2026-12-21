@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import override
+
 import numpy as np
 import torch
 
@@ -145,6 +147,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         return pointer[roots][owner] + local, owner, starts
 
     @torch.no_grad()
+    @override
     def prepare(
         self,
         roots: torch.Tensor,
@@ -209,6 +212,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
             region_positions=rp,
         )
 
+    @override
     def reference_fields(self, pack: GraphPack) -> GraphPack:
         """Materialize reference-only views for the sparse attribution probes."""
         if "edges" not in pack:

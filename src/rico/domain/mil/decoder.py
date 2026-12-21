@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import math
-from typing import NotRequired, TypedDict
+from typing import NotRequired, TypedDict, override
 
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+# Bound the contribution of program activities relative to the measured
+# FIT response. The diagnostic reports the same bound used during calibration.
+ACTIVITY_RMS_FRACTION = 0.25
+ACTIVITY_GAIN_BOUND = 2.4
+SPECTRAL_LIMIT = 1.5
+DECODER_ROTATION_SEED = 818171
 
 
 class DecoderGeometry(TypedDict):
@@ -70,6 +77,7 @@ class ResponseDecoderBase(nn.Module):
         hidden = F.linear(factors, self.basis).transpose(1, 2)
         return hidden + F.linear(activity * self.activity_scale, weight[:, n:])
 
+    @override
     def forward(
         self, coefficients: torch.Tensor, activity: torch.Tensor
     ) -> torch.Tensor:
@@ -87,7 +95,9 @@ class ResponseDecoderBase(nn.Module):
         for weight in (self.input.weight, self.output.weight):
             u, s, vh = torch.linalg.svd(weight.double(), full_matrices=False)
             weight.sub_(
-                ((u * (s - 1.5).clamp_min(0).unsqueeze(0)) @ vh).to(weight.dtype)
+                ((u * (s - SPECTRAL_LIMIT).clamp_min(0).unsqueeze(0)) @ vh).to(
+                    weight.dtype
+                )
             )
 
     @torch.no_grad()
@@ -107,6 +117,7 @@ class CalibratedResponseDecoder(ResponseDecoderBase):
     """
 
     @torch.no_grad()
+    @override
     def constrain(self) -> None:
         super().constrain()
         wp, wm = self.output.weight.double().chunk(2, -1)
@@ -125,9 +136,9 @@ class CalibratedResponseDecoder(ResponseDecoderBase):
             error = target - odd @ weight[:, :n]
             weight[:, :n].add_(odd[:, None] * error[None] / square)
             u, s, vh = torch.linalg.svd(weight, full_matrices=False)
-            if float(s[0]) <= 1.500002:
+            if float(s[0]) <= SPECTRAL_LIMIT + 2e-6:
                 break
-            weight = (u * s.clamp_max(1.5)[None]) @ vh
+            weight = (u * s.clamp_max(SPECTRAL_LIMIT)[None]) @ vh
         else:
             raise RuntimeError(
                 "Gain and spectral constraints did not converge; retain no invalid update"
@@ -135,6 +146,7 @@ class CalibratedResponseDecoder(ResponseDecoderBase):
         self.input.weight.copy_(weight)
 
     @torch.no_grad()
+    @override
     def geometry(self) -> DecoderGeometry:
         result = super().geometry()
         wp, wm = self.output.weight.double().chunk(2, -1)
@@ -171,6 +183,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
             (self.input.weight[:, :n], direction * (gain * self.activity_cap)[None]), 1
         )
 
+    @override
     def forward(
         self, coefficients: torch.Tensor, activity: torch.Tensor
     ) -> torch.Tensor:
@@ -195,7 +208,9 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         self.response_rms.copy_(
             (2 * coefficients @ self.basis.T).square().mean().sqrt()
         )
-        generator = torch.Generator(device=coefficients.device).manual_seed(818171)
+        generator = torch.Generator(device=coefficients.device).manual_seed(
+            DECODER_ROTATION_SEED
+        )
         vector = torch.ones(n, device=coefficients.device) / self.factor_scale
         norm = vector.norm()
         seed = torch.randn(
@@ -216,7 +231,9 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         self.input.weight[:, n:].copy_(F.normalize(linear, dim=0)[:, None])
         self.activity_gain.zero_()
         self.activity_cap.fill_(
-            0.25 * self.response_rms / (2.4 * self.output_scale * self.activity_scale)
+            ACTIVITY_RMS_FRACTION
+            * self.response_rms
+            / (ACTIVITY_GAIN_BOUND * self.output_scale * self.activity_scale)
         )
         self.constrain()
         zero = coefficients.new_zeros(
@@ -236,6 +253,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         )
 
     @torch.no_grad()
+    @override
     def constrain(self) -> None:
         self.activity_gain.div_(self.activity_gain.abs().sum().clamp_min(1.0))
         n = self.basis.shape[1]
@@ -253,6 +271,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         )
 
     @torch.no_grad()
+    @override
     def geometry(self) -> DecoderGeometry:
         raw = self.input.weight.clone()
         try:
@@ -265,7 +284,7 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
             basis_rank=self.basis.shape[1],
             signed_activity_gains=self.activity_gain.tolist(),
             mechanism_RMS_bound_in_reference_units=float(
-                2.4
+                ACTIVITY_GAIN_BOUND
                 * self.output_scale
                 * self.activity_scale
                 * (self.activity_gain.abs() * self.activity_cap).sum()
