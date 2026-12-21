@@ -51,7 +51,7 @@ class ProcessActivitySemantics(unittest.TestCase):
         rows = {
             "a": {"refs": {"pathwayComponent": ["b", "c"]}},
             "b": {"refs": {"pathwayComponent": ["a", "c"]}},
-            "c": {"refs": {}},
+            "c": {"refs": {"pathwayComponent": []}},
         }
         self.assertEqual(
             builder.closure(rows, "a", "pathwayComponent"), {"a", "b", "c"}

@@ -32,7 +32,7 @@ def _select_eclip_files(
     experiments: dict[str, dict[str, Any]], files: list[dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Select released eCLIP files with the required assembly and controls."""
-    chosen = {}
+    chosen: dict[str, dict[str, Any]] = {}
     rejected = []
     for f in files:
         exp = experiments.get(f["dataset"], {})
@@ -74,7 +74,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    receipt = dict(
+    receipt: dict[str, Any] = dict(
         schema="rico.mechanism_sources.v1",
         sources={},
         errors=[],

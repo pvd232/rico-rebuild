@@ -185,7 +185,8 @@ def rebuild_transport(
         shape=(fit_count, len(genes)),
     )
     offset = 0
-    means, anchors = [], []
+    means: list[np.ndarray] = []
+    anchors: list[np.ndarray] = []
     started = time.monotonic()
     for number, (name, rows) in enumerate(zip(names, group_rows, strict=True)):
         saved = output / "groups" / f"{number:04d}.npz"

@@ -38,7 +38,7 @@ def main() -> None:
     del records
     stable = sorted({x.split(".")[0] for x in ids})
     url = "https://rest.ensembl.org/lookup/id"
-    result = {}
+    result: dict[str, object] = {}
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     for start in range(0, len(stable), 200):
         request = urllib.request.Request(

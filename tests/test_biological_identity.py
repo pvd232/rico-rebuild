@@ -55,17 +55,27 @@ def test_catalog_rejects_duplicate_identifiers(
     duplicate_value: str,
 ) -> None:
     """Reject two canonical genes that claim the same authoritative identifier."""
-    second_values = {
+    second_values: dict[str, str] = {
         "hgnc_id": "HGNC:5",
         "symbol": "A1BG",
         "ensembl_gene_id": "ENSG00000121410",
         "entrez_gene_id": "1",
-        "aliases": (),
     }
     second_values[field_name] = duplicate_value
 
     with pytest.raises(ValidationError, match=f"duplicate {field_name}"):
-        GeneCatalog(genes=(_gene(), _gene(**second_values)))
+        GeneCatalog(
+            genes=(
+                _gene(),
+                _gene(
+                    hgnc_id=second_values["hgnc_id"],
+                    symbol=second_values["symbol"],
+                    ensembl_gene_id=second_values["ensembl_gene_id"],
+                    entrez_gene_id=second_values["entrez_gene_id"],
+                    aliases=(),
+                ),
+            )
+        )
 
 
 def test_catalog_rejects_alias_collision() -> None:

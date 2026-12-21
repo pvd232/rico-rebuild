@@ -9,6 +9,7 @@ import json
 import pickle
 import zipfile
 from pathlib import Path
+from typing import override
 
 import numpy as np
 
@@ -18,6 +19,7 @@ MEMBER = "data_embedding/GPT_3_5_gene_embeddings.pickle"
 
 
 class ArrayUnpickler(pickle.Unpickler):
+    @override
     def find_class(self, module: str, name: str) -> object:
         allowed = {
             ("numpy", "ndarray"): np.ndarray,
@@ -57,7 +59,7 @@ def main() -> None:
     with np.load(args.features, allow_pickle=False) as z:
         axes = {s: z[f"perts_{s}"].astype(str) for s in ("fit", "tune", "hold")}
     wanted = {g.upper() for axis in axes.values() for g in axis}
-    found = {}
+    found: dict[str, np.ndarray] = {}
     for key, value in gene.items():
         symbol = str(key).upper()
         if symbol not in wanted:

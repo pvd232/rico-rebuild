@@ -26,7 +26,7 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def write_json(path: Path, value: dict) -> None:
+def write_json(path: Path, value: dict[str, Any]) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
@@ -87,7 +87,9 @@ def build_region_topology(
 ) -> tuple[list[tuple[str, int, int]], pd.DataFrame, pd.DataFrame]:
     """Build unique coordinate nodes and gene links after fallback selection."""
     audit = select_fallback_promoters(abc, intervals, hgnc_ids, names)
-    regions, lookup, links = [], {}, []
+    regions: list[tuple[str, int, int]] = []
+    lookup: dict[tuple[str, int, int], int] = {}
+    links: list[dict[str, float | int]] = []
 
     def region_id(chromosome: str, start: int, end: int) -> int:
         coordinate = (str(chromosome), int(start), int(end))

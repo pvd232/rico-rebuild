@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from typing import override
 
 import numpy as np
 import torch
@@ -45,6 +46,7 @@ class DirectActivities(nn.Module):
         self.seed_logits = nn.Parameter(torch.zeros(7, device=device))
         self.seed_logits.data[3:] = math.atanh(-0.1)
 
+    @override
     def forward(self, queries: torch.Tensor) -> torch.Tensor:
         effects = torch.cat(
             (
@@ -140,6 +142,7 @@ class ProcessProgramEncoder(nn.Module):
         rms = raw.square().mean(1, keepdim=True).clamp_min(1e-20).sqrt()
         return raw / torch.maximum(rms, self.field_scale)
 
+    @override
     def forward(self, queries: torch.Tensor) -> torch.Tensor:
         return self.forward_with_basis(queries, self.gene_basis())
 

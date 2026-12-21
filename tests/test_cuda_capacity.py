@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import Mock
+
 import pytest
 import torch
 
@@ -43,7 +45,7 @@ def test_cuda_admission_fails_before_oversized_workload(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda _device: (99, 120))
+    monkeypatch.setattr(torch.cuda, "mem_get_info", Mock(return_value=(99, 120)))
 
     with pytest.raises(CudaCapacityError, match="requires 100 free CUDA bytes"):
         require_cuda_capacity(
