@@ -1,0 +1,69 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  slim_atlas:
+    kind: file
+    path: experiments/learn_control_programs_control_qc/runs/canonical/01MACN4FR3DD3155YAY5TSBJ3P/artifacts/build_slim_atlas/slim_atlas/K562_essential_slim_log1p.h5ad
+    relative_path: K562_essential_slim_log1p.h5ad
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/atlas.py
+  symbol: slim_atlas
+  sha256: 5f5a14831a650613781905c46d86e8dd83b8e16daddd04f4bc2b46ab35ff206b
+  bytes: 1324
+  dependencies:
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: SlimAtlasConfig
+  sha256: f0233b4f002f211f459a983c823a9b03b5593253757af33b70568d654937d928
+  bytes: 15336
+  definition_sha256: ab0efe5101dcefa10cdd12bd4d967c05ed81eaae781a80de3f979d24998c18ef
+  schema_sha256: edfa0aa9f99021b379318eca6764c3b39ef99bb4e01d38f85ce2378cd8d1494f
+reuse: verified
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: d71e897db6ae79f54cdb8c701e861188cf8fe8b16a1f26a6896e4ecf6d5bab09
+      bytes: 550
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: e084b68567b040930765fa64ab6dbaf1d25cd7dac3855eeba48478e192a26a55
+        path: .viper/pointers/a40b6c9b19ed9e7a43ecd7f602a002151fd5ec08f81beca6f49eeacf0545bf58/download_k562_gwps/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/raw_atlas/K562_essential_raw_singlecell_01.h5ad
+    data_role: train
+    materialization: attempt_workspace
+  cell_qc:
+    stage_id: select_cells
+    artifact_name: cell_qc
+input_roots: download
+config:
+  schema_version: 2
+  chunk_size: 2048
+  target_sum: 10000.0
+  obs_fields:
+  - gene
+  - gene_id
+  - gene_transcript
+  - sgID_AB
+  - mitopercent
+  var_fields:
+  - gene_name

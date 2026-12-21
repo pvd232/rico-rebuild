@@ -1,0 +1,79 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_program_bank:
+    kind: file
+    path: experiments/learn_control_programs_control_qc/runs/canonical/01MACN4FR3DD3155YAY5TSBJ3P/artifacts/build_control_program_bank/control_program_bank/control/bank.npz
+    relative_path: control/bank.npz
+    loader: null
+    data_role: train
+  control_program_bank_metadata:
+    kind: file
+    path: experiments/learn_control_programs_control_qc/runs/canonical/01MACN4FR3DD3155YAY5TSBJ3P/artifacts/build_control_program_bank/control_program_bank_metadata/control/bank.json
+    relative_path: control/bank.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/control_programs.py
+  symbol: control_program_bank
+  sha256: a690051b5bf2044b5095c280650b90adef422ea83c28bb0b0ec478e251a92331
+  bytes: 1780
+  dependencies:
+  - sha256: e43b0e8ceba67c125afb7ea2d62a3b6c3482a9118a5c9d411675127300e19bd1
+    bytes: 44750
+    path: src/rico/domain/control_programs.py
+  - sha256: 0d2a81f92270eb08c88e8c92b26bbde07484330c60e2a707bc3ebc0e9eb8f5d5
+    bytes: 27908
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+  - sha256: 828a110740a46811c73049a08c533281e26e564a0e65b86d1ea9d6a252e34075
+    bytes: 9071
+    path: src/rico/solvers/exact_kmeans.py
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ControlProgramBankConfig
+  sha256: f0233b4f002f211f459a983c823a9b03b5593253757af33b70568d654937d928
+  bytes: 15336
+  definition_sha256: 176894263f6ea6ebaf07776f06fe921ef156168c06c60e61ac3778c7062328a8
+  schema_sha256: 11f340b9da5d7827e5835c15c053a3ec11e390f63fbd267ff8427646a2b5cdb0
+reuse: verified
+file_access: unrestricted
+inputs:
+  residuals:
+    stage_id: build_control_residuals
+    artifact_name: residuals
+  metadata:
+    stage_id: build_control_residuals
+    artifact_name: metadata
+  panel:
+    stage_id: build_gene_panels
+    artifact_name: control_program_panel
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting
+  nominal_components: 30
+  restarts: 12
+  max_iterations: 500
+  tolerance: 0.0001
+  random_seed: 9
+  program_regularization: 10.0
+  usage_regularization: 0.0
+  l1_ratio: 1.0
+  consensus_initializations: 10
+  minimum_run_coverage: 0.7
+  factorization_backend: gpu
+  consensus_max_iterations: 300
+  consensus_backend: gpu_exact
+  compile_updates: true

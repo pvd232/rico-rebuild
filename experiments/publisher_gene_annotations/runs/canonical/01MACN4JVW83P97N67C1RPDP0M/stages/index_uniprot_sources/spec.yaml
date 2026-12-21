@@ -1,0 +1,578 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source_index:
+    kind: file
+    path: experiments/publisher_gene_annotations/runs/canonical/01MACN4JVW83P97N67C1RPDP0M/artifacts/index_uniprot_sources/source_index/uniprot/source_index.json
+    relative_path: uniprot/source_index.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/priors/uniprot.py
+  symbol: index_uniprot_sources
+  sha256: 369cccc4f72e197556c5ee06aaf50727f2f34e084f02d13a5da9f1de281d3a88
+  bytes: 1315
+  dependencies:
+  - sha256: 7765619d77bbb2556e678e3e83a17d93b7eddb0fd9c9ee0f85da0b7400816c2b
+    bytes: 26406
+    path: src/rico/domain/identifiers.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: b1a480076a63fe141c403db45e577eed68b1ce9829b5db7b7f0c588a567d6ccd
+    bytes: 14135
+    path: src/rico/priors/uniprot.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/priors/uniprot.py
+  symbol: UniProtSourceConfig
+  sha256: 369cccc4f72e197556c5ee06aaf50727f2f34e084f02d13a5da9f1de281d3a88
+  bytes: 1315
+  definition_sha256: d635641f18d0ec930515ecf4fef851318101a983925180aa98b022d3bf9b2dc3
+  schema_sha256: a229d3a8f91f087479d2d3a0484d779d5406af6417055b204b52d23471618fce
+reuse: verified
+file_access: unrestricted
+inputs:
+  request_manifest:
+    stage_id: build_k562_gene_catalog
+    artifact_name: uniprot_request_manifest
+  response_chunk_000:
+    kind: stored
+    pointer:
+      sha256: 6b8942c2116021f9f4ac158a79ddeda2594729cddbe327bd5e7a64e3dbdfede4
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: d8086df78e7ee191a08ea13806755b91f36cd0a6c40c536a839650110a6a5f1f
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_000.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_000/chunk_000.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_001:
+    kind: stored
+    pointer:
+      sha256: 8a4739a3c3b6f6e1d148578d16648e37b3fdbcb476b7813c40a14e6bc9ad91d0
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 26c2305f8ea39ea2599a60e5cb6b63e4e5be637fcf7bb64b1c962090ccf10567
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_001.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_001/chunk_001.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_002:
+    kind: stored
+    pointer:
+      sha256: f1c5511a9c85d1e1038253aa17b674b057b275fadb77e2905684e618b03ab05f
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 639fcb20ac366c3c812b2b07707a1cc3a7a0a7002141e4d223f63e4a6882303c
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_002.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_002/chunk_002.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_003:
+    kind: stored
+    pointer:
+      sha256: dda87fdcae81b15f32f908bd14394ed2371432775fcbed10e8db9607bfee6fc6
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: f499495d87b36209d3327cfed166b6604f3d102e2f73583d273040a079490843
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_003.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_003/chunk_003.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_004:
+    kind: stored
+    pointer:
+      sha256: b815db4620e200070bc54028d6749296b1cd84f7aa90669cec33e4fbdcd7f0f6
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 1c00495601abc5b698ebd43386d1c0c96385812814c4f93346df094224db9d93
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_004.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_004/chunk_004.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_005:
+    kind: stored
+    pointer:
+      sha256: 0e73cbff94d79fce12ab3fb96b84a3aa35640954fcb526c8d374ec3839203cce
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 4559aa3f4964d3fffe692cd2b58bb8c4eb612955cc6eb328a418ba494285a9b0
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_005.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_005/chunk_005.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_006:
+    kind: stored
+    pointer:
+      sha256: a1cfc6524fa7afa3c51dd78da61d328e8c68c590cceaf1a8449c5670720c99ae
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 1a36a1c739268be0dccbcfad24e95022cc2b951b53e4798513a065fd8d4c6a18
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_006.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_006/chunk_006.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_007:
+    kind: stored
+    pointer:
+      sha256: 6fe05c15433246323c3363557c9af4aca59efb86c00625fd7ed683f99a55c646
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: b6fdc00d574fd4c4c522e0425c8bfa7f5f219869b86a788de94db5df0ef251c5
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_007.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_007/chunk_007.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_008:
+    kind: stored
+    pointer:
+      sha256: 8098c456e4d10edcbe1bfa6083a898317d95d3133ae32c1ac7e3af77a45f2c62
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: b66c30e9ccea6010b0bc6efc6c1f0f0776affad110c4564fbd10048e57df35cd
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_008.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_008/chunk_008.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_009:
+    kind: stored
+    pointer:
+      sha256: 765d06ddff328c48ed97c8be3231c0bbadf5602f4c165cb351ff8472127f0cd1
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 197359914a892db1c37053b5c71e0000e3e34712b2b6fa30ee899a721a88f57f
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_009.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_009/chunk_009.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_010:
+    kind: stored
+    pointer:
+      sha256: 00cadf1a92f34e785e6c569e6696802b1705c65a8016baa1dfe4473ccc821146
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: df9c7d9d72a00c0d8bf75bc4746efdb674342ddbaa58bbf535d2dd4651bacb97
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_010.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_010/chunk_010.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_011:
+    kind: stored
+    pointer:
+      sha256: c5d63be0e6905cd9f79bc855186386b1e923d3d9293fc3095b64328a9d15c0c6
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 59dc73ed854522cbd1e1f5a4c03a9a14396fabc582a3c0291a45fd11a00766af
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_011.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_011/chunk_011.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_012:
+    kind: stored
+    pointer:
+      sha256: 07e230fc57bb487a4bb0d5ab0efe1b94c93663fdb533f2c87b7ac9a72119d771
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 82f7635a3ae7410ea7902ec616d552e42980e54eafe29f49d55b64c1a7ced2d3
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_012.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_012/chunk_012.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_013:
+    kind: stored
+    pointer:
+      sha256: 88535c4be6b52833cbbb62394eebb3eea396510b6e5c7ca776943938264b9b83
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 55346340fbd7e8dbf669488bf7c0bad6e5b896551ef546e4501c1bbebc2cac6c
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_013.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_013/chunk_013.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_014:
+    kind: stored
+    pointer:
+      sha256: 6083d18becb73ea5bb4fcc68c8110732af5d8c6a833961e2b54fb80f237aabdd
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: cab7820179c09b20ba73a80946c9ad04e721adc819462c11b0488a7da6daea52
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_014.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_014/chunk_014.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_015:
+    kind: stored
+    pointer:
+      sha256: c1624325f18e08d0ececdd68f887e004c9a5edbc8c9611783c722250247e4195
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: b4990229e2ebc128fecbefe4c606172ee5cec6679726e3eaf653ba6fe1be9a79
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_015.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_015/chunk_015.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_016:
+    kind: stored
+    pointer:
+      sha256: 2ec3f3cd5e58d912849ed59bf29f472d6561decb342489503904be9429b20393
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: a14eab44a6c782d2ab638c9dbbda56bc24ca9bec81290ca220c896928efbaacb
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_016.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_016/chunk_016.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_017:
+    kind: stored
+    pointer:
+      sha256: 5e3bff93906364ce24a22d2acb9efa75600ac41358ad24dbafc3bedafdd18a61
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 420933b0807d9b1d89dd1d9bf382bee74eaea144a2ad25f28c72507d23453019
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_017.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_017/chunk_017.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_018:
+    kind: stored
+    pointer:
+      sha256: 727bff079f1311e4cd93f33a9a19fd2500152a37e5a35eef4a723af67dee0212
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: de4bbc1e43daa0913e4fbba499b73e1328dbf6889b0b0abcb23f7b27ec0b64f0
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_018.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_018/chunk_018.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_019:
+    kind: stored
+    pointer:
+      sha256: cad166cebe688935446f78cf83b046ad35032b363f2da08e485e9a68bd5ebd54
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 554ab5dd83d631ccddba9c1d37950f2fc733d2e0f16cb89dc05fbaa4d1727aef
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_019.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_019/chunk_019.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_020:
+    kind: stored
+    pointer:
+      sha256: 92e98d0fc597a12918683886cf6cb6196bba4cf10b62df504cd1813f471da602
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 34d4782ca9dd8145c48c487afad6bf814508a08ec03873125e2fac46526a8371
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_020.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_020/chunk_020.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_021:
+    kind: stored
+    pointer:
+      sha256: 120dbd266a6b47ca1c6d7bba02cfe4972add3f84f0c95b1ec5bd59c6342bcf60
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: c3dca00cbb720002bb08fbf53f43e05224df42fed2535ee036ac91aa49516f98
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_021.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_021/chunk_021.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_022:
+    kind: stored
+    pointer:
+      sha256: 9f4c1b6a07279bcb5dcb0f87b1423bc5334f0ac5d7c38f75a23d43b43a24196c
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: c53a6da21a716d25b1266a79c68228d3e8624fe3ce9dee2321cb95a87a31d202
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_022.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_022/chunk_022.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_023:
+    kind: stored
+    pointer:
+      sha256: 2358f7c468b0a05849e0561bcd43416da87135dca25e068e7c559d153f395a38
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 69440c8447d477a13d96c6949b7c50626b69e8a4b2221e6e1de859e5562b44c0
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_023.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_023/chunk_023.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_024:
+    kind: stored
+    pointer:
+      sha256: e1a4ef0e7b1f1e9501342aae69f8822b6b89aa1ef3e251400b5974b65913884d
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: e7a81aba744d65b1f429292a663cb28298f31e36e889901647b9a3301561063c
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_024.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_024/chunk_024.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_025:
+    kind: stored
+    pointer:
+      sha256: a38a9929da5dc24cafb257d128436378765cdd75b57cc8e2a4d3f5633f479c0a
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 456a224dcd8365d34930e3c64d3a3e98f224c6ed903cd4c95cbd8f79adcb40e5
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_025.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_025/chunk_025.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_026:
+    kind: stored
+    pointer:
+      sha256: 94bc42758834d0b6eafbd6256cabd513c30e57ba066a38eb8e07c69238c56998
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 6efbe4029ae8e72877ff74f43927b425b9d8b7a2d9fbb3deb91adfa15c796495
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_026.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_026/chunk_026.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_027:
+    kind: stored
+    pointer:
+      sha256: ae2801e5269351fe15eb41a1076f0b2f69d25295bcf7e3a99effb131de0250e2
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 9b850964c25c49fe211d6a3e557bc3821fdc50305c04729a3fa9864c9d2f441d
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_027.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_027/chunk_027.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_028:
+    kind: stored
+    pointer:
+      sha256: 42349091b43081a81b480e799423b45bbe4d57bf29b5333f9758f3f6a54d63ff
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 188863d003f6d3d81f76d4f684f840733c751f6d46d578f711365e0eabf96137
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_028.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_028/chunk_028.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_029:
+    kind: stored
+    pointer:
+      sha256: ec00c7801ca1e0a5550e9d9f43013be569a0958e8f2b5fa07c56be2969d0c30d
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 6c7f1134b0b2ce94b2aae149df84366ada676aafcdb9f4dc7f4b6972adfce2e1
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_029.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_029/chunk_029.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_030:
+    kind: stored
+    pointer:
+      sha256: 8892989688d9a8c9917f8198c90bef4eb64467125980dbcad46cdcc6b8c7dd65
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 5eaf0a0846f2bbcdcd99f2425378e1c260353c16ea25e7be721497ee575a0b58
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_030.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_030/chunk_030.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_031:
+    kind: stored
+    pointer:
+      sha256: 407432104519939ac077d1a00ce2fc5a13b8b3ce28cf8317d0c2a59b579ec986
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 02b519e63aed88e9b2b11e5543e60e18f020425eb65a049ddbde0d4705788b6c
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_031.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_031/chunk_031.tsv
+    data_role: train
+    materialization: attempt_workspace
+  response_chunk_032:
+    kind: stored
+    pointer:
+      sha256: 15465b817810c1b294783846bfad106700370d3e9e26fa1266cc7e7028034b27
+      bytes: 545
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 0f600ecbd677b25514016e0427eb1966256a506a7c1bf9e6825aab40b73317ec
+        path: .viper/pointers/0890432722125faa383514f8ae94bd25c8ce57442352b95c433719b4f99d8a23/download_uniprot/chunk_032.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/chunk_032/chunk_032.tsv
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  response_pins: null
