@@ -42,22 +42,23 @@ def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
     sources = tmp_path / "sources.json"
     sources.write_text("{}")
 
-    mil_assembly = Mock(side_effect=assembled)
-    hopfield_assembly = Mock(side_effect=assembled)
+    assembly = Mock(side_effect=assembled)
     mil = Mock(return_value={"status": "succeeded"})
     hopfield = Mock(return_value={"status": "succeeded"})
-    monkeypatch.setattr(driver, "assemble_mil", mil_assembly)
-    monkeypatch.setattr(driver, "assemble_hopfield", hopfield_assembly)
+    monkeypatch.setattr(driver, "assemble", assembly)
     monkeypatch.setattr(driver, "train_mil", mil)
     monkeypatch.setattr(driver, "train_hopfield", hopfield)
     driver.run(tmp_path, controls, sources, sources, benchmark)
     assert mil.call_count == 3
     assert hopfield.call_count == 9
-    assert mil_assembly.call_count == hopfield_assembly.call_count == 3
-    for assembly in (mil_assembly, hopfield_assembly):
-        for call in assembly.call_args_list:
-            inputs = json.loads(call.args[1].read_bytes())
-            assert {key: inputs[key] for key in pointers} == pointers
+    assert assembly.call_count == 6
+    assert [c.kwargs["model"] for c in assembly.call_args_list] == [
+        "hopfield",
+        "mil",
+    ] * 3
+    for call in assembly.call_args_list:
+        inputs = json.loads(call.args[1].read_bytes())
+        assert {key: inputs[key] for key in pointers} == pointers
     assert {call.kwargs["seed"] for call in hopfield.call_args_list} == {
         123457,
         123458,
@@ -73,4 +74,4 @@ def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
     driver.run(tmp_path, controls, sources, sources, benchmark)
     assert mil.call_count == 3
     assert hopfield.call_count == 9
-    assert mil_assembly.call_count == hopfield_assembly.call_count == 3
+    assert assembly.call_count == 6

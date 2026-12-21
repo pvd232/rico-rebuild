@@ -11,7 +11,7 @@ from viper.authoring import ComputationDraft, input
 from viper.references import is_gcs_file
 from viper.roles import DataRole
 
-from rico.commands import rebuild_hopfield_inputs, rebuild_source_foundation
+from rico.commands import reconstruct
 from rico.plans.atlas_foundation import K562_GWPS_REQUEST
 from rico.plans.mil import declare_training_pipeline
 from rico.plans.model_inputs import (
@@ -167,7 +167,7 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
             del declared[name]
     reference = current["responses"].run
     with (
-        patch.object(rebuild_hopfield_inputs, "resolve_inputs", return_value=declared),
+        patch.object(reconstruct, "resolve_inputs", return_value=declared),
         patch("rico.commands.compute.plan") as plan,
         patch(
             "viper.execution.run",
@@ -176,8 +176,11 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
             ),
         ),
     ):
-        result = rebuild_hopfield_inputs.execute(
-            ROOT, source, benchmark_inputs=benchmark if reuse_truth else None
+        result = reconstruct.assemble(
+            ROOT,
+            source,
+            model="hopfield",
+            benchmark_inputs=benchmark if reuse_truth else None,
         )
     stages = plan.call_args.kwargs["experiment"].variants["canonical"].stages
     assert list(stages) == (
@@ -212,11 +215,9 @@ def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:
     completed = references["benchmark_truth"].run
     assert original.run != completed
     with (
+        patch.object(reconstruct, "artifact", return_value=atlas) as resolve,
         patch.object(
-            rebuild_source_foundation, "artifact", return_value=atlas
-        ) as resolve,
-        patch.object(
-            rebuild_source_foundation,
+            reconstruct,
             "artifact_reference",
             return_value=Mock(
                 sha256=K562_GWPS_REQUEST.expected_body_sha256,
@@ -230,7 +231,7 @@ def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:
             ),
         ),
     ):
-        result = rebuild_source_foundation.execute(
+        result = reconstruct.build_foundation(
             ROOT,
             "reuse_k562_atlas",
             raw_atlas=saved,
@@ -267,14 +268,12 @@ def test_atlas_reuse_rejects_another_file_before_building(
     )
     setattr(file, field, "0" * 64 if field == "sha256" else 1)
     with (
-        patch.object(rebuild_source_foundation, "artifact", return_value=atlas),
-        patch.object(
-            rebuild_source_foundation, "artifact_reference", return_value=file
-        ),
+        patch.object(reconstruct, "artifact", return_value=atlas),
+        patch.object(reconstruct, "artifact_reference", return_value=file),
         patch("viper.execution.run") as run,
         pytest.raises(ValueError, match="Figshare file"),
     ):
-        rebuild_source_foundation.execute(
+        reconstruct.build_foundation(
             ROOT,
             "reuse_k562_atlas",
             raw_atlas=saved,

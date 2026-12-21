@@ -13,9 +13,8 @@ from viper.roles import DataRole
 from viper.stages import StageContext
 
 from rico.commands import (
-    rebuild_control_programs,
     rebuild_models,
-    rebuild_response_sources,
+    reconstruct,
 )
 from rico.config import ControlStateProjectionConfig
 from rico.data.fast_h5ad import FastH5ADLoader
@@ -215,51 +214,18 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
             "download_k562_gwps/raw_atlas": raw,
             "build_slim_atlas/slim_atlas": slim,
             "build_gene_panels/response_program_panel": response,
+            "build_gene_panels/control_program_panel": panel,
         },
     )
     bank = tmp_path / "bank.json"
     names = ("control_program_bank", "control_program_bank_metadata")
-    if refit:
-        request = tmp_path / "fit.json"
-        write_references(
-            request, {"raw_atlas": raw, "slim_atlas": slim, "panel": panel}
-        )
-        with (
-            patch.object(
-                rebuild_control_programs,
-                "artifact",
-                side_effect=[
-                    input(name, path=f"inputs/{name}", data_role=DataRole.TRAIN)
-                    for name in ("slim_atlas", "panel")
-                ],
-            ),
-            patch(
-                "viper.execution.run",
-                return_value=Mock(
-                    status="succeeded",
-                    path=tmp_path / "fit" / "resolved.yaml",
-                    reference=raw.run,
-                ),
-            ) as fit,
-        ):
-            bank = rebuild_control_programs.execute(root, request)
-        stages = fit.call_args.args[0].experiment.variants["canonical"].stages
-        assert tuple(stages) == (
-            "build_control_residuals",
-            "build_control_program_bank",
-        )
-        assert set(stages["build_control_residuals"].spec.inputs) == {
-            "slim_atlas",
-            "panel",
-        }
-        assert read_references(bank)["raw_atlas"] == raw
-    else:
+    if not refit:
         write_references(
             bank, {name: _saved_output("recover_rico_sources", name) for name in names}
         )
     with (
         patch.object(
-            rebuild_response_sources,
+            reconstruct,
             "artifact",
             side_effect=[
                 input(name, path=f"inputs/{name}", data_role=DataRole.TRAIN)
@@ -267,7 +233,7 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
                     "raw_atlas",
                     "slim_atlas",
                     "response_program_panel",
-                    *names,
+                    *(("panel",) if refit else names),
                 )
             ],
         ) as resolve,
@@ -278,16 +244,30 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
                 path=tmp_path / "response" / "resolved.yaml",
                 reference=raw.run,
             ),
-        ),
+        ) as run,
     ):
-        destination = rebuild_response_sources.execute(
+        destination = reconstruct.build_responses(
             root,
             source_inputs=foundation,
-            source_artifacts=bank,
+            source_artifacts=None if refit else bank,
             partitions=Path("configs/inputs/model_partition.json"),
         )
     assert resolve.call_args_list[0].args == (raw,)
     outputs = read_references(destination)
     assert "build_control_state_projection/control_state" in outputs
     assert "fit_response_geometry/response_geometry" in outputs
-    assert len(outputs) == 9
+    run.assert_called_once()
+    stages = run.call_args.args[0].experiment.variants["canonical"].stages
+    assert ("build_control_program_bank" in stages) == refit
+    if refit:
+        assert set(stages["build_control_residuals"].spec.inputs) == {
+            "slim_atlas",
+            "panel",
+        }
+        for name in names:
+            assert (
+                stages["build_control_state_projection"].spec.inputs[name]
+                == stages["build_control_program_bank"].outputs[name]
+            )
+    assert len(outputs) == (13 if refit else 9)
+    assert not (tmp_path / "control_program_inputs.json").exists()

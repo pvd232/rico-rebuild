@@ -56,9 +56,9 @@ download run for the HOLD split and truth. Supply its pointer file separately
 to both commands. The dataset stages receive no HOLD outcomes.
 
 ```bash
-uv run --locked python -m rico.commands.rebuild_hopfield_inputs \
+uv run --locked python -m rico.commands.reconstruct dataset --model hopfield \
     --source-inputs "$HOPFIELD_SOURCES" --benchmark-inputs "$BENCHMARK_SOURCES"
-uv run --locked python -m rico.commands.rebuild_mil_inputs \
+uv run --locked python -m rico.commands.reconstruct dataset --model mil \
     --source-inputs "$MIL_SOURCES" --benchmark-inputs "$BENCHMARK_SOURCES"
 ```
 
@@ -88,7 +88,7 @@ for dataset assembly and supply the independent benchmark as before.
 
 ```bash
 ANNOTATIONS="$(recover_sources annotations)"
-FAMILY_DIR="$(uv run --locked python -m rico.commands.rebuild_family \
+FAMILY_DIR="$(uv run --locked python -m rico.commands.reconstruct family \
     --annotations "$ANNOTATIONS" --source-inputs "$MIL_SOURCES" --device cpu)"
 HOPFIELD_SOURCES="$FAMILY_DIR/hopfield_sources.json"
 MIL_SOURCES="$FAMILY_DIR/mil_sources.json"
@@ -258,7 +258,7 @@ The shared [source foundation](../src/rico/plans/source_foundation.py) connects
 the original Figshare K562 atlas, Harvard GEARS archive, MANTRA immediate-early
 gene definitions, HGNC complete set, and UniProt responses. It builds the cell
 selection, slim atlas, control and response gene panels, canonical identities,
-UniProt coverage index, and the 6,757-column annotation membership matrix.
+UniProt coverage index, and the 6,766-column annotation membership matrix.
 The annotation stage joins all HGNC group and GO memberships and retains the
 selected model's keyword vocabulary. Every build requires native download ancestry.
 Expected UniProt response hashes identify the provider bytes in authored
@@ -272,7 +272,7 @@ selecting the immutable replay URL. Its `RICO_DATA_TOKEN` credential is scoped
 to that storage origin and enters the native HTTP client.
 
 ```bash
-python -m rico.commands.rebuild_source_foundation \
+python -m rico.commands.reconstruct foundation \
   --experiment-id model_source_foundation
 ```
 
@@ -281,7 +281,7 @@ atlas QC filter. They share matched-control response means and global-control
 scoring truth. QC-selected controls define the reference population. The
 control predictor retains its separate QC response targets and Family64 from
 annotation, physical PPI and CORUM inputs. Mixed PPI/Joung diffusion is removed.
-Main Family64 uses the complete 6,757-column annotation design.
+Main Family64 uses the complete 6,766-column annotation design.
 
 The [shared Family64 stage](../src/rico/stages/priors/family.py) fits those
 annotations against the rebuilt FIT response coordinates. Its output contains
@@ -292,7 +292,7 @@ for each input. The separate control Family64 and its PPI and CORUM inputs remai
 outside this stage.
 
 ```bash
-python -m rico.commands.rebuild_family --source-inputs family_sources.json
+python -m rico.commands.reconstruct family --annotations "$ANNOTATIONS" --source-inputs "$MIL_SOURCES"
 ```
 
 `family_sources.json` maps `memberships`, `annotation_metadata`, `catalog`,
@@ -323,7 +323,7 @@ disk. Their source records trace Atlas, GEARS and the biological priors. Both
 assemblies use all original FIT/TUNE treated cells for OT, QC-selected controls
 and the same 1,703-gene FIT population. Joung is excluded from both main models and the control predictor.
 
-Both models consume the shared 6,757-column annotation fit as 64 Family64
+Both models consume the shared 6,766-column annotation fit as 64 Family64
 coordinates. MIL training uses those assembled coordinates directly. Its complete
 control predictor retains separate Family64, physical PPI and CORUM inputs.
 HOLD truth has the `benchmark` role and enters only the evaluation graph.
@@ -346,7 +346,7 @@ python -m rico.commands.publish_hopfield_benchmark \
 
 The model commands require completed reconstruction references. The input paths
 above are also their defaults. To assemble a new dataset, use
-`rico.commands.rebuild_mil_inputs` or `rico.commands.rebuild_hopfield_inputs`
+`rico.commands.reconstruct dataset --model mil` or `rico.commands.reconstruct dataset --model hopfield`
 with references to the completed response, annotation, control and prior builds.
 Each assembly retains `model_inputs.json`; cloud promotion makes those references
 portable. Downstream stages verify the original download ancestry.

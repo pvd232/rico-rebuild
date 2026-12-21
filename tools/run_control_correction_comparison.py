@@ -8,8 +8,7 @@ from pathlib import Path
 
 from rico.commands.publish_hopfield_benchmark import execute as train_hopfield
 from rico.commands.publish_mil_benchmark import execute as train_mil
-from rico.commands.rebuild_hopfield_inputs import execute as assemble_hopfield
-from rico.commands.rebuild_mil_inputs import execute as assemble_mil
+from rico.commands.reconstruct import assemble
 from rico.files import write_bytes_atomic
 from rico.stages.mil.config import MILTrainConfig
 
@@ -70,11 +69,7 @@ def run(
             write_bytes_atomic(
                 source_path, (json.dumps(sources, indent=2) + "\n").encode()
             )
-            inputs = (
-                assemble_mil(root, source_path)
-                if model == "mil"
-                else assemble_hopfield(root, source_path)
-            )
+            inputs = assemble(root, source_path, model=model)
             experiment = f"{model}_control_no_joung_{arm}_20261005"
             if model == "mil":
                 result = train_mil(

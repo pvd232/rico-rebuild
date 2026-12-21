@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from viper import execution
 from viper.authoring import plan
 from viper.execution.results import RunExecutionResult
 from viper.storage import workflow
 
+from rico.commands.compute import execute_plan
 from rico.plans.priors.sources import declare_catalog_source_experiment
 
 DEFAULT_CATALOG = Path("configs/priors/source_catalog.json")
@@ -24,9 +24,7 @@ def execute_prior_source(
     """Retrieve each file under the size and digest constraints in the catalog."""
     study = declare_catalog_source_experiment(root / catalog, source_id)
     with workflow(root):
-        result = execution.run(plan(experiment=study, framework="numpy"), root=root)
-    if result.status != "succeeded":
-        raise RuntimeError(f"prior source acquisition failed: {result.status}")
+        result = execute_plan(root, plan(experiment=study, framework="numpy"))
     return result
 
 

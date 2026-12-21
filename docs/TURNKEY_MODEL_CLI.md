@@ -164,8 +164,9 @@ files before failing during control-state projection. VIPER downloads and
 verifies the pair directly. The replay computes the projection again.
 
 To fit a new control-program bank as well, add `--refit-control-programs`.
-The response CLI also builds this bank when its `--source-artifacts` argument is
-omitted. Residualization and bank fitting call the existing numerical builders.
+For individual steps use `python -m rico.commands.reconstruct` with
+`foundation`, `responses`, `family` or `dataset`. The `responses` command fits
+and projects controls in one VIPER run unless `--source-artifacts` supplies a saved bank. Residualization and bank fitting call the existing numerical builders.
 Downloaded GenePT and regulatory-model outputs remain external source inputs;
 this command does not retrain their upstream models.
 
