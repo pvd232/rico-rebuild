@@ -23,7 +23,13 @@ def read_references(path: Path) -> References:
     The JSON identifies the outputs. resolve_inputs asks VIPER to verify each
     producer and determine whether the output belongs to training or evaluation.
     """
-    return _REFERENCE_MAP.validate_json(path.read_bytes())
+    pointers = _REFERENCE_MAP.validate_json(path.read_bytes())
+    # The input name changed. The producer's original VIPER pointer stays intact.
+    if "ppi112" in pointers:
+        if "interaction_features" in pointers:
+            raise ValueError("Two inputs specify MIL interaction features")
+        pointers["interaction_features"] = pointers.pop("ppi112")
+    return pointers
 
 
 def write_references(path: Path, values: Mapping[str, ArtifactPointer]) -> None:

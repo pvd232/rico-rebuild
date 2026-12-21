@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,10 @@ from rico.domain.control import (
     _cluster_targets,
     build_control_prediction,
 )
+from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.response_targets import _load_descriptors
+from rico.hashing import typed_array_sha256
 from tests.stage_inputs import LocalInput
 
 
@@ -87,3 +91,18 @@ def test_interleaved_cells_follow_split_order_and_predict_hold(tmp_path: Path) -
     np.testing.assert_allclose(
         rows["control_hold"], rows["cluster_probability_hold"] @ rows["cluster_decoder"]
     )
+
+    # A saved run names the three coefficient matrices after the original bank.
+    saved = dict(rows)
+    for split in ("fit", "tune", "hold"):
+        saved[f"ctrl19_{split}"] = saved.pop(f"control_{split}")
+    write_deterministic_npz(tmp_path / "old.npz", **saved)
+    metadata = result.metadata.model_dump(mode="json")
+    metadata.update(
+        method="fit_only_k64_distribution_mlp",
+        query_source="family64",
+        array_sha256={name: typed_array_sha256(value) for name, value in saved.items()},
+    )
+    (tmp_path / "old.json").write_text(json.dumps(metadata))
+    recovered = _load_descriptors(tmp_path / "old.npz", tmp_path / "old.json", splits)
+    np.testing.assert_array_equal(recovered.hold, rows["control_hold"])

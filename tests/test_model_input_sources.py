@@ -326,3 +326,13 @@ def test_atlas_reuse_rejects_another_file_before_building(
             uniprot_pins=Path("configs/priors/uniprot_feature_sources.json"),
         )
     run.assert_not_called()
+
+
+def test_recovered_interaction_pointer_keeps_its_producer(tmp_path: Path) -> None:
+    pointer = archived_pointers("mil")["dependency"]
+    path = tmp_path / "sources.json"
+    write_references(path, {"ppi112": pointer})
+    assert read_references(path) == {"interaction_features": pointer}
+    write_references(path, {"ppi112": pointer, "interaction_features": pointer})
+    with pytest.raises(ValueError, match="Two inputs"):
+        read_references(path)

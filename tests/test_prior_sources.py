@@ -161,7 +161,7 @@ def test_current_model_prior_catalog_is_valid() -> None:
     interaction_sources = {
         source.source_id
         for source in catalog.sources
-        if "mil_ppi112" in source.consumers
+        if "mil_interaction_features" in source.consumers
     }
     assert interaction_sources == {"hgnc", "string"}
     string = next(source for source in catalog.sources if source.source_id == "string")

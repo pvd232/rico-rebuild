@@ -1,4 +1,4 @@
-"""Build non-interaction biological priors and their deterministic 64D fusion."""
+"""Combine gene annotations to predict coordinates in the FIT response basis."""
 
 from __future__ import annotations
 
@@ -227,7 +227,7 @@ class BaselineComparison(BaseModel):
 
 
 class FamilyMetadata(BaseModel):
-    """Describe the fitted grouped-ridge and fit-only 64D response projection."""
+    """Describe the grouped ridge fit and the response projection learned from FIT."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 

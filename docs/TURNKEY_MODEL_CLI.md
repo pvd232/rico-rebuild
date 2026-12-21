@@ -133,7 +133,8 @@ Downloaded GenePT and regulatory-model outputs remain external source inputs;
 this command does not retrain their upstream models.
 
 The selected transformations remain all-treated OT against the QC-selected
-controls, separate main/control Family64, MIL STRING112, and zero added
+controls, separate family regressions for the main model and control predictor,
+STRING interaction features for MIL, and zero added
 expression correction with MIL control conditioning retained. STRING replaces
 MIL's interaction-identity graph; the control predictor still uses its separate
 physical-interaction and CORUM blocks.

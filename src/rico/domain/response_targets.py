@@ -934,10 +934,11 @@ def _read_descriptors(
 ) -> _Descriptors:
     """Read and authenticate the S6 control archive against its metadata."""
     with np.load(path, allow_pickle=False) as archive:
+        prefix = "control" if "control_fit" in archive else "ctrl19"
         required = {
-            "control_fit",
-            "control_tune",
-            "control_hold",
+            f"{prefix}_fit",
+            f"{prefix}_tune",
+            f"{prefix}_hold",
             "perts_fit",
             "perts_tune",
             "perts_hold",
@@ -957,9 +958,9 @@ def _read_descriptors(
         if observed != {"fit": splits.fit, "tune": splits.tune, "hold": splits.hold}:
             raise ValueError("control perturbation order changed")
         values = _Descriptors(
-            fit=np.asarray(archive["control_fit"], dtype=np.float32, order="C"),
-            tune=np.asarray(archive["control_tune"], dtype=np.float32, order="C"),
-            hold=np.asarray(archive["control_hold"], dtype=np.float32, order="C"),
+            fit=np.asarray(archive[f"{prefix}_fit"], dtype=np.float32, order="C"),
+            tune=np.asarray(archive[f"{prefix}_tune"], dtype=np.float32, order="C"),
+            hold=np.asarray(archive[f"{prefix}_hold"], dtype=np.float32, order="C"),
             metadata=metadata,
         )
     return values
@@ -1001,9 +1002,13 @@ def _load_descriptors(
     splits: PerturbationSplitOrder,
 ) -> _Descriptors:
     """Load S6 control rows whose hold values use no hold response."""
-    metadata = ControlPredictionMetadata.model_validate_json(
-        metadata_path.read_text(encoding="utf-8")
-    )
+    record = json.loads(metadata_path.read_bytes())
+    # Keep the archived array names until their individual digests are checked.
+    if record.get("method") == "fit_only_k64_distribution_mlp":
+        record["method"] = "fit_only_distribution_mlp"
+    if record.get("query_source") == "family64":
+        record["query_source"] = "family"
+    metadata = ControlPredictionMetadata.model_validate(record)
     values = _read_descriptors(path, metadata, splits)
     _validate_descriptor_dimensions(values, splits)
     return values

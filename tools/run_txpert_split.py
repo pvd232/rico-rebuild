@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import os
 import time
 from collections.abc import Callable, Mapping
 from functools import partial
@@ -336,6 +337,23 @@ def train_hopfield(
         "HOLD": hold_score,
         "policy": checkpoint["policy"],
     }
+
+
+def link_mil_priors(
+    baseline: Path, directory: Path, *, include_interactions: bool = True
+) -> None:
+    """Reuse fitted MIL features, leaving STRING trials to fit their own interaction graph."""
+    source = baseline / "artifacts/mil"
+    names = ["genept.pt", "process.npz", "regulatory.npz"]
+    if include_interactions:
+        names.append("interaction_features.pt")
+    for name in names:
+        prior = source / name
+        if name == "interaction_features.pt" and not prior.exists():
+            prior = source / "ppi112.pt"
+        destination = directory / name
+        if not destination.exists():
+            os.link(prior, destination)
 
 
 def mil_inputs(

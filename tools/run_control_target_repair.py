@@ -14,7 +14,7 @@ import torch
 from rico.domain.mil.serialization import file_sha256, save_tensor_file
 from rico.stages.mil.config import MILTrainConfig
 from tools.run_full_control_ablation import prepare_shared
-from tools.run_txpert_split import mil_inputs, train_mil, write_json
+from tools.run_txpert_split import link_mil_priors, mil_inputs, train_mil, write_json
 
 
 def reuse_dictionary(baseline_shared: Path, shared_dir: Path, population: Path) -> None:
@@ -112,10 +112,7 @@ def main() -> None:
     control_seconds = time.monotonic() - started
     directory = args.output / "artifacts/mil"
     directory.mkdir(parents=True, exist_ok=True)
-    for name in ("genept.pt", "ppi112.pt", "process.npz", "regulatory.npz"):
-        destination = directory / name
-        if not destination.exists():
-            os.link(args.baseline / "artifacts/mil" / name, destination)
+    link_mil_priors(args.baseline, directory)
     files = mil_inputs(source, shared, directory)
     files.update(
         test=Path(source["benchmark_split"]),

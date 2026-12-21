@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import gc
 import json
-import os
 import time
 from pathlib import Path
 from typing import Any, cast
@@ -46,6 +45,7 @@ from rico.stages.priors.family import fit_annotation_coordinates
 from tools.run_txpert_split import (
     hopfield_inputs,
     invoke,
+    link_mil_priors,
     mil_inputs,
     train_hopfield,
     train_mil,
@@ -446,10 +446,7 @@ def main() -> None:
         directory = args.output / "artifacts" / model
         directory.mkdir(parents=True, exist_ok=True)
         if model == "mil":
-            for name in ("genept.pt", "ppi112.pt", "process.npz", "regulatory.npz"):
-                destination = directory / name
-                if not destination.exists():
-                    os.link(args.baseline / "artifacts/mil" / name, destination)
+            link_mil_priors(args.baseline, directory)
             files = mil_inputs(source, shared, directory)
         else:
             files = hopfield_inputs(shared, directory)

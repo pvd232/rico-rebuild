@@ -23,7 +23,7 @@ from rico.files import open_binary
 
 @build(config=ResponseProgramBankConfig)
 def response_dictionary(context: StageContext[ResponseProgramBankConfig]) -> None:
-    """Fit the signed 210-program dictionary on original FIT means only."""
+    """Fit the signed response dictionary on FIT perturbation means."""
     partitions = PerturbationSplitOrder.model_validate_json(
         context.input_file("partitions").read_bytes()
     )
