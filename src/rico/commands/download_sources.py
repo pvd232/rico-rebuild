@@ -4,34 +4,83 @@ Release files keep their published checksums. Database queries and moving
 releases get a new VIPER receipt for the bytes returned on this run. These
 receipts do not change the inputs pinned for the historical experiments.
 
-The Ensembl lookup table and four AlphaGenome outputs require separate
-computations. They have no public file URL and are never restored here.
+Reactome provides the transcript IDs for a subsequent Ensembl query. The
+four AlphaGenome outputs require a separate prediction run.
 """
 
 import argparse
 import json
 from pathlib import Path
 
-from viper import execution
+from pydantic import HttpUrl
+from viper import artifact, execution
+from viper.artifact_values import Artifact
 from viper.authoring import StageDraft, download, plan
-from viper.http import CustomHttpDraft, HttpRequestSpec
+from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import output
 from viper.roles import DataRole
 from viper.storage import workflow
 
+from rico.commands.compute import execute_plan
 from rico.config import FormPostConfig
 from rico.http import transfer_form_post
 from rico.plans.atlas_foundation import declare_atlas_download
 from rico.plans.gene_panels import declare_gears_download
+from rico.plans.priors.ensembl import ensembl_study
 from rico.priors.sources import load_prior_source_catalog
 from rico.priors.uniprot import load_uniprot_response_pins
+
+
+def txpert_download() -> StageDraft:
+    """Retrieve only K562_single_cell_line/splits/train_test_split.pkl.
+
+    The central directory of this Zenodo release locates the ZIP local header
+    at 678051103. Skip its 111 header, name and extra bytes to fetch the raw
+    DEFLATE stream. Require a partial response and authenticate its contents.
+    """
+    return download(
+        stage_id="download_txpert_split",
+        inputs={
+            "txpert_deflate": HttpRequestSpec(
+                url=HttpUrl(
+                    "https://zenodo.org/api/records/15420279/files/K562_single_cell_line.zip/content"
+                ),
+                version="zenodo:15420279:K562_single_cell_line/splits/train_test_split.pkl",
+                headers={
+                    "range": "bytes=678051214-678055770",
+                    "accept-encoding": "identity",
+                },
+                expected_body_bytes=4557,
+                expected_body_sha256="eb6cb0b8bde64d7abd39321967e45a460bf206782b5c5a5656afc90315f23e65",
+            )
+        },
+        outputs={
+            "txpert_deflate": output(
+                relative_path="train_test_split.deflate", data_role=DataRole.TRAIN
+            )
+        },
+        http="httpx",
+        policy=HttpRetrievalPolicy(
+            allowed_schemes=frozenset({"https"}),
+            allowed_hosts=frozenset({"zenodo.org"}),
+            allowed_ports=frozenset({443}),
+            accepted_statuses=frozenset({206}),
+            max_redirects=0,
+            max_body_bytes=4557,
+            timeout_seconds=90,
+        ),
+    )
 
 
 def publisher_stages(root: Path) -> dict[str, StageDraft]:
     """Map each publisher file to one independently retryable VIPER stage."""
     priors = root / "configs/priors"
     inputs = root / "configs/inputs"
-    stages = {"atlas": declare_atlas_download(), "gears": declare_gears_download()}
+    stages = {
+        "atlas": declare_atlas_download(),
+        "gears": declare_gears_download(),
+        "txpert": txpert_download(),
+    }
     catalog = load_prior_source_catalog(priors / "source_catalog.json")
     for source in catalog.sources:
         for file in source.files:
@@ -44,6 +93,9 @@ def publisher_stages(root: Path) -> dict[str, StageDraft]:
                 raise ValueError(f"No publisher request for {name}")
             if request.credentials and not file.origin_url:
                 raise ValueError(f"Missing public origin for {name}")
+            # EBI publishes the same tab-separated records in a much smaller ZIP.
+            if name == "intact":
+                url = HttpUrl(str(url).removesuffix(".txt") + ".zip")
             # These releases have stable file identities. Other providers
             # revise the same URL as they curate interactions and gene names.
             pinned = source.source_id in {"biogrid", "corum", "string"}
@@ -59,7 +111,10 @@ def publisher_stages(root: Path) -> dict[str, StageDraft]:
                 inputs={"source": spec},
                 outputs={
                     "source": output(
-                        relative_path=file.filename, data_role=DataRole.TRAIN
+                        relative_path="intact-micluster.zip"
+                        if name == "intact"
+                        else file.filename,
+                        data_role=DataRole.TRAIN,
                     )
                 },
                 http=CustomHttpDraft(
@@ -67,6 +122,8 @@ def publisher_stages(root: Path) -> dict[str, StageDraft]:
                     config=FormPostConfig(form=request.form),
                 )
                 if request.method == "POST"
+                else "aria2"
+                if name in {"intact", "complex_portal"}
                 else None,
             )
 
@@ -116,6 +173,12 @@ def release(name: str, request: HttpRequestSpec) -> StageDraft:
     )
 
 
+def lookup_transcripts(root: Path, reactome: Artifact) -> Path:
+    """Use only the human transcript IDs in this specific BioPAX release."""
+    study = ensembl_study(reactome)
+    return execute_plan(root, plan(experiment=study, framework="numpy")).path
+
+
 def main() -> None:
     """Fetch all public inputs or retry the named sources without rerunning their peers."""
     root = Path.cwd()
@@ -123,7 +186,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sources", nargs="*", help=", ".join(stages))
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument(
+        "--reactome-run",
+        help="Look up transcript parents from an existing VIPER Reactome run.",
+    )
     args = parser.parse_args()
+    if args.reactome_run:
+        if args.sources:
+            parser.error("--reactome-run takes no source names")
+        with workflow(root):
+            print(lookup_transcripts(root, artifact(args.reactome_run, "source")))
+        return
     names = list(dict.fromkeys(args.sources or stages))
     unknown = set(names) - stages.keys()
     if unknown:
@@ -144,6 +217,9 @@ def main() -> None:
         print(
             name, run.status, run.run_id, run.result.path if run.result else run.failure
         )
+        if name == "reactome" and run.result is not None:
+            with workflow(root):
+                print(lookup_transcripts(root, run.result.outputs["source"]))
     if any(run.result is None for run in batch.runs):
         raise SystemExit(1)
 
