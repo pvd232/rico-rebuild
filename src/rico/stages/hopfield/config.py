@@ -7,7 +7,8 @@ from typing import Literal
 from pydantic import Field
 from viper.config import BuildConfig, EvalConfig, TrainConfig
 
-from rico.loss.hopfield.objective import Objective
+# VIPER validates this module in isolation from the training implementation.
+Objective = Literal["calibrated", "kl_only", "equal_gradient", "mse_only"]
 
 
 class HopfieldTrainConfig(TrainConfig):

@@ -8,14 +8,15 @@ Prediction-policy selection belongs to TUNE evaluation, outside this objective.
 from __future__ import annotations
 
 import math
-from typing import Literal, Self
+from typing import TYPE_CHECKING, Self
 
 import torch
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from torch import Tensor
 from torch.nn import functional as F
 
-Objective = Literal["calibrated", "kl_only", "equal_gradient", "mse_only"]
+if TYPE_CHECKING:
+    from rico.stages.hopfield.config import Objective
 
 
 class LossWeights(BaseModel):

@@ -15,11 +15,10 @@ from viper.benchmark import RunArtifactDraft
 from viper.references import GitFileRef
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.loss.hopfield.objective import Objective
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.model_inputs import load_model_inputs
 from rico.repository import git_source_environment, read_git_source
-from rico.stages.hopfield.config import HopfieldTrainConfig
+from rico.stages.hopfield.config import HopfieldTrainConfig, Objective
 
 
 def _load_prepared_inputs(
