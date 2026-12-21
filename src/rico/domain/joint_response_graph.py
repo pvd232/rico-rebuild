@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import math
 from abc import abstractmethod
+from typing import override
 
 import torch
 import torch.nn.functional as F
@@ -61,6 +62,7 @@ class RelationAttention(nn.Module):
             nn.init.eye_(self.source.weight)
             nn.init.eye_(self.target.weight)
 
+    @override
     def forward(
         self,
         source: torch.Tensor,
@@ -162,6 +164,7 @@ class JointResponseCore(nn.Module):
             p for p in self.layers.parameters() if p.requires_grad
         ]
 
+    @override
     def forward(self, identity: torch.Tensor, graph: GraphDescriptor) -> torch.Tensor:
         results = []
         for start in range(0, len(identity), self.chunk):
