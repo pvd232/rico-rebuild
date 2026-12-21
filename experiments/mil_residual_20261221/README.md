@@ -122,3 +122,5 @@ python -m experiments.mil_residual_20261221.train "$WORKSPACE" "$OUT/joint_12346
 ```
 
 Repeat for 123465 and 123466. Freeze both arms’ selected checkpoints and their mean TUNE ordering before loading any HOLD targets. Compare each result with the 0.75 inference correction at the original checkpoint. This separates the effect of checkpoint selection from the effect of training through the residual.
+
+[Paired residual training results](JOINT.md)
