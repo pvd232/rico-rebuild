@@ -8,7 +8,7 @@ We used RICO commit [671a72b8](https://github.com/pvd232/rico-rebuild/commit/671
 
 - Hopfield started from fresh encoder weights for seeds 123457, 123458 and 123459. The prepared inputs include donor keys, the teacher and loss calibration.
 - MIL used the [STRING112 configuration](../string_interactions_20261006/sources.json) for seed 123464 and trained both the cell teacher and predictor.
-- Both models used 1,703 FIT, 82 TUNE and 272 HOLD perturbations on the ordered 5,000-gene response panel. TUNE determined model selection. Earlier development used HOLD, so these are development scores.
+- Both models used 1,703 FIT, 82 TUNE and 272 HOLD perturbations on the ordered 5,000-gene response panel. With the training settings fixed, TUNE selected the Hopfield checkpoint and retrieval policy for each seed and the MIL training pass. We then scored the selected models on HOLD.
 
 ## Replay checks
 

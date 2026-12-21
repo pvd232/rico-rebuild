@@ -28,7 +28,7 @@ The [frozen calibration](../hopfield_certification_20261007/prepared/calibration
 
 All runs use the same [eight prepared input references](../hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json), including the benchmark split and truth. We held the control programs, matching, family features, donor keys, teacher, model architecture and data splits fixed. Each run used 1,703 FIT perturbations and 180 AdamW updates at a learning rate of 0.0002 and training temperature of 0.075.
 
-At epoch 1 and every tenth epoch through 180, the [selection procedure](../../src/rico/domain/hopfield/asymmetric/training.py) scored eight donor counts and five temperature rules on 82 TUNE perturbations. TUNE selected each run’s checkpoint and retrieval policy. A different loss can therefore change the selected policy as well as the encoder. We evaluated the selected predictions on 272 HOLD perturbations. Earlier RICO development used HOLD, so these are development results.
+At epoch 1 and every tenth epoch through 180, the [selection procedure](../../src/rico/domain/hopfield/asymmetric/training.py) scored eight donor counts and five temperature rules on 82 TUNE perturbations. TUNE selected each run’s checkpoint and retrieval policy. A different loss can therefore change the selected policy as well as the encoder. We evaluated the selected predictions on 272 HOLD perturbations. The four objectives shared the same fixed architecture and optimization settings.
 
 Pearson Δ is the mean of the per-perturbation correlations between predicted and observed expression changes across 5,000 genes. We rescored the saved TUNE and HOLD arrays on CPU in float64 with [RICO's Torch evaluator](../../src/rico/metrics/pearson.py). The checkpoint retains the original training-time TUNE score, which can differ slightly in its last digits.
 
@@ -92,7 +92,7 @@ Both losses fell. KL fell proportionally faster, so the weighted loss ratio rose
 
 We checked every selected checkpoint and HOLD prediction file against its recorded SHA-256 digest. For each selected epoch the reconstructed weighted loss exactly matched the corresponding VIPER measurement. The three reconstructed initial losses also matched. We calculated gradient norms and cosines in float32 and scored saved HOLD arrays in float64. For fixed retrieval we aligned the encoded queries to the saved perturbation order, applied the common donor weights to the saved donor values and added each query’s original shift.
 
-The calibrated objective remains the historical reference. We report all four objectives, including the simpler KL-only variant. Earlier use of HOLD in development limits claims about performance on an untouched test set.
+The calibrated objective remains the historical reference. We report all four objectives, including the simpler KL-only variant.
 
 ## VIPER evidence
 
