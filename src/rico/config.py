@@ -232,9 +232,10 @@ class ControlProgramBankConfig(ViperBuildConfig):
         default="gpu",
         description="Verified GPU-resident batched NMF execution profile.",
     )
-    consensus_backend: Literal["cpu"] = Field(
-        default="cpu",
-        description="Deterministic seeded CPU KMeans required for baseline builds.",
+    consensus_max_iterations: int = Field(default=300, gt=0)
+    consensus_backend: Literal["gpu_exact"] = Field(
+        default="gpu_exact",
+        description="CUDA Lloyd iterations with exact centroid sums and Lean verification.",
     )
     compile_updates: bool = Field(
         default=True,
