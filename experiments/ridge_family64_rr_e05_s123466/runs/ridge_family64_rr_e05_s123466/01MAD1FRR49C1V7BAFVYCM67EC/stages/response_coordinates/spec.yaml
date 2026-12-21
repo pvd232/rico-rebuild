@@ -1,0 +1,101 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  response_components:
+    kind: file
+    path: experiments/ridge_family64_rr_e05_s123466/runs/ridge_family64_rr_e05_s123466/01MAD1FRR49C1V7BAFVYCM67EC/artifacts/response_coordinates/response_components/response_components.pt
+    relative_path: response_components.pt
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/mil/response.py
+  symbol: response_coordinates
+  sha256: fc32fdc45517dcda3ee64f7e8e89e05cf2364f9d72c200881640c13187b37dc2
+  bytes: 2944
+  dependencies:
+  - sha256: 74054b9c0d143a0878e6c4c8b90d0b97cf8894b4b62bcfdb9de13466b94f05b1
+    bytes: 9448
+    path: src/rico/domain/mil/graph_neighborhoods.py
+  - sha256: ea5218f3f44fd86559f1ffc75e42aa09624006594a3cf12ef2b29cff152939ee
+    bytes: 14238
+    path: src/rico/domain/mil/inputs.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 8118ff3a015fd29f56eff570adba109c04ccf19ba09db95608704bf7d417e4d1
+    bytes: 5905
+    path: src/rico/domain/mil/tensors.py
+  - sha256: 6a838424fd24a123ba6c90582a37e35786a4a0870e013574d363e27b134582b9
+    bytes: 11625
+    path: src/rico/domain/regulatory_response_graph.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: EmbedConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5468b5c0691f3ebc5efb58a771653d58429efd2361ce2aef5a8fe47bffb43db2
+  schema_sha256: e0a574c7780810f9031460284613cb8095dc22d596c2f552222cd5083d4146a9
+reuse: verified
+file_access: declared
+inputs:
+  response_data:
+    kind: stored
+    pointer:
+      sha256: d91ae2c5e6c8c28b438f127c13210294f305bd15fa5609858b610bf4617ea0b8
+      bytes: 528
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 115eec95f01674588ae8d4913ef07c670b050fa0016c91d56f77283c9308743f
+        path: .viper/pointers/fab51a5fcae61df4afc286df0991a6e13b1642c35bffd8dfb61fd05664cdc98f/build_mil_dataset/response_data.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/response_data/dataset/response_data.pt
+    data_role: tune
+    materialization: attempt_workspace
+  dependency:
+    kind: stored
+    pointer:
+      sha256: b363ee96f769ad11076aa2fd3b92bb0599585ac6e3edfe1ec67493d5160eb4a1
+      bytes: 525
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: e48c5b0b7039ee36c30efafd51a07189e41ded48717313054165d68682e1d03a
+        path: .viper/pointers/fab51a5fcae61df4afc286df0991a6e13b1642c35bffd8dfb61fd05664cdc98f/build_mil_dataset/dependency.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/dependency/dataset/dependency.pt
+    data_role: tune
+    materialization: attempt_workspace
+  manifest:
+    kind: stored
+    pointer:
+      sha256: 23e605d4f27b5e44721d236a552abdd0bccb0306d30cf2d1a97cb87fe42afd04
+      bytes: 523
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 0e56461121d3f8d31a47e18c0b6bffe0479227a90b941972635072e00d43bf08
+        path: .viper/pointers/fab51a5fcae61df4afc286df0991a6e13b1642c35bffd8dfb61fd05664cdc98f/build_mil_dataset/manifest.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/manifest/dataset/manifest.json
+    data_role: tune
+    materialization: attempt_workspace
+input_roots: download
+objective: null
+config:
+  schema_version: 2
