@@ -15,3 +15,13 @@ Use seeds 123464, 123465 and 123466 for every variant. The annotations cover all
 | graph64 | As in learn64, refresh proxy neighborhoods and differentiate through eligible donor similarities. |
 
 The wider arms also change network dimensions and the noise draw width. Compare learning against freezing within each width. The graph arm retains the original self and hidden-donor exclusions. Every arm still needs measured FIT responses for the teacher, loss, graph observations and donor values. The question concerns independence of identity construction from the response-coordinate targets.
+
+## Graph follow-up
+
+After launching the ten configurations, we added [a direct-path ablation](graph_route.py). Each graph64 seed trains again with the annotation slots set to zero on both sides of student retrieval and the corresponding noise set to zero. Interaction features remain. The student can still use annotations through the graph's donor similarities. The teacher retains its initial SVD64 features in both conditions. Only the route into the student changes.
+
+Two additional checks at inference hold each checkpoint fixed. The initial condition restores the original SVD proxy similarities. The silenced condition removes the projected graph message from the student. Both are sensitivity checks. A model trained from scratch without the graph could compensate for its absence.
+
+The [intervention script](identity_probe.py) introduces supervised information only during diagnostic replay. For each graph64 checkpoint it varies either the proxy cosine matrix or the FIT teacher key matrix toward that of the matched baseline. The cosine matrices live on a common gene-by-donor axis. Before mixing keys, estimate an orthogonal Procrustes rotation on FIT and normalize mixed keys. Each intervention holds the other input fixed. This measures compatibility with the trained model, without identifying what would happen if the teacher or proxy were changed throughout training.
+
+For the baseline, let K be the FIT annotation Gram matrix divided by its largest eigenvalue. Two updates from zero yield fitted values H Y with H = 2K − K² and centered FIT response coordinates Y. Subtract a fraction of each diagonal term Hᵢᵢ Yᵢ from the corresponding student's FIT donor identity in the original standardized units. Keep the student updates, queries, proxy graph, teacher, means and scales fixed. This is a partial intervention on a fitted model. It leaves indirect dependence through the other donors and preprocessing intact.
