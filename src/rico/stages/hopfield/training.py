@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 
 import numpy as np
-import torch
-from torch import Tensor
 from viper.randomness import capture_main_process_rng
 from viper.resume import (
     DataLoaderConfiguration,
@@ -17,62 +15,31 @@ from viper.resume import (
 from viper.stages import StageContext, train
 
 from rico.domain.hopfield.asymmetric.training import fit_encoder
-from rico.domain.mil.serialization import save_tensor_file
+from rico.domain.mil.serialization import load_tensor_file, save_tensor_file
 from rico.loss.hopfield.objective import LossWeights
+from rico.metrics.hopfield.measurements import (
+    hopfield_objective,
+    hopfield_selection_pearson,
+)
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 @train(config=HopfieldTrainConfig)
 def train_encoder(context: StageContext[HopfieldTrainConfig]) -> None:
     """Train on FIT and save the TUNE-selected encoder with its resume state."""
-    data = torch.load(
-        context.inputs["fit_data"], map_location="cuda", weights_only=True
-    )
-    queries = torch.load(
-        context.inputs["queries"], map_location="cuda", weights_only=True
-    )
-    validation = torch.load(
-        context.inputs["validation"], map_location="cuda", weights_only=True
-    )
+    data = load_tensor_file(context.input_file("fit_data"), device="cuda")
+    queries = load_tensor_file(context.input_file("queries"), device="cuda")
+    validation = load_tensor_file(context.input_file("validation"), device="cuda")
     if validation["ids"] != queries["ids_tune"]:
         raise ValueError("Validation identities differ")
-    key = torch.load(context.inputs["keys"], map_location="cuda", weights_only=True)[
-        "key"
+    key = load_tensor_file(context.input_file("keys"), device="cuda")["key"]
+    reference = load_tensor_file(context.input_file("teacher"), device="cuda")[
+        "reference"
     ]
-    reference = torch.load(
-        context.inputs["teacher"], map_location="cuda", weights_only=True
-    )["reference"]
-    calibration = json.loads(context.inputs["calibration"].read_text())
+    calibration = json.loads(context.input_file("calibration").read_text())
     weights = LossWeights(**calibration["weights"]).for_objective(
         context.config.objective
     )
-
-    def loss(
-        sim: Tensor,
-        ref: Tensor,
-        values: Tensor,
-        target: Tensor,
-        temperature: float,
-        weights: LossWeights,
-        epoch: int,
-    ) -> None:
-        """Record the FIT scalar from the same tensors used for the update."""
-        context.metrics["hopfield_objective"].record(
-            similarity=sim,
-            reference=ref,
-            values=values,
-            target=target,
-            temperature=temperature,
-            weights=weights,
-            epoch=epoch,
-            step=epoch,
-        )
-
-    def selection(prediction: Tensor, target: Tensor, epoch: int) -> None:
-        """Record the checkpoint-selection correlation at its observed epoch."""
-        context.metrics["hopfield_selection_pearson"].record(
-            predictions=prediction, targets=target, epoch=epoch, step=epoch
-        )
 
     checkpoint, terminal, prediction, history = fit_encoder(
         data,
@@ -82,8 +49,8 @@ def train_encoder(context: StageContext[HopfieldTrainConfig]) -> None:
         queries,
         validation["truth"],
         context.config,
-        measure_loss=loss,
-        measure_selection=selection,
+        log_loss=context.metrics[hopfield_objective].log,
+        log_selection=context.metrics[hopfield_selection_pearson].log,
     )
     save_tensor_file(context.outputs["model"], checkpoint)
     save_resume_state(

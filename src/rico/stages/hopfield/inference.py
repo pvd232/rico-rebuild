@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TypedDict
 
 import numpy as np
@@ -12,7 +11,12 @@ from viper.stages import StageContext, embed, eval
 
 from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
 from rico.domain.hopfield.model import HopfieldEncoder
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.serialization import (
+    file_sha256,
+    load_tensor_file,
+    save_tensor_file,
+)
+from rico.files import FileSource, open_binary
 from rico.stages.hopfield.config import HopfieldEvalConfig
 
 
@@ -23,8 +27,14 @@ class HopfieldCheckpoint(TypedDict):
     policy: dict[str, object]
 
 
-def load_model(path: Path) -> tuple[HopfieldEncoder, HopfieldCheckpoint]:
-    checkpoint = torch.load(path, map_location="cuda", weights_only=True)
+def load_model(path: FileSource) -> tuple[HopfieldEncoder, HopfieldCheckpoint]:
+    saved = load_tensor_file(path, device="cuda")
+    checkpoint = HopfieldCheckpoint(
+        hidden_dim=saved["hidden_dim"],
+        latent_dim=saved["latent_dim"],
+        state_dict=saved["state_dict"],
+        policy=saved["policy"],
+    )
     model = HopfieldEncoder(
         192, checkpoint["hidden_dim"], checkpoint["latent_dim"]
     ).cuda()
@@ -35,13 +45,9 @@ def load_model(path: Path) -> tuple[HopfieldEncoder, HopfieldCheckpoint]:
 
 @embed(config=EmbedConfig)
 def donor_memory(context: StageContext[EmbedConfig]) -> None:
-    model, checkpoint = load_model(context.inputs["model"])
-    data = torch.load(
-        context.inputs["fit_data"], map_location="cuda", weights_only=True
-    )
-    key = torch.load(context.inputs["keys"], map_location="cuda", weights_only=True)[
-        "key"
-    ]
+    model, checkpoint = load_model(context.input_file("model"))
+    data = load_tensor_file(context.input_file("fit_data"), device="cuda")
+    key = load_tensor_file(context.input_file("keys"), device="cuda")["key"]
     with torch.no_grad():
         embedding = model(views(torch.zeros_like(key), key))
     save_tensor_file(
@@ -50,15 +56,15 @@ def donor_memory(context: StageContext[EmbedConfig]) -> None:
             embedding=embedding,
             values=data["values"],
             policy=checkpoint["policy"],
-            model_sha256=file_sha256(context.inputs["model"]),
+            model_sha256=file_sha256(context.input_file("model")),
         ),
     )
 
 
 @embed(config=EmbedConfig)
 def encode_queries(context: StageContext[EmbedConfig]) -> None:
-    model, _ = load_model(context.inputs["model"])
-    data = torch.load(context.inputs["queries"], map_location="cuda", weights_only=True)
+    model, _ = load_model(context.input_file("model"))
+    data = load_tensor_file(context.input_file("queries"), device="cuda")
     with torch.no_grad():
         embeddings = {s: model(views(data["family_" + s])) for s in ("tune", "hold")}
     save_tensor_file(
@@ -68,7 +74,7 @@ def encode_queries(context: StageContext[EmbedConfig]) -> None:
             shifts={s: data["shift_" + s] for s in ("tune", "hold")},
             ids={s: data["ids_" + s] for s in ("tune", "hold")},
             gene_ids=data["gene_ids"],
-            model_sha256=file_sha256(context.inputs["model"]),
+            model_sha256=file_sha256(context.input_file("model")),
         ),
     )
 
@@ -76,17 +82,16 @@ def encode_queries(context: StageContext[EmbedConfig]) -> None:
 @eval(config=HopfieldEvalConfig)
 def evaluate_hopfield(context: StageContext[HopfieldEvalConfig]) -> None:
     # The model remains an explicit eval input under Viper's evaluation contract.
-    digest = file_sha256(context.inputs["model"])
-    memory = torch.load(
-        context.inputs["memory"], map_location="cuda", weights_only=True
-    )
-    query = torch.load(
-        context.inputs["encoded_queries"], map_location="cuda", weights_only=True
-    )
+    digest = file_sha256(context.input_file("model"))
+    memory = load_tensor_file(context.input_file("memory"), device="cuda")
+    query = load_tensor_file(context.input_file("encoded_queries"), device="cuda")
     if memory["model_sha256"] != digest or query["model_sha256"] != digest:
         raise ValueError("Donor/query embeddings belong to another checkpoint")
     split = context.config.split
-    with np.load(context.inputs["test"], allow_pickle=False) as selection:
+    with (
+        open_binary(context.input_file("test")) as stream,
+        np.load(stream, allow_pickle=False) as selection,
+    ):
         rows = selection["rows"]
         if (
             rows.ndim != 1
@@ -109,7 +114,10 @@ def evaluate_hopfield(context: StageContext[HopfieldEvalConfig]) -> None:
             .cpu()
             .numpy()
         )
-    with np.load(context.inputs["scoring_truth"], allow_pickle=False) as truth:
+    with (
+        open_binary(context.input_file("scoring_truth")) as stream,
+        np.load(stream, allow_pickle=False) as truth,
+    ):
         np.testing.assert_array_equal(truth["perts"].astype(str), perts)
         target = truth["historical"]
         if target.shape != prediction.shape:

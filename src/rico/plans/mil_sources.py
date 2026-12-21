@@ -3,7 +3,6 @@
 from collections.abc import Mapping
 
 from viper.authoring import StageDraft, StageInputDraft, stage
-from viper.outputs import StageOutputs
 
 from rico.plans.mil import artifact
 from rico.plans.model_inputs import DATASET_FILES
@@ -38,12 +37,10 @@ def declare_mil_source_pipeline(inputs: Mapping[str, StageInputDraft]) -> StageD
         source_dataset,
         stage_id="build_mil_dataset",
         inputs=inputs,
-        outputs=StageOutputs(
-            **{
-                name: artifact("dataset/" + filename, "validation")
-                for name, filename in DATASET_FILES["mil"].items()
-            }
-        ),
+        outputs={
+            name: artifact("dataset/" + filename, "validation")
+            for name, filename in DATASET_FILES["mil"].items()
+        },
         input_roots="download",
         reuse="verified",
     )

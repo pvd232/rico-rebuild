@@ -19,7 +19,7 @@ from rico.serialization import canonical_model_json_bytes
 @build(config=BuildConfig)
 def modern_annotations(context: StageContext[BuildConfig]) -> None:
     """Authenticate provider rows and persist the complete 6,757-column model design."""
-    catalog = load_gene_catalog(context.inputs["catalog"])
+    catalog = load_gene_catalog(context.input_file("catalog"))
     requests = UniProtFeatureRequestManifest.model_validate_json(
         context.inputs["request_manifest"].read_bytes()
     )

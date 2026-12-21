@@ -20,7 +20,7 @@ from rico.domain.gene_panels import ResponseProgramPanel
 from rico.domain.mil.serialization import save_tensor_file
 from rico.domain.response_geometry import build_response_geometry
 from rico.domain.response_populations import build_response_populations
-from rico.files import write_bytes_atomic
+from rico.files import open_binary, write_bytes_atomic
 from rico.serialization import model_json_bytes
 
 
@@ -36,13 +36,13 @@ class ResponseSplitConfig(BuildConfig):
 def benchmark_truth(context: StageContext[BuildConfig]) -> None:
     """Publish HOLD truth separately from every learned model input."""
     partitions = PerturbationSplitOrder.model_validate_json(
-        context.inputs["partitions"].read_bytes()
+        context.input_file("partitions").read_bytes()
     )
     values = build_hold_truth(
-        raw_atlas=context.inputs["raw_atlas"],
-        slim_atlas=context.inputs["slim_atlas"],
-        control_state=context.inputs["control_state"],
-        populations=context.inputs["population_responses"],
+        raw_atlas=context.input_file("raw_atlas"),
+        slim_atlas=context.input_file("slim_atlas"),
+        control_state=context.input_file("control_state"),
+        populations=context.input_file("population_responses"),
         partitions=partitions,
     )
     write_deterministic_npz(context.outputs["truth"], **values)
@@ -109,7 +109,10 @@ def response_geometry(context: StageContext[ResponseSplitConfig]) -> None:
 def perturbation_splits(context: StageContext[ResponseSplitConfig]) -> None:
     """Bind the authored partition to perturbations present in the rebuilt atlas."""
     partitions = context.config.partitions
-    with FastH5ADLoader(context.inputs["slim_atlas"]) as atlas:
+    with (
+        open_binary(context.input_file("slim_atlas")) as stream,
+        FastH5ADLoader(stream) as atlas,
+    ):
         available = set(atlas.read_obs_column("gene").astype(str).tolist())
     required = set(partitions.fit + partitions.tune + partitions.hold)
     missing = required - available

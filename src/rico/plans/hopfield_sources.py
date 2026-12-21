@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from viper.authoring import StageDraft, StageInputDraft, stage
-from viper.outputs import StageOutputs
 
 from rico.plans.mil import artifact
 from rico.stages.hopfield.sources import source_dataset
@@ -42,19 +41,17 @@ def declare_hopfield_source_pipeline(
                 "catalog",
             )
         },
-        outputs=StageOutputs(
-            **{
-                name: artifact(f"dataset/{name}.{extension}", "validation")
-                for name, extension in (
-                    ("responses", "pt"),
-                    ("queries", "pt"),
-                    ("validation", "pt"),
-                    ("split", "json"),
-                    ("family", "pt"),
-                    ("catalog", "json"),
-                )
-            }
-        ),
+        outputs={
+            name: artifact(f"dataset/{name}.{extension}", "validation")
+            for name, extension in (
+                ("responses", "pt"),
+                ("queries", "pt"),
+                ("validation", "pt"),
+                ("split", "json"),
+                ("family", "pt"),
+                ("catalog", "json"),
+            )
+        },
         input_roots="download",
         reuse="verified",
     )
@@ -71,10 +68,10 @@ def declare_hopfield_source_pipeline(
                 "partitions",
             )
         },
-        outputs=StageOutputs(
-            truth=artifact("truth/hold.npz", "benchmark"),
-            split=artifact("truth/hold_split.npz", "benchmark"),
-        ),
+        outputs={
+            "truth": artifact("truth/hold.npz", "benchmark"),
+            "split": artifact("truth/hold_split.npz", "benchmark"),
+        },
         input_roots="download",
         reuse="verified",
     )

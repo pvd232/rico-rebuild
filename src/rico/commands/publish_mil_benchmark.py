@@ -8,8 +8,7 @@ from pathlib import Path
 
 from viper import execution
 from viper.authoring import plan
-from viper.references import GitFileRef
-from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.runtime import CUDAComputeSpec
 
 from rico.plans.mil import declare_mil
 from rico.plans.model_inputs import load_model_inputs
@@ -34,15 +33,7 @@ def execute(
     propagation_depth = train_config.propagation_depth
     root = root.resolve()
     source = read_git_source(root)
-    environment = LocalEnvSpec(
-        compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-        lockfile=GitFileRef(
-            repository=source.repository, commit=source.commit, path="pyproject.toml"
-        ),
-        python_env=observe_python_env(),
-    )
-
-    acquired = load_model_inputs(root / model_inputs, "mil")
+    acquired = load_model_inputs(root / model_inputs, "mil", root=root)
     inputs = {
         name: acquired[name]
         for name in (
@@ -65,19 +56,16 @@ def execute(
             plan(
                 experiment=study,
                 source=source,
-                env=environment,
+                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
                 benchmark=specification,
             ),
-            repository_root=root,
+            root=root,
         )
-    assert candidate.status == "succeeded", candidate.status
+    if candidate.status != "succeeded":
+        raise RuntimeError(f"MIL candidate failed: {candidate.path}")
     with git_source_environment(source):
         confirmation = (
-            execution.benchmark(
-                root, candidate.path, root / "benchmarks" / f"{experiment_id}.spec.yaml"
-            )
-            if confirm
-            else None
+            execution.benchmark(candidate.path, root=root) if confirm else None
         )
     result: dict[str, object] = dict(
         candidate=str(candidate.path.relative_to(root)),

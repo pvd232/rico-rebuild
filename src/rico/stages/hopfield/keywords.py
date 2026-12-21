@@ -11,7 +11,6 @@ from __future__ import annotations
 import csv
 import io
 import json
-from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
@@ -19,14 +18,15 @@ import torch
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.domain.mil.serialization import save_tensor_file
+from rico.domain.mil.serialization import load_tensor_file, save_tensor_file
 from rico.domain.response_geometry import fit_projection
+from rico.files import FileSource, open_binary
 from rico.priors.supervised_family import fit_grouped
 
 
-def _design(path: Path, ids: list[str]) -> tuple[np.ndarray, list[str]]:
+def _design(path: FileSource, ids: list[str]) -> tuple[np.ndarray, list[str]]:
     """Align membership rows and append all omitted keywords in lexical order."""
-    with ZipFile(path) as bundle:
+    with open_binary(path) as stream, ZipFile(stream) as bundle:
         split = json.loads(bundle.read("splits.json"))["partitions"]
         if ids != split["fit"] + split["tune"] + split["hold"]:
             raise ValueError("Prepared query order differs from the frozen split")
@@ -84,39 +84,45 @@ class FamilyConfig(BuildConfig):
     width: int = 64
 
 
+def _project_annotations(
+    design: np.ndarray, rows: torch.Tensor, response: torch.Tensor, penalty: int
+) -> torch.Tensor:
+    """Fit ridge coefficients on FIT rows and apply them to every query.
+
+    The stage specifies an absolute penalty. The shared solver expects a
+    multiplier of the original 100,000 penalty for this annotation matrix.
+    """
+    return fit_grouped(
+        {"modern_annotations": design.copy()},
+        rows,
+        response,
+        {"modern_annotations": penalty / 100000.0},
+    )[0]
+
+
 @build(config=FamilyConfig)
 def restore_keywords(context: StageContext[FamilyConfig]) -> None:
     """Reproduce the reference coordinates before replacing the three query blocks."""
 
-    def read(name: str) -> dict:
-        return torch.load(context.inputs[name], map_location="cuda", weights_only=True)
-
-    fit, queries = read("fit_data"), read("queries")
+    fit = load_tensor_file(context.input_file("fit_data"), device="cuda")
+    queries = load_tensor_file(context.input_file("queries"), device="cuda")
     ids = [name for part in ("fit", "tune", "hold") for name in queries["ids_" + part]]
-    design, names = _design(context.inputs["annotations"], ids)
-    state = read("dependency")
+    design, names = _design(context.input_file("annotations"), ids)
+    state = load_tensor_file(context.input_file("dependency"), device="cuda")
     target = state["family_target"]
     penalty, width = context.config.penalty, context.config.width
     if penalty <= 0 or width not in (64, 128):
         raise ValueError("Expected positive penalty and 64 or 128 FIT coordinates")
     rows = torch.arange(1703, device="cuda")
 
-    def project(columns: int, response: torch.Tensor, ridge: int) -> torch.Tensor:
-        """Fit on the first 1,703 rows and apply the same map to all queries."""
-        return fit_grouped(
-            {"modern_annotations": design[:, :columns].copy()},
-            rows,
-            response,
-            # fit_grouped takes a multiplier of the historical penalty.
-            {"modern_annotations": ridge / 100000.0},
-        )[0]
-
     original = torch.cat(
         (fit["family_fit"], queries["family_tune"], queries["family_hold"])
     )
-    if not torch.equal(project(6757, target, 100000), original):
+    if not torch.equal(
+        _project_annotations(design[:, :6757], rows, target, 100000), original
+    ):
         raise ValueError("The baseline Family64 reconstruction differs")
-    family = project(6766, target, penalty)
+    family = _project_annotations(design, rows, target, penalty)
     if width == 128:
         # Extend the same centered FIT SVD. Preserve every old coordinate
         # exactly, including signs, scaling and floating-point rounding.
@@ -130,7 +136,13 @@ def restore_keywords(context: StageContext[FamilyConfig]) -> None:
             raise ValueError("Family128 changed the original FIT projection")
         torch.testing.assert_close(extended[:, :64], target)
         family = torch.cat(
-            (family, project(6766, extended[:, 64:].contiguous(), penalty)), dim=1
+            (
+                family,
+                _project_annotations(
+                    design, rows, extended[:, 64:].contiguous(), penalty
+                ),
+            ),
+            dim=1,
         )
     if not torch.isfinite(family).all():
         raise ValueError("Nonfinite query descriptors")

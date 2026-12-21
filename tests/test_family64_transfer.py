@@ -8,6 +8,7 @@ from viper.stages import StageContext
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.family64_alignment import FamilyCoordinates, align_family64
 from rico.stages.hopfield.inputs import assemble_inputs
+from tests.stage_inputs import LocalInput
 
 
 def fixture() -> tuple[GeneCatalog, FamilyCoordinates, dict[str, list[str]]]:
@@ -76,7 +77,7 @@ def test_assembly_preserves_control_and_response_values(tmp_path: Path) -> None:
         "symbols": {s: queries["ids_" + s] for s in ("fit", "tune", "hold")},
         "values": {s: torch.randn(1, 64) for s in ("fit", "tune", "hold")},
     }
-    inputs = {}
+    inputs: dict[str, Path] = {}
     for name, value in (
         ("responses", responses),
         ("queries", queries),
@@ -86,11 +87,8 @@ def test_assembly_preserves_control_and_response_values(tmp_path: Path) -> None:
         torch.save(value, inputs[name])
     outputs = {k: tmp_path / ("out_" + k + ".pt") for k in ("fit_data", "queries")}
     context = StageContext(
-        run_id="test-run",
-        attempt_id=1,
-        stage_id="assemble",
         config=BuildConfig(),
-        inputs=inputs,
+        inputs={name: LocalInput(path) for name, path in inputs.items()},
         outputs=outputs,
         metrics={},
         numpy_generators={},

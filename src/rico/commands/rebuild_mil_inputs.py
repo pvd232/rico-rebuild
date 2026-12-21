@@ -7,28 +7,29 @@ import json
 from pathlib import Path
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import experiment, plan, replicate, run_artifact, variant
-from viper.benchmark import RunArtifactDraft
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.authoring import experiment, plan, replicate, variant
+from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
 
-from rico.commands.prior_source import build_environment
 from rico.plans.mil_sources import SOURCE_FILES, declare_mil_source_pipeline
-from rico.plans.model_inputs import DATASET_FILES
-from rico.repository import git_source_environment
+from rico.plans.model_inputs import DATASET_FILES, resolve_inputs
+from rico.repository import git_source_environment, read_git_source
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
     """Reuse completed measurements and publish model references with their actual output roles."""
     root = root.resolve()
-    payload = json.loads((root / source_inputs).read_bytes())
-    inputs = {
-        name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
-    }
+    inputs = resolve_inputs(root / source_inputs, root=root)
     if set(inputs) != SOURCE_FILES | {"benchmark_split", "benchmark_truth"}:
         raise ValueError(
             "MIL reconstruction requires source builds and independent benchmark truth"
         )
+    if any(
+        inputs[k].data_role != DataRole.BENCHMARK
+        for k in ("benchmark_split", "benchmark_truth")
+    ):
+        raise ValueError("Expected independent benchmark split and truth artifacts")
     assembly = declare_mil_source_pipeline(
         {name: inputs[name] for name in SOURCE_FILES}
     )
@@ -43,27 +44,27 @@ def execute(root: Path, source_inputs: Path) -> Path:
         ),
         replicates=(replicate(seed=0),),
     )
-    source, environment = build_environment(root)
-    environment = environment.model_copy(
-        update={"compute": CUDAComputeSpec(model="NVIDIA L4", count=1)}
-    )
+    source = read_git_source(root)
     with git_source_environment(source):
         result = execution.run(
-            plan(experiment=study, source=source, env=environment), repository_root=root
+            plan(
+                experiment=study,
+                source=source,
+                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+            ),
+            root=root,
         )
     if result.status != "succeeded":
-        raise RuntimeError(f"MIL input reconstruction failed: {result.path}")
+        raise RuntimeError(f"Input reconstruction failed: {result.path}")
     model_inputs = {
-        name: run_artifact(
-            result.reference,
-            StageArtifactRef(stage_id="build_mil_dataset", artifact_name=name),
-            path=f"inputs/mil/{filename}",
-            data_role="validation",
+        name: ArtifactPointer(
+            run=result.reference,
+            artifact=StageArtifactRef(stage_id="build_mil_dataset", artifact_name=name),
         )
-        for name, filename in DATASET_FILES["mil"].items()
+        for name in DATASET_FILES["mil"]
     }
     model_inputs.update(
-        {name: inputs[name] for name in ("benchmark_split", "benchmark_truth")}
+        {name: inputs[name].pointer for name in ("benchmark_split", "benchmark_truth")}
     )
     destination = result.path.parent / "model_inputs.json"
     destination.write_text(

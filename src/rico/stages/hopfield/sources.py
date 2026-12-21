@@ -13,17 +13,22 @@ from viper.stages import StageContext, build
 from rico.config import ResponseProgramBankConfig
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.hopfield.dataset import fit_hopfield_dictionary
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.serialization import (
+    file_sha256,
+    load_tensor_file,
+    save_tensor_file,
+)
+from rico.files import open_binary
 
 
 @build(config=ResponseProgramBankConfig)
 def response_dictionary(context: StageContext[ResponseProgramBankConfig]) -> None:
     """Fit the signed 210-program dictionary on original FIT means only."""
     partitions = PerturbationSplitOrder.model_validate_json(
-        context.inputs["partitions"].read_bytes()
+        context.input_file("partitions").read_bytes()
     )
     fitted = fit_hopfield_dictionary(
-        context.inputs["population_responses"],
+        context.input_file("population_responses"),
         partitions,
         context.config,
         device="cuda",
@@ -38,23 +43,22 @@ def response_dictionary(context: StageContext[ResponseProgramBankConfig]) -> Non
 def source_dataset(context: StageContext[BuildConfig]) -> None:
     """Separate observed FIT values, query priors and TUNE selection truth."""
     partitions = PerturbationSplitOrder.model_validate_json(
-        context.inputs["partitions"].read_bytes()
+        context.input_file("partitions").read_bytes()
     )
-    dictionary = torch.load(
-        context.inputs["dictionary"], map_location="cpu", weights_only=True
-    )
-    control = torch.load(
-        context.inputs["control_components"], map_location="cpu", weights_only=True
-    )
+    dictionary = load_tensor_file(context.input_file("dictionary"), device="cpu")
+    control = load_tensor_file(context.input_file("control_components"), device="cpu")
     if dictionary["perturbations"] != list(partitions.fit) or dictionary[
         "population_sha256"
-    ] != file_sha256(context.inputs["population_responses"]):
+    ] != file_sha256(context.input_file("population_responses")):
         raise ValueError("Hopfield dictionary belongs to another response population")
     if control["perturbations"] != {
         split: list(getattr(partitions, split)) for split in ("fit", "tune", "hold")
     }:
         raise ValueError("Hopfield control perturbation identities differ")
-    with np.load(context.inputs["population_responses"], allow_pickle=False) as archive:
+    with (
+        open_binary(context.input_file("population_responses")) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         if archive["response_gene_ids"].astype(str).tolist() != dictionary["gene_ids"]:
             raise ValueError("Hopfield dictionary gene identities differ")
         values = torch.from_numpy(archive["residuals"][: len(partitions.fit)].copy())
@@ -112,4 +116,8 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
         + "\n"
     )
     for name in ("family", "catalog"):
-        shutil.copyfile(context.inputs[name], context.outputs[name])
+        with (
+            open_binary(context.input_file(name)) as source,
+            context.outputs[name].open("wb") as output,
+        ):
+            shutil.copyfileobj(source, output)

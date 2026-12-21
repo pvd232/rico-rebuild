@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Self
 
 from pydantic import (
@@ -12,6 +11,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+from rico.files import FileSource, open_binary
 
 
 class IdentifierModel(BaseModel):
@@ -125,6 +126,7 @@ class GeneCatalog(IdentifierModel):
         return self
 
 
-def load_gene_catalog(path: Path) -> GeneCatalog:
+def load_gene_catalog(path: FileSource) -> GeneCatalog:
     """Load one canonical gene catalog from its persisted JSON bytes."""
-    return GeneCatalog.model_validate_json(path.read_bytes())
+    with open_binary(path) as stream:
+        return GeneCatalog.model_validate_json(stream.read())

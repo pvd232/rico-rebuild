@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal, cast, overload
 
 import numpy as np
@@ -13,8 +12,9 @@ import torch
 from torch.nn import functional as F
 
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
+from rico.files import FileSource, open_binary
 
-from .serialization import file_sha256, tensor_sha256
+from .serialization import load_tensor_file, tensor_sha256
 from .tensors import (
     CellPoolPayload,
     DependencyState,
@@ -292,8 +292,9 @@ class PreparedResponseData:
         )
 
 
-def read_manifest(path: str | Path) -> InputManifest:
-    manifest = json.loads(Path(path).read_text())
+def read_manifest(path: FileSource) -> InputManifest:
+    with open_binary(path) as stream:
+        manifest = json.load(stream)
     if manifest.get("schema_version") != 2:
         raise ValueError("Migrate the prepared inputs to schema 2 first")
     return cast(InputManifest, manifest)
@@ -302,7 +303,7 @@ def read_manifest(path: str | Path) -> InputManifest:
 @overload
 def load_tensor_input(
     name: Literal["dependency"],
-    path: str | Path,
+    path: FileSource,
     manifest: InputManifest,
     *,
     device: str = "cuda",
@@ -312,7 +313,7 @@ def load_tensor_input(
 @overload
 def load_tensor_input(
     name: Literal["response_data"],
-    path: str | Path,
+    path: FileSource,
     manifest: InputManifest,
     *,
     device: str = "cuda",
@@ -322,7 +323,7 @@ def load_tensor_input(
 @overload
 def load_tensor_input(
     name: Literal["cell_pool"],
-    path: str | Path,
+    path: FileSource,
     manifest: InputManifest,
     *,
     device: str = "cuda",
@@ -331,20 +332,20 @@ def load_tensor_input(
 
 @overload
 def load_tensor_input(
-    name: str, path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+    name: str, path: FileSource, manifest: InputManifest, *, device: str = "cuda"
 ) -> object: ...
 
 
 def load_tensor_input(
-    name: str, path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+    name: str, path: FileSource, manifest: InputManifest, *, device: str = "cuda"
 ) -> object:
-    if file_sha256(path) != manifest["files"][name]["sha256"]:
-        raise ValueError(f"Prepared input hash mismatch: {name}")
-    return torch.load(path, map_location=device, weights_only=True)
+    return load_tensor_file(
+        path, device=device, expected_sha256=manifest["files"][name]["sha256"]
+    )
 
 
 def load_response_data(
-    path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+    path: FileSource, manifest: InputManifest, *, device: str = "cuda"
 ) -> PreparedResponseData:
     return PreparedResponseData.from_payload(
         load_tensor_input("response_data", path, manifest, device=device)

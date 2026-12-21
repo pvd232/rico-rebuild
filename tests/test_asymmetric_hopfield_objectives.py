@@ -10,8 +10,6 @@ import torch
 from pydantic import ValidationError
 from torch import Tensor
 from torch.nn import functional as F
-from viper.config import MetricConfig
-from viper.metrics import MetricContext
 
 from rico.domain.hopfield.asymmetric.teacher import donor_reference
 from rico.domain.hopfield.asymmetric.training import (
@@ -154,7 +152,7 @@ def test_weights_require_nonnegative_finite_terms(field: str, weight: float) -> 
     coefficients = {"donor_kl": 1.0, "matched_gene_mse": 0.2}
     coefficients[field] = weight
     with pytest.raises(ValidationError):
-        LossWeights(**coefficients)
+        LossWeights.model_validate(coefficients)
 
 
 def test_objective_ablation_weights_and_gradients() -> None:
@@ -255,32 +253,27 @@ def test_calibration_and_training_use_only_fit_objective_inputs() -> None:
     manual_loss.backward()
     torch.nn.utils.clip_grad_norm_(expected.parameters(), 5.0)
     optimizer.step()
-    measurements = []
+    recomputed = hopfield_objective(
+        sim.detach(),
+        reference,
+        data["values"],
+        data["matched_fit"],
+        0.075,
+        weights.donor_kl,
+        weights.matched_gene_mse,
+    )
+    assert recomputed == float(manual_loss.detach())
+    measurements: list[tuple[int, float]] = []
+    selection_scores: list[float] = []
 
-    def measure_loss(
-        sim: Tensor,
-        ref: Tensor,
-        values: Tensor,
-        target: Tensor,
-        temperature: float,
-        coefficients: LossWeights,
-        epoch: int,
-    ) -> None:
-        """Run the registered metric with the exact training callback arguments."""
-        measurements.append(
-            (
-                epoch,
-                hopfield_objective(
-                    MetricContext(config=MetricConfig()),
-                    sim,
-                    ref,
-                    values,
-                    target,
-                    temperature,
-                    coefficients,
-                ),
-            )
-        )
+    def log_loss(value: Tensor | float, *, epoch: int, step: int) -> None:
+        assert isinstance(value, Tensor) and not value.requires_grad
+        assert epoch == step
+        measurements.append((epoch, float(value)))
+
+    def log_selection(value: Tensor | float, *, epoch: int, step: int) -> None:
+        assert epoch == step == 1
+        selection_scores.append(float(value))
 
     checkpoint, terminal, prediction, history = fit_encoder(
         data,
@@ -290,8 +283,10 @@ def test_calibration_and_training_use_only_fit_objective_inputs() -> None:
         queries,
         truth,
         HopfieldTrainConfig(epochs=1, hidden_dim=8, latent_dim=4),
-        measure_loss=measure_loss,
+        log_loss=log_loss,
+        log_selection=log_selection,
     )
+    assert selection_scores == [checkpoint["policy"]["tune_PD"]]
     assert [epoch for epoch, _ in measurements] == [0, 1]
     assert measurements[0][1] == float(manual_loss.detach())
     assert set(checkpoint["loss_weights"]) == {"donor_kl", "matched_gene_mse"}

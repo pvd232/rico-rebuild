@@ -17,12 +17,11 @@ from typing import Any, TypeVar
 import numpy as np
 import torch
 from pydantic import BaseModel, ConfigDict
-from viper.config import Config, EmbedConfig, MetricConfig
-from viper.metrics import MeasurementSink, MetricContext, MetricHandle, load_metric
+from viper.config import Config, EmbedConfig
 from viper.stages import StageContext
 
 from rico.domain.mil.serialization import file_sha256, seed_all
-from rico.metrics.pearson_delta import pearson_delta
+from rico.metrics.pearson import pearson_delta_torch
 from rico.stages.hopfield.config import HopfieldEvalConfig, HopfieldTrainConfig
 from rico.stages.hopfield.inference import (
     donor_memory,
@@ -88,6 +87,16 @@ def context(
             raise FileExistsError(path)
     metrics = {}
     if training:
+        # Only the original training driver needs these legacy VIPER objects.
+        # Comparing saved arrays requires no training context.
+        from viper.config import MetricConfig
+        from viper.metrics import (
+            MeasurementSink,
+            MetricContext,
+            MetricHandle,
+            load_metric,
+        )
+
         for name, metric in request.metrics.items():
             metrics[name] = MetricHandle(
                 load_metric(metric.path, metric.symbol),
@@ -254,27 +263,23 @@ def measure(request_path: Path) -> None:
 
 
 def compare_arrays(left: Path, right: Path) -> dict[str, Any]:
-    """Require identical targets and identities; measure prediction differences."""
+    """Compare predictions only when both files name the same genes and perturbations."""
     with (
         np.load(left, allow_pickle=False) as a,
         np.load(right, allow_pickle=False) as b,
     ):
         for key in ("target", "perts", "genes"):
             np.testing.assert_array_equal(a[key], b[key], err_msg=key)
+        target = a["target"]
+        if not np.isfinite(target).all():
+            raise ValueError("Targets must be finite")
         if a["prediction"].shape != b["prediction"].shape:
             raise ValueError("Prediction axes differ")
         x, y = a["prediction"], b["prediction"]
         if not (np.isfinite(x).all() and np.isfinite(y).all()):
             raise ValueError("Predictions must be finite")
         error = x.astype(np.float64) - y.astype(np.float64)
-        scores = [
-            pearson_delta(
-                MetricContext(config=MetricConfig()),
-                predictions=value,
-                targets=a["target"],
-            )
-            for value in (x, y)
-        ]
+        scores = [pearson_delta_torch(value, target, device="cpu") for value in (x, y)]
         return dict(
             shape=list(x.shape),
             exact=np.array_equal(x, y),

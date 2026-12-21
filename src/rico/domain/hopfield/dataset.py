@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import torch
 
@@ -11,11 +9,12 @@ from rico.config import ResponseProgramBankConfig
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import file_sha256
 from rico.domain.response_programs import fit_response_dictionary
+from rico.files import FileSource, open_binary
 from rico.solvers.ridge import prepare_ridge_encoder
 
 
 def fit_hopfield_dictionary(
-    populations: Path,
+    populations: FileSource,
     partitions: PerturbationSplitOrder,
     config: ResponseProgramBankConfig,
     *,
@@ -24,7 +23,10 @@ def fit_hopfield_dictionary(
     """Fit signed programs and encode observed FIT effects through their centered decoder."""
     if config.refit_scope != "fit_only":
         raise ValueError("Hopfield dictionary fitting requires FIT-only supervision")
-    with np.load(populations, allow_pickle=False) as archive:
+    with (
+        open_binary(populations) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         if archive["perturbation_labels"].astype(str).tolist() != list(
             partitions.fit + partitions.tune
         ):

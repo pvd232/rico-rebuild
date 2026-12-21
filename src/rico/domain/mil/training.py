@@ -12,6 +12,8 @@ import torch
 
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.loss.mil.teacher import teacher_terms
+from rico.metrics.pearson import selection_pearson
+from rico.metrics.training import LogScalar
 
 from .config import ModelConfig
 from .inference import TEMPERATURE_MULTIPLIER, predict_split, prepare, program_predict
@@ -184,7 +186,7 @@ def predictor_pass(
     env: ResponseEnvironment,
     epoch: int,
     seed: int,
-    measure_objective: Callable[[ObjectiveInputs, int, int], None] | None = None,
+    log_loss: LogScalar | None = None,
     lr_multiplier: float = 1.0,
 ) -> PredictorEpoch:
     model.train()
@@ -201,7 +203,8 @@ def predictor_pass(
     torch.cuda.manual_seed(343434 + epoch)
     gain = model.shared_decoder.activity_gain
     gain_sum = torch.zeros_like(gain)
-    losses, stream = {}, hashlib.sha256()
+    losses: dict[str, float] = {}
+    stream = hashlib.sha256()
     for batch_number, rows in enumerate(order.split(128), start=1):
         hidden = env.episodes.hide(rows, hiding)
         optimizer.zero_grad(set_to_none=True)
@@ -210,9 +213,9 @@ def predictor_pass(
             prepared = prepare(env.episodes, env.episodes.roots["fit"][rows], hidden)
             batch = objective_inputs(data, model, env, rows, prepared, hidden)
             result = compute_objective(batch)
-        if measure_objective is not None:
+        if log_loss is not None:
             step = (epoch - 1) * ((n + 127) // 128) + batch_number
-            measure_objective(batch.detached(), epoch, step)
+            log_loss(result.total.detach(), epoch=epoch, step=step)
         total, parts = result.total, result.terms
         total.backward()
         if gain.grad is not None:
@@ -305,17 +308,17 @@ def train(
     pool: ResidentCellPool,
     recipe: TrainingRecipe,
     *,
-    score: Callable[[torch.Tensor, torch.Tensor, int], float],
-    accept: Callable[[dict[str, object]], None],
+    accept: Callable[[dict[str, object], torch.Tensor, torch.Tensor], None],
     progress: Callable[[Mapping[str, object]], None] | None = None,
-    measure_objective: Callable[[ObjectiveInputs, int, int], None] | None = None,
+    log_loss: LogScalar | None = None,
     teacher_progress: Callable[[Mapping[str, object]], None] | None = None,
     teacher_checkpoint: TeacherCheckpoint | None = None,
 ) -> tuple[dict[str, object], TrainingSnapshot]:
-    """Train from fresh weights; score receives arrays and returns the TUNE metric.
+    """Fit the predictor on FIT and choose the epoch with the best TUNE score.
 
-    No HOLD outcomes are accepted. Callbacks own reporting and persistence;
-    numerical code has no VIPER, filesystem, or experiment-runner dependency.
+    On a strict improvement, pass the checkpoint, its predictions and the
+    measured TUNE responses to the callback together. Save them before
+    the next update changes the model weights in place.
     """
     if state["basis"].shape[1] != 128 or "keys" in state or data.tune_truth is None:
         raise ValueError(
@@ -370,7 +373,7 @@ def train(
             env,
             epoch,
             recipe.seed,
-            measure_objective,
+            log_loss,
             learning_rate_multiplier(epoch, recipe.predictor_passes),
         )
         if tensor_sha256(model.shared_decoder.basis) != origin:
@@ -388,9 +391,7 @@ def train(
         # Membership encodings refresh within each objective; teacher keys refresh here.
         env = replace(env, keys=state.get("keys", env.keys))
         prediction = predict_split(model, env, "tune")
-        value = float(score(prediction, data.tune_truth, epoch))
-        if not torch.isfinite(torch.tensor(value)):
-            raise RuntimeError("Nonfinite checkpoint-selection metric")
+        value = selection_pearson(prediction, data.tune_truth)
         row.update(
             epoch=epoch,
             metrics={"pearson_delta": value},
@@ -410,7 +411,9 @@ def train(
                     architecture=asdict(recipe.architecture),
                     model=model.state_dict(),
                     dependency=state,
-                )
+                ),
+                prediction,
+                data.tune_truth,
             )
         if progress:
             progress(row)

@@ -50,7 +50,7 @@ def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
         context.inputs["request_manifest"].read_bytes()
     )
     result = build_ppi_union(
-        load_gene_catalog(context.inputs["gene_catalog"]),
+        load_gene_catalog(context.input_file("gene_catalog")),
         {record.hgnc_id: record.accessions for record in requests.gene_accessions},
         context.inputs,
         context.config,
@@ -115,7 +115,7 @@ def ppi_spectral(context: StageContext[CompressionConfig]) -> None:
 @build(config=CorumConfig)
 def corum(context: StageContext[CorumConfig]) -> None:
     """Build deterministic CORUM membership features on the accepted union axis."""
-    catalog = load_gene_catalog(context.inputs["gene_catalog"])
+    catalog = load_gene_catalog(context.input_file("gene_catalog"))
     requests = UniProtFeatureRequestManifest.model_validate_json(
         context.inputs["request_manifest"].read_bytes()
     )

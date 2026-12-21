@@ -23,9 +23,9 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
     Validate the transform at PyTorch's float32 tolerance, then preserve the
     prepared coordinates so certification does not change the training inputs.
     """
-    manifest = read_manifest(context.inputs["manifest"])
-    data = load_response_data(context.inputs["response_data"], manifest)
-    state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
+    manifest = read_manifest(context.input_file("manifest"))
+    data = load_response_data(context.input_file("response_data"), manifest)
+    state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
     memory = data.response_deltas @ state["encoder"]
     family = (memory - state["family_frame"]["mean"]) @ state["family_frame"][
         "projection"

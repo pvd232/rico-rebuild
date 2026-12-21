@@ -1,8 +1,7 @@
-"""Training equations and TUNE policy selection for the frozen asymmetric architecture."""
+"""Train the Hopfield encoder on FIT perturbations and select retrieval settings on TUNE."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import torch
@@ -10,7 +9,8 @@ from torch import Tensor
 
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 from rico.loss.hopfield.objective import LossWeights, loss_terms, weighted_loss
-from rico.metrics.correlation import row_correlation
+from rico.metrics.pearson import selection_pearson
+from rico.metrics.training import LogScalar
 
 from .retrieval import REGIMES, TOPKS, calibrated_weights, views
 
@@ -22,7 +22,14 @@ if TYPE_CHECKING:
 
 
 def similarity(model: HopfieldEncoder, family: Tensor, key: Tensor) -> Tensor:
-    """Compare Family64 queries with response-only FIT donor embeddings."""
+    """Score each query perturbation against every training perturbation.
+
+    The shared encoder maps annotation-derived features in ``family`` and response
+    coordinates in ``key`` to unit vectors. Entry (i, j) is the cosine similarity
+    between the query for perturbation i and the response key for training
+    perturbation j. Each column corresponds to the same FIT row in ``values``
+    when the model retrieves expression profiles.
+    """
     query = model(views(family).detach().requires_grad_(True))
     donor = model(views(torch.zeros_like(key), key).detach().requires_grad_(True))
     return query @ donor.T
@@ -39,22 +46,56 @@ def select_policy(
     counts: tuple[int, ...] = TOPKS,
     scores: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], Tensor]:
-    """Select retrieval settings by mean TUNE row correlation."""
+    """Choose how many training responses to combine and how to weight them.
+
+    Each row of ``sim`` scores one validation perturbation (TUNE) against
+    the training perturbations (FIT). Column j indexes row j of ``values``,
+    the measured change in gene expression for FIT perturbation j.
+
+    For each k, select up to k FIT perturbations with the highest scores.
+    The temperature rule controls how strongly the softmax favors the
+    closest matches. Use those weights to average the selected expression
+    profiles, then add the gene expression adjustment in ``shift``.
+
+    Compare each prediction with the corresponding row of ``target`` across
+    genes. Return the settings and predictions with the highest mean Pearson
+    correlation at this epoch. The first combination wins an exact tie.
+    If supplied, ``scores`` collects every combination and its TUNE score.
+    """
     best: dict[str, Any] = {"tune_PD": -float("inf")}
     prediction = None
-    best_score = -float("inf")
+
+    if target.ndim != 2 or min(target.shape) == 0:
+        raise ValueError("TUNE requires nonempty perturbation and gene axes")
+
+    # Reuse one float64 target for every retrieval setting at this epoch.
+    tune_target = target.detach().to(device=values.device, dtype=torch.float64)
+
     for k in counts:
         for regime in REGIMES:
-            policy = dict(epoch=epoch, topk=k, regime=regime[0])
+            policy = dict(
+                epoch=epoch,
+                topk=k,
+                regime=regime[0],
+            )
+
+            # Retrieval remains in the model's native dtype.
+            # Each row is a weighted combination of FIT responses.
             candidate = calibrated_weights(sim, policy) @ values + shift
-            score = float(row_correlation(candidate, target).mean())
+
+            score = selection_pearson(candidate, tune_target)
+
+            # Keep each TUNE score so the choice can be reconstructed.
             if scores is not None:
                 scores.append(dict(policy, tune_PD=score))
-            if score > best_score:
-                best_score = score
-                best, prediction = dict(policy, tune_PD=score), candidate
+
+            if score > best["tune_PD"]:
+                best = dict(policy, tune_PD=score)
+                prediction = candidate
+
     if prediction is None:
         raise ValueError("No finite TUNE policy selected")
+
     return best, prediction
 
 
@@ -101,13 +142,17 @@ def fit_encoder(
     tune_truth: Tensor,
     config: HopfieldTrainConfig,
     *,
-    measure_loss: Callable[
-        [Tensor, Tensor, Tensor, Tensor, float, LossWeights, int], None
-    ]
-    | None = None,
-    measure_selection: Callable[[Tensor, Tensor, int], None] | None = None,
+    log_loss: LogScalar | None = None,
+    log_selection: LogScalar | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], Tensor, list[dict[str, Any]]]:
-    """Optimize FIT losses and retain the checkpoint with the highest TUNE score."""
+    """Train on FIT perturbations and retain the epoch with the highest TUNE score.
+
+    At each evaluation epoch, ``select_policy`` compares retrieval settings on
+    the same validation perturbations. Save the encoder weights and settings
+    together when their mean Pearson correlation improves. Return the selected
+    checkpoint, the final optimizer and model state, the selected predictions
+    and the scores for every setting tried.
+    """
     configure_reproducible_torch(config.seed, key.device, fast_cuda=False)
     model = HopfieldEncoder(192, config.hidden_dim, config.latent_dim).to(key.device)
     optimizer = torch.optim.AdamW(
@@ -132,16 +177,8 @@ def fit_encoder(
             config.training_temperature,
         )
         loss = weighted_loss(terms, weights)
-        if measure_loss is not None:
-            measure_loss(
-                sim.detach(),
-                reference,
-                data["values"],
-                data["matched_fit"],
-                config.training_temperature,
-                weights,
-                epoch,
-            )
+        if log_loss is not None:
+            log_loss(loss.detach(), epoch=epoch, step=epoch)
         if epoch == 1 or (epoch > 0 and epoch % 10 == 0):
             with torch.no_grad():
                 tune_sim = similarity(model, queries["family_tune"], key)
@@ -157,8 +194,8 @@ def fit_encoder(
                     else TOPKS,
                     scores=scores,
                 )
-            if measure_selection is not None:
-                measure_selection(prediction, tune_truth, epoch)
+            if log_selection is not None:
+                log_selection(candidate["tune_PD"], epoch=epoch, step=epoch)
             history.append(dict(candidate, grid=scores))
             print("HOPFIELD_TUNE", epoch, candidate["tune_PD"], flush=True)
             if candidate["tune_PD"] > best["tune_PD"]:

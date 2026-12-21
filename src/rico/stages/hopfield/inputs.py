@@ -2,21 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-import torch
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.domain.mil.serialization import save_tensor_file
+from rico.domain.mil.serialization import load_tensor_file, save_tensor_file
 
 
 @build(config=BuildConfig)
 def assemble_inputs(context: StageContext[BuildConfig]) -> None:
-    def load(name: str) -> dict[str, Any]:
-        return torch.load(context.inputs[name], map_location="cpu", weights_only=True)
-
-    responses, queries, family = load("responses"), load("queries"), load("family")
+    """Check split order before attaching the FIT-trained annotation coordinates."""
+    responses = load_tensor_file(context.input_file("responses"), device="cpu")
+    queries = load_tensor_file(context.input_file("queries"), device="cpu")
+    family = load_tensor_file(context.input_file("family"), device="cpu")
     if family["supervised_partition"] != "fit":
         raise ValueError("The selected Hopfield recipe requires FIT supervision")
     if any(k in responses for k in ("truth_hold", "matched_hold", "coefficient_hold")):

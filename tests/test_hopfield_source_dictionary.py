@@ -124,7 +124,12 @@ def test_hopfield_assembly_publishes_priors_and_excludes_hold_responses(
         )
     }
     source_dataset(
-        cast(StageContext[BuildConfig], SimpleNamespace(inputs=inputs, outputs=outputs))
+        cast(
+            StageContext[BuildConfig],
+            SimpleNamespace(
+                inputs=inputs, input_file=inputs.__getitem__, outputs=outputs
+            ),
+        )
     )
     for name in ("family", "catalog"):
         assert outputs[name].read_bytes() == inputs[name].read_bytes()

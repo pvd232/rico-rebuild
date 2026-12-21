@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
+from functools import partial
 from typing import cast
 
 import numpy as np
 import torch
-from viper.config import MetricConfig
-from viper.metrics import MetricContext
 from viper.randomness import capture_main_process_rng
 from viper.resume import (
     DataLoaderConfiguration,
@@ -28,24 +26,28 @@ from rico.domain.mil.inputs import (
 from rico.domain.mil.serialization import (
     file_sha256,
     json_dumps,
+    load_tensor_file,
     save_tensor_file,
+    save_tune_checkpoint,
 )
 from rico.domain.mil.teacher import ResidentCellPool
-from rico.domain.mil.tensors import TeacherCheckpoint
+from rico.domain.mil.tensors import ProxyGeometry, TeacherCheckpoint
 from rico.domain.mil.training import TrainingRecipe
 from rico.domain.mil.training import train as fit_model
-from rico.loss.mil.objective import ObjectiveInputs
-from rico.metrics.pearson_delta import pearson_delta
+from rico.files import FileSource, open_binary
+from rico.metrics.mil.measurements import mil_objective
 from rico.stages.mil.components import apply_components
 from rico.stages.mil.config import MILTrainConfig
 
 
-def load_teacher_checkpoint(inputs: Mapping[str, Path]) -> TeacherCheckpoint | None:
+def load_teacher_checkpoint(
+    inputs: Mapping[str, FileSource],
+) -> TeacherCheckpoint | None:
     checkpoint: TeacherCheckpoint | None = None
     if "teacher" in inputs:
         checkpoint = cast(
             TeacherCheckpoint,
-            torch.load(inputs["teacher"], map_location="cuda", weights_only=True),
+            load_tensor_file(inputs["teacher"], device="cuda"),
         )
         input_hashes = checkpoint.get("input_sha256")
         if input_hashes is None:
@@ -56,21 +58,29 @@ def load_teacher_checkpoint(inputs: Mapping[str, Path]) -> TeacherCheckpoint | N
     return checkpoint
 
 
+def _report_epoch(row: Mapping[str, object]) -> None:
+    """Print the predictor loss and TUNE score for the completed epoch."""
+    print("SHARED_PROGRAM_EPOCH", json_dumps(row), flush=True)
+
+
 @train(config=MILTrainConfig)
 def train_mil(context: StageContext[MILTrainConfig]) -> None:
-    manifest = read_manifest(context.inputs["manifest"])
-    data = load_response_data(context.inputs["response_data"], manifest)
-    state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
-    state = apply_components(state, context.inputs)
-    pool = ResidentCellPool(
-        **load_tensor_input("cell_pool", context.inputs["cell_pool"], manifest)
+    manifest = read_manifest(context.input_file("manifest"))
+    data = load_response_data(context.input_file("response_data"), manifest)
+    state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
+    state = apply_components(state, context)
+    pool = ResidentCellPool.from_payload(
+        load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)
     )
     if (
-        file_sha256(context.inputs["tune_truth"])
+        file_sha256(context.input_file("tune_truth"))
         != manifest["files"]["tune_truth"]["sha256"]
     ):
         raise ValueError("TUNE truth hash differs from the prepared input manifest")
-    with np.load(context.inputs["tune_truth"], allow_pickle=False) as truth:
+    with (
+        open_binary(context.input_file("tune_truth")) as stream,
+        np.load(stream, allow_pickle=False) as truth,
+    ):
         np.testing.assert_array_equal(
             truth["perts"].astype(str), data.perturbations["tune"]
         )
@@ -98,56 +108,33 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         negative_margin=context.config.negative_margin,
         reference_curve=context.config.reference_curve,
     )
-    teacher_checkpoint = load_teacher_checkpoint(context.inputs)
+    teacher_checkpoint = load_teacher_checkpoint(
+        {name: context.input_file(name) for name in context.inputs}
+    )
     if "proxy_geometry" in context.inputs:
-        data.prepared_proxy_geometry = torch.load(
-            context.inputs["proxy_geometry"], map_location="cuda", weights_only=True
+        geometry = load_tensor_file(context.input_file("proxy_geometry"), device="cuda")
+        data.prepared_proxy_geometry = ProxyGeometry(
+            similarity=geometry["similarity"],
+            family_sha256=geometry["family_sha256"],
+            graph_values_sha256=geometry["graph_values_sha256"],
         )
-    manifest_hash = file_sha256(context.inputs["manifest"])
-    latest_predictions = {}
-
-    tune_truth = data.tune_truth
-    assert tune_truth is not None
-
-    def accept(payload: dict[str, object]) -> None:
-        save_tensor_file(
-            context.outputs["model"], dict(payload, input_manifest_sha256=manifest_hash)
-        )
-        np.savez_compressed(
-            context.outputs["selection_predictions"],
-            prediction=latest_predictions["value"],
-            target=tune_truth.cpu().numpy(),
-            perts=np.asarray(data.perturbations["tune"]),
-            genes=np.asarray(data.gene_ids),
-            split="tune",
-        )
-
-    def score(predictions: torch.Tensor, targets: torch.Tensor, epoch: int) -> float:
-        latest_predictions["value"] = predictions.cpu().numpy()
-        return pearson_delta(
-            MetricContext(config=MetricConfig()),
-            predictions=predictions,
-            targets=targets,
-        )
-
-    def progress(row: Mapping[str, object]) -> None:
-        print("SHARED_PROGRAM_EPOCH", json_dumps(row), flush=True)
-
-    def measure_objective(batch: ObjectiveInputs, epoch: int, step: int) -> None:
-        context.metrics["shared_program_objective"].record(
-            batch=vars(batch), epoch=epoch, step=step
-        )
+    save_selected = partial(
+        save_tune_checkpoint,
+        model_path=context.outputs["model"],
+        predictions_path=context.outputs["selection_predictions"],
+        manifest_sha256=file_sha256(context.input_file("manifest")),
+        axes=(data.perturbations["tune"], data.gene_ids),
+    )
 
     report, snapshot = fit_model(
         data,
         state,
         pool,
         recipe,
-        score=score,
-        accept=accept,
-        progress=progress,
+        accept=save_selected,
+        progress=_report_epoch,
         teacher_checkpoint=teacher_checkpoint,
-        measure_objective=measure_objective,
+        log_loss=context.metrics[mil_objective].log,
     )
     save_tensor_file(context.outputs["training_snapshot"], snapshot)
     resume = ResumeState(

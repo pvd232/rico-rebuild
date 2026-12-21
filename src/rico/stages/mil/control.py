@@ -19,11 +19,11 @@ def predict_control_state(context: StageContext[EmbedConfig]) -> None:
     Preserve the saved standardized values after checking the predictor so
     serialization and CUDA rounding cannot change the prepared training inputs.
     """
-    manifest = read_manifest(context.inputs["manifest"])
+    manifest = read_manifest(context.input_file("manifest"))
     payload = load_tensor_input(
-        "response_data", context.inputs["response_data"], manifest
+        "response_data", context.input_file("response_data"), manifest
     )
-    state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
+    state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
     config = Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only")
     model = _DistributionMLP(state["control_family"].shape[1], config).cuda()
     weights = {

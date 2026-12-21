@@ -10,17 +10,18 @@ from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inference import predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
 from rico.domain.mil.model import construct_model
-from rico.domain.mil.serialization import file_sha256, seed_all
+from rico.domain.mil.serialization import file_sha256, load_tensor_file, seed_all
+from rico.files import open_binary
 from rico.stages.mil.config import ResponseEvalConfig
 
 
 @eval(config=ResponseEvalConfig)
 def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
-    manifest = read_manifest(context.inputs["manifest"])
-    data = load_response_data(context.inputs["response_data"], manifest)
-    saved = torch.load(context.inputs["model"], map_location="cuda", weights_only=True)
+    manifest = read_manifest(context.input_file("manifest"))
+    data = load_response_data(context.input_file("response_data"), manifest)
+    saved = load_tensor_file(context.input_file("model"), device="cuda")
     if saved["schema_version"] != 3 or saved["input_manifest_sha256"] != file_sha256(
-        context.inputs["manifest"]
+        context.input_file("manifest")
     ):
         raise ValueError("Model and declared prepared inputs differ")
     seed_all(saved["seed"])
@@ -35,7 +36,10 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
     )
     model.load_state_dict(saved["model"], strict=True)
     split = context.config.split
-    with np.load(context.inputs["test"], allow_pickle=False) as selection:
+    with (
+        open_binary(context.input_file("test")) as stream,
+        np.load(stream, allow_pickle=False) as selection,
+    ):
         rows = selection["rows"]
         if (
             rows.ndim != 1
@@ -52,7 +56,10 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
         .cpu()
         .numpy()
     )
-    with np.load(context.inputs["scoring_truth"], allow_pickle=False) as truth:
+    with (
+        open_binary(context.input_file("scoring_truth")) as stream,
+        np.load(stream, allow_pickle=False) as truth,
+    ):
         np.testing.assert_array_equal(perts, truth["perts"].astype(str))
         target = truth["historical"]
         if prediction.shape != target.shape:

@@ -1,0 +1,184 @@
+"""Recover RICO's historical source files as new, verified VIPER downloads.
+
+The old runs predate VIPER's cloud manifests. Follow the recorded SHA-256
+chain from the repository's run references through the successful attempt
+and producer stage to the selected file. The new download starts at that
+archived file. It does not claim to rerun the original scientific computation.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+from pydantic import HttpUrl
+from viper import execution
+from viper.authoring import StageDraft, download, plan
+from viper.http import EnvSecretRef, HttpOrigin, HttpRequestSpec, HttpRetrievalPolicy
+from viper.outputs import OutputDraft, output
+from viper.roles import DataRole
+from viper.serialization import parse_yaml_bytes
+
+from rico.repository import git_source_environment, read_git_source
+
+BUCKET = "mantra-mlfg-prod-uscentral1-8e7a"
+ORIGIN = HttpOrigin(scheme="https", host="storage.googleapis.com", port=443)
+CREDENTIAL = EnvSecretRef(
+    variable="RICO_GCS_TOKEN", header="authorization", prefix="Bearer ",
+    authorized_origins=frozenset({ORIGIN}),
+)
+ROLES = {"training": DataRole.TRAIN, "validation": DataRole.TUNE,
+         "benchmark": DataRole.BENCHMARK}
+BENCHMARK = {"benchmark_split", "benchmark_truth"}
+ATLAS = {"raw_atlas", "slim_atlas", "control_state"}
+Record = dict[str, Any]
+
+
+def object_url(snapshot: Record, path: str) -> str:
+    """Locate a file in one of the two RICO workspaces in the original bucket.
+
+    The earliest atlas receipts call this store viper_cloud and omit its
+    bucket and prefix. Both spellings refer to the same archived objects.
+    """
+    if (snapshot["kind"] not in {"gcs", "viper_cloud"}
+        or snapshot.get("bucket", BUCKET) != BUCKET
+        or snapshot.get("prefix", "viper") != "viper"
+        or (snapshot["owner"], snapshot["workspace"]) not in {
+            ("machina", "rico"), ("pvd232", "rico_rebuild")
+        }):
+        raise ValueError("Unrecognized RICO archive location")
+    parts = [snapshot[key] for key in ("owner", "workspace", "revision")]
+    if any("/" in part for part in parts) or any(
+        part in {"", ".", ".."} for part in [*parts, *path.split("/")]
+    ):
+        raise ValueError("Invalid archive path")
+    key = "/".join([*parts, path])
+    return f"https://{ORIGIN.host}/{BUCKET}/viper/{quote(key)}"
+
+
+def receipt(fetch: Callable[[str], bytes], ref: Record, snapshot: Record | None = None) -> Record:
+    """Authenticate each record before using it to locate the next one."""
+    address = ref["stored_at"] if snapshot is None else snapshot
+    path = address["path"] if snapshot is None else ref["path"]
+    body = fetch(object_url(address, path))
+    if len(body) != ref["bytes"] or hashlib.sha256(body).hexdigest() != ref["sha256"]:
+        raise ValueError(f"Receipt length or SHA-256 differs for {path}")
+    doc = parse_yaml_bytes(body)
+    if not isinstance(doc, dict) or doc.get("schema_version") != 2:
+        raise ValueError(f"Unexpected RICO receipt schema for {path}")
+    return doc
+
+
+def select_file(pin: Record, fetch: Callable[[str], bytes]) -> tuple[HttpRequestSpec, OutputDraft]:
+    """Select exactly one successful producer and retain its original use restriction.
+
+    Several stages emit the same output name. The stage ID and artifact name
+    together select the bytes. The caller's alias only names the new output.
+    """
+    run = receipt(fetch, pin["run"])
+    attempt_id = run["successful_attempt_id"]
+    if run["status"] != "succeeded" or not 1 <= attempt_id <= len(run["attempts"]):
+        raise ValueError("Run has no successful attempt")
+    attempt_ref = run["attempts"][attempt_id - 1]
+    attempt = receipt(fetch, attempt_ref)
+    if attempt["status"] != "succeeded" or attempt["attempt_id"] != attempt_id:
+        raise ValueError("Successful attempt identity differs")
+    stage_id = pin["artifact"]["stage_id"]
+    name = pin["artifact"]["artifact_name"]
+    (stage,) = (s for s in attempt["resolved_stages"] if s["stage_id"] == stage_id)
+    producer = receipt(fetch, stage["resolved_spec"], stage["snapshot"])
+    declared = producer["spec"]["outputs"][name]
+    saved = producer["artifacts"][name]
+    if (declared["kind"] != "file" or saved["kind"] != "file"
+        or declared["path"] != saved["file"]["path"]
+        or declared["relative_path"] != saved["relative_path"]
+        or declared["data_role"] != pin["data_role"]):
+        raise ValueError(f"Output path or role differs for {stage_id}.{name}")
+    file = saved["file"]
+    # Preserve the chain in the frozen request. A reader can reproduce the
+    # selection from the checked-in reference even after the local cache expires.
+    version = "/".join((pin["run"]["sha256"], attempt_ref["sha256"],
+                        stage["resolved_spec"]["sha256"], stage_id, name))
+    request = HttpRequestSpec(
+        url=HttpUrl(object_url(stage["snapshot"], file["path"])),
+        version=version, expected_body_bytes=file["bytes"],
+        expected_body_sha256=file["sha256"], credentials=CREDENTIAL,
+    )
+    return request, output(relative_path=saved["relative_path"], data_role=ROLES[declared["data_role"]])
+
+
+def source_pins(root: Path, group: str) -> dict[str, Record]:
+    """Keep HOLD truth separate. Only rebuilding it requires the two atlases."""
+    model = "mil" if group in {"mil", "benchmark"} else "hopfield"
+    path = root / f"configs/inputs/control_comparison_{model}.json"
+    pins: dict[str, Record] = json.loads(path.read_bytes())
+    if {n for n,p in pins.items() if p["data_role"] == "benchmark"} != (BENCHMARK if model == "mil" else set()):
+        raise ValueError("Unexpected benchmark membership")
+    excluded = {"mil": BENCHMARK, "hopfield": ATLAS, "hopfield-atlas": set(),
+                "benchmark": set(pins) - BENCHMARK}[group]
+    return {n:p for n,p in pins.items() if n not in excluded}
+
+
+def recovery_stage(pins: dict[str, Record], fetch: Callable[[str], bytes]) -> StageDraft:
+    """Pin the archived bytes and allow longer transfers for the 10 GB raw atlas."""
+    selected = {n: select_file(p, fetch) for n,p in pins.items()}
+    return download(
+        stage_id="recover_rico_sources",
+        inputs={n:request for n,(request,_) in selected.items()},
+        outputs={n:value for n,(_,value) in selected.items()},
+        policy=HttpRetrievalPolicy(
+            allowed_schemes=frozenset({"https"}), allowed_hosts=frozenset({ORIGIN.host}),
+            allowed_ports=frozenset({443}), max_redirects=0,
+            max_body_bytes=max(r.expected_body_bytes or 0 for r,_ in selected.values()),
+            timeout_seconds=3600, inactivity_timeout_seconds=60,
+        ),
+    )
+
+
+def execute(root: Path, group: str) -> Path:
+    """Return new artifact pointers only after VIPER verifies every file."""
+    pins = source_pins(root, group)
+    token = os.environ[CREDENTIAL.variable]
+    with httpx.Client(headers={"Authorization": f"Bearer {token}"}, timeout=60) as client:
+        stage = recovery_stage(pins, CachedReceipts(client))
+    source = read_git_source(root)
+    with git_source_environment(source):
+        result = execution.run(plan(stage=stage, output=next(iter(pins)), framework="numpy", source=source), root=root)
+    if result.status != "succeeded":
+        raise RuntimeError(f"Source recovery failed at {result.path}")
+    destination = result.path.parent / "source_inputs.json"
+    pointers = {n: result.outputs[n].pointer.model_dump(mode="json") for n in pins}
+    destination.write_text(json.dumps(pointers, indent=2) + "\n")
+    return destination
+
+
+class CachedReceipts:
+    """Fetch a shared run or attempt once per invocation. Always recheck its digest."""
+
+    def __init__(self, client: httpx.Client) -> None:
+        self.client = client
+        self.records: dict[str, bytes] = {}
+
+    def __call__(self, url: str) -> bytes:
+        if url not in self.records:
+            self.records[url] = self.client.get(url).raise_for_status().content
+        return self.records[url]
+
+
+def main() -> None:
+    """Use a short-lived Google access token supplied through RICO_GCS_TOKEN."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("group", choices=("hopfield", "mil", "benchmark", "hopfield-atlas"))
+    print(execute(Path.cwd(), parser.parse_args().group))
+
+
+if __name__ == "__main__":
+    main()
+

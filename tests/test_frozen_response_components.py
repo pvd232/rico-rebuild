@@ -45,9 +45,9 @@ def test_response_replay_preserves_frozen_values_and_rejects_changed_transform(
     context = cast(
         StageContext[EmbedConfig],
         SimpleNamespace(
-            inputs={
+            input_file={
                 name: tmp_path for name in ("manifest", "response_data", "dependency")
-            },
+            }.__getitem__,
             outputs={"response_components": destination},
         ),
     )
@@ -103,9 +103,9 @@ def test_control_replay_preserves_frozen_values_and_rejects_changed_predictor(
     context = cast(
         StageContext[EmbedConfig],
         SimpleNamespace(
-            inputs={
+            input_file={
                 name: tmp_path for name in ("manifest", "response_data", "dependency")
-            },
+            }.__getitem__,
             outputs={"control_components": destination},
         ),
     )

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import torch
@@ -12,6 +14,9 @@ from rico.metrics.pearson import (
     pearson_delta_torch,
     score_pearson_delta,
 )
+from rico.metrics.pearson_delta import saved_pearson_delta
+from rico.metrics.reconstruction_mse import reconstruction_mse
+from tests.stage_inputs import LocalInput
 
 
 def test_torch_pearson_delta_matches_numpy_on_cpu() -> None:
@@ -69,3 +74,23 @@ def test_response_correlation_keeps_float64_inputs_unchanged() -> None:
     assert np.isfinite(score)
     np.testing.assert_array_equal(from_values, before[0])
     np.testing.assert_array_equal(to_values, before[1])
+
+
+def test_file_score_matches_checkpoint_score_and_rejects_missing_values(
+    tmp_path: Path,
+) -> None:
+    """Reopen the saved evaluation output under VIPER's predictions binding."""
+    path = tmp_path / "prediction.npz"
+    target = np.array([[0.0, 1.0, 2.0], [0.0, 0.0, 0.0]])
+    prediction = np.array([[1.0, 3.0, 5.0], [0.0, 1.0, 0.0]])
+    np.savez(path, prediction=prediction, target=target)
+    assert saved_pearson_delta(LocalInput(path)) == pearson_delta_torch(
+        prediction, target
+    )
+    assert reconstruction_mse(prediction, target) == pytest.approx(15 / 6)
+    prediction[0, 0] = np.nan
+    np.savez(path, prediction=prediction, target=target)
+    with pytest.raises(ValueError, match="finite"):
+        saved_pearson_delta(LocalInput(path))
+    with pytest.raises(ValueError, match="finite"):
+        reconstruction_mse(prediction, target)

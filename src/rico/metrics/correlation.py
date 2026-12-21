@@ -9,7 +9,7 @@ from torch import Tensor
 def row_correlation(left: Tensor, right: Tensor) -> Tensor:
     """Return Pearson correlation per row; constant rows contribute zero.
 
-    The denominator floor preserves the float32 statistic used for selection.
+    The denominator floor preserves the historical float32 selection statistic.
     Inputs must have identical, nonempty row and feature axes.
     """
     if left.ndim != 2 or left.shape != right.shape or min(left.shape) == 0:

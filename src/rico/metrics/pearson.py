@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import torch
 
@@ -33,13 +35,13 @@ def pearson_delta(pred_deltas: np.ndarray, true_deltas: np.ndarray) -> float:
     return float(np.mean(rows)) if int(rows.size) else float("nan")
 
 
-def pearson_delta_torch(
+def _pearson_rows_torch(
     pred_deltas: np.ndarray | torch.Tensor,
     true_deltas: np.ndarray | torch.Tensor,
     *,
-    device: str = "cpu",
-) -> float:
-    """Calculate mean holdout Pearson Delta with torch tensor operations."""
+    device: str,
+) -> torch.Tensor:
+    """Correlate each perturbation's predicted and measured changes across genes."""
     execution_device = torch.device(device)
     A = torch.as_tensor(pred_deltas, dtype=torch.float64, device=execution_device)
     B = torch.as_tensor(true_deltas, dtype=torch.float64, device=execution_device)
@@ -51,11 +53,37 @@ def pearson_delta_torch(
     A0 = A - A.mean(dim=1, keepdim=True)
     B0 = B - B.mean(dim=1, keepdim=True)
     den = torch.linalg.vector_norm(A0, dim=1) * torch.linalg.vector_norm(B0, dim=1)
-    rows = torch.sum(A0 * B0, dim=1) / torch.clamp(den, min=1.0e-8)
+    return torch.sum(A0 * B0, dim=1) / torch.clamp(den, min=1.0e-8)
+
+
+@torch.no_grad()
+def selection_pearson(predictions: torch.Tensor, targets: torch.Tensor) -> float:
+    """Rank checkpoints on the same set of TUNE perturbations at every epoch.
+
+    Compute each correlation and the mean in float64 on the prediction device.
+    A constant profile contributes zero. An invalid row invalidates the score,
+    since dropping it would let checkpoints compete on different perturbations.
+    Only the scalar mean moves back to the host.
+    """
+    rows = _pearson_rows_torch(predictions, targets, device=str(predictions.device))
+    if min(predictions.shape) == 0:
+        raise ValueError("TUNE requires nonempty perturbation and gene axes")
+    score = float(rows.mean())
+    if not math.isfinite(score):
+        raise ValueError("Nonfinite TUNE prediction, target or correlation")
+    return score
+
+
+def pearson_delta_torch(
+    pred_deltas: np.ndarray | torch.Tensor,
+    true_deltas: np.ndarray | torch.Tensor,
+    *,
+    device: str = "cpu",
+) -> float:
+    """Average finite row correlations when rescoring saved expression profiles."""
+    rows = _pearson_rows_torch(pred_deltas, true_deltas, device=device)
     rows = rows[torch.isfinite(rows)]
-    if execution_device.type == "cuda":
-        torch.cuda.synchronize(execution_device)
-    return float(rows.mean().detach().cpu()) if int(rows.numel()) else float("nan")
+    return float(rows.mean().detach().cpu()) if rows.numel() else float("nan")
 
 
 def resolve_pearson_delta_evaluator(

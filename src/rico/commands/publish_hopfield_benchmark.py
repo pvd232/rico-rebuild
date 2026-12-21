@@ -7,32 +7,15 @@ import json
 from pathlib import Path
 from typing import get_args
 
-from pydantic import TypeAdapter
-from viper import execution
-from viper._cloud import ViperCloudDestination
+from viper import cloud, execution
 from viper.authoring import plan
-from viper.benchmark import RunArtifactDraft
-from viper.references import GitFileRef
-from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.cloud import ViperCloudDestination
+from viper.runtime import CUDAComputeSpec
 
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.model_inputs import load_model_inputs
 from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig, Objective
-
-
-def _load_prepared_inputs(
-    path: Path, names: tuple[str, ...]
-) -> dict[str, RunArtifactDraft]:
-    """Require all saved FIT inputs and separate benchmark split/truth references."""
-    acquired = TypeAdapter(dict[str, RunArtifactDraft]).validate_json(path.read_bytes())
-    if set(acquired) != set(names) | {"benchmark_split", "benchmark_truth"}:
-        raise ValueError("Prepared Hopfield artifact names differ")
-    for name, ref in acquired.items():
-        role = "validation" if name in names else "benchmark"
-        if ref.data_role != role:
-            raise ValueError("Prepared Hopfield artifact role differs: " + name)
-    return acquired
 
 
 def execute(
@@ -59,22 +42,13 @@ def execute(
     )
     if training_config.seed != seed:
         raise ValueError("Training seed differs from experiment seed")
-    env = LocalEnvSpec(
-        compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-        lockfile=GitFileRef(
-            repository=source.repository, commit=source.commit, path="pyproject.toml"
-        ),
-        python_env=observe_python_env(),
-    )
     names = (
         ("fit_data", "queries", "validation", "keys", "teacher", "calibration")
         if prepared
         else ("responses", "queries", "validation", "family", "split", "catalog")
     )
-    acquired = (
-        _load_prepared_inputs(root / model_inputs, names)
-        if prepared
-        else load_model_inputs(root / model_inputs, "hopfield")
+    acquired = load_model_inputs(
+        root / model_inputs, "hopfield", root=root, prepared=prepared
     )
     study, specification = declare_hopfield(
         experiment_id,
@@ -87,18 +61,19 @@ def execute(
     )
     with git_source_environment(source):
         candidate = execution.run(
-            plan(experiment=study, source=source, env=env, benchmark=specification),
-            repository_root=root,
+            plan(
+                experiment=study,
+                source=source,
+                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+                benchmark=specification,
+            ),
+            root=root,
         )
     if candidate.status != "succeeded":
         raise RuntimeError("Hopfield candidate failed")
     with git_source_environment(source):
         confirmation = (
-            execution.benchmark(
-                root, candidate.path, root / "benchmarks" / f"{experiment_id}.spec.yaml"
-            )
-            if confirm
-            else None
+            execution.benchmark(candidate.path, root=root) if confirm else None
         )
     result: dict[str, object] = dict(
         candidate=str(candidate.path),
@@ -112,10 +87,10 @@ def execute(
                 "Cloud benchmark publication requires independent verification"
             )
 
-        promoted = execution.promote_run_to_cloud(
-            root,
+        promoted = cloud.publish(
             candidate.path,
             ViperCloudDestination(owner="pvd232", workspace="rico_rebuild"),
+            root=root,
         )
         result["cloud_run"] = promoted.model_dump(mode="json")
     (candidate.path.parent / "publication.json").write_text(

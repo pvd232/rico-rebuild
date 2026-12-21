@@ -18,10 +18,17 @@ def sha256_bytes(payload: bytes) -> str:
 
 def sha256_file(path: Path, *, chunk_size: int = 8 * 1024 * 1024) -> str:
     """Stream one file and return the SHA-256 digest of its bytes."""
-    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        while chunk := stream.read(chunk_size):
-            digest.update(chunk)
+        return sha256_stream(stream, chunk_size=chunk_size)
+
+
+def sha256_stream(stream: BinaryIO, *, chunk_size: int = 8 * 1024 * 1024) -> str:
+    """Hash the remaining bytes of an open stream in bounded chunks."""
+    if chunk_size <= 0:
+        raise ValueError("Digest chunk size must be positive")
+    digest = hashlib.sha256()
+    while chunk := stream.read(chunk_size):
+        digest.update(chunk)
     return digest.hexdigest()
 
 

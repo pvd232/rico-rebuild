@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from pathlib import Path
+from typing import Any, cast
 
-import torch
+from viper.stages import StageContext
 
+from rico.domain.mil.serialization import load_tensor_file
 from rico.domain.mil.tensors import DependencyState
 
 COMPONENT_FIELDS = {
@@ -27,13 +27,16 @@ COMPONENT_FIELDS = {
 
 
 def apply_components(
-    state: DependencyState, inputs: Mapping[str, Path]
+    state: DependencyState, context: StageContext[Any]
 ) -> DependencyState:
+    """Replace only the prepared fields belonging to each declared component."""
     for name, expected in COMPONENT_FIELDS.items():
-        if name not in inputs:
+        if name not in context.inputs:
             continue
-        component = torch.load(inputs[name], map_location="cuda", weights_only=True)
+        component = load_tensor_file(context.input_file(name), device="cuda")
         if set(component) != expected:
             raise ValueError("Unexpected component schema: " + name)
-        state.update(component)
+        # The exact field check above rules out overwriting unrelated state.
+        # Rebuild the mapping without mutating the authenticated input.
+        state = cast(DependencyState, {**state, **component})
     return state

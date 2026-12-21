@@ -11,6 +11,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from .serialization import seed_all
+from .tensors import CellPoolPayload
 
 HIDDEN_DIM = 256
 
@@ -126,6 +127,15 @@ class CellResponseTeacher(nn.Module):
 
 class ResidentCellPool:
     """Prepared FIT cell values and deterministic farthest-cell membership."""
+
+    @classmethod
+    def from_payload(cls, cells: CellPoolPayload) -> "ResidentCellPool":
+        """Bind FIT cell expression, perturbation offsets and sampling indices."""
+        if set(cells) != {"values", "offsets", "farthest"}:
+            raise ValueError(
+                "Expected cell values, perturbation offsets and farthest-cell indices"
+            )
+        return cls(cells["values"], cells["offsets"], cells["farthest"])
 
     def __init__(
         self,

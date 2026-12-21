@@ -17,14 +17,14 @@ from rico.domain.hopfield.asymmetric.teacher import (
     probabilities,
 )
 from rico.domain.hopfield.asymmetric.training import calibrate_loss
-from rico.domain.mil.serialization import save_tensor_file
+from rico.domain.mil.serialization import load_tensor_file, save_tensor_file
 from rico.stages.hopfield.config import HopfieldCalibrationConfig
 
 
 @embed(config=EmbedConfig)
 def donor_key_geometry(context: StageContext[EmbedConfig]) -> None:
     """Save response-derived FIT keys and their fitted geometry."""
-    data = torch.load(context.inputs["fit_data"], map_location="cpu", weights_only=True)
+    data = load_tensor_file(context.input_file("fit_data"), device="cpu")
     key, transform = build_key_geometry(
         data["coefficient_fit"].numpy(), data["decoder"].numpy(), "decoded_white"
     )
@@ -36,9 +36,7 @@ def donor_key_geometry(context: StageContext[EmbedConfig]) -> None:
 @embed(config=EmbedConfig)
 def response_teacher(context: StageContext[EmbedConfig]) -> None:
     """Save the decoded-response teacher with its FIT entropy calibration."""
-    data = torch.load(
-        context.inputs["fit_data"], map_location="cuda", weights_only=True
-    )
+    data = load_tensor_file(context.input_file("fit_data"), device="cuda")
     coordinate_teacher = donor_reference(data["coefficient_fit"])
     target_entropy = entropy(coordinate_teacher)
     profile = data["coefficient_fit"] @ data["decoder"].T
@@ -60,15 +58,11 @@ def response_teacher(context: StageContext[EmbedConfig]) -> None:
 @build(config=HopfieldCalibrationConfig)
 def loss_calibration(context: StageContext[HopfieldCalibrationConfig]) -> None:
     """Save the two objective coefficients and their seed-123457 gradient norms."""
-    data = torch.load(
-        context.inputs["fit_data"], map_location="cuda", weights_only=True
-    )
-    key = torch.load(context.inputs["keys"], map_location="cuda", weights_only=True)[
-        "key"
+    data = load_tensor_file(context.input_file("fit_data"), device="cuda")
+    key = load_tensor_file(context.input_file("keys"), device="cuda")["key"]
+    reference = load_tensor_file(context.input_file("teacher"), device="cuda")[
+        "reference"
     ]
-    reference = torch.load(
-        context.inputs["teacher"], map_location="cuda", weights_only=True
-    )["reference"]
     weights, norms = calibrate_loss(data, key, reference, context.config)
     context.outputs["calibration"].write_text(
         json.dumps(

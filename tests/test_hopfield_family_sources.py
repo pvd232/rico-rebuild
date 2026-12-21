@@ -1,25 +1,23 @@
 """Require split-aware Hopfield preparation from native download outputs."""
 
-from pathlib import Path
-
 import pytest
-from viper.authoring import InternalSpecDraft
+from viper.authoring import ComputationDraft, input
+from viper.roles import DataRole
 
 from rico.plans.asymmetric_hopfield import (
     declare_hopfield_training,
     declare_prepared_hopfield_training,
 )
-from rico.plans.model_inputs import DATASET_FILES, load_model_inputs
+from rico.plans.model_inputs import DATASET_FILES
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 def _inputs():
-    """Inspect the declared references for the current original-source reconstruction."""
-    root = Path(__file__).resolve().parents[1]
-    inputs = load_model_inputs(
-        root / "archive/configs/inputs/hopfield_filtered_ot_20261005.json", "hopfield"
-    )
-    return {name: inputs[name] for name in DATASET_FILES["hopfield"]}
+    """Use local names to inspect graph wiring without opening the archived runs."""
+    return {
+        name: input(name, path=f"inputs/{filename}", data_role=DataRole.TUNE)
+        for name, filename in DATASET_FILES["hopfield"].items()
+    }
 
 
 def test_split_is_required_input():
@@ -43,15 +41,14 @@ def test_current_graph_applies_split_before_training():
         names
     )
     for stage in stages:
-        assert isinstance(stage.spec, InternalSpecDraft)
+        assert isinstance(stage.spec, ComputationDraft)
         assert stage.spec.input_roots == "download"
 
 
 def test_prepared_training_retains_keys_teacher_and_calibration() -> None:
     """Use the supplied FIT fits directly and keep their download ancestry."""
-    source = _inputs()["responses"]
     inputs = {
-        name: source
+        name: input(name, path=f"inputs/{name}", data_role=DataRole.TUNE)
         for name in (
             "fit_data",
             "queries",
@@ -73,7 +70,7 @@ def test_prepared_training_retains_keys_teacher_and_calibration() -> None:
     assert memory.spec.inputs["keys"] == inputs["keys"]
     assert encoded.spec.inputs["queries"] == inputs["queries"]
     for declared in stages:
-        assert isinstance(declared.spec, InternalSpecDraft)
+        assert isinstance(declared.spec, ComputationDraft)
         assert declared.spec.input_roots == "download"
     del inputs["calibration"]
     with pytest.raises(ValueError, match="Prepared Hopfield input names"):

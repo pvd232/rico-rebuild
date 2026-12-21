@@ -7,6 +7,7 @@ import gc
 import json
 import time
 from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -27,7 +28,12 @@ from rico.domain.mil.inputs import (
     proxy_geometry,
     read_manifest,
 )
-from rico.domain.mil.serialization import file_sha256, save_tensor_file, seed_all
+from rico.domain.mil.serialization import (
+    file_sha256,
+    save_tensor_file,
+    save_tune_checkpoint,
+    seed_all,
+)
 from rico.domain.mil.source_inputs import assemble_mil_inputs
 from rico.domain.mil.teacher import ResidentCellPool
 from rico.domain.mil.training import TrainingRecipe, initialize_teacher, train
@@ -79,7 +85,11 @@ def invoke(
         return
     for path in outputs.values():
         path.parent.mkdir(parents=True, exist_ok=True)
-    function(SimpleNamespace(inputs=inputs, outputs=outputs, config=config))
+    function(
+        SimpleNamespace(
+            inputs=inputs, input_file=inputs.__getitem__, outputs=outputs, config=config
+        )
+    )
 
 
 def query_partition(
@@ -385,6 +395,11 @@ def mil_inputs(
     return files
 
 
+def _report_mil_epoch(row: Mapping[str, object]) -> None:
+    """Print the predictor loss and TUNE score for the completed epoch."""
+    print("MIL", json.dumps(dict(row)), flush=True)
+
+
 def train_mil(
     files: dict[str, Path], output: Path, config: MILTrainConfig
 ) -> dict[str, object]:
@@ -394,9 +409,8 @@ def train_mil(
         manifest = read_manifest(files["manifest"])
         data = load_response_data(files["response_data"], manifest)
         state = load_tensor_input("dependency", files["dependency"], manifest)
-        pool = ResidentCellPool(
-            **load_tensor_input("cell_pool", files["cell_pool"], manifest)
-        )
+        cells = load_tensor_input("cell_pool", files["cell_pool"], manifest)
+        pool = ResidentCellPool.from_payload(cells)
         with np.load(files["tune_truth"]) as truth:
             data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
         data.prepared_proxy_geometry = proxy_geometry(
@@ -439,38 +453,19 @@ def train_mil(
         seed_all(config.seed)
         teacher = initialize_teacher(data, state, pool, recipe)
         save_tensor_file(output / "teacher.pt", teacher)
-        selected: dict[str, np.ndarray] = {}
-
-        def score(prediction: torch.Tensor, target: torch.Tensor, epoch: int) -> float:
-            """Keep the TUNE prediction belonging to the next checkpoint-selection decision."""
-            selected["prediction"] = prediction.cpu().numpy()
-            return pearson_delta_torch(selected["prediction"], target.cpu().numpy())
-
-        def accept(payload: dict[str, object]) -> None:
-            """Persist a better TUNE checkpoint immediately for later HOLD scoring."""
-            save_tensor_file(
-                model_path,
-                {**payload, "input_manifest_sha256": file_sha256(files["manifest"])},
-            )
-            assert data.tune_truth is not None
-            np.savez(
-                output / "tune_predictions.npz",
-                prediction=selected["prediction"],
-                target=data.tune_truth.cpu().numpy(),
-            )
-
-        def progress(row: Mapping[str, object]) -> None:
-            """Print each completed predictor pass from the training callback."""
-            print("MIL", json.dumps(dict(row)), flush=True)
-
+        save_selected = partial(
+            save_tune_checkpoint,
+            model_path=model_path,
+            predictions_path=output / "tune_predictions.npz",
+            manifest_sha256=file_sha256(files["manifest"]),
+        )
         report, snapshot = train(
             data,
             state,
             pool,
             recipe,
-            score=score,
-            accept=accept,
-            progress=progress,
+            accept=save_selected,
+            progress=_report_mil_epoch,
             teacher_checkpoint=teacher,
         )
         save_tensor_file(output / "training_snapshot.pt", snapshot)
