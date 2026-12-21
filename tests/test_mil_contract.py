@@ -69,6 +69,9 @@ def test_metric_matches_canonical_torch_for_live_and_artifact_inputs(
         [[1, 2, 4], [1, 1, 1], [1e-10, 2e-10, 0], [np.nan, 0, 1]], dtype=np.float32
     )
     y = np.array([[2, 1, 0], [2, 2, 2], [0, 2e-10, 1e-10], [1, 2, 3]], dtype=np.float32)
+    with pytest.raises(ValueError, match="Nonfinite"):
+        pearson_delta(p, y)
+    p, y = p[:-1], y[:-1]
     expected = pearson_delta_torch(p, y, device="cpu")
     path = tmp_path / "predictions.npz"
     np.savez(path, prediction=p, target=y)

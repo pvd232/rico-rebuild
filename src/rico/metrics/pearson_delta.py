@@ -22,8 +22,8 @@ def pearson_delta(
 
     For each perturbation, center each profile across genes and compute its
     Pearson correlation on the CPU in float64. The denominator has a floor
-    of 1e-8, so a constant profile contributes zero. Each finite correlation
-    has equal weight. Return NaN if every correlation is nonfinite.
+    of 1e-8, so a constant profile contributes zero. Every perturbation
+    has equal weight. Reject empty matrices and nonfinite scores.
     """
     return pearson_delta_torch(
         predictions,
@@ -42,10 +42,4 @@ def saved_pearson_delta(predictions: Readable) -> float:
     """
     with predictions.open() as stream, np.load(stream, allow_pickle=False) as data:
         predicted, measured = data["prediction"], data["target"]
-    if (
-        not predicted.size
-        or not np.isfinite(predicted).all()
-        or not np.isfinite(measured).all()
-    ):
-        raise ValueError("Benchmark profiles must be nonempty and finite")
     return pearson_delta_torch(predicted, measured, device="cpu")

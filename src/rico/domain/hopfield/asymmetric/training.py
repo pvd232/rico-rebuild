@@ -10,7 +10,7 @@ from torch import Tensor
 
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 from rico.loss.hopfield.objective import LossWeights, loss_terms, weighted_loss
-from rico.metrics.pearson import selection_pearson
+from rico.metrics.pearson import pearson_delta_torch
 from rico.metrics.training import LogScalar
 
 from .retrieval import (
@@ -94,7 +94,7 @@ def select_policy(
             # Each row is a weighted combination of FIT responses.
             candidate = calibrated_weights(sim, policy) @ values + shift
 
-            score = selection_pearson(candidate, tune_target)
+            score = pearson_delta_torch(candidate, tune_target)
 
             # Keep each TUNE score so the choice can be reconstructed.
             if scores is not None:

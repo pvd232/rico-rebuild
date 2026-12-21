@@ -7,6 +7,8 @@ from typing import TypedDict
 
 import numpy as np
 
+from rico.metrics.pearson import pearson_rows
+
 
 class PairedComparison(TypedDict):
     delta: float
@@ -18,14 +20,6 @@ class PairedComparison(TypedDict):
     per_identity: dict[str, float]
 
 
-def pearson_rows(prediction: np.ndarray, target: np.ndarray) -> np.ndarray:
-    a, b = np.asarray(prediction, np.float64), np.asarray(target, np.float64)
-    a, b = a - a.mean(1, keepdims=True), b - b.mean(1, keepdims=True)
-    return (a * b).sum(1) / np.maximum(
-        np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1), 1e-8
-    )
-
-
 def paired(reference: str | Path, candidate: str | Path) -> PairedComparison:
     """Paired perturbation bootstrap; exact identities and target arrays required."""
     with (
@@ -34,9 +28,10 @@ def paired(reference: str | Path, candidate: str | Path) -> PairedComparison:
     ):
         for key in ("perts", "genes", "target"):
             np.testing.assert_array_equal(r[key], c[key])
-        delta = pearson_rows(c["prediction"], c["target"]) - pearson_rows(
-            r["prediction"], r["target"]
-        )
+        delta = (
+            pearson_rows(c["prediction"], c["target"])
+            - pearson_rows(r["prediction"], r["target"])
+        ).numpy()
         if not np.isfinite(delta).all():
             raise ValueError("Nonfinite paired observations")
         rng = np.random.default_rng(20261003)
