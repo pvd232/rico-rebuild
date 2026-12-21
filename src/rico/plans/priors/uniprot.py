@@ -85,14 +85,26 @@ def declare_uniprot_source_pipeline(
         )
         downloads[pin.request_id] = source_download
 
-    inputs = {
+    inputs: dict[str, StageInputDraft] = {
         "request_manifest": request_manifest,
         **{
             f"response_{request_id}": source_download.outputs["source"]
             for request_id, source_download in downloads.items()
         },
     }
-    source_index = stage(
+    stages = {
+        f"download_uniprot_{request_id}": source_download
+        for request_id, source_download in downloads.items()
+    }
+    stages["index_uniprot_sources"] = declare_uniprot_index(inputs, pins)
+    return stages
+
+
+def declare_uniprot_index(
+    inputs: dict[str, StageInputDraft], pins: UniProtResponsePinManifest | None
+) -> StageDraft:
+    """Bind each TSV file to the accessions assigned to its request."""
+    return stage(
         index_uniprot_sources,
         stage_id="index_uniprot_sources",
         config=UniProtSourceConfig(response_pins=pins),
@@ -105,12 +117,6 @@ def declare_uniprot_source_pipeline(
         },
         input_roots="download",
     )
-    stages = {
-        f"download_uniprot_{request_id}": source_download
-        for request_id, source_download in downloads.items()
-    }
-    stages["index_uniprot_sources"] = source_index
-    return stages
 
 
 def declare_uniprot_source_experiment(

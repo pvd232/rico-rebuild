@@ -62,6 +62,34 @@ def save_sources(
     return destination
 
 
+def build_annotations(root: Path, source_inputs: Path) -> Path:
+    """Build the gene catalog and all observed terms from VIPER download pointers."""
+    from rico.plans.source_foundation import publisher_annotations
+
+    refs = read_references(root / source_inputs)
+    raw = refs["atlas/raw_atlas"]
+    responses = {
+        "response_" + key.removeprefix("uniprot/"): artifact(pointer, root=root)
+        for key, pointer in refs.items()
+        if key.startswith("uniprot/")
+    }
+    stages = publisher_annotations(
+        artifact(raw, root=root), artifact(refs["hgnc/source"], root=root), responses
+    )
+    study = experiment(
+        experiment_id="publisher_gene_annotations",
+        variants=(
+            variant(
+                "canonical",
+                stages=stages,
+                estimator=stages["build_gene_annotations"].outputs["memberships"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+    return save_sources(root, study, "cpu", atlas=raw)
+
+
 def learn_controls(root: Path, source_inputs: Path) -> Path:
     """Learn control programs from the downloaded atlas and GEARS gene panel.
 
@@ -332,6 +360,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     actions = parser.add_subparsers(dest="action", required=True)
+    annotations = actions.add_parser(
+        "annotations", help="Build the catalog and memberships from publisher downloads"
+    )
+    annotations.add_argument("source_inputs", type=Path)
     controls = actions.add_parser(
         "controls", help="Fit control programs from publisher downloads"
     )
@@ -379,6 +411,9 @@ def main() -> None:
         command.add_argument("--source-inputs", type=Path, required=True)
     args = parser.parse_args()
     root = args.root.resolve()
+    if args.action == "annotations":
+        print(build_annotations(root, args.source_inputs))
+        return
     if args.action == "controls":
         print(learn_controls(root, args.source_inputs))
         return

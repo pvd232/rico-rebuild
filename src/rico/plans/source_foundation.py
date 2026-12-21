@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from viper.authoring import (
@@ -21,8 +22,14 @@ from rico.plans.atlas_foundation import (
     declare_atlas_pipeline,
 )
 from rico.plans.gene_panels import declare_gene_panel_pipeline
-from rico.plans.identifiers import declare_gene_catalog_pipeline
-from rico.plans.priors.uniprot import declare_uniprot_source_pipeline
+from rico.plans.identifiers import (
+    declare_gene_catalog_build_pipeline,
+    declare_gene_catalog_pipeline,
+)
+from rico.plans.priors.uniprot import (
+    declare_uniprot_index,
+    declare_uniprot_source_pipeline,
+)
 from rico.priors.uniprot import load_uniprot_response_pins
 from rico.stages.priors.gene_annotations import gene_annotations
 
@@ -74,14 +81,49 @@ def declare_source_foundation(
         for name, producer in stages.items()
         if name.startswith("download_uniprot_")
     }
-    stages["build_gene_annotations"] = stage(
+    stages["build_gene_annotations"] = annotation_stage(
+        catalog,
+        stages["index_uniprot_sources"],
+        stages["download_hgnc_complete_set"].outputs["source"],
+        responses,
+    )
+    return stages
+
+
+def publisher_annotations(
+    atlas: StageInputDraft,
+    hgnc: StageInputDraft,
+    responses: Mapping[str, StageInputDraft],
+) -> dict[str, StageDraft]:
+    """Resolve the atlas targets and annotate them using one set of publisher downloads."""
+    stages = declare_gene_catalog_build_pipeline(
+        raw_atlas=atlas, hgnc_complete_set=hgnc
+    )
+    catalog = stages["build_k562_gene_catalog"]
+    index = declare_uniprot_index(
+        {"request_manifest": catalog.outputs["uniprot_request_manifest"], **responses},
+        pins=None,
+    )
+    stages["index_uniprot_sources"] = index
+    stages["build_gene_annotations"] = annotation_stage(catalog, index, hgnc, responses)
+    return stages
+
+
+def annotation_stage(
+    catalog: StageDraft,
+    index: StageDraft,
+    hgnc: StageInputDraft,
+    responses: Mapping[str, StageInputDraft],
+) -> StageDraft:
+    """Use the same HGNC records for gene identities and group membership."""
+    return stage(
         gene_annotations,
         stage_id="build_gene_annotations",
         inputs={
             "catalog": catalog.outputs["gene_catalog"],
             "request_manifest": catalog.outputs["uniprot_request_manifest"],
-            "source_index": stages["index_uniprot_sources"].outputs["source_index"],
-            "hgnc_complete_set": stages["download_hgnc_complete_set"].outputs["source"],
+            "source_index": index.outputs["source_index"],
+            "hgnc_complete_set": hgnc,
             **responses,
         },
         outputs={
@@ -96,7 +138,6 @@ def declare_source_foundation(
         },
         input_roots="download",
     )
-    return stages
 
 
 def declare_source_foundation_experiment(
