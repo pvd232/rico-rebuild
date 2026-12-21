@@ -17,9 +17,6 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 
-from controller import verify_publication
-from fusion_score import BASELINE, SOURCE, TARGETS
-
 KEY = "benchmark_fusion_1221"
 
 
@@ -89,6 +86,8 @@ def paired_benchmark(context: StageContext[BuildConfig]) -> None:
 
 def seal(root: Path) -> str:
     """Bind the dispatch receipt, exact scorer, reference hashes and six result bundles."""
+    from fusion_score import BASELINE, SOURCE, TARGETS
+
     dispatch = json.loads((root / "controller/fusion_spot_1221.receipt").read_bytes())
     record = root / "controller/study" / dispatch["resolved"]
     if hashlib.sha256(record.read_bytes()).hexdigest() != dispatch["sha256"]:
@@ -128,6 +127,8 @@ def seal(root: Path) -> str:
 
 
 def main() -> None:
+    from controller import verify_publication
+
     root = Path.cwd().parents[1]
     sha = seal(root)
     role = DataRole.BENCHMARK
