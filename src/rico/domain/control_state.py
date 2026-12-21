@@ -89,7 +89,9 @@ class PerturbationSplitOrder(ControlStateRecord):
 class ControlStateSolverDiagnostics(ControlStateRecord):
     """Record the numerical work performed by the NNLS projection."""
 
-    method: Literal["projected_gradient_nnls"] = "projected_gradient_nnls"
+    method: Literal[
+        "projected_gradient_nnls", "accelerated_projected_gradient_nnls"
+    ] = "projected_gradient_nnls"
     initialization: Literal["relu_expression_times_programs"] = (
         "relu_expression_times_programs"
     )
@@ -103,14 +105,14 @@ class ControlStateSolverDiagnostics(ControlStateRecord):
     )
     tolerance: float = Field(
         gt=0.0,
-        description="Coefficient-update threshold used to detect convergence.",
+        description="Tolerance for both the final coefficient update and the KKT residual.",
     )
     step_size: float = Field(
         gt=0.0,
         description="Inverse spectral norm of the program Gram matrix.",
     )
     converged: bool = Field(
-        description="Whether every batch reached the coefficient-update tolerance.",
+        description="Whether every batch met both final convergence criteria.",
     )
     maximum_coefficient_update: float = Field(
         ge=0.0,
@@ -132,7 +134,7 @@ class ControlStateSolverDiagnostics(ControlStateRecord):
         min_length=1,
         description="Torch device that performed the projection.",
     )
-    precision: Literal["float32"] = "float32"
+    precision: Literal["float32", "float64_iterations_float32_output"] = "float32"
     input_transfer_count: int = Field(
         ge=0,
         description="Expression batches transferred from host to the device.",
@@ -491,6 +493,8 @@ def _build_solver_diagnostics(
     device = kernel.basis.device
 
     return ControlStateSolverDiagnostics(
+        method="accelerated_projected_gradient_nnls",
+        precision="float64_iterations_float32_output",
         max_iterations=config.max_iterations,
         completed_iterations=execution.completed_iterations,
         tolerance=config.tolerance,

@@ -259,7 +259,7 @@ class ControlStateProjectionConfig(ViperBuildConfig):
     tolerance: float = Field(
         default=1.0e-5,
         gt=0.0,
-        description="Largest coefficient update accepted as NNLS convergence.",
+        description="Maximum final coefficient update and KKT residual for NNLS convergence.",
     )
 
 
