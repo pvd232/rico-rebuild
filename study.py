@@ -1,4 +1,3 @@
-import json
 
 from viper import api, execution
 from viper.artifact_values import Readable

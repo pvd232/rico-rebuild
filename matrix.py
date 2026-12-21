@@ -56,6 +56,11 @@ def preserve(context: StageContext[BuildConfig]) -> None:
 
 def main() -> None:
     key = sys.argv[1]
+    role = (
+        DataRole.BENCHMARK
+        if key.startswith("scores")
+        else (DataRole.TRAIN if key == "dispatch" else DataRole.TUNE)
+    )
     if key == "dispatch":
         task = submit
         inputs = {"contract": "worker.json", "package": "package.tar"}
@@ -72,11 +77,10 @@ def main() -> None:
         task,
         stage_id=key,
         inputs=tuple(
-            input(k, path="inputs/" + v, data_role=DataRole.TRAIN)
-            for k, v in inputs.items()
+            input(k, path="inputs/" + v, data_role=role) for k, v in inputs.items()
         ),
         outputs={
-            k: output(relative_path=v, loader=load, data_role=DataRole.TRAIN)
+            k: output(relative_path=v, loader=load, data_role=role)
             for k, v in names.items()
         },
     )
