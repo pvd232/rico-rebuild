@@ -1,0 +1,90 @@
+# Hopfield loss ablation · December 20, 2026
+
+KL alone gave the highest mean TUNE Pearson Δ. On HOLD the calibrated objective averaged 0.60483 and KL alone averaged 0.60437. The difference changed sign across seeds, and its paired interval includes zero. Increasing the MSE weight tenfold and training on MSE alone both lowered HOLD scores for all three seeds. These results support keeping the donor KL term. They leave the benefit of adding a small MSE term to KL uncertain.
+
+| FIT objective | Mean TUNE Pearson Δ | Mean HOLD Pearson Δ | HOLD change from baseline | Paired 95% interval |
+|---|---:|---:|---:|---:|
+| Calibrated baseline | 0.650686 | 0.604834 | Reference | — |
+| KL only | 0.650955 | 0.604367 | -0.000467 | [-0.001437, +0.000508] |
+| Equal gradient | 0.649990 | 0.601528 | -0.003306 | [-0.005773, -0.000926] |
+| MSE only | 0.637512 | 0.594829 | -0.010005 | [-0.014614, -0.005462] |
+
+## Experiment
+
+On December 20, 2026 we asked how much the matched-response term contributes to the asymmetric Hopfield encoder. We trained nine encoders from fresh weights on one NVIDIA L4. Each objective used seeds 123457, 123458 and 123459. The comparison uses the three matched [calibrated replays](../paper_replay_20261220/README.md), whose checkpoints and prediction files reproduce the [October benchmark](../../models/asymmetric_hopfield.json) byte for byte.
+
+The FIT objective combines donor KL divergence against the response teacher and mean squared error (MSE) between predicted and matched responses. The table gives the scalar coefficients applied before backpropagation. Single-term runs evaluate both quantities with the unused coefficient set to zero.
+
+| Objective | KL weight | MSE weight |
+|---|---:|---:|
+| Calibrated baseline | 1 | 443.4873806627321 |
+| KL only | 1 | 0 |
+| Equal gradient | 1 | 4434.873806627321 |
+| MSE only | 0 | 1 |
+
+The [frozen calibration](../hopfield_certification_20261007/prepared/calibration.json) measured FIT gradient norms of 5.47172546 for KL and 0.00123379508 for MSE at initialization with seed 123457. The original multiplier gives the MSE gradient one tenth of the KL gradient norm there. Ten times that multiplier equalizes those two norms at the same reference point. We used the same coefficients for every seed. The ratio can change across seeds and during training.
+
+### Controls and selection
+
+All runs use the same [eight prepared input references](../hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json), including the benchmark split and truth. We held the control programs, matching, family features, donor keys, teacher, model architecture and data splits fixed. Each run used 1,703 FIT perturbations and 180 AdamW updates at a learning rate of 0.0002 and training temperature of 0.075.
+
+At epoch 1 and every tenth epoch through 180, the [selection procedure](../../src/rico/domain/hopfield/asymmetric/training.py) scored eight donor counts and five temperature rules on 82 TUNE perturbations. TUNE selected each run’s checkpoint and retrieval policy. A different loss can therefore change the selected policy as well as the encoder. We evaluated the selected predictions on 272 HOLD perturbations. Earlier RICO development used HOLD, so these are development results.
+
+Pearson Δ is the mean of the per-perturbation correlations between predicted and observed expression changes across 5,000 genes. We rescored the saved TUNE and HOLD arrays on CPU in float64 with [RICO's Torch evaluator](../../src/rico/metrics/pearson.py). The checkpoint retains the original training-time TUNE score, which can differ slightly in its last digits.
+
+For each HOLD perturbation we subtracted the calibrated correlation for the same seed, then averaged the three paired differences. The 95% intervals use the 2.5th and 97.5th percentiles of 10,000 paired bootstrap resamples of the 272 perturbations, with NumPy seed 123457. They describe variation across perturbations conditional on these three seeds. They do not cover uncertainty from independently repeating model development.
+
+## Selected checkpoints
+
+| FIT objective | Seed | Epoch | Donors | Temperature rule | TUNE | HOLD | VIPER run ID |
+|---|---:|---:|---:|---|---:|---:|---|
+| Calibrated baseline | 123457 | 40 | 300 | `fixed_070` | 0.6510025 | 0.6029313 | `01MAAZ7KS6K0HFP23V48QAG6J7` |
+| Calibrated baseline | 123458 | 40 | 800 | `fixed_070` | 0.6483378 | 0.6037712 | `01MAAZARYMMFT0X6KS3ZPGQD9D` |
+| Calibrated baseline | 123459 | 50 | 1600 | `fixed_055` | 0.6527181 | 0.6077986 | `01MAAZE6FK6SYAG6WC8KT14GTR` |
+| KL only | 123457 | 50 | 1600 | `fixed_055` | 0.6501996 | 0.6039729 | `01MAB2C6WE20JV2N4R38F8YYHP` |
+| KL only | 123458 | 40 | 400 | `fixed_070` | 0.6490853 | 0.6026833 | `01MAB2G79B56MYMN1NCY3ZGA1Q` |
+| KL only | 123459 | 50 | 1600 | `fixed_055` | 0.6535788 | 0.6064439 | `01MAB2M58VAEC5PDR218G46GA6` |
+| Equal gradient | 123457 | 30 | 1600 | `fixed_055` | 0.6512811 | 0.5980293 | `01MAB2CQVDGWVYAARB7KZD0SDK` |
+| Equal gradient | 123458 | 40 | 1600 | `fixed_070` | 0.6479761 | 0.6032687 | `01MAB2GTE11JTHMMB2WXT8V24W` |
+| Equal gradient | 123459 | 40 | 1600 | `fixed_070` | 0.6507121 | 0.6032856 | `01MAB2MSHQDF5VT1ZETSG8JQ18` |
+| MSE only | 123457 | 60 | 1600 | `fixed_070` | 0.6360819 | 0.5921606 | `01MAB2CRP6NRXHQ8TQWV308S0E` |
+| MSE only | 123458 | 60 | 1600 | `fixed_070` | 0.6353979 | 0.5986085 | `01MAB2H278CBAVTE3D7WXZTF5K` |
+| MSE only | 123459 | 70 | 1600 | `fixed_070` | 0.6410564 | 0.5937175 | `01MAB2N3P543TCNP2C6BMS7402` |
+
+## VIPER evidence
+
+We ran the [native training command](../../src/rico/commands/publish_hopfield_benchmark.py) at [8323d186](https://github.com/pvd232/rico-rebuild/commit/8323d1866bc521d90c09925bfffae6b6541593a1) with [VIPER 0.1.0a5](https://github.com/pvd232/viper/commit/a6bc9452a04796fa17397896903bdc13e8afd8bb), Python 3.13.15 and PyTorch 2.14.0+cu130. Three concurrent workers shared one L4. We reused the prepared inputs and ran training, donor memory, query encoding and HOLD evaluation for each candidate. The [baseline replay](../paper_replay_20261220/results.json) used RICO commit 671a72b8.
+
+Each run records 181 FIT objective values, 19 TUNE selection measurements and one HOLD score. We checked the saved coefficients, seed, selected policy, perturbation and gene order, and target arrays. VIPER's exact comparator passed for every HOLD metric. CPU rescoring agreed with each recorded HOLD value to within 1e-12. We used `--candidate-only` to skip the separate independent benchmark rerun. The October benchmark remains pinned.
+
+[results.json](results.json) records all twelve run IDs, source commits, weights, selected policies, scores, paired differences and SHA-256 digests. [archives.json](archives.json) identifies the private objects by generation and checksum. To recover the experiment, verify the digests and extract the parent, replay and ablation archives in that order at the original workspace path. The ablation archive contains the run directories, VIPER store additions, runtime records, event journals, benchmark declarations, checkpoints, resume states, predictions, and the analysis script `ablation/summarize.py`.
+
+### Execution notes
+
+The sparse checkout initially omitted the prepared manifest. We restored it from the original input archive and checked its Git identity. The first nine VIPER attempts at 301d8211 stopped at preflight because the configuration module imported the training loss module. We moved the objective choices into the configuration module and launched fresh experiment IDs. The archive retains these unsuccessful attempts separately. Only successful runs contribute to the results.
+
+| Check | Active files (289) | Archived files (49) |
+|---|---|---|
+| Ruff check | Pass, 0 findings, exit 0 | Failed, 629 findings, exit 1 |
+| Ruff format check | Pass, 0 changes, exit 0 | Failed, 37 files, exit 1 |
+| Pyrefly | Pass, 0 errors, exit 0 | Failed, 527 errors, exit 1 |
+
+All 36 targeted tests passed (exit 0). We reproduced the archived findings against 671a72b8. The archive retains full reports and file lists under `ablation/checks*`.
+
+### Repeat the three arms
+
+Use the [restored environment](../paper_replay_20261220/README.md#restore) with the ablation commit checked out and the original input manifest present. Choose fresh experiment IDs on subsequent runs.
+
+```bash
+export PYTHONPATH="$PWD/src" CUBLAS_WORKSPACE_CONFIG=:4096:8
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+inputs=experiments/hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json
+for seed in 123457 123458 123459; do
+  for arm in kl_only equal_gradient mse_only; do
+    python -m rico.commands.publish_hopfield_benchmark \
+      --prepared --candidate-only --model-inputs "$inputs" \
+      --seed "$seed" --objective "$arm" \
+      --experiment-id "repeat_${arm}_${seed}"
+  done
+done
+```
