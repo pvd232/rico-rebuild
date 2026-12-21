@@ -62,6 +62,49 @@ def save_sources(
     return destination
 
 
+def learn_controls(root: Path, source_inputs: Path) -> Path:
+    """Learn control programs from the downloaded atlas and GEARS gene panel.
+
+    Atlas QC determines which cells contribute to the normalized expression
+    matrix. Only unperturbed cells contribute to the residuals used for NMF.
+    Gene function annotations play no role in fitting these programs.
+    """
+    from rico.plans.atlas_foundation import declare_atlas_build_pipeline
+    from rico.plans.gene_panels import (
+        core_exclusions,
+        declare_gene_panel_build_pipeline,
+    )
+
+    refs = read_references(root / source_inputs)
+    raw = refs["atlas/raw_atlas"]
+    atlas = artifact(raw, root=root)
+    stages = declare_atlas_build_pipeline(atlas)
+    stages.update(
+        declare_gene_panel_build_pipeline(
+            raw_atlas=atlas,
+            cell_qc=stages["select_cells"].outputs["cell_qc"],
+            gears_archive=artifact(refs["gears/gears_archive"], root=root),
+            immediate_early_genes=core_exclusions(),
+        )
+    )
+    residuals, bank = control_program_stages(
+        stages["build_slim_atlas"].outputs["slim_atlas"],
+        stages["build_gene_panels"].outputs["control_program_panel"],
+    )
+    study = experiment(
+        experiment_id="learn_control_programs",
+        variants=(
+            variant(
+                "canonical",
+                stages=(*stages.values(), residuals, bank),
+                estimator=bank.outputs["control_program_bank"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+    return save_sources(root, study, GPU, atlas=raw)
+
+
 def build_foundation(
     root: Path,
     experiment_id: str,
@@ -289,6 +332,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     actions = parser.add_subparsers(dest="action", required=True)
+    controls = actions.add_parser(
+        "controls", help="Fit control programs from publisher downloads"
+    )
+    controls.add_argument("source_inputs", type=Path)
     foundation = actions.add_parser(
         "foundation", help="Build atlas, gene panels and annotations"
     )
@@ -332,6 +379,9 @@ def main() -> None:
         command.add_argument("--source-inputs", type=Path, required=True)
     args = parser.parse_args()
     root = args.root.resolve()
+    if args.action == "controls":
+        print(learn_controls(root, args.source_inputs))
+        return
     if args.action == "foundation":
         path = build_foundation(
             root,

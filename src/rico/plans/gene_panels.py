@@ -188,6 +188,19 @@ def declare_gene_panel_build_pipeline(
     return {"build_gene_panels": panels}
 
 
+def core_exclusions() -> ImmediateEarlyGeneSet:
+    """Identify the twelve immediate-early genes excluded from the control panel."""
+    return ImmediateEarlyGeneSet(
+        symbols=CORE_IMMEDIATE_EARLY_GENES,
+        symbols_sha256=ordered_strings_sha256(CORE_IMMEDIATE_EARLY_GENES),
+        source_repository="https://github.com/pvd232/bami.git",
+        source_commit="c75e01006ffbee2110b04f7bb823a5e0d60c15e4",
+        source_path="config/immediate_early_genes.json",
+        source_sha256="bad8747ab6090c13eaa53175b4f43c0260d4131a2363123067696634895398bc",
+        source_bytes=216,
+    )
+
+
 def declare_gene_panel_pipeline(
     *,
     raw_atlas: StageInputDraft,
@@ -197,17 +210,7 @@ def declare_gene_panel_pipeline(
     """Declare official GEARS acquisition followed by both K562 panel builds."""
     acquisition = declare_gears_download()
     if use_bami_exclusions:
-        # These twelve ordered symbols are identical to the original IEG_CORE.
-        # The stage records the BAMI file identity alongside the actual symbols.
-        exclusions = ImmediateEarlyGeneSet(
-            symbols=CORE_IMMEDIATE_EARLY_GENES,
-            symbols_sha256=ordered_strings_sha256(CORE_IMMEDIATE_EARLY_GENES),
-            source_repository="https://github.com/pvd232/bami.git",
-            source_commit="c75e01006ffbee2110b04f7bb823a5e0d60c15e4",
-            source_path="config/immediate_early_genes.json",
-            source_sha256="bad8747ab6090c13eaa53175b4f43c0260d4131a2363123067696634895398bc",
-            source_bytes=216,
-        )
+        exclusions = core_exclusions()
         return {
             "download_gears_k562": acquisition,
             **declare_gene_panel_build_pipeline(
