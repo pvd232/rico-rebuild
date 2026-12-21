@@ -5,27 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
 
-from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import (
-    StageInputDraft,
-    download,
-    experiment,
-    plan,
-    replicate,
-    run_artifact,
-    stage,
-    variant,
-)
-from viper.benchmark import RunArtifactDraft
-from viper.http import HttpRequestSpec, HttpRetrievalPolicy
-from viper.outputs import StageOutputs
+from viper.authoring import StageInputDraft, stage
+from viper.http import HttpRequestSpec
 
-from rico.commands.prior_source import build_environment
+from rico.commands.mil_prior import download_source, run_prior
 from rico.plans.mil import artifact
-from rico.repository import git_source_environment
+from rico.plans.model_inputs import resolve_inputs
 from rico.stages.priors.regulatory_evidence import regulatory_evidence
 
 FILENAMES = {
@@ -41,12 +27,11 @@ FILENAMES = {
 def execute(root: Path, source_inputs: Path) -> Path:
     """Retain raw measurements and fit feature statistics only on FIT-linked regions."""
     root = root.resolve()
-    payload = json.loads((root / source_inputs).read_bytes())
-    if set(payload) != {"catalog", "partitions", "hgnc"}:
-        raise ValueError("Regulatory evidence requires catalog, partitions and HGNC")
-    inputs: dict[str, StageInputDraft] = {
-        name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
-    }
+    inputs: dict[str, StageInputDraft] = dict(
+        resolve_inputs(
+            root / source_inputs, root=root, expected={"catalog", "partitions", "hgnc"}
+        )
+    )
     sources = json.loads(
         (root / "configs/inputs/regulatory_evidence_sources.json").read_bytes()
     )
@@ -55,26 +40,14 @@ def execute(root: Path, source_inputs: Path) -> Path:
     acquisitions = []
     for name, value in sources.items():
         request = HttpRequestSpec.model_validate(value)
-        hostname = urlsplit(str(request.url)).hostname
-        if hostname is None:
-            raise ValueError("Regulatory source URL has no host")
-        hosts = {hostname}
-        if hostname == "www.encodeproject.org":
-            hosts.add("encode-public.s3.amazonaws.com")
-        acquisition = download(
-            stage_id=f"download_regulatory_{name}",
-            inputs={"source": request},
-            outputs=StageOutputs(
-                source=artifact(f"sources/{FILENAMES[name]}", "training")
-            ),
-            policy=HttpRetrievalPolicy(
-                allowed_schemes=frozenset({"https"}),
-                allowed_hosts=frozenset(hosts),
-                allowed_ports=frozenset({443}),
-                max_redirects=2,
-                max_body_bytes=request.expected_body_bytes,
-                timeout_seconds=1800,
-            ),
+        acquisition = download_source(
+            f"download_regulatory_{name}",
+            request,
+            f"sources/{FILENAMES[name]}",
+            redirects=2,
+            redirect_hosts=("encode-public.s3.amazonaws.com",)
+            if request.url.host == "www.encodeproject.org"
+            else (),
         )
         acquisitions.append(acquisition)
         inputs[name] = acquisition.outputs["source"]
@@ -82,49 +55,24 @@ def execute(root: Path, source_inputs: Path) -> Path:
         regulatory_evidence,
         stage_id="build_mil_regulatory_evidence",
         inputs=inputs,
-        outputs=StageOutputs(
-            features=artifact("priors/regulatory_features.npz", "training"),
-            metadata=artifact("priors/regulatory_evidence.json", "training"),
-        ),
+        outputs={
+            "features": artifact("priors/regulatory_features.npz"),
+            "metadata": artifact("priors/regulatory_evidence.json"),
+        },
         input_roots="download",
         reuse="verified",
     )
-    study = experiment(
-        experiment_id="model_mil_regulatory_evidence_source_rebuild",
-        variants=(
-            variant(
-                "canonical",
-                stages=(*acquisitions, compilation),
-                estimator=compilation.outputs["features"],
-            ),
-        ),
-        replicates=(replicate(seed=0),),
+    return run_prior(
+        root,
+        "model_mil_regulatory_evidence_source_rebuild",
+        (*acquisitions, compilation),
+        estimator="features",
+        outputs={"regulatory_assets": "features"},
     )
-    source, environment = build_environment(root)
-    with git_source_environment(source):
-        result = execution.run(
-            plan(experiment=study, source=source, env=environment), repository_root=root
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Regulatory evidence reconstruction failed: {result.path}")
-    reference = run_artifact(
-        result.reference,
-        StageArtifactRef(
-            stage_id="build_mil_regulatory_evidence", artifact_name="features"
-        ),
-        path="inputs/mil/regulatory_features.npz",
-        data_role="training",
-    )
-    destination = result.path.parent / "source_inputs.json"
-    destination.write_text(
-        json.dumps({"regulatory_assets": reference.model_dump(mode="json")}, indent=2)
-        + "\n"
-    )
-    return destination
 
 
 def main() -> None:
-    """Read native source references and print the completed regulatory tensor reference."""
+    """Print the reference to the chromatin and transcription factor features."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--source-inputs", type=Path, required=True)

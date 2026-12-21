@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,8 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from rico.hashing import sha256_file
+from rico.domain.mil.serialization import file_sha256
+from rico.files import BinaryInput, open_binary
 
 PINNED_CACHE = {
     "region_profiles.npz": "7c1b0d232fa92c8212f42785e5303c74a2ac849f13f1be69d6196fd307b4f8bf",
@@ -45,14 +47,17 @@ def standardize_profiles(
 
 
 def load_aligned_cache(
-    cache: dict[str, Path], regions: pd.DataFrame
+    cache: Mapping[str, Path | BinaryInput], regions: pd.DataFrame
 ) -> tuple[NDArray[Any], NDArray[Any], list[str]]:
     """Verify original cache bytes and join profiles through genomic coordinates."""
     for filename, expected in PINNED_CACHE.items():
-        if sha256_file(cache[filename]) != expected:
+        if file_sha256(cache[filename]) != expected:
             raise ValueError(f"Fresh AG cache checksum mismatch: {filename}")
-    metadata = json.loads(cache["K562_metadata.json"].read_text())
-    with np.load(cache["region_profiles.npz"]) as archive:
+    metadata = json.loads(cache["K562_metadata.json"].read_bytes())
+    with (
+        open_binary(cache["region_profiles.npz"]) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         lookup = {
             (str(chromosome), int(start), int(end)): index
             for index, (chromosome, (start, end)) in enumerate(
@@ -102,7 +107,8 @@ def occupancy_evidence(
                 raise ValueError("Unrecognized current assay context")
             tracks_by_gene[axis[track["hgnc_id"]]].append(track)
 
-    rows, thresholds = [], {}
+    rows: list[tuple[int, int, float]] = []
+    thresholds: dict[str, float] = {}
     for gene, tracks in sorted(tracks_by_gene.items()):
         channels = np.asarray([track["channel"] for track in tracks], dtype=np.int64)
         # Only element-overlapping bins discover an occupancy edge. Context

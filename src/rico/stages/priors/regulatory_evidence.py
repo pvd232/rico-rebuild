@@ -10,7 +10,9 @@ from rico.priors.regulatory_evidence import build_regulatory_evidence
 
 @build(config=BuildConfig)
 def regulatory_evidence(context: StageContext[BuildConfig]) -> None:
-    """Keep regulatory tensors and their source/statistic record as separate artifacts."""
+    """Link regulatory regions to genes and fit chromatin statistics on FIT-linked regions."""
     build_regulatory_evidence(
-        dict(context.inputs), context.outputs["features"], context.outputs["metadata"]
+        {name: context.input_file(name) for name in context.inputs},
+        context.outputs["features"],
+        context.outputs["metadata"],
     )
