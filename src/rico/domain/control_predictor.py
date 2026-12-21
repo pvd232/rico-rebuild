@@ -81,6 +81,39 @@ def _fit_response_maps(
     }
 
 
+def _control_features(
+    family: FileSource, partitions: PerturbationSplitOrder
+) -> dict[str, np.ndarray]:
+    """Check the control predictor inputs before combining the three splits.
+
+    The archive uses historical Family64 field names. Its column count is
+    independent of the number of output clusters.
+    """
+    result = {}
+    with open_binary(family) as stream, np.load(stream, allow_pickle=False) as archive:
+        for split, names, key in (
+            ("fit", partitions.fit, "family64_fit"),
+            ("tune", partitions.tune, "family64_tune"),
+            ("hold", partitions.hold, "family64_hold_proxy"),
+        ):
+            if archive["perts_" + split].astype(str).tolist() != list(names):
+                raise ValueError("Control Family64 perturbation order differs")
+            values = archive[key]
+            if (
+                values.ndim != 2
+                or len(values) != len(names)
+                or not values.shape[1]
+                or not np.isfinite(values).all()
+            ):
+                raise ValueError(
+                    "Expected one finite control feature vector per perturbation"
+                )
+            result[split] = values
+    if len({v.shape[1] for v in result.values()}) != 1:
+        raise ValueError("Control feature widths differ between partitions")
+    return result
+
+
 @torch.no_grad()
 def build_control_shift_baselines(
     *,
@@ -98,18 +131,9 @@ def build_control_shift_baselines(
     """
     base = load_tensor_file(components, device=device)
     features = {}
-    with open_binary(family) as stream, np.load(stream, allow_pickle=False) as archive:
-        for split, names, key in (
-            ("fit", partitions.fit, "family64_fit"),
-            ("tune", partitions.tune, "family64_tune"),
-            ("hold", partitions.hold, "family64_hold_proxy"),
-        ):
-            if archive["perts_" + split].astype(str).tolist() != list(names):
-                raise ValueError("Direct ridge control Family64 order differs")
-            values = torch.as_tensor(archive[key].copy(), device=device).double()
-            if values.shape != (len(names), 64) or not torch.isfinite(values).all():
-                raise ValueError("Direct ridge requires 64 finite control coordinates")
-            features[split] = torch.cat((values, values.new_ones(len(values), 1)), 1)
+    for split, block in _control_features(family, partitions).items():
+        values = torch.as_tensor(block, device=device).double()
+        features[split] = torch.cat((values, values.new_ones(len(values), 1)), 1)
     if base["perturbations"] != {
         split: list(getattr(partitions, split)) for split in features
     }:
@@ -159,6 +183,9 @@ def _probabilities(
         open_binary(distribution) as stream,
         np.load(stream, allow_pickle=False) as archive,
     ):
+        decoder = archive["cluster_decoder"].copy()
+        if decoder.ndim != 2 or len(decoder) < 2:
+            raise ValueError("Expected at least two control cluster centroids")
         probabilities = {}
         for split, names in (
             ("fit", partitions.fit),
@@ -168,9 +195,12 @@ def _probabilities(
             if archive["perts_" + split].astype(str).tolist() != list(names):
                 raise ValueError("Control probability perturbation order differs")
             value = archive["cluster_probability_" + split]
-            if value.shape != (len(names), 64) or not np.isfinite(value).all():
+            if (
+                value.shape != (len(names), len(decoder))
+                or not np.isfinite(value).all()
+            ):
                 raise ValueError(
-                    "Control probabilities require 64 finite cluster columns"
+                    "Control probabilities must have one finite column per cluster"
                 )
             if (value < 0).any() or not np.allclose(
                 value.sum(1), 1.0, rtol=1e-5, atol=1e-5
@@ -187,7 +217,7 @@ def _probabilities(
         return (
             probabilities,
             archive["ctrl19_fit"].copy(),
-            archive["cluster_decoder"].copy(),
+            decoder,
             weights,
         )
 
@@ -236,7 +266,7 @@ def build_control_components(
     ):
         raise ValueError("Observed controls and response shift targets must be finite")
     if (
-        decoder.shape != (64, observed_tensor.shape[1])
+        decoder.shape != (probabilities["fit"].shape[1], observed_tensor.shape[1])
         or not np.isfinite(decoder).all()
     ):
         raise ValueError("Control cluster decoder dimensions differ")
@@ -247,27 +277,8 @@ def build_control_components(
         split: torch.as_tensor((values - mean) / scale, device=device)
         for split, values in probabilities.items()
     }
-    with open_binary(family) as stream, np.load(stream, allow_pickle=False) as archive:
-        for split, names in (
-            ("fit", partitions.fit),
-            ("tune", partitions.tune),
-            ("hold", partitions.hold),
-        ):
-            if archive["perts_" + split].astype(str).tolist() != list(names):
-                raise ValueError("Control Family64 perturbation order differs")
-        full_family = np.concatenate(
-            [
-                archive[name]
-                for name in ("family64_fit", "family64_tune", "family64_hold_proxy")
-            ]
-        )
-    if full_family.shape != (
-        len(partitions.fit + partitions.tune + partitions.hold),
-        64,
-    ):
-        raise ValueError("Control Family64 dimensions differ")
-    if not np.isfinite(full_family).all():
-        raise ValueError("Control coordinates must be finite")
+    blocks = _control_features(family, partitions)
+    full_family = np.concatenate([blocks[s] for s in ("fit", "tune", "hold")])
     return {
         "control": control,
         **shifts,

@@ -1,4 +1,4 @@
-"""Donor retrieval with learned Family64 and interaction prior weighting."""
+"""Donor retrieval with learned Family and interaction prior weighting."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from torch.nn import functional as F
 
 from .decoder import FixedBasisDecoder
 from .graph_encoder import RegulatoryGraphEncoder
+from .inputs import FeatureLayout
 from .programs import ProcessProgramEncoder
 from .tensors import GraphDescriptor
 
@@ -22,14 +23,17 @@ class PriorWeightedDonorRetrieval(nn.Module):
     shared_decoder: FixedBasisDecoder
     eye: torch.Tensor
 
-    def __init__(self, core: RegulatoryGraphEncoder) -> None:
+    def __init__(self, core: RegulatoryGraphEncoder, layout: FeatureLayout) -> None:
         super().__init__()
         self.core = core
         device = next(core.parameters()).device
-        self.identity_width = cast(nn.Linear, core.student.body[0]).in_features
-        if self.identity_width <= 64:
-            raise ValueError("Retrieval requires Family64 and interaction coordinates")
-        width = 128 + self.identity_width
+        self.layout = layout
+        if cast(nn.Linear, core.student.body[0]).in_features != layout.identity:
+            raise ValueError(
+                "Query input differs from the combined Family and STRING width"
+            )
+        self.response_width = core.student.latent_dim
+        width = self.response_width + layout.identity
         self.matrix = nn.Parameter(torch.eye(width, device=device))
         self.log_temperature = nn.Parameter(
             torch.tensor(math.log(0.115), device=device)
@@ -44,14 +48,19 @@ class PriorWeightedDonorRetrieval(nn.Module):
         a = self.log_family_interaction_ratio
         return torch.cat(
             (
-                torch.exp(a / 2).expand(64),
-                torch.exp(-a / 2).expand(self.identity_width - 64),
+                torch.exp(a / 2).expand(self.layout.family),
+                torch.exp(-a / 2).expand(self.layout.interaction),
             )
         )
 
     def embed(self, response: torch.Tensor, identity: torch.Tensor) -> torch.Tensor:
-        if response.shape[-1] != 128 or identity.shape[-1] != self.identity_width:
-            raise ValueError("Expected response128 and the configured biological width")
+        if (
+            response.shape[-1] != self.response_width
+            or identity.shape[-1] != self.layout.identity
+        ):
+            raise ValueError(
+                "Response key or perturbation features have the wrong width"
+            )
         biology = F.normalize(identity * self.scales(), dim=1)
         value = torch.cat((F.normalize(response, dim=1), biology), 1)
         return F.normalize(F.linear(value, self.matrix), dim=1)

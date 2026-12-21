@@ -38,6 +38,10 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
     anchor = (standardized - state["anchor_frame"]["mean"]) @ state["anchor_frame"][
         "projection"
     ]
+    anchor_padding = state["anchors"].shape[1] - anchor.shape[1]
+    graph_padding = state["graph_values"].shape[1] - response.shape[1]
+    if min(anchor_padding, graph_padding) < 0:
+        raise ValueError("Frozen coordinates would truncate a fitted projection")
     components = dict(
         memory=memory,
         memory_mean=mean,
@@ -45,11 +49,11 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
         family_target=family,
         response_target=response,
         anchor_target=anchor,
-        anchors=F.normalize(F.pad(anchor, (0, 128 - anchor.shape[1])), dim=1),
+        anchors=F.normalize(F.pad(anchor, (0, anchor_padding)), dim=1),
         graph_values=F.pad(
             (response - response.mean(0))
             / response.std(0, unbiased=False).clamp_min(1e-6),
-            (0, 64 - response.shape[1]),
+            (0, graph_padding),
         ),
     )
     expected = dict(

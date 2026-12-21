@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import override
+
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -9,7 +11,7 @@ from torch.nn import functional as F
 
 class RetrievalQuery(nn.Module):
     def __init__(
-        self, input_dim: int = 176, hidden_dim: int = 256, latent_dim: int = 128
+        self, input_dim: int, hidden_dim: int = 256, latent_dim: int = 128
     ) -> None:
         super().__init__()
         self.latent_dim = latent_dim
@@ -25,6 +27,7 @@ class RetrievalQuery(nn.Module):
     def project(self, hidden: torch.Tensor) -> torch.Tensor:
         return F.normalize(self.query_projection(hidden), dim=1)
 
+    @override
     def forward(self, identity: torch.Tensor) -> torch.Tensor:
         return self.project(self.body(identity))
 
@@ -33,12 +36,16 @@ class QueryBackbone(nn.Module):
     """Query projection and the graph maps used to construct the encoder."""
 
     def __init__(
-        self, input_dim: int = 176, *, device: torch.device | str | None = None
+        self,
+        input_dim: int,
+        *,
+        latent_dim: int = 128,
+        device: torch.device | str | None = None,
     ) -> None:
         super().__init__()
-        self.student = RetrievalQuery(input_dim).to(device)
+        self.student = RetrievalQuery(input_dim, latent_dim=latent_dim).to(device)
         execution_device = next(self.student.parameters()).device
-        devices = (
+        devices: list[int] = (
             [execution_device.index or 0] if execution_device.type == "cuda" else []
         )
         with torch.random.fork_rng(devices=devices):

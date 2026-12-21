@@ -15,8 +15,10 @@ from rico.domain.control_state import PerturbationSplitOrder
 from tests.stage_inputs import LocalInput
 
 
+@pytest.mark.parametrize("clusters", [3, 64])
 def test_control_shift_ignores_tune_truth_and_checks_family_order(
     tmp_path: Path,
+    clusters: int,
 ) -> None:
     """Changing withheld response means cannot change a fitted response shift."""
     partitions = PerturbationSplitOrder(fit=("A", "B"), tune=("T",), hold=("H",))
@@ -31,7 +33,7 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     }
     np.savez(family, **family_rows)
     distribution = tmp_path / "distribution.npz"
-    probabilities = np.eye(64, dtype=np.float32)[:2]
+    probabilities = np.eye(clusters, dtype=np.float32)[:2]
     observed = 2 * np.eye(2, dtype=np.float32)
     np.savez(
         distribution,
@@ -42,7 +44,7 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         cluster_probability_tune=probabilities[:1],
         cluster_probability_hold=probabilities[1:],
         ctrl19_fit=observed,
-        cluster_decoder=np.eye(64, 2, dtype=np.float32),
+        cluster_decoder=np.eye(clusters, 2, dtype=np.float32),
         **{"mlp.layers.0.weight": np.ones((2, 64), np.float32)},
     )
     populations = tmp_path / "populations.npz"

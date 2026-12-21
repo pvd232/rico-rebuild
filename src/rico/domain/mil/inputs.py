@@ -58,7 +58,7 @@ def proxy_geometry(
         or not torch.isfinite(proxy_family).all()
     ):
         raise ValueError("Invalid proxy descriptor axis or values")
-    family = proxy_family.new_zeros(ep.gene_count, 64)
+    family = proxy_family.new_zeros(ep.gene_count, proxy_family.shape[1])
     for split in split_rows:
         family[ep.roots[split]] = proxy_family[split_rows[split]]
     support = family[ep.roots["fit"]]
@@ -100,8 +100,27 @@ class PreparedRegulatoryEpisodes(RegulatoryNeighborhoods):
         return hidden
 
 
+@dataclass(frozen=True)
+class FeatureLayout:
+    """Each perturbation has Family coordinates followed by STRING interaction features."""
+
+    family: int
+    interaction: int
+
+    def __post_init__(self) -> None:
+        if self.family <= 0 or self.interaction <= 0:
+            raise ValueError(
+                "Family and STRING features must each have at least one column"
+            )
+
+    @property
+    def identity(self) -> int:
+        return self.family + self.interaction
+
+
 @dataclass
 class ResponseEnvironment:
+    layout: FeatureLayout
     context: ResponseContext
     fit: dict[str, torch.Tensor]
     episodes: PreparedRegulatoryEpisodes
@@ -164,12 +183,35 @@ class PreparedResponseData:
             raise ValueError("Output gene axis differs")
         return data
 
+    def feature_layout(self, state: DependencyState) -> FeatureLayout:
+        """Locate the STRING block before substituting any student-only features."""
+        family = state["family"]
+        if (
+            family.ndim != 2
+            or self.identity.ndim != 2
+            or len(family) != len(self.identity)
+        ):
+            raise ValueError(
+                "Family and identity matrices must share a perturbation axis"
+            )
+        layout = FeatureLayout(
+            family.shape[1], self.identity.shape[1] - family.shape[1]
+        )
+        if not torch.equal(self.identity[:, : layout.family], family):
+            raise ValueError("Identity must begin with the aligned Family coordinates")
+        return layout
+
     def fit_view(self, state: DependencyState) -> dict[str, torch.Tensor]:
         device = self.response_deltas.device
         rows = self.split_rows["fit"].to(device)
         family = state["family"][rows]
         identity = torch.cat(
-            (family, self.identity[rows, 64:], state["control"]["fit"]), 1
+            (
+                family,
+                self.identity[rows, self.feature_layout(state).family :],
+                state["control"]["fit"],
+            ),
+            1,
         )
         return dict(
             memory=state["memory"],
@@ -234,7 +276,7 @@ class PreparedResponseData:
                 ).sum(1)
                 row = ep.row[gn]
                 observed = (row >= 0) & (row != qr)
-                seed = ep.values.new_zeros(len(nodes), 64)
+                seed = ep.values.new_zeros(len(nodes), ep.values.shape[1])
                 seed[gp] = torch.where(
                     observed[:, None], ep.values[row.clamp_min(0)], proxy
                 )
@@ -249,10 +291,15 @@ class PreparedResponseData:
         return descriptors
 
     def environment(self, state: DependencyState) -> ResponseEnvironment:
+        layout = self.feature_layout(state)
         family = state.get("student_family", state["family"])
         features = {
             s: torch.cat(
-                (family[self.split_rows[s]], self.identity[self.split_rows[s], 64:]), 1
+                (
+                    family[self.split_rows[s]],
+                    self.identity[self.split_rows[s], layout.family :],
+                ),
+                1,
             )
             for s in self.perturbations
         }
@@ -269,7 +316,7 @@ class PreparedResponseData:
                 family.shape != state["family"].shape
                 or not torch.isfinite(family).all()
             ):
-                raise ValueError("Invalid isolated student Family64 intervention")
+                raise ValueError("Invalid isolated student Family intervention")
             # Preserve the original noise distribution when ablating an input.
             context["student_family_noise_std"] = state["family"][
                 self.split_rows["fit"]
@@ -280,7 +327,16 @@ class PreparedResponseData:
         keys = state.get("keys")
         if keys is None:
             raise ValueError("The response environment requires trained teacher keys")
+        if (
+            keys.ndim != 2
+            or keys.shape[1] == 0
+            or len(keys) != len(self.split_rows["fit"])
+        ):
+            raise ValueError(
+                "Teacher keys must have one nonempty row per FIT perturbation"
+            )
         return ResponseEnvironment(
+            layout,
             context,
             self.fit_view(state),
             self.episodes,

@@ -71,19 +71,23 @@ def construct_model(
 ) -> tuple[PriorWeightedDonorRetrieval, dict[str, object]]:
     """Fresh predictor with fixed response basis and explicit process readout."""
     device = env.context["decoder"].device
-    rng_devices = [device.index or 0] if device.type == "cuda" else []
+    rng_devices: list[int] = [device.index or 0] if device.type == "cuda" else []
     architecture = architecture or ModelConfig()
     architecture.validate(program_rank)
+    if program_rank > env.context["decoder"].shape[1]:
+        raise ValueError("Program rank exceeds the fitted response basis")
     seed_all(seed + 23)
-    base = QueryBackbone(data.identity.shape[1], device=device)
+    base = QueryBackbone(
+        env.layout.identity, latent_dim=env.keys.shape[1], device=device
+    )
     with torch.no_grad():
-        cast(nn.Linear, base.student.body[0]).weight[:, 64:].div_(
+        cast(nn.Linear, base.student.body[0]).weight[:, env.layout.family :].div_(
             data.interaction_scalar
         )
     core = RegulatoryGraphEncoder(
         base, env.episodes, seed, "regulatory", 64, 0.05, cis_gate="learned"
     )
-    model = PriorWeightedDonorRetrieval(core)
+    model = PriorWeightedDonorRetrieval(core, env.layout)
     configure_context(core, architecture.ag_context)
     monitor = torch.randperm(
         len(env.keys),

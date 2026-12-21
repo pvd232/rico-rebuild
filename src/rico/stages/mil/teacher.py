@@ -34,8 +34,8 @@ def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
     manifest = read_manifest(context.input_file("manifest"))
     data = load_response_data(context.input_file("response_data"), manifest)
     state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
-    if "keys" in state or state["basis"].shape[1] != 128:
-        raise ValueError("Expected untrained rank-128 response dependencies")
+    if "keys" in state:
+        raise ValueError("Expected untrained response dependencies")
     state = apply_components(state, context)
     pool = ResidentCellPool.from_payload(
         load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)

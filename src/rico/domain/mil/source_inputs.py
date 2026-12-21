@@ -168,6 +168,45 @@ def _graph(
     )
 
 
+def _family_features(
+    main: Mapping[str, Any], flat_ids: list[str]
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Align teacher, student and graph coordinates to the same perturbation order."""
+    family_rows = _rows(main["hgnc_ids"], flat_ids)
+    family = main["family"]
+    if family.ndim != 2 or len(family) != len(flat_ids) or not family.shape[1]:
+        raise ValueError("Expected one nonempty Family vector per catalog gene")
+    # Optional ablations share the artifact's HGNC axis. Index each separately
+    # so changing the student's features cannot change the graph or teacher.
+    student = main.get("student_family", family)
+    proxy = main.get("proxy_family", family)
+    for block in (family, student, proxy):
+        if block.shape != family.shape or not torch.isfinite(block).all():
+            raise ValueError(
+                "Family variants must share axes and contain finite values"
+            )
+    return family[family_rows], student[family_rows], proxy[family_rows]
+
+
+def _interaction_features(
+    ppi: Mapping[str, Any], flat_ids: list[str], fit_rows: torch.Tensor
+) -> tuple[torch.Tensor, float]:
+    """Normalize STRING scores with an RMS scale estimated on FIT genes."""
+    features = ppi["features"]
+    if (
+        features.ndim != 2
+        or len(features) != len(flat_ids)
+        or not features.shape[1]
+        or not torch.isfinite(features).all()
+    ):
+        raise ValueError("Expected one finite STRING feature vector per catalog gene")
+    interaction = features[_rows(ppi["hgnc_ids"], flat_ids)]
+    scalar = float(interaction[fit_rows].double().square().mean().rsqrt())
+    if not np.isfinite(scalar):
+        raise ValueError("FIT interaction features must have nonzero scale")
+    return interaction, scalar
+
+
 @torch.no_grad()
 def assemble_mil_inputs(
     inputs: Mapping[str, Path | BinaryInput],
@@ -223,13 +262,13 @@ def assemble_mil_inputs(
     ):
         raise ValueError("Response geometry or control partitions differ")
     if main["fit_hgnc_ids"] != flat_ids[: len(partitions.fit)]:
-        raise ValueError("Shared Family64 fitting population differs")
-    family = main["family"][_rows(main["hgnc_ids"], flat_ids)]
+        raise ValueError("Shared Family fitting population differs")
+    family, student, proxy = _family_features(main, flat_ids)
     state = geometry["state"].copy()
     state.update(
         family=family,
-        student_family=family.clone(),
-        proxy_family=family.clone(),
+        student_family=student,
+        proxy_family=proxy,
         **{
             name: control[name]
             for name in ("control", "shift", "control_family", "control_model")
@@ -252,17 +291,16 @@ def assemble_mil_inputs(
     if geometry["gene_ids"] != genes or dictionary["gene_ids"] != genes:
         raise ValueError("Response output gene identities differ")
     _check_dictionary(dictionary, perts["fit"], inputs["population_responses"])
-    gene_family = family.new_empty(len(ids), 64)
+    gene_family = torch.empty_like(proxy)
     for s in perts:
-        gene_family[roots[s]] = family[split_rows[s]]
+        gene_family[roots[s]] = proxy[split_rows[s]]
     graph = _graph(
         inputs, ids, labels, roots, gene_family, state["graph_values"], device
     )
     ppi = load_tensor_file(inputs["ppi112"], device=device)
     if ppi["fit_hgnc_ids"] != flat_ids[: len(partitions.fit)]:
         raise ValueError("PPI identity fitting population differs")
-    interaction = ppi["features"][_rows(ppi["hgnc_ids"], flat_ids)]
-    scalar = float(interaction[split_rows["fit"]].double().square().mean().rsqrt())
+    interaction, scalar = _interaction_features(ppi, flat_ids, split_rows["fit"])
     centered = responses - responses.mean(0, keepdim=True)
     normalized = centered / centered.square().mean().sqrt().clamp_min(1e-8)
     with (

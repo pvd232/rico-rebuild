@@ -24,7 +24,9 @@ def predict_control_state(context: StageContext[EmbedConfig]) -> None:
         "response_data", context.input_file("response_data"), manifest
     )
     state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
-    config = Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only")
+    config = Ctrl19HoldoutConfig(
+        device="cuda", refit_scope="fit_only", clusters=state["control"]["fit"].shape[1]
+    )
     model = _DistributionMLP(state["control_family"].shape[1], config).cuda()
     weights = {
         k.removeprefix("mlp."): torch.as_tensor(v, device="cuda")

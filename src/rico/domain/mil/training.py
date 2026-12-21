@@ -149,7 +149,7 @@ def objective_inputs(
     identity = features[rows]
     if model.training:
         noise_std = env.context.get("student_family_noise_std")
-        width = 64
+        width = model.layout.family
         if noise_std is None:
             noise_std = features[:, :width].std(0, unbiased=False)
         noise = torch.randn_like(identity[:, :width]) * noise_std * 0.6
@@ -255,7 +255,7 @@ def initialize_teacher(
     if recipe.teacher_initial_epochs != 25:
         raise ValueError("Initial teacher training requires 25 epochs")
     seed_all(recipe.seed)
-    teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
+    teacher = CellResponseTeacher.from_inputs(data, state, pool, recipe.seed)
     teacher_optimizer = torch.optim.AdamW(
         teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
     )
@@ -293,13 +293,15 @@ def restore_teacher(
     """Restore a completed initialization before constructing the coupled predictor."""
     if checkpoint["seed"] != recipe.seed or checkpoint["epochs"] != 25:
         raise ValueError("Teacher initialization configuration differs")
-    teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
+    teacher = CellResponseTeacher.from_inputs(data, state, pool, recipe.seed)
     teacher.load_state_dict(checkpoint["teacher"], strict=True)
     teacher.eval()
     optimizer = torch.optim.AdamW(
         teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
     )
     optimizer.load_state_dict(checkpoint["optimizer"])
+    if checkpoint["keys"].shape != state["anchors"].shape:
+        raise ValueError("Teacher checkpoint keys differ from the FIT anchor axes")
     state["keys"] = checkpoint["keys"]
     seen = checkpoint["pool_seen"]
     pool.seen = (
@@ -326,14 +328,14 @@ def train(
     measured TUNE responses to the callback together. Save them before
     the next update changes the model weights in place.
     """
-    if state["basis"].shape[1] != 128 or "keys" in state or data.tune_truth is None:
+    if "keys" in state or data.tune_truth is None:
         raise ValueError(
-            "Training requires untrained response128 dependencies and TUNE targets"
+            "Training requires untrained response dependencies and TUNE targets"
         )
     origin = tensor_sha256(state["basis"])
     if teacher_checkpoint is None:
         seed_all(recipe.seed)
-        teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
+        teacher = CellResponseTeacher.from_inputs(data, state, pool, recipe.seed)
         teacher_optimizer = torch.optim.AdamW(
             teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
         )
