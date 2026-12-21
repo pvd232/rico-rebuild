@@ -140,6 +140,15 @@ def select_file(
 
 def source_pins(root: Path, group: str) -> dict[str, Record]:
     """Keep HOLD truth separate. Only rebuilding it requires the two atlases."""
+    if group == "annotations":
+        # This manifest pins the catalog, HGNC, accession assignments,
+        # coverage index and 33 original UniProt TSVs alongside control data.
+        refs = json.loads((root / "configs/inputs/control_no_joung.json").read_bytes())
+        return {
+            name.removeprefix("annotation/"): pin
+            for name, pin in refs.items()
+            if name.startswith("annotation/")
+        }
     model = "mil" if group in {"mil", "benchmark"} else "hopfield"
     path = root / f"configs/inputs/control_comparison_{model}.json"
     pins: dict[str, Record] = json.loads(path.read_bytes())
@@ -220,7 +229,8 @@ def main() -> None:
     """Use a short-lived Google access token supplied through RICO_GCS_TOKEN."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "group", choices=("hopfield", "mil", "benchmark", "hopfield-atlas")
+        "group",
+        choices=("hopfield", "mil", "benchmark", "hopfield-atlas", "annotations"),
     )
     print(execute(Path.cwd(), parser.parse_args().group))
 

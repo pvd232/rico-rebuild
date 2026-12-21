@@ -20,7 +20,7 @@ Stage functions own declared file access and persistence. Numerical modules own
 tensor computation. Registered metrics compute measurements from tensors or
 prediction artifacts. Commands create execution environments and submit plans.
 
-## Recover the historical model inputs with modern VIPER
+## Recover the historical model inputs with VIPER
 
 Use this path to check the migration against historical RICO. The recovered
 Family64 coordinates use the historical annotation vocabulary. A run with
@@ -66,6 +66,36 @@ Both assembly commands target an L4 and print a `model_inputs.json` path. To
 reconstruct HOLD truth from the original cells, recover `hopfield-atlas`
 instead of `hopfield` and omit `--benchmark-inputs` on the Hopfield command.
 This adds the control-state projection and about 13 GB of atlas downloads.
+
+## Fit shared Family64 for the full annotation baseline
+
+The two models use one predicted 64-dimensional response profile per
+perturbed gene. Its features comprise 676 HGNC groups, 5,628 GO terms and
+462 UniProt keywords. Each protein accession assigned to a gene contributes
+its annotations. A term shared by several accessions still contributes one
+binary entry. Columns follow lexical order, so compare designs by term name.
+
+The regression uses the same FIT response coordinates and ridge penalty
+of 100,000 as the historical model. The 1,703 FIT genes determine the
+column means, scales and regression coefficients. The resulting model
+predicts coordinates for all 2,057 genes. The separate control predictor
+and response dictionary retain their historical values.
+
+Use the recovery function above to obtain the annotation files and MIL
+sources. The MIL list contains all six inputs that Hopfield needs. The new
+lists below point both models at the same Family64 file. Use those lists
+for dataset assembly and supply the independent benchmark as before.
+
+```bash
+ANNOTATIONS="$(recover_sources annotations)"
+FAMILY_DIR="$(uv run --locked python -m rico.commands.rebuild_family \
+    --annotations "$ANNOTATIONS" --source-inputs "$MIL_SOURCES" --device cpu)"
+HOPFIELD_SOURCES="$FAMILY_DIR/hopfield_sources.json"
+MIL_SOURCES="$FAMILY_DIR/mil_sources.json"
+```
+
+Choose `--device cuda` for the L4. The CPU and GPU use the same ridge
+solver with double-precision arithmetic and save float32 predictions.
 
 ## Historical stage documentation
 

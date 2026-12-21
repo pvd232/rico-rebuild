@@ -10,6 +10,15 @@ from rico.plans.mil import artifact
 from rico.stages.hopfield.sources import source_dataset
 from rico.stages.response_sources import benchmark_truth
 
+HOPFIELD_SOURCES = (
+    "population_responses",
+    "partitions",
+    "control_components",
+    "dictionary",
+    "family",
+    "catalog",
+)
+
 
 def declare_hopfield_source_pipeline(
     inputs: Mapping[str, StageInputDraft],
@@ -17,31 +26,14 @@ def declare_hopfield_source_pipeline(
     rebuild_truth: bool = True,
 ) -> tuple[StageDraft, ...]:
     """Assemble inputs from the saved dictionary and isolate benchmark truth."""
-    required = {
-        "population_responses",
-        "partitions",
-        "control_components",
-        "dictionary",
-        "family",
-        "catalog",
-    }
+    required = set(HOPFIELD_SOURCES)
     with_atlas = required | {"raw_atlas", "slim_atlas", "control_state"}
     if set(inputs) != with_atlas and (rebuild_truth or set(inputs) != required):
         raise ValueError("Hopfield source reconstruction input names differ")
     dataset = stage(
         source_dataset,
         stage_id="build_hopfield_dataset",
-        inputs={
-            name: inputs[name]
-            for name in (
-                "population_responses",
-                "partitions",
-                "control_components",
-                "dictionary",
-                "family",
-                "catalog",
-            )
-        },
+        inputs={name: inputs[name] for name in HOPFIELD_SOURCES},
         outputs={
             name: artifact(f"dataset/{name}.{extension}", "validation")
             for name, extension in (
