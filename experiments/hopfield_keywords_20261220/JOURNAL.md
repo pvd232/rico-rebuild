@@ -1,6 +1,6 @@
 # Hopfield ablation of the UniProt keyword filter · December 20, 2026
 
-Restoring nine common keywords let the model distinguish every HOLD input. Pearson Δ was slightly lower for all three seeds on both TUNE and HOLD. The paired 95% interval for the mean HOLD change includes zero. We retained the 6,757-column reference.
+Restoring nine common keywords let the model distinguish every HOLD input. Pearson Δ was slightly lower for all three seeds on both TUNE and HOLD. The paired 95% interval for the mean HOLD change includes zero. The [paper baseline](../hopfield_sweep_20261220/JOURNAL.md) uses all 6,766 columns. The 6,757-column model remains the historical comparator for this experiment.
 
 | Annotation columns | Distinct Family64 vectors | Distinct HOLD vectors | Mean TUNE | Mean HOLD |
 |---|---:|---:|---:|---:|
