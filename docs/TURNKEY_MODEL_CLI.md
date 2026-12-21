@@ -129,12 +129,12 @@ environment, sufficient storage, and access to the source objects referenced in
   --model both --run-id source_rebuild
 ```
 
-The command obtains the source foundation, uses the existing control-program
+VIPER freezes one reconstruction plan. It obtains the source foundation, uses the existing control-program
 bank by default, and connects response reconstruction, shared gene family coordinates, the
 separate control predictor, the response dictionary, MIL priors, and final
 assemblies. Response reconstruction produces the HOLD split and truth once.
 Both models use the same benchmark pointers. The model selector limits input
-assembly and training to the requested models. Hopfield skips MIL priors,
+assembly and training to the requested models. Hopfield with zero correction skips the control predictor and MIL priors,
 and MIL skips Hopfield dataset assembly. Both need the response dictionary.
 
 Source definitions live in [the catalogue](../configs/priors/source_catalog.json),
@@ -162,11 +162,10 @@ Training is explicit:
 
 ```bash
 .venv/bin/python -m rico.commands.model_pipeline run \
-  --model both --run-id source_to_score --train --refit-control-programs
+  --model both --run-id source_to_score --train
 ```
 
-This requests a fresh control bank and new model weights. Omit
-`--refit-control-programs` to use the saved bank. MIL uses seed `123464`;
+This fits fresh weights using the saved control bank. MIL uses seeds 123464–123466.
 Hopfield uses `123457`, `123458`, and `123459`. Training settings are read from
 the current model records' configuration files. Existing publishers select on
 TUNE and retain HOLD predictions and benchmark results. The pipeline saves each candidate before independent confirmation. VIPER
@@ -178,7 +177,7 @@ Resume an interrupted invocation with the same arguments and `--resume`:
 
 ```bash
 .venv/bin/python -m rico.commands.model_pipeline run \
-  --model both --run-id source_to_score --train --refit-control-programs --resume
+  --model both --run-id source_to_score --train --resume
 ```
 
 Changed configurations or named input bindings require a new run ID. JSON
@@ -242,15 +241,15 @@ bundle must first be split by the existing benchmark preparation stage.
 - `experiments/<run-id>/pipeline.json`: final dataset manifests and completed
   per-seed publication results, including their candidate run paths.
 - `experiments/<run-id>/records/reconstruction/`: configuration bindings,
-  each command's input/output references, and both final model-input manifests.
+  the frozen VIPER plan reference and a manifest for each requested model.
 - `experiments/<run-id>/records/<model>_<seed>.json`: completed training result
   and its input/configuration binding.
 - `experiments/<run-id>/records/<model>_<seed>_inference.json`: checkpoint hash
   and prepared files needed by the prediction command.
 - Native reconstruction/training directories under `experiments/`: resolved
-  runs, stage artifacts, attempts and benchmark records from the existing
-  commands. Those commands retain their established experiment names; the
-  caller's run ID owns the connecting records.
+  runs, stage artifacts, attempts and benchmark results. VIPER retries failed
+  attempts against the frozen plan. A successful reconstruction supplies the
+  same artifact pointers on resume.
 
 [Validation reports](../archive/quality/turnkey-cli-20261007/) distinguish fixture
 integration from the CPU check of existing outputs. A new original-source

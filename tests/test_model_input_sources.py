@@ -12,7 +12,6 @@ from viper.references import is_gcs_file
 from viper.roles import DataRole
 
 from rico.commands import rebuild_hopfield_inputs, rebuild_source_foundation
-from rico.commands.rebuild_models import step
 from rico.plans.atlas_foundation import K562_GWPS_REQUEST
 from rico.plans.mil import declare_training_pipeline
 from rico.plans.model_inputs import (
@@ -196,49 +195,6 @@ def test_hopfield_assembly_reuses_saved_benchmark_truth(
         else:
             assert assembled[name].run == reference
             assert assembled[name].artifact.stage_id == "build_benchmark_truth"
-
-
-def test_resume_requires_the_inputs_that_produced_a_saved_dataset(
-    tmp_path: Path,
-) -> None:
-    """A stale output file alone cannot establish which perturbation split was used."""
-    pins = archived_pointers("hopfield")
-    write_references(tmp_path / "hopfield" / "outputs.json", pins)
-    build = Mock()
-    with pytest.raises(ValueError, match="without its inputs.json"):
-        step(tmp_path, "hopfield", {"split": pins["split"]}, build)
-    build.assert_not_called()
-
-
-def test_resume_distinguishes_training_and_benchmark_splits(tmp_path: Path) -> None:
-    """Both outputs are called split, but they come from different VIPER stages."""
-    pins = archived_pointers("hopfield")
-    source = {"split": pins["split"]}
-    path = tmp_path / "model_inputs.json"
-    write_references(path, pins)
-    build = Mock(return_value=path)
-    assert step(tmp_path, "hopfield", source, build) == pins
-    assert step(tmp_path, "hopfield", source, build) == pins
-    with pytest.raises(ValueError, match="Inputs changed"):
-        step(tmp_path, "hopfield", {"split": pins["benchmark_split"]}, build)
-    build.assert_called_once_with(tmp_path / "hopfield" / "inputs.json")
-    assert read_references(tmp_path / "hopfield" / "inputs.json") == source
-
-
-def test_interrupted_fit_can_retry_only_with_the_same_inputs(tmp_path: Path) -> None:
-    """Retry a failed fit without replacing its recorded gene catalog."""
-    pins = archived_pointers("mil")
-    source = {"catalog": pins["catalog"]}
-    path = tmp_path / "model_inputs.json"
-    write_references(path, pins)
-    build = Mock(side_effect=[RuntimeError("interrupted"), path])
-    with pytest.raises(RuntimeError, match="interrupted"):
-        step(tmp_path, "mil", source, build)
-    assert not (tmp_path / "mil" / "outputs.json").exists()
-    with pytest.raises(ValueError, match="Inputs changed"):
-        step(tmp_path, "mil", {}, build)
-    assert step(tmp_path, "mil", source, build) == pins
-    assert build.call_count == 2
 
 
 def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:

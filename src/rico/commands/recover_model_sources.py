@@ -192,12 +192,15 @@ def source_pins(root: Path, group: str) -> dict[str, Record]:
 
 
 def recovery_stage(
-    pins: dict[str, Record], fetch: Callable[[str], bytes]
+    pins: dict[str, Record],
+    fetch: Callable[[str], bytes],
+    *,
+    stage_id: str = "recover_rico_sources",
 ) -> StageDraft:
     """Pin the archived bytes and allow longer transfers for the 10 GB raw atlas."""
     selected = {n: select_file(p, fetch) for n, p in pins.items()}
     return download(
-        stage_id="recover_rico_sources",
+        stage_id=stage_id,
         inputs={n: request for n, (request, _) in selected.items()},
         outputs={n: value for n, (_, value) in selected.items()},
         policy=HttpRetrievalPolicy(
@@ -212,6 +215,27 @@ def recovery_stage(
             inactivity_timeout_seconds=60,
         ),
     )
+
+
+def archived_downloads(root: Path, groups: tuple[str, ...]) -> dict[str, StageDraft]:
+    """Verify the historical producers before planning any large transfers."""
+    token = os.environ.get(CREDENTIAL.variable)
+    if not token:
+        raise ValueError(
+            f"Set {CREDENTIAL.variable} to read the archived RICO source files"
+        )
+    with httpx.Client(
+        headers={"Authorization": f"Bearer {token}"}, timeout=60
+    ) as client:
+        receipts = CachedReceipts(client)
+        return {
+            group: recovery_stage(
+                source_pins(root, group),
+                receipts,
+                stage_id="recover_" + group.replace("-", "_"),
+            )
+            for group in groups
+        }
 
 
 def execute(root: Path, group: str) -> Path:

@@ -4,10 +4,8 @@ import argparse
 from pathlib import Path
 from typing import Literal
 
-from viper import execution
-from viper.authoring import experiment, plan, replicate, variant
+from viper.authoring import experiment, replicate, variant
 from viper.roles import DataRole
-from viper.storage import workflow
 
 from rico.commands.compute import GPU, run_study
 from rico.domain.mil.serialization import file_sha256
@@ -15,35 +13,9 @@ from rico.plans.hopfield_sources import HOPFIELD_SOURCES
 from rico.plans.mil_sources import SOURCE_FILES
 from rico.plans.model_inputs import resolve_inputs, write_references
 from rico.plans.priors.family import (
-    FAMILY_INPUTS,
     declare_annotation_family,
-    declare_family_fit,
 )
 from rico.priors.supervised_family import BASE_RIDGE
-
-
-def execute(root: Path, source_inputs: Path, *, penalty: float = BASE_RIDGE) -> Path:
-    """Fit Family when the atlas pipeline already supplied the annotation matrix.
-
-    The atlas pipeline needs the fitted file before it can assemble the
-    control and response datasets. Return a single family pointer for it.
-    """
-    root = root.resolve()
-    inputs = resolve_inputs(root / source_inputs, root=root, expected=FAMILY_INPUTS)
-    family = declare_family_fit(inputs, device="cuda", penalty=penalty)
-    with workflow(root):
-        result = execution.run(
-            plan(
-                stage=family,
-                compute=GPU,
-            ),
-            root=root,
-        )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Family fit failed at {result.path}")
-    path = result.path.parent / "source_inputs.json"
-    write_references(path, {"family": result.outputs["family"].pointer})
-    return path
 
 
 def refit_shared_family(

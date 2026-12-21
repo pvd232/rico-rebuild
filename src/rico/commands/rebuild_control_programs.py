@@ -4,14 +4,16 @@ from pathlib import Path
 
 from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.artifacts import artifact
-from viper.authoring import experiment, replicate, stage, variant
-from viper.outputs import output
+from viper.authoring import (
+    experiment,
+    replicate,
+    variant,
+)
 from viper.roles import DataRole
 
 from rico.commands.compute import GPU, run_study
-from rico.config import ControlProgramBankConfig
+from rico.plans.control_programs import control_program_stages
 from rico.plans.model_inputs import read_references, write_references
-from rico.stages.control_programs import control_program_bank, control_residuals
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
@@ -27,41 +29,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
     sources = {key: artifact(refs[key], root=root) for key in ("slim_atlas", "panel")}
     if any(value.data_role != DataRole.TRAIN for value in sources.values()):
         raise ValueError("Control fitting requires training inputs")
-    residuals = stage(
-        control_residuals,
-        stage_id="build_control_residuals",
-        inputs=sources,
-        outputs={
-            "residuals": output(
-                relative_path="control/residuals.npz", data_role=DataRole.TRAIN
-            ),
-            "metadata": output(
-                relative_path="control/residuals.json", data_role=DataRole.TRAIN
-            ),
-        },
-        input_roots="download",
-        reuse="verified",
-    )
-    bank = stage(
-        control_program_bank,
-        stage_id="build_control_program_bank",
-        config=ControlProgramBankConfig(),
-        inputs={
-            "residuals": residuals.outputs["residuals"],
-            "metadata": residuals.outputs["metadata"],
-            "panel": sources["panel"],
-        },
-        outputs={
-            "control_program_bank": output(
-                relative_path="control/bank.npz", data_role=DataRole.TRAIN
-            ),
-            "control_program_bank_metadata": output(
-                relative_path="control/bank.json", data_role=DataRole.TRAIN
-            ),
-        },
-        input_roots="download",
-        reuse="verified",
-    )
+    residuals, bank = control_program_stages(sources["slim_atlas"], sources["panel"])
     study = experiment(
         experiment_id="model_control_program_source_rebuild",
         variants=(

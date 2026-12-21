@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
 from viper.authoring import (
     ExperimentDraft,
+    StageDraft,
     StageInputDraft,
     experiment,
     replicate,
@@ -16,7 +18,14 @@ from viper.authoring import (
 from viper.outputs import OutputDraft, output
 from viper.roles import DataRole
 
-from rico.priors.interactions import CompressionConfig, CorumConfig, PpiUnionConfig
+from rico.priors.interactions import (
+    INTERACTION_SOURCES,
+    CompressionConfig,
+    CorumConfig,
+    PpiUnionConfig,
+    SourceIdentity,
+)
+from rico.priors.sources import load_prior_source_catalog
 from rico.stages.priors.interactions import corum, ppi_spectral, ppi_union
 
 
@@ -101,3 +110,45 @@ def declare_interaction_family_experiment(
         ),
         replicates=(replicate(seed=0),),
     )
+
+
+def interaction_stages(
+    root: Path, inputs: Mapping[str, StageInputDraft]
+) -> tuple[StageDraft, ...]:
+    """Bind provider byte identities to the protein graph and CORUM regressors."""
+    catalog = load_prior_source_catalog(root / "configs/priors/source_catalog.json")
+    providers = {source.source_id: source for source in catalog.sources}
+    identities = {}
+    for name in (*INTERACTION_SOURCES, "comppi_localizations", "corum"):
+        provider = providers[name]
+        if len(provider.files) != 1:
+            raise ValueError(f"{name} requires exactly one original provider file")
+        source = provider.files[0]
+        identities[name] = SourceIdentity(
+            input_name=name,
+            source_id=name,
+            bytes=source.bytes,
+            sha256=source.sha256,
+        )
+    study = declare_interaction_family_experiment(
+        InteractionSourceArtifacts(
+            gene_catalog=inputs["catalog"],
+            request_manifest=inputs["request_manifest"],
+            interaction_sources={
+                name: inputs[name]
+                for name in (*INTERACTION_SOURCES, "comppi_localizations")
+            },
+            corum_source=inputs["corum"],
+        ),
+        InteractionBuildConfigs(
+            union=PpiUnionConfig(
+                sources=tuple(
+                    identities[name]
+                    for name in (*INTERACTION_SOURCES, "comppi_localizations")
+                )
+            ),
+            spectral=CompressionConfig(),
+            corum=CorumConfig(source=identities["corum"]),
+        ),
+    )
+    return tuple(study.variants["canonical"].stages.values())

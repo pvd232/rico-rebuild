@@ -12,176 +12,196 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 from viper import execution
-from viper.artifact_values import Artifact, ArtifactPointer, StageArtifactRef
-from viper.authoring import ExperimentDraft, RunPlanDraft
-from viper.benchmark import _SavedInput
-from viper.references import BenchmarkFile
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.authoring import (
+    ComputationDraft,
+    StageDraft,
+    download,
+)
+from viper.execution.errors import RunAdmissionError
+from viper.http import HttpRequestSpec, HttpRetrievalPolicy
+from viper.outputs import output
+from viper.references import BenchmarkFile, PlanFile
 from viper.roles import DataRole
 
 from rico.commands import (
     model_pipeline,
     model_prediction,
     rebuild_models,
-    rebuild_response_sources,
     recover_model_sources,
 )
 from rico.commands.model_prediction import evaluate
+from rico.hashing import sha256_file
 from rico.plans.model_inputs import ModelName, read_references, write_references
-from tests.stage_inputs import LocalInput
 from tests.test_model_input_sources import archived_pointers
 from tests.test_model_repository_source import init_workspace
 
 
-class FixtureRuns:
-    """Build real VIPER plans with saved output references in place of downloads and fits."""
-
-    def __init__(self) -> None:
-        self.reference = archived_pointers("mil")["response_data"].run
-        self.captured: list[ExperimentDraft] = []
-        self.roles: dict[tuple[str, str], DataRole] = {}
-
-    def pointer(self, stage: str, name: str) -> ArtifactPointer:
-        return ArtifactPointer(
-            run=self.reference,
-            artifact=StageArtifactRef(stage_id=stage, artifact_name=name),
-        )
-
-    def recover(self, root: Path, group: str) -> Path:
-        path = root / "recovered" / f"{group}.json"
+def archive_fixtures(root: Path, groups: tuple[str, ...]) -> dict[str, StageDraft]:
+    """Replace only remote receipt lookups. VIPER still declares each download."""
+    archives = {}
+    for group in groups:
         pins = recover_model_sources.source_pins(root, group)
-        write_references(
-            path, {name: self.pointer("recover_rico_sources", name) for name in pins}
+        archives[group] = download(
+            stage_id="recover_" + group.replace("-", "_"),
+            inputs={
+                name: HttpRequestSpec.model_validate(
+                    dict(
+                        url=f"https://example.com/{name}",
+                        version="fixture",
+                        expected_body_bytes=1,
+                        expected_body_sha256="a" * 64,
+                    )
+                )
+                for name in pins
+            },
+            outputs={
+                name: output(relative_path=name, data_role=DataRole.TRAIN)
+                for name in pins
+            },
+            policy=HttpRetrievalPolicy(
+                allowed_schemes=frozenset({"https"}),
+                allowed_ports=frozenset({443}),
+                allowed_hosts=frozenset({"example.com"}),
+                max_redirects=0,
+                max_body_bytes=1,
+                timeout_seconds=60,
+            ),
         )
-        return path
-
-    def artifact(self, pointer: ArtifactPointer, *, root: Path) -> Artifact:
-        """Preserve the producer, output name and role when a consumer renames a file."""
-        ref = pointer.artifact
-        path = f"inputs/{ref.stage_id}/{ref.artifact_name}"
-        saved = _SavedInput(
-            run=pointer.run,
-            artifact=ref,
-            path=path,
-            data_role=self.roles.get((ref.stage_id, ref.artifact_name), DataRole.TRAIN),
-        )
-        return Artifact(saved, "fixture", LocalInput(root / path))
-
-    def execute(self, plan: RunPlanDraft, *, root: Path) -> SimpleNamespace:
-        self.captured.append(plan.experiment)
-        stages = plan.experiment.variants[plan.variant].stages
-        outputs = {}
-        for stage_id, stage in stages.items():
-            for name, output in stage.spec.outputs.items():
-                self.roles[stage_id, name] = output.data_role
-                outputs[name] = self.artifact(self.pointer(stage_id, name), root=root)
-        path = root / "experiments" / plan.experiment.experiment_id / "resolved.yaml"
-        return SimpleNamespace(
-            status="succeeded", path=path, reference=self.reference, outputs=outputs
-        )
+    return archives
 
 
-@pytest.mark.parametrize("refit", (False, True))
-def test_original_source_commands_connect_and_resume_without_training(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, refit: bool
-) -> None:
-    """Follow the prepared and refitted control banks through both dataset declarations."""
+@pytest.mark.parametrize("refit", [False, True])
+@pytest.mark.parametrize("model", ["both", "mil", "hopfield"])
+def test_native_graph(tmp_path: Path, model: str, refit: bool) -> None:
+    """Inspect the actual graph. Both assemblies share FIT stages and independent HOLD truth."""
     repository = Path(__file__).parents[1]
     shutil.copytree(repository / "configs", tmp_path / "configs")
     shutil.copyfile(repository / "uv.lock", tmp_path / "uv.lock")
-    runs = FixtureRuns()
-    captured = runs.captured
     init_workspace(tmp_path)
-    monkeypatch.setattr(recover_model_sources, "execute", runs.recover)
-    monkeypatch.setattr("rico.plans.model_inputs.artifact", runs.artifact)
-    monkeypatch.setattr(
-        "rico.commands.rebuild_control_programs.artifact", runs.artifact
+    completed = archived_pointers("mil")["response_data"].run
+    study = model_pipeline.TrainingStudy.model_validate_json(
+        (tmp_path / "configs/studies/paper.json").read_bytes(), extra="forbid"
     )
-    monkeypatch.setattr(rebuild_response_sources, "artifact", runs.artifact)
-    monkeypatch.setattr(execution, "run", runs.execute)
-    result = model_pipeline.run(tmp_path, "fixture_run", refit_control_programs=refit)
-    indexed = json.loads(result.read_bytes())
-    mil = read_references(Path(indexed["model_inputs"]["mil"]))
-    hopfield = read_references(Path(indexed["model_inputs"]["hopfield"]))
-    assert set(mil) == {
-        "response_data",
-        "dependency",
-        "cell_pool",
-        "manifest",
-        "tune_truth",
-        "catalog",
-        "benchmark_split",
-        "benchmark_truth",
-    }
-    assert mil["benchmark_truth"] == hopfield["benchmark_truth"]
-    graphs = {
-        experiment.experiment_id: next(iter(experiment.variants.values())).stages
-        for experiment in captured
-    }
-    assembly = graphs["model_mil_1703_source_rebuild"]["build_mil_dataset"].spec
-    correction = assembly.inputs["control_components"]
-    interactions = assembly.inputs["interaction_features"]
-    assert isinstance(correction, _SavedInput)
-    assert isinstance(interactions, _SavedInput)
-    assert correction.artifact.artifact_name == "zero"
-    assert interactions.artifact.stage_id == "fit_mil_interaction_identity"
-    string = graphs["model_mil_interaction_source_rebuild"]
-    assert (
-        string["build_string_interactions"].spec.inputs["aliases"]
-        == string["download_string_aliases"].outputs["source"]
-    )
-    assert "ppi_union" not in string["fit_mil_interaction_identity"].spec.inputs
-    control = graphs["model_control_no_joung_source_rebuild"]["fit_control_family"].spec
-    ppi = control.inputs["ppi_spectral"]
-    corum = control.inputs["corum"]
-    assert isinstance(ppi, _SavedInput) and isinstance(corum, _SavedInput)
-    assert ppi.artifact.stage_id == "compress_ppi_spectral"
-    assert corum.artifact.stage_id == "compress_corum"
-    assert ("model_control_program_source_rebuild" in graphs) == refit
-    membership = control.inputs["gene_annotations"]
-    assert isinstance(membership, _SavedInput)
-    assert membership.artifact.stage_id == "build_gene_annotations"
-    for name, stage_id in {
-        "depmap": "build_mil_depmap_relation",
-        "genept": "fit_mil_genept_identity",
-        "process": "build_mil_process_exposures",
-        "regulatory": "build_mil_regulatory_evidence",
-        "signed_edges": "build_mil_curated_regulation",
-        "unsigned_edges": "build_mil_curated_regulation",
-        "dictionary": "fit_hopfield_dictionary",
-    }.items():
-        value = assembly.inputs[name]
-        assert isinstance(value, _SavedInput)
-        assert value.artifact.stage_id == stage_id
-    truth = "build_benchmark_truth"
-    assert sum(truth in stages for stages in graphs.values()) == 1
-    assert truth not in graphs["model_hopfield_1703_source_rebuild"]
-    before = len(captured)
-    model_pipeline.run(
-        tmp_path, "fixture_run", resume=True, refit_control_programs=refit
-    )
-    assert len(captured) == before
-    assert "mil" not in indexed and "hopfield" not in indexed
-    if refit:
-        rebuild_response_sources.execute(
-            tmp_path,
-            source_inputs=Path(
-                "experiments/fixture_run/records/reconstruction/foundation/outputs.json"
+    with (
+        patch.object(
+            recover_model_sources, "archived_downloads", side_effect=archive_fixtures
+        ),
+        patch.object(
+            rebuild_models,
+            "freeze_run_plan",
+            return_value=SimpleNamespace(
+                reference=PlanFile.at(
+                    sha256="a" * 64, bytes=1, stored_at=completed.stored_at
+                )
             ),
-            partitions=Path("configs/inputs/model_partition.json"),
-            experiment_id="omitted_bank_fixture",
+        ) as freeze,
+        patch.object(rebuild_models, "execute_plan", return_value=completed) as execute,
+    ):
+        summary = model_pipeline.run(
+            tmp_path, "fixture", model, refit_control_programs=refit, study=study
         )
-        assert captured[-2].experiment_id == "model_control_program_source_rebuild"
-        assert captured[-1].experiment_id == "omitted_bank_fixture"
-    settings = tmp_path / "configs/inputs/model_partition.json"
-    changed = json.loads(settings.read_bytes())
-    changed["fit"] = list(reversed(changed["fit"]))
-    settings.write_text(json.dumps(changed))
-    before = len(captured)
-    with pytest.raises(ValueError, match="settings changed"):
+        graphs = freeze.call_args.args[0].experiment.variants["canonical"].stages
+        assert ("build_control_program_bank" in graphs) == refit
+        assert ("recover_control_programs" in graphs) != refit
+        assert ("build_mil_dataset" in graphs) == (model != "hopfield")
+        assert ("build_hopfield_dataset" in graphs) == (model != "mil")
+        assert ("fit_control_distribution" in graphs) == (model != "hopfield")
+        assert ("fit_mil_interaction_identity" in graphs) == (model != "hopfield")
+        assert "build_benchmark_truth" in graphs
+        for stage in graphs.values():
+            if isinstance(stage.spec, ComputationDraft):
+                assert all(
+                    getattr(getattr(v, "producer", None), "stage_id", None)
+                    != "build_benchmark_truth"
+                    for v in stage.spec.inputs.values()
+                )
+        if model != "hopfield":
+            mil = graphs["build_mil_dataset"].spec
+            assert isinstance(mil, ComputationDraft)
+            for name, producer in {
+                "control_components": "fit_control_shift_baselines",
+                "interaction_features": "fit_mil_interaction_identity",
+                "depmap": "build_mil_depmap_relation",
+                "genept": "fit_mil_genept_identity",
+                "process": "build_mil_process_exposures",
+                "regulatory": "build_mil_regulatory_evidence",
+                "signed_edges": "build_mil_curated_regulation",
+                "unsigned_edges": "build_mil_curated_regulation",
+                "dictionary": "fit_hopfield_dictionary",
+                "family": "fit_main_family",
+            }.items():
+                assert (
+                    mil.inputs[name]
+                    == graphs[producer].outputs[
+                        "zero"
+                        if name == "control_components"
+                        else getattr(mil.inputs[name], "output_name")
+                    ]
+                )
+            assert (
+                graphs["build_string_interactions"].spec.inputs["aliases"]
+                == graphs["download_string_aliases"].outputs["source"]
+            )
+        outputs = json.loads(summary.read_bytes())["model_inputs"]
+        assert set(outputs) == ({"mil", "hopfield"} if model == "both" else {model})
+        for name, path in outputs.items():
+            pins = read_references(Path(path))
+            assert pins["benchmark_truth"].artifact.stage_id == "build_benchmark_truth"
+            assert pins["catalog"].artifact.stage_id == f"build_{name}_dataset"
+            assert "benchmark_split" in pins
+            if name == "hopfield":
+                assert pins["split"] != pins["benchmark_split"]
+        assert not list((summary.parent / "records").rglob("outputs.json"))
         model_pipeline.run(
-            tmp_path, "fixture_run", resume=True, refit_control_programs=refit
+            tmp_path,
+            "fixture",
+            model,
+            resume=True,
+            refit_control_programs=refit,
+            study=study,
         )
-    assert len(captured) == before
+        freeze.assert_called_once()
+        assert execute.call_args.kwargs["resume"]
+        with pytest.raises(ValueError, match="settings changed"):
+            model_pipeline.run(
+                tmp_path,
+                "fixture",
+                model,
+                resume=True,
+                refit_control_programs=not refit,
+                study=study,
+            )
+
+
+def test_native_reconstruction_resume(tmp_path: Path) -> None:
+    """Reuse a successful run, retry failed attempts and never admit edited plan bytes."""
+    completed = archived_pointers("mil")["response_data"].run
+    path = tmp_path / completed.stored_at.path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"frozen")
+    ref = PlanFile.at(sha256=sha256_file(path), bytes=6, stored_at=completed.stored_at)
+    with (
+        patch.object(
+            execution, "run", return_value=SimpleNamespace(reference=completed)
+        ) as run,
+        patch.object(
+            execution, "retry", return_value=SimpleNamespace(reference=completed)
+        ) as retry,
+        patch.object(rebuild_models.runs, "resolve", return_value=completed) as resolve,
+    ):
+        assert rebuild_models.execute_plan(tmp_path, ref, resume=False) == completed
+        assert rebuild_models.execute_plan(tmp_path, ref, resume=True) == completed
+        retry.side_effect = RunAdmissionError(
+            "done", reason="successful_history", run_id="01M49ZW4M1H2RX8QM447KP45C7"
+        )
+        assert rebuild_models.execute_plan(tmp_path, ref, resume=True) == completed
+        resolve.assert_called_once()
+        path.write_bytes(b"replaced")
+        with pytest.raises(ValueError, match="plan changed"):
+            rebuild_models.execute_plan(tmp_path, ref, resume=True)
+        run.assert_called_once()
+        assert retry.call_count == 2
 
 
 def test_pipeline_rejects_unsafe_run_ids_before_source_execution(
@@ -206,24 +226,6 @@ def test_evaluation_observes_axis_mismatch_and_nonfinite_arrays(tmp_path: Path) 
     np.savez(prediction, prediction=[[float("nan"), 1]], target=[[1, 2]])
     with pytest.raises(ValueError, match="finite"):
         evaluate(prediction)
-
-
-def test_resume_preserves_completed_steps_after_downstream_failure(
-    tmp_path: Path,
-) -> None:
-    """An interrupted consumer cannot cause its successful producer to run again."""
-    result = tmp_path / "native.json"
-    result.write_text("{}")
-    producer = Mock(return_value=result)
-    failure = Mock(side_effect=RuntimeError("consumer interrupted"))
-    rebuild_models.step(tmp_path, "producer", {}, producer)
-    with pytest.raises(RuntimeError, match="interrupted"):
-        rebuild_models.step(tmp_path, "consumer", {}, failure)
-    rebuild_models.step(tmp_path, "producer", {}, producer)
-    rebuild_models.step(tmp_path, "consumer", {}, producer)
-    assert producer.call_count == 2
-    assert (tmp_path / "producer/outputs.json").exists()
-    assert (tmp_path / "consumer/outputs.json").exists()
 
 
 def test_training_resume_reuses_completed_seeds_and_ignores_mapping_order(
@@ -448,39 +450,6 @@ def test_partial_reconstruction_settings_preserve_study_defaults() -> None:
     assert cfg.projection.max_iterations == 1500
     assert cfg.dictionary.projection_ridge == 0.01
     assert cfg.dictionary.refit_scope == "fit_only"
-
-
-@pytest.mark.parametrize("model", ["mil", "hopfield"])
-def test_requested_model_owns_its_assembly(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: ModelName
-) -> None:
-    """A single-model build never invokes the other model to get HOLD truth."""
-    repository = Path(__file__).parents[1]
-    shutil.copytree(repository / "configs", tmp_path / "configs")
-    shutil.copyfile(repository / "uv.lock", tmp_path / "uv.lock")
-    init_workspace(tmp_path)
-    runs = FixtureRuns()
-    monkeypatch.setattr(recover_model_sources, "execute", runs.recover)
-    monkeypatch.setattr("rico.plans.model_inputs.artifact", runs.artifact)
-    monkeypatch.setattr(rebuild_response_sources, "artifact", runs.artifact)
-    monkeypatch.setattr(execution, "run", runs.execute)
-    summary = model_pipeline.run(tmp_path, "only", model)
-    outputs = json.loads(summary.read_bytes())["model_inputs"]
-    assert set(outputs) == {model}
-    stages = [
-        stage
-        for study in runs.captured
-        for variant in study.variants.values()
-        for stage in variant.stages
-    ]
-    assert stages.count("build_benchmark_truth") == 1
-    assert ("build_mil_dataset" in stages) == (model == "mil")
-    assert ("build_hopfield_dataset" in stages) == (model == "hopfield")
-    assert ("fit_mil_interaction_identity" in stages) == (model == "mil")
-    assert (
-        read_references(Path(outputs[model]))["benchmark_truth"].artifact.stage_id
-        == "build_benchmark_truth"
-    )
 
 
 def test_paper_study_reproduces_locked_tune_choices() -> None:

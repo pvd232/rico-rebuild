@@ -24,16 +24,19 @@ def declare_hopfield_source_pipeline(
     inputs: Mapping[str, StageInputDraft],
     *,
     rebuild_truth: bool = True,
+    zero_shift: bool = False,
 ) -> tuple[StageDraft, ...]:
     """Assemble inputs from the saved dictionary and isolate benchmark truth."""
     required = set(HOPFIELD_SOURCES)
+    if zero_shift:
+        required.remove("control_components")
     with_atlas = required | {"raw_atlas", "slim_atlas", "control_state"}
     if set(inputs) != with_atlas and (rebuild_truth or set(inputs) != required):
         raise ValueError("Hopfield source reconstruction input names differ")
     dataset = stage(
         source_dataset,
         stage_id="build_hopfield_dataset",
-        inputs={name: inputs[name] for name in HOPFIELD_SOURCES},
+        inputs={name: inputs[name] for name in HOPFIELD_SOURCES if name in required},
         outputs={
             name: artifact(f"dataset/{name}.{extension}", "validation")
             for name, extension in (

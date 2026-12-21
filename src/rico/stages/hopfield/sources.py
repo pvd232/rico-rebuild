@@ -46,12 +46,16 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
         context.input_file("partitions").read_bytes()
     )
     dictionary = load_tensor_file(context.input_file("dictionary"), device="cpu")
-    control = load_tensor_file(context.input_file("control_components"), device="cpu")
+    control = (
+        load_tensor_file(context.input_file("control_components"), device="cpu")
+        if "control_components" in context.inputs
+        else None
+    )
     if dictionary["perturbations"] != list(partitions.fit) or dictionary[
         "population_sha256"
     ] != file_sha256(context.input_file("population_responses")):
         raise ValueError("Hopfield dictionary belongs to another response population")
-    if control["perturbations"] != {
+    if control is not None and control["perturbations"] != {
         split: list(getattr(partitions, split)) for split in ("fit", "tune", "hold")
     }:
         raise ValueError("Hopfield control perturbation identities differ")
@@ -70,8 +74,18 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
     genes = len(dictionary["gene_ids"])
     if truth.shape != (len(partitions.fit + partitions.tune), genes):
         raise ValueError("Hopfield scoring truth dimensions differ")
+    # A zero correction requires only the split sizes and expression width.
+    # MIL still consumes the control predictor even with zero correction.
+    shifts = (
+        control["hopfield_shift"]
+        if control is not None
+        else {
+            split: values.new_zeros((len(getattr(partitions, split)), genes))
+            for split in ("fit", "tune", "hold")
+        }
+    )
     for split in ("fit", "tune", "hold"):
-        shift = control["hopfield_shift"][split]
+        shift = shifts[split]
         if (
             shift.shape != (len(getattr(partitions, split)), genes)
             or not torch.isfinite(shift).all()
@@ -85,7 +99,7 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
             "matched_fit": values,
             "values": values.clone(),
             "truth_fit": truth[: len(partitions.fit)],
-            "shift_fit": control["hopfield_shift"]["fit"],
+            "shift_fit": shifts["fit"],
         },
     )
     save_tensor_file(
@@ -95,8 +109,8 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
             "ids_tune": list(partitions.tune),
             "ids_hold": list(partitions.hold),
             "gene_ids": dictionary["gene_ids"],
-            "shift_tune": control["hopfield_shift"]["tune"],
-            "shift_hold": control["hopfield_shift"]["hold"],
+            "shift_tune": shifts["tune"],
+            "shift_hold": shifts["hold"],
         },
     )
     save_tensor_file(
