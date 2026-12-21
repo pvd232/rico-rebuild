@@ -1,0 +1,161 @@
+schema_version: 2
+experiment_id: ridge_family64_rr_e05_s123465
+factors: []
+variant_ids:
+- ridge_family64_rr_e05_s123465
+replicates:
+- - seed_123465
+  - 123465
+metrics:
+- schema_version: 2
+  signature:
+    version: metric/array/v1
+    names:
+    - predictions
+    positional_only: 0
+    keyword_only: []
+    optional: []
+    annotated: true
+  metric_id: pearson_delta
+  implementation:
+    path: src/rico/metrics/pearson_delta.py
+    symbol: saved_pearson_delta
+    sha256: aa0bb4933ad107cf2d1267efb260df87d792b5dbb8211343a74593b7c2fb8247
+    bytes: 1650
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: predictions
+    data_role: benchmark
+  comparator:
+    mode: exact
+    tolerance: 0.0
+- schema_version: 2
+  signature:
+    version: metric/array/v1
+    names:
+    - prediction
+    - target
+    positional_only: 0
+    keyword_only: []
+    optional: []
+    annotated: true
+  metric_id: reconstruction_mse
+  implementation:
+    path: src/rico/metrics/reconstruction_mse.py
+    symbol: reconstruction_mse
+    sha256: 8e114903c00568103ae156a42971c675517ada69499d02704f70c82c945977d9
+    bytes: 757
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null
+- schema_version: 2
+  signature:
+    version: metric/array/v1
+    names:
+    - coefficients
+    - response_basis
+    - matched_response
+    - gene_prediction
+    - gene_target
+    - reliability
+    - gene_mse_scale
+    - query
+    - teacher_keys
+    - retrieval_matrix
+    - full_queries
+    - reconstruction_target
+    - config
+    positional_only: 0
+    keyword_only:
+    - coefficients
+    - response_basis
+    - matched_response
+    - gene_prediction
+    - gene_target
+    - reliability
+    - gene_mse_scale
+    - query
+    - teacher_keys
+    - retrieval_matrix
+    - full_queries
+    - reconstruction_target
+    - config
+    optional:
+    - config
+    annotated: true
+  metric_id: shared_program_objective
+  implementation:
+    path: src/rico/metrics/mil/measurements.py
+    symbol: mil_objective
+    sha256: f942e1ce49851d5738b0e53c2ad44262bee741eb3307f1c82653eaf31d7139aa
+    bytes: 3483
+  config_type:
+    owner: workspace
+    path: src/rico/metrics/mil/measurements.py
+    symbol: MILObjectiveConfig
+    sha256: f942e1ce49851d5738b0e53c2ad44262bee741eb3307f1c82653eaf31d7139aa
+    bytes: 3483
+    definition_sha256: null
+    schema_sha256: null
+  config:
+    schema_version: 2
+    loss:
+      coefficient: 0.1
+      metric_regularization: 0.1
+      alignment: 1.0
+      reconstruction: 0.1
+      gene_correlation: 0.2
+      reconstruction_ridge: 0.01
+  mode: stateless
+  dependencies: []
+  comparator: null
+- schema_version: 2
+  signature:
+    version: metric/array/v1
+    names:
+    - predictions
+    - targets
+    positional_only: 0
+    keyword_only: []
+    optional: []
+    annotated: true
+  metric_id: tune_pearson_delta
+  implementation:
+    path: src/rico/metrics/pearson_delta.py
+    symbol: pearson_delta
+    sha256: aa0bb4933ad107cf2d1267efb260df87d792b5dbb8211343a74593b7c2fb8247
+    bytes: 1650
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null
