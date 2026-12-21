@@ -31,3 +31,27 @@ All 194 shared state tensors matched the corresponding RR checkpoint exactly for
 The learned annotation correction attained numerical rank eight on FIT in all three fits. Its root mean squared displacement was 0.002352, 0.002965 and 0.002735 across FIT coordinates, where the original coordinates have unit RMS. On TUNE the displacements were 0.001624, 0.001623 and 0.001535. This particular scaling barely changed the identity. The experiment cannot settle how a larger update, or a fully learned replacement for the response-supervised ridge, would perform.
 
 The noise calculation recovered a common control vector to within 1.15 × 10⁻⁷ across all 1,703 FIT perturbations and 239,844 cells. Mean estimated reliability fell from 0.7733 to 0.1313. Of the 1,703 donors, 857 hit the 0.05 floor. The new weight correlated 0.387 with the old weight and 0.532 with the number of cells. Renormalizing after multiplying by reliability preserves total residual mass. It redistributes that mass toward donors with better estimated signal, which can also favor larger groups. This comparison changes both the measurement space and the source cells used to estimate variability.
+
+## Results
+
+The residual reliability rule selected on Response64 TUNE improved both identities in every seed on both splits. It changes inference only. These are means of individual-model scores. No predictions were ensembled. The architecture and reliability comparisons were separate. We did not train or select a combination.
+
+| Model | TUNE | HOLD | HOLD change |
+|---|---:|---:|---:|
+| RR reference | 0.667253 | 0.629966 | — |
+| RR with residual reliability | 0.667906 | **0.630396** | +0.000430 |
+| CC reference | 0.663507 | 0.626572 | — |
+| CC with residual reliability | 0.664135 | **0.627072** | +0.000500 |
+| RC | 0.667137 | 0.629598 | −0.000368 |
+| CR | 0.664500 | 0.627086 | −0.002880 |
+| Complement | 0.666070 | 0.629034 | −0.000932 |
+| Affine graph gate | 0.666959 | 0.628942 | −0.001024 |
+| Rank-8 student correction | 0.667260 | 0.629967 | +0.000001 |
+
+Changes use RR as reference except for CC with residual reliability, which uses CC. The mean changes use unrounded scores. The residual rule improved 159/272 HOLD perturbations for RR and 158/272 for CC. Paired 95% bootstrap intervals were [0.000172, 0.000697] and [0.000248, 0.000761]. These use 20,000 resamples of perturbations after averaging paired changes over the three seeds. They describe this evaluation conditional on the fitted models and do not account for repeated exploration of the benchmark.
+
+Rank eight won the architecture comparison on TUNE by 0.000007. Its HOLD difference was about 0.0000015, with interval [−0.000005, 0.000008]. The corrected graph gate learned nonzero vectors in both layers in all seeds, with norms ranging from 0.207 to 0.286. Its HOLD difference was negative in two of three seeds. The primary identity explains more of the observed difference between RR and CC than the auxiliary control predictor in these four fits. Neither switch isolates a causal effect of the cell's original state.
+
+For the paper, retain the existing MIL architecture and report the inference rule as a separate improvement. Keep the original four-model table as a reference. Use the same rule on both MIL identities. The Hopfield entries remain unchanged.
+
+From the experiment directory, run `python graph_report.py` to regenerate [graph.json](graph.json) from the [score archive](archives/graph.zip). It includes the TUNE decision, per-perturbation scores, FIT reliability estimates, training histories, file digests and the inactive graph check. The three corrected graph bundles use the prefix `affine_` in the transfer hashes. The inactive runs use `graph_` in those hashes and live under `graph/inactive` in the archive. The reported graph scores use the corrected checkpoints in `results/graph_*`. Model weights remain private.
