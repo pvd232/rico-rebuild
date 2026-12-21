@@ -1,39 +1,13 @@
-"""Supervised two-step identity and the fixed off-basis correction for the MIL replay."""
+"""Off-basis donor residuals for ridge Family64."""
 
 from __future__ import annotations
-
-from collections.abc import Mapping
 
 import h5py
 import numpy as np
 import torch
-from torch import Tensor, nn
+from torch import Tensor
 
 from rico.files import FileSource, open_binary
-
-
-def scaled(features: Tensor, count: int) -> Tensor:
-    fit = features[:count]
-    return (features - fit.mean(0)) / fit.std(0, unbiased=False).clamp_min(1e-6)
-
-
-@torch.no_grad()
-def initialize(x: Tensor, target: Tensor) -> tuple[Tensor, Tensor]:
-    """Two updates from zero on centered FIT targets, then rescale for AdamW."""
-    n, width = len(target), x.shape[1]
-    x = x.double()
-    sd = x[:n].std(0, unbiased=False)
-    floor = (0.01 * sd.square().mean().sqrt()).clamp_min(1e-6)
-    x = (x - x[:n].mean(0)) / sd.clamp_min(floor)
-    x = x - x[:n].mean(0)
-    a = x[:n]
-    y = target.double()
-    y = y - y.mean(0)
-    rate = torch.linalg.eigvalsh(a @ a.T)[-1].reciprocal()
-    w = rate * (a.T @ y)
-    w = w + rate * (a.T @ (y - a @ w))
-    scale = (a @ w).std(0, unbiased=False).clamp_min(1e-6)
-    return (x / width**0.5).float(), (w * width**0.5 / scale).float()
 
 
 @torch.no_grad()
@@ -89,31 +63,17 @@ def residual_inputs(
     return bank.to(basis.dtype), (1 - noise / signal).clamp(0.05, 1).float()
 
 
-class SupervisedIdentity(nn.Module):
-    """Keep teacher and graph inputs fixed while learning one student map."""
-
-    def __init__(self, tensors: Mapping[str, Tensor], target: Tensor) -> None:
-        super().__init__()
-        self.weight = nn.Parameter(tensors["weight"].clone())
-        self.x = tensors["annotations"]
-        self.target = scaled(target.float(), len(target))
-        self.bank = tensors["bank"]
-        self.reliability = tensors["reliability"]
-
-    def coordinates(self) -> Tensor:
-        return scaled(self.x @ self.weight, len(self.target))
-
-    def penalty(self) -> Tensor:
-        return (
-            0.1 * (self.coordinates()[: len(self.target)] - self.target).square().mean()
-        )
-
-    def features(self, original: Tensor, offset: int) -> Tensor:
-        learned = self.coordinates()[offset : offset + len(original)]
-        return torch.cat((learned, original[:, learned.shape[1] :]), 1)
-
-    def correct(self, prediction: Tensor, weights: Tensor, *, adjusted: bool) -> Tensor:
-        if adjusted:
-            weights = weights * self.reliability
-            weights = weights / weights.sum(1, keepdim=True)
-        return prediction + 0.75 * (weights @ self.bank)
+def correct(
+    prediction: Tensor,
+    weights: Tensor,
+    residual: dict[str, Tensor] | None,
+    *,
+    adjusted: bool,
+) -> Tensor:
+    """Fit 0.75 times the residual jointly. Only final scoring reweights donors."""
+    if residual is None:
+        return prediction
+    if adjusted:
+        weights = weights * residual["reliability"]
+        weights = weights / weights.sum(1, keepdim=True)
+    return prediction + 0.75 * (weights @ residual["bank"])

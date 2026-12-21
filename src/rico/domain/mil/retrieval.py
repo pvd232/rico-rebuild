@@ -12,7 +12,6 @@ from torch.nn import functional as F
 from .decoder import FixedBasisDecoder
 from .graph_encoder import RegulatoryGraphEncoder
 from .programs import ProcessProgramEncoder
-from .response64 import SupervisedIdentity
 from .tensors import GraphDescriptor
 
 
@@ -25,7 +24,6 @@ class PriorWeightedDonorRetrieval(nn.Module):
 
     def __init__(self, core: RegulatoryGraphEncoder) -> None:
         super().__init__()
-        self.supervised: SupervisedIdentity | None = None
         self.core = core
         device = next(core.parameters()).device
         self.layout = layout = core.layout

@@ -305,6 +305,7 @@ class PreparedResponseData:
             memory=state["memory"],
             decoder=state["basis"],
             student_features=features,
+            off_basis=state.get("off_basis"),
             graph=graph,
             perts=self.perturbations,
         )

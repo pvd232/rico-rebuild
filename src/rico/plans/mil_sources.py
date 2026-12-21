@@ -31,7 +31,7 @@ SOURCE_FILES = frozenset(
 
 def declare_mil_source_pipeline(inputs: Mapping[str, StageInputDraft]) -> StageDraft:
     """Keep reconstructed tensors and their complete download ancestry in one assembly stage."""
-    extras = {"supervised_annotations", "supervised_atlas"}
+    extras = {"residual_atlas"}
     if set(inputs) not in (SOURCE_FILES, SOURCE_FILES | extras):
         raise ValueError("MIL source assembly input names differ")
     return stage(

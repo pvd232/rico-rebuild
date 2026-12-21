@@ -9,6 +9,7 @@ from torch.utils.checkpoint import checkpoint
 
 from .graph_neighborhoods import RegulatoryNeighborhoods
 from .inputs import ResponseEnvironment
+from .response64 import correct
 from .retrieval import PriorWeightedDonorRetrieval
 from .settings import TEMPERATURE_MULTIPLIER as TEMPERATURE_MULTIPLIER
 from .tensors import GraphDescriptor
@@ -88,11 +89,6 @@ def predict_split(
     gene_temperature_multiplier: float = TEMPERATURE_MULTIPLIER,
 ) -> torch.Tensor:
     model.eval()
-    queries = env.context["student_features"][split]
-    donors = env.context["student_features"]["fit"]
-    if model.supervised is not None:
-        queries = model.supervised.features(queries, env.offsets[split])
-        donors = model.supervised.features(donors, 0)
     if rows is None:
         rows = torch.arange(
             len(env.context["student_features"][split]), device=env.keys.device
@@ -104,14 +100,14 @@ def predict_split(
             basis = model.activity.gene_basis()
             predictions = []
             for ix in rows.split(128):
-                identity = queries[ix]
+                identity = env.context["student_features"][split][ix]
                 query = model.query(
                     identity, prepare(env.episodes, env.episodes.roots[split][ix])
                 )
                 coefficient, weights = model.retrieve(
                     query,
                     identity,
-                    donors,
+                    env.context["student_features"]["fit"],
                     env.keys,
                     env.context["memory"],
                     ix if split == "fit" else None,
@@ -120,11 +116,14 @@ def predict_split(
                     program_predict(model, coefficient, ix + env.offsets[split], basis)
                     + env.shifts[split][ix]
                 )
-                if model.supervised is not None:
-                    prediction = model.supervised.correct(
-                        prediction, weights, adjusted=adjust_residual
+                predictions.append(
+                    correct(
+                        prediction,
+                        weights,
+                        env.context.get("off_basis"),
+                        adjusted=adjust_residual,
                     )
-                predictions.append(prediction)
+                )
             return torch.cat(predictions)
     finally:
         model.log_temperature.copy_(saved)
