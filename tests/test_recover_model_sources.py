@@ -12,6 +12,8 @@ from rico.commands.recover_model_sources import (
     BUCKET,
     CachedReceipts,
     Record,
+    archived_downloads,
+    control_bank_file,
     object_url,
     recovery_stage,
     select_file,
@@ -173,3 +175,18 @@ def test_original_control_and_network_inputs_exclude_rebuilt_files() -> None:
         and "request_manifest" not in interactions
     )
     assert set(source_pins(ROOT, "regulation")) == {"dorothea", "collectri"}
+
+
+def test_control_programs_use_completed_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The downstream projection failure belongs to neither bank file."""
+    monkeypatch.setenv("RICO_DATA_TOKEN", "fixture")
+    stage = archived_downloads(ROOT, ("control-programs",))["control-programs"]
+    expected = {
+        "control_program_bank": "4432d031f609bfa6a5a6aa2d23194da26d1bbd83d3c7dc5106143a70469c2104",
+        "control_program_bank_metadata": "b856eee81ec91e767ddc88be41edb10aa84f4b05cb12f04f622e9f154c12833b",
+    }
+    assert set(stage.outputs) == set(expected)
+    for name, digest in expected.items():
+        request, result = control_bank_file(name)
+        assert request.expected_body_sha256 == digest
+        assert result.data_role == DataRole.TRAIN

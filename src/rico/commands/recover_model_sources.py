@@ -27,6 +27,7 @@ from viper.roles import DataRole
 from viper.serialization import parse_yaml_bytes
 from viper.storage import workflow
 
+from rico.artifacts import artifact_by_name
 from rico.plans.model_inputs import write_references
 
 BUCKET = "mantra-mlfg-prod-uscentral1-8e7a"
@@ -191,6 +192,28 @@ def source_pins(root: Path, group: str) -> dict[str, Record]:
     return {n: p for n, p in pins.items() if n not in excluded}
 
 
+def control_bank_file(name: str) -> tuple[HttpRequestSpec, OutputDraft]:
+    """Pin the original fitted programs and metadata by their file digests.
+
+    The bank finished before the later control-state projection failed.
+    The registry identifies the completed files independently of that run's
+    terminal status. VIPER checks each file's size and SHA-256 on download.
+    """
+    bank = artifact_by_name(name)
+    request = HttpRequestSpec(
+        url=HttpUrl(
+            bank.remote_uri.replace("gs://", "https://storage.googleapis.com/", 1)
+        ),
+        version=f"{bank.producer_run_id}/{bank.producer_stage}/{name}/{bank.sha256}",
+        expected_body_bytes=bank.bytes,
+        expected_body_sha256=bank.sha256,
+        credentials=CREDENTIAL,
+    )
+    return request, output(
+        relative_path=f"programs/{bank.path.name}", data_role=DataRole.TRAIN
+    )
+
+
 def recovery_stage(
     pins: dict[str, Record],
     fetch: Callable[[str], bytes],
@@ -199,6 +222,14 @@ def recovery_stage(
 ) -> StageDraft:
     """Pin the archived bytes and allow longer transfers for the 10 GB raw atlas."""
     selected = {n: select_file(p, fetch) for n, p in pins.items()}
+    return download_files(stage_id, selected)
+
+
+def download_files(
+    stage_id: str, selected: dict[str, tuple[HttpRequestSpec, OutputDraft]]
+) -> StageDraft:
+    """Allow downloads up to the size of the largest pinned file."""
+
     return download(
         stage_id=stage_id,
         inputs={n: request for n, (request, _) in selected.items()},
@@ -229,7 +260,18 @@ def archived_downloads(root: Path, groups: tuple[str, ...]) -> dict[str, StageDr
     ) as client:
         receipts = CachedReceipts(client)
         return {
-            group: recovery_stage(
+            group: download_files(
+                "recover_control_programs",
+                {
+                    name: control_bank_file(name)
+                    for name in (
+                        "control_program_bank",
+                        "control_program_bank_metadata",
+                    )
+                },
+            )
+            if group == "control-programs"
+            else recovery_stage(
                 source_pins(root, group),
                 receipts,
                 stage_id="recover_" + group.replace("-", "_")

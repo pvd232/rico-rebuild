@@ -1,9 +1,9 @@
 # Rebuild, train, predict and evaluate
 
-`rico.commands.model_pipeline` connects the existing reconstruction and model
-commands. It writes downstream manifests from each command's returned Viper
-references. Completed commands and training seeds are recorded immediately;
-`--resume` reuses those records instead of repeating their work.
+VIPER reconstructs both datasets in one plan. RICO records the trained
+checkpoint and the inputs required to predict each held-out perturbation.
+
+## Historical checkpoint checks
 
 The integration was tested with small fixtures and the current saved checkpoints
 and predictions on CPU. A subsequent fresh MIL run used the existing frozen
@@ -49,7 +49,7 @@ remove "fixed_mse_weight".
 An explicit study replaces the paper study. Start with a copy of the paper
 file for a paired ablation. The examples below use the underlying recipe defaults.
 
-To change just the control subtraction, save the following as
+For a global subtraction example with recipe defaults, save the following as
 `global.json` and run from the repository root.
 
 ```json
@@ -67,7 +67,7 @@ added to predictions. Global subtraction requires zero correction.
 
 | Study field | Scientific meaning |
 |---|---|
-| `reconstruction.transport.epsilon` | Entropy penalty for control matching. The default is 0.5. |
+| `reconstruction.transport.epsilon` | Entropy penalty for control matching. The paper uses 1.0. The recipe default is 0.5. |
 | `reconstruction.geometry.family_width` | Coordinates predicted from gene annotations, either 64 or 128. |
 | `reconstruction.family_penalty` | Ridge penalty on annotation coefficients. The default is 100000. |
 | `reconstruction.predictor.clusters` | Number of control states predicted for each perturbed gene. |
@@ -140,8 +140,10 @@ and MIL skips Hopfield dataset assembly. Both need the response dictionary.
 Source definitions live in [the catalogue](../configs/priors/source_catalog.json),
 [UniProt downloads](../configs/priors/uniprot_feature_sources.json), and the
 original-source reference manifests in [configs/inputs](../configs/inputs/).
-The reference manifests identify retained source downloads and the saved bank;
-no manual editing of downstream manifests is required.
+The [artifact registry](../src/rico/artifacts/registry.py) pins the saved control
+bank and metadata by URL, size and SHA-256. Their original run completed both
+files before failing during control-state projection. VIPER downloads and
+verifies the pair directly. The replay computes the projection again.
 
 To fit a new control-program bank as well, add `--refit-control-programs`.
 The response CLI also builds this bank when its `--source-artifacts` argument is
