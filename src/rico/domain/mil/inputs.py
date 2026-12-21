@@ -11,7 +11,9 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from rico.domain.mil.config import ResponseProxy
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
+from rico.domain.regulatory_response_graph import proxy_responses
 from rico.files import FileSource, open_binary
 
 from .serialization import load_tensor_file, tensor_sha256
@@ -86,14 +88,14 @@ class PreparedRegulatoryEpisodes(RegulatoryNeighborhoods):
             raise ValueError("Invalid prepared gene axis")
         if self.n != len(self.roots["fit"]) or self.values.shape != (self.n, 64):
             raise ValueError("Invalid FIT response observations")
-        self.ordinary_top = self.similarity.topk(17, dim=-1)
+        self.ordinary_top = self.similarity.topk(self.proxy.candidates, dim=-1)
         self.cache = {}
         self.fixed_descriptors = {}
 
     def hide(self, idx: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
         hidden = torch.zeros(self.n, dtype=torch.bool, device=idx.device)
         hidden[idx] = True
-        count = max(len(idx), math.ceil(0.2 * self.n))
+        count = max(len(idx), math.ceil(self.proxy.hidden_fraction * self.n))
         pool = torch.where(~hidden)[0]
         order = torch.randperm(len(pool), generator=generator, device=idx.device)
         hidden[pool[order[: count - len(idx)]]] = True
@@ -239,7 +241,16 @@ class PreparedResponseData:
         if geometry["graph_values_sha256"] != tensor_sha256(state["graph_values"]):
             raise ValueError("Compiled graph response observations differ")
         ep.similarity = geometry["similarity"]
-        ep.ordinary_top = ep.similarity.topk(17, dim=-1)
+        ep.proxy = (
+            ResponseProxy(
+                neighbors=state["proxy_settings"]["neighbors"],
+                temperature=state["proxy_settings"]["temperature"],
+                hidden_fraction=state["proxy_settings"]["hidden_fraction"],
+            )
+            if "proxy_settings" in state
+            else ResponseProxy()
+        )
+        ep.ordinary_top = ep.similarity.topk(ep.proxy.candidates, dim=-1)
         ep.values = state["graph_values"]
         ep.cache.clear()
         descriptors: dict[str, GraphDescriptor] = {}
@@ -259,21 +270,7 @@ class PreparedResponseData:
                 gp = torch.nonzero(nodes < ep.gene_count).flatten()
                 gn = nodes[gp]
                 qr = ep.row[roots][pack["owner"][gp]]
-                top = ep.ordinary_top
-                candidates, scores = top.indices[gn], top.values[gn]
-                valid = (candidates != qr[:, None]) | (qr[:, None] < 0)
-                position = torch.arange(17, device=nodes.device).expand_as(candidates)
-                select = (
-                    position.masked_fill(~valid, 18)
-                    .topk(16, largest=False, sorted=True)
-                    .indices
-                )
-                donors, logits = candidates.gather(1, select), scores.gather(1, select)
-                if bool(((donors == qr[:, None]) & (qr[:, None] >= 0)).any()):
-                    raise ValueError("Query response entered graph observations")
-                proxy = (
-                    (logits / 0.18).softmax(-1)[..., None] * ep.values[donors]
-                ).sum(1)
+                proxy = proxy_responses(ep.ordinary_top, gn, qr, ep.values, ep.proxy)
                 row = ep.row[gn]
                 observed = (row >= 0) & (row != qr)
                 seed = ep.values.new_zeros(len(nodes), ep.values.shape[1])

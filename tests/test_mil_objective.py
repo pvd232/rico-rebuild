@@ -7,6 +7,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
+from rico.domain.mil.settings import PredictorLoss
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.metrics.correlation import mil_row_correlation
 from rico.metrics.mil.measurements import mil_objective, recompute_mil_objective
@@ -180,3 +181,17 @@ def test_metric_tensor_mapping_crosses_isolated_module_boundary():
     ):
         with pytest.raises(TypeError, match="tensor-level"):
             recompute_mil_objective(cast(ObjectiveInputs, bad))
+
+
+def test_custom_loss_weights_and_ridge_apply_to_metric_recomputation() -> None:
+    batch = inputs(torch.float64)
+    settings = PredictorLoss(coefficient=0.0, reconstruction_ridge=0.3)
+    result = compute_objective(batch, settings)
+    assert result.terms["coefficient"].item() == 0.0
+    assert (
+        result.terms["reconstruction"].item()
+        != compute_objective(batch).terms["reconstruction"].item()
+    )
+    assert mil_objective(**vars(batch), settings=settings) == float(
+        result.total.detach()
+    )

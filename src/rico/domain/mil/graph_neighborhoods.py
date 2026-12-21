@@ -5,7 +5,11 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-from rico.domain.regulatory_response_graph import RELATIONS, RegulatoryEpisodes
+from rico.domain.regulatory_response_graph import (
+    RELATIONS,
+    RegulatoryEpisodes,
+    proxy_responses,
+)
 
 from .tensors import Edge, GraphDescriptor, GraphPack, PackedEdges, TensorTable
 
@@ -35,6 +39,16 @@ def pack_relation_edges(
     )
 
 
+def _upload(parts: list[np.ndarray], device: torch.device) -> TensorTable:
+    """Pack ragged rows with offsets for lookup by perturbed gene."""
+    lengths = np.asarray([len(x) for x in parts], np.int64)
+    offsets = np.r_[0, lengths.cumsum()]
+    return (
+        torch.as_tensor(np.concatenate(parts), device=device),
+        torch.as_tensor(offsets, device=device),
+    )
+
+
 class RegulatoryNeighborhoods(RegulatoryEpisodes):
     node_table: TensorTable
     first_table: TensorTable
@@ -61,23 +75,17 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         self.cache = {}
         device = self.values.device
 
-        def upload(parts: list[np.ndarray]) -> TensorTable:
-            lengths = np.asarray([len(x) for x in parts], np.int64)
-            offsets = np.r_[0, lengths.cumsum()]
-            return (
-                torch.as_tensor(np.concatenate(parts), device=device),
-                torch.as_tensor(offsets, device=device),
-            )
-
-        self.node_table = upload([p["nodes"] for p in self.plans])
-        self.first_table = upload([p["first"] for p in self.plans])
+        self.node_table = _upload([p["nodes"] for p in self.plans], device)
+        self.first_table = _upload([p["first"] for p in self.plans], device)
         self.root_table = torch.tensor([p["root"] for p in self.plans], device=device)
         self.edge_tables = []
         self.active_relations = []
         for layer in range(2):
             parts = [
                 [
-                    np.concatenate([p["edges"][layer][r][k] for r in range(12)])
+                    np.concatenate(
+                        [p["edges"][layer][r][k] for r in range(len(RELATIONS))]
+                    )
                     for p in self.plans
                 ]
                 for k in range(4)
@@ -86,17 +94,17 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
                 np.concatenate(
                     [
                         np.full(len(p["edges"][layer][r][0]), r, np.int64)
-                        for r in range(12)
+                        for r in range(len(RELATIONS))
                     ]
                 )
                 for p in self.plans
             ]
-            arrays = [upload(p) for p in parts + [relations]]
+            arrays = [_upload(p, device) for p in parts + [relations]]
             self.edge_tables.append((tuple(x[0] for x in arrays), arrays[0][1]))
             self.active_relations.append(
                 tuple(
                     any(len(p["edges"][layer][r][0]) for p in self.plans)
-                    for r in range(12)
+                    for r in range(len(RELATIONS))
                 )
             )
         self.fixed_descriptors: dict[str, GraphDescriptor] = {}
@@ -156,7 +164,9 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
             src = src + (node_offset if layer == 0 else first_offset)[eo]
             dst = dst + first_offset[eo] if layer == 0 else eo
             count = len(first) if layer == 0 else len(roots)
-            present = torch.zeros(12 * count, dtype=torch.bool, device=roots.device)
+            present = torch.zeros(
+                len(RELATIONS) * count, dtype=torch.bool, device=roots.device
+            )
             present[relation * count + dst] = True
             layers.append(
                 PackedEdges(
@@ -166,7 +176,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
                     relation=relation,
                     prior=prior,
                     log_prior=prior.log(),
-                    present=present.reshape(12, count).T,
+                    present=present.reshape(len(RELATIONS), count).T,
                     source_count=len(nodes) if layer == 0 else len(first),
                     target_count=count,
                     active=self.active_relations[layer],
@@ -176,24 +186,9 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         gp = torch.nonzero(nodes < self.gene_count).flatten()
         gn = nodes[gp]
         qr = self.row[roots][owner[gp]]
-        top = (
-            self.ordinary_top
-            if hidden is None
-            else self.similarity.masked_fill(hidden[None], -torch.inf).topk(17, dim=-1)
+        proxy = proxy_responses(
+            self.ranked_responses(hidden), gn, qr, values, self.proxy
         )
-        candidates, scores = top.indices[gn], top.values[gn]
-        valid = (candidates != qr[:, None]) | (qr[:, None] < 0)
-        position = torch.arange(17, device=roots.device).expand_as(candidates)
-        select = (
-            position.masked_fill(~valid, 18)
-            .topk(16, largest=False, sorted=True)
-            .indices
-        )
-        donors, logits = candidates.gather(1, select), scores.gather(1, select)
-        torch.ops.aten._assert_async.msg(
-            torch.isfinite(logits).all(), "Insufficient eligible donors"
-        )
-        proxy = ((logits / 0.18).softmax(-1)[..., None] * values[donors]).sum(1)
         row = self.row[gn]
         observed = (row >= 0) & (row != qr)
         if hidden is not None:
@@ -228,7 +223,7 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
                         e["prior"][e["relation"] == r],
                         e["pair"][e["relation"] == r],
                     )
-                    for r in range(12)
+                    for r in range(len(RELATIONS))
                 ]
                 for e in packed
             ]

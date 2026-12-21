@@ -4,8 +4,16 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, PositiveInt, model_validator
 from viper.config import EvalConfig, TrainConfig
+
+from rico.domain.mil.config import ResponseProxy
+from rico.domain.mil.settings import (
+    PredictorLoss,
+    PredictorUpdates,
+    TeacherUpdates,
+    TuneThresholds,
+)
 
 
 class MILTrainConfig(TrainConfig):
@@ -26,6 +34,10 @@ class MILTrainConfig(TrainConfig):
     )
     program_rank: Literal[32] = Field(
         default=32, description="Number of process activities in the supported decoder."
+    )
+    proxy: ResponseProxy = Field(
+        default_factory=ResponseProxy,
+        description="FIT neighbors used to estimate missing responses in the regulatory graph.",
     )
     propagation_depth: Literal[0] = 0
     initialization: Literal["response_only"] = "response_only"
@@ -50,6 +62,11 @@ class MILTrainConfig(TrainConfig):
         description="TUNE Pearson deficit relative to a reference pass.",
     )
     reference_curve: tuple[float, ...] = ()
+    predictor: PredictorUpdates = PredictorUpdates()
+    teacher: TeacherUpdates = TeacherUpdates()
+    teacher_refresh_epochs: PositiveInt = 1
+    loss: PredictorLoss = PredictorLoss()
+    thresholds: TuneThresholds = TuneThresholds()
     selection_metric: Literal["pearson_delta"] = "pearson_delta"
     selection_split: Literal["tune"] = "tune"
 
@@ -70,3 +87,4 @@ class CellTeacherConfig(TrainConfig):
 
     seed: int = 123464
     epochs: Literal[25] = 25
+    teacher: TeacherUpdates = TeacherUpdates()

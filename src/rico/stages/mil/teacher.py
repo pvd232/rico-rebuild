@@ -42,6 +42,7 @@ def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
     )
     recipe = TrainingRecipe(
         seed=context.config.seed,
+        teacher=context.config.teacher,
         teacher_initial_epochs=context.config.epochs,
     )
     checkpoint = initialize_teacher(
@@ -66,7 +67,9 @@ def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
             ),
             dataloader=DataLoaderResumeState(
                 configuration=DataLoaderConfiguration(workers=0),
-                state_dict=dict(completed_epoch=25, pool_seen=pool.seen),
+                state_dict=dict(
+                    completed_epoch=checkpoint["epochs"], pool_seen=pool.seen
+                ),
             ),
         ),
     )

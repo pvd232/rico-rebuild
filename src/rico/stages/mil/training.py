@@ -32,10 +32,11 @@ from rico.domain.mil.serialization import (
 )
 from rico.domain.mil.teacher import ResidentCellPool
 from rico.domain.mil.tensors import ProxyGeometry, TeacherCheckpoint
-from rico.domain.mil.training import TrainingRecipe
+from rico.domain.mil.training import PREDICTOR_NOISE_SEED, TrainingRecipe
 from rico.domain.mil.training import train as fit_model
 from rico.files import FileSource, open_binary
 from rico.metrics.mil.measurements import mil_objective
+from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.mil.components import apply_components
 from rico.stages.mil.config import MILTrainConfig
 
@@ -69,6 +70,13 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
     data = load_response_data(context.input_file("response_data"), manifest)
     state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
     state = apply_components(state, context)
+    proxy = context.config.proxy
+    proxy.check_batch(len(data.split_rows["fit"]), context.config.predictor.batch_size)
+    state["proxy_settings"] = dict(
+        neighbors=proxy.neighbors,
+        temperature=proxy.temperature,
+        hidden_fraction=proxy.hidden_fraction,
+    )
     pool = ResidentCellPool.from_payload(
         load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)
     )
@@ -87,6 +95,11 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
     recipe = TrainingRecipe(
         seed=context.config.seed,
+        predictor=context.config.predictor,
+        teacher=context.config.teacher,
+        teacher_refresh_epochs=context.config.teacher_refresh_epochs,
+        loss=context.config.loss,
+        thresholds=context.config.thresholds,
         predictor_passes=context.config.predictor_passes,
         teacher_initial_epochs=context.config.teacher_initial_epochs,
         program_rank=context.config.program_rank,
@@ -135,6 +148,7 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         progress=_report_epoch,
         teacher_checkpoint=teacher_checkpoint,
         log_loss=context.metrics[mil_objective].log,
+        log_selection=context.metrics[pearson_delta].log,
     )
     save_tensor_file(context.outputs["training_snapshot"], snapshot)
     resume = ResumeState(
@@ -156,7 +170,8 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
                 next_epoch=snapshot["completed_epoch"] + 1,
                 pool_seen=snapshot["pool_seen"],
                 seed=recipe.seed,
-                dropout_schedule_base=343434,
+                completed_teacher_epochs=snapshot["completed_teacher_epochs"],
+                dropout_schedule_base=PREDICTOR_NOISE_SEED,
             ),
         ),
     )

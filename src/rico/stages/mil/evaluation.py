@@ -7,7 +7,7 @@ import torch
 from viper.stages import StageContext, eval
 
 from rico.domain.mil.config import ModelConfig
-from rico.domain.mil.inference import predict_split
+from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
 from rico.domain.mil.model import construct_model
 from rico.domain.mil.serialization import file_sha256, load_tensor_file, seed_all
@@ -26,6 +26,7 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
         raise ValueError("Model and declared prepared inputs differ")
     seed_all(saved["seed"])
     env = data.environment(saved["dependency"])
+    multiplier = saved.get("gene_temperature_multiplier", TEMPERATURE_MULTIPLIER)
     model, _ = construct_model(
         data,
         env,
@@ -33,6 +34,7 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
         saved["program_rank"],
         saved["propagation_depth"],
         ModelConfig(**saved["architecture"]),
+        gene_temperature_multiplier=multiplier,
     )
     model.load_state_dict(saved["model"], strict=True)
     split = context.config.split
@@ -52,7 +54,13 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
         perts = np.asarray(data.perturbations[split]).astype(str)[rows]
         np.testing.assert_array_equal(selection["perts"].astype(str), perts)
     prediction = (
-        predict_split(model, env, split, torch.as_tensor(rows, device="cuda"))
+        predict_split(
+            model,
+            env,
+            split,
+            torch.as_tensor(rows, device="cuda"),
+            gene_temperature_multiplier=multiplier,
+        )
         .cpu()
         .numpy()
     )

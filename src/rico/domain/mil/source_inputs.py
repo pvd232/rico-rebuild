@@ -14,6 +14,7 @@ import torch
 from torch.nn import functional as F
 
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.config import ResponseProxy
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
 from rico.domain.mil.inputs import EPISODE_FIELDS, PreparedResponseData
 from rico.domain.mil.serialization import (
@@ -160,7 +161,7 @@ def _graph(
         similarity,
         roots,
         text_values,
-        similarity.topk(17, dim=-1),
+        similarity.topk(ResponseProxy().candidates, dim=-1),
         _adjacency(ppi_values, _regulatory_relations(inputs, labels, ids)),
     )
     return RegulatoryNeighborhoods(

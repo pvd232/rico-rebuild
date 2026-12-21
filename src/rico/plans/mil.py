@@ -22,7 +22,7 @@ from viper.roles import DataRole
 
 from rico.artifact_loaders.resume_state import load as load_resume
 from rico.metrics.mil.measurements import mil_objective
-from rico.metrics.pearson_delta import saved_pearson_delta
+from rico.metrics.pearson_delta import pearson_delta, saved_pearson_delta
 from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil import (
     ResponseEvalConfig,
@@ -108,7 +108,9 @@ def declare_training_pipeline(
         initialize_cell_teacher,
         stage_id="initialize_cell_teacher",
         config=CellTeacherConfig(
-            seed=config.seed, epochs=config.teacher_initial_epochs
+            seed=config.seed,
+            epochs=config.teacher_initial_epochs,
+            teacher=config.teacher,
         ),
         inputs={
             k: inputs[k]
@@ -143,6 +145,7 @@ def declare_training_pipeline(
         "proxy_geometry": geometry.outputs["geometry"],
     }
     loss = measure(mil_objective)
+    selection = measure(pearson_delta)
     training = stage(
         train_mil,
         stage_id="train_shared_program",
@@ -161,8 +164,8 @@ def declare_training_pipeline(
                 "training/tune_predictions.npz", "validation"
             ),
         },
-        computations=(loss,),
-        objective=min(loss),
+        computations=(loss, selection),
+        objective=max(selection),
         file_access="declared",
         input_roots="download",
         reuse="never",

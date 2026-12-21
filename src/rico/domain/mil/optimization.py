@@ -7,10 +7,12 @@ import torch
 from rico.domain.mil.spectral_constraints import evidence_maps, project_spectral_ball_
 
 from .retrieval import PriorWeightedDonorRetrieval
+from .settings import PredictorUpdates
 
 
 def optimizers(
     model: PriorWeightedDonorRetrieval,
+    settings: PredictorUpdates = PredictorUpdates(),
 ) -> tuple[torch.optim.AdamW, torch.optim.Adam]:
     context = [
         p
@@ -24,23 +26,20 @@ def optimizers(
             params=[
                 p for p in backbone if p.requires_grad and id(p) not in context_ids
             ],
-            lr=0.001,
-            weight_decay=0.0001,
-            multiplier=1.0,
+            weight_decay=settings.weight_decay,
+            lr=settings.learning_rate,
             role="backbone",
         ),
         dict(
             params=[model.matrix],
-            lr=0.0003,
             weight_decay=0.0,
-            multiplier=0.3,
+            lr=settings.learning_rate * settings.matrix_multiplier,
             role="backbone",
         ),
         dict(
             params=[model.log_temperature],
-            lr=0.0001,
             weight_decay=0.0,
-            multiplier=0.1,
+            lr=settings.learning_rate * settings.temperature_multiplier,
             role="backbone",
         ),
         dict(
@@ -50,26 +49,26 @@ def optimizers(
                 for n, p in model.shared_decoder.named_parameters()
                 if n not in ("activity_gain", "basis")
             ],
-            lr=0.001,
             weight_decay=0.0,
-            multiplier=1.0,
+            lr=settings.learning_rate,
             role="mechanism",
         ),
         dict(
-            params=context, lr=0.001, weight_decay=0.0, multiplier=1.0, role="context"
+            params=context, weight_decay=0.0, lr=settings.learning_rate, role="context"
         ),
     ]
     groups.append(
         dict(
             params=[model.log_family_interaction_ratio],
-            lr=0.03,
             weight_decay=0.0,
-            multiplier=30.0,
+            lr=settings.learning_rate * settings.interaction_multiplier,
             role="backbone",
         )
     )
     optimizer = torch.optim.AdamW(groups, fused=True)
-    gain_optimizer = torch.optim.Adam([model.shared_decoder.activity_gain], lr=0.05)
+    gain_optimizer = torch.optim.Adam(
+        [model.shared_decoder.activity_gain], lr=settings.gain_rate
+    )
     actual = [
         id(p)
         for opt in (optimizer, gain_optimizer)
@@ -81,6 +80,13 @@ def optimizers(
     }:
         raise ValueError("Optimizer coverage differs from trainable model parameters")
     return optimizer, gain_optimizer
+
+
+def schedule_rates(optimizer: torch.optim.Optimizer, factor: float) -> None:
+    """Apply the pass schedule to the initial rate, including after restoring Adam state."""
+    for group in optimizer.param_groups:
+        initial = group.setdefault("initial_lr", group["lr"])
+        group["lr"] = initial * factor
 
 
 def constrain(model: PriorWeightedDonorRetrieval) -> None:

@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+if TYPE_CHECKING:
+    from .inputs import FeatureLayout
 
 
 class RetrievalQuery(nn.Module):
@@ -37,13 +40,14 @@ class QueryBackbone(nn.Module):
 
     def __init__(
         self,
-        input_dim: int,
+        layout: FeatureLayout,
         *,
         latent_dim: int = 128,
         device: torch.device | str | None = None,
     ) -> None:
         super().__init__()
-        self.student = RetrievalQuery(input_dim, latent_dim=latent_dim).to(device)
+        self.layout = layout
+        self.student = RetrievalQuery(layout.identity, latent_dim=latent_dim).to(device)
         execution_device = next(self.student.parameters()).device
         devices: list[int] = (
             [execution_device.index or 0] if execution_device.type == "cuda" else []

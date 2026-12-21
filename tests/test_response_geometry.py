@@ -85,6 +85,9 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
     assert isinstance(wider.state["anchors"], torch.Tensor)
     assert wider.state["anchors"].shape == (len(fit), 96)
     assert wider.cell_values.shape == (520, 32)
+    graph = wider.state["graph_values"]
+    assert isinstance(graph, torch.Tensor) and graph.shape == (len(fit), 64)
+    assert not graph[:, 32:].count_nonzero()
     assert all(len(indices) == 1 for indices in wider.farthest.values())
     first, second = results
     for name, value in first.state.items():

@@ -223,19 +223,19 @@ class ResidentCellPool:
         self.seen = np.zeros(len(values), np.int32)
 
     def indices(
-        self, i: int, mode: Literal["all", "farthest192"], epoch: int = 0
+        self, i: int, mode: Literal["all", "farthest"], epoch: int = 0
     ) -> np.ndarray:
         start, stop = self.offsets[i : i + 2]
-        if mode == "farthest192" and stop - start > 192:
+        if mode == "farthest" and i in self.farthest:
             return self.farthest[i]
-        if mode not in ("all", "farthest192"):
+        if mode not in ("all", "farthest"):
             raise ValueError("Unsupported cell sampling mode: " + mode)
         return np.arange(start, stop)
 
     def view(
         self,
         idx: Sequence[int] | np.ndarray,
-        mode: Literal["all", "farthest192"],
+        mode: Literal["all", "farthest"],
         epoch: int = 0,
         track: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -255,7 +255,7 @@ class ResidentCellPool:
     def chunks(
         self,
         idx: Sequence[int] | np.ndarray,
-        mode: Literal["all", "farthest192"],
+        mode: Literal["all", "farthest"],
         epoch: int = 0,
     ) -> Iterator[np.ndarray]:
         # Split perturbations, never split a cell's attention context.
@@ -282,7 +282,7 @@ def cell_bank(
     model: CellResponseTeacher,
     fit: Mapping[str, torch.Tensor],
     pool: ResidentCellPool,
-    mode: Literal["all", "farthest192"],
+    mode: Literal["all", "farthest"],
 ) -> tuple[torch.Tensor, torch.Tensor]:
     keys: list[torch.Tensor] = []
     coeff: list[torch.Tensor] = []

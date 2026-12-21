@@ -14,7 +14,7 @@ import torch
 from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 from rico.domain.mil.config import ModelConfig
-from rico.domain.mil.inference import predict_split
+from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
 from rico.domain.mil.model import construct_model
 from rico.domain.mil.serialization import file_sha256, seed_all
@@ -35,6 +35,7 @@ def mil_prediction(
         raise ValueError("Model and declared prepared inputs differ")
     seed_all(saved["seed"])
     env = data.environment(saved["dependency"])
+    multiplier = saved.get("gene_temperature_multiplier", TEMPERATURE_MULTIPLIER)
     model, _ = construct_model(
         data,
         env,
@@ -42,10 +43,15 @@ def mil_prediction(
         saved["program_rank"],
         saved["propagation_depth"],
         ModelConfig(**saved["architecture"]),
+        gene_temperature_multiplier=multiplier,
     )
     model.load_state_dict(saved["model"], strict=True)
     return {
-        "prediction": predict_split(model, env, split).cpu().numpy(),
+        "prediction": predict_split(
+            model, env, split, gene_temperature_multiplier=multiplier
+        )
+        .cpu()
+        .numpy(),
         "perts": np.asarray(data.perturbations[split]).astype(str),
         "genes": np.asarray(data.gene_ids).astype(str),
     }

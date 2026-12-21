@@ -138,6 +138,7 @@ class JointResponseCore(nn.Module):
         chunk: int = 32,
     ) -> None:
         super().__init__()
+        self.layout = base.layout
         self.student = base.student
         self.graph_input = base.graph_input
         self.text_projection = base.text_projection

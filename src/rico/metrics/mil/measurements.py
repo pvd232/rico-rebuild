@@ -8,6 +8,7 @@ from dataclasses import fields
 import torch
 from viper.metrics import metric
 
+from rico.domain.mil.settings import PredictorLoss
 from rico.loss.mil.objective import (
     ObjectiveInputs,
     compute_objective,
@@ -29,6 +30,7 @@ def mil_objective(
     retrieval_matrix: torch.Tensor,
     full_queries: torch.Tensor,
     reconstruction_target: torch.Tensor,
+    settings: PredictorLoss = PredictorLoss(),
 ) -> float:
     """Recompute the MIL loss from the tensors used for one optimizer update.
 
@@ -50,12 +52,14 @@ def mil_objective(
             retrieval_matrix=retrieval_matrix,
             full_queries=full_queries,
             reconstruction_target=reconstruction_target,
-        )
+        ),
+        settings,
     )
 
 
 def recompute_mil_objective(
     batch: ObjectiveInputs | Mapping[str, torch.Tensor],
+    settings: PredictorLoss = PredictorLoss(),
 ) -> float:
     """Return the MIL predictor's training loss from the tensors for one update.
 
@@ -84,7 +88,7 @@ def recompute_mil_objective(
         )
 
     with torch.no_grad():
-        total = compute_objective(batch.detached()).total
+        total = compute_objective(batch.detached(), settings).total
 
     if not bool(torch.isfinite(total)):
         raise ValueError("Nonfinite predictor objective")

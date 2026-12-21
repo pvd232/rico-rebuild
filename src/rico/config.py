@@ -312,8 +312,18 @@ class ResponseGeometryConfig(ViperBuildConfig):
     basis_width: int = Field(default=128, gt=0)
     family_width: Literal[64, 128] = 64
     family_whiten: bool = True
-    cell_width: int = Field(default=64, gt=0)
-    anchor_width: int = Field(default=128, gt=0)
+    cell_width: int = Field(
+        default=64,
+        gt=0,
+        le=64,
+        description="Cell response coordinates carried by the 64-channel regulatory graph.",
+    )
+    anchor_width: int = Field(
+        default=128,
+        gt=0,
+        multiple_of=4,
+        description="Teacher key width shared across four attention heads.",
+    )
     farthest_cells: int = Field(
         default=192,
         gt=0,

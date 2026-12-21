@@ -24,14 +24,20 @@ def predict_control_state(context: StageContext[EmbedConfig]) -> None:
         "response_data", context.input_file("response_data"), manifest
     )
     state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
-    config = Ctrl19HoldoutConfig(
-        device="cuda", refit_scope="fit_only", clusters=state["control"]["fit"].shape[1]
-    )
-    model = _DistributionMLP(state["control_family"].shape[1], config).cuda()
     weights = {
         k.removeprefix("mlp."): torch.as_tensor(v, device="cuda")
         for k, v in state["control_model"].items()
     }
+    # Only linear layers have a matrix weight. LayerNorm uses a vector.
+    linear = [v for v in weights.values() if v.ndim == 2]
+    config = Ctrl19HoldoutConfig(
+        device="cuda",
+        refit_scope="fit_only",
+        clusters=state["control"]["fit"].shape[1],
+        hidden_width=weights["layers.0.weight"].shape[0],
+        hidden_depth=len(linear) - 1,
+    )
+    model = _DistributionMLP(state["control_family"].shape[1], config).cuda()
     model.load_state_dict(weights, strict=True)
     model.eval()
     with torch.no_grad():

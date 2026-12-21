@@ -16,6 +16,7 @@ from rico.domain.mil.graph_neighborhoods import (
     RegulatoryNeighborhoods,
     pack_relation_edges,
 )
+from rico.domain.mil.inputs import FeatureLayout
 from rico.domain.mil.query import QueryBackbone
 from rico.domain.mil.tensors import RegulatoryAssets
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
@@ -146,7 +147,7 @@ def test_vectorized_relation_outputs_and_gradients():
 
 
 def make_base() -> QueryBackbone:
-    backbone = QueryBackbone(input_dim=128)
+    backbone = QueryBackbone(FeatureLayout(64, 64))
     with torch.no_grad():
         backbone.graph_input.weight.normal_(0, 0.1)
         backbone.text_projection.weight.normal_(0, 0.1)

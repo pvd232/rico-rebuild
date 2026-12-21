@@ -1,4 +1,4 @@
-"""Construction and calibration of the current MIL model."""
+"""Initialize the MIL predictor and calibrate its response decoder."""
 
 from __future__ import annotations
 
@@ -14,11 +14,20 @@ from .config import ModelConfig
 from .context import configure_context
 from .decoder import FixedBasisDecoder
 from .graph_encoder import RegulatoryGraphEncoder
-from .inference import coefficient_query
+from .inference import TEMPERATURE_MULTIPLIER, coefficient_query
 from .inputs import PreparedResponseData, ResponseEnvironment
 from .programs import ProcessProgramEncoder, spectral
 from .query import QueryBackbone
 from .serialization import seed_all, state_sha256
+
+# Each replicate initializes the query backbone with a distinct seed.
+# Pair the monitored FIT subset and decoder draws across all seeds.
+BACKBONE_SEED_OFFSET = 23
+MONITOR_SEED = 142161
+DECODER_SEED = 771199
+INITIAL_REGULATORY_SHARE = 0.05
+PROGRAM_CALIBRATION_TARGET = 0.05
+ACTIVITY_RIDGE = 0.01
 
 
 @torch.no_grad()
@@ -26,7 +35,7 @@ def calibrate_program(
     model: PriorWeightedDonorRetrieval,
     coefficients: torch.Tensor,
     rows: torch.Tensor,
-    target: float = 0.05,
+    target: float = PROGRAM_CALIBRATION_TARGET,
 ) -> dict[str, float | list[float]]:
     head = model.shared_decoder
     activity = model.activity(rows)
@@ -68,6 +77,8 @@ def construct_model(
     program_rank: int = 32,
     propagation_depth: int = 0,
     architecture: ModelConfig | None = None,
+    *,
+    gene_temperature_multiplier: float = TEMPERATURE_MULTIPLIER,
 ) -> tuple[PriorWeightedDonorRetrieval, dict[str, object]]:
     """Fresh predictor with fixed response basis and explicit process readout."""
     device = env.context["decoder"].device
@@ -76,28 +87,32 @@ def construct_model(
     architecture.validate(program_rank)
     if program_rank > env.context["decoder"].shape[1]:
         raise ValueError("Program rank exceeds the fitted response basis")
-    seed_all(seed + 23)
-    base = QueryBackbone(
-        env.layout.identity, latent_dim=env.keys.shape[1], device=device
-    )
+    seed_all(seed + BACKBONE_SEED_OFFSET)
+    base = QueryBackbone(env.layout, latent_dim=env.keys.shape[1], device=device)
     with torch.no_grad():
         cast(nn.Linear, base.student.body[0]).weight[:, env.layout.family :].div_(
             data.interaction_scalar
         )
     core = RegulatoryGraphEncoder(
-        base, env.episodes, seed, "regulatory", 64, 0.05, cis_gate="learned"
+        base,
+        env.episodes,
+        seed,
+        "regulatory",
+        64,
+        INITIAL_REGULATORY_SHARE,
+        cis_gate="learned",
     )
-    model = PriorWeightedDonorRetrieval(core, env.layout)
+    model = PriorWeightedDonorRetrieval(core)
     configure_context(core, architecture.ag_context)
     monitor = torch.randperm(
         len(env.keys),
         device=device,
-        generator=torch.Generator(device=device).manual_seed(142161),
+        generator=torch.Generator(device=device).manual_seed(MONITOR_SEED),
     )[:128]
     model.eval()
     with torch.random.fork_rng(devices=rng_devices):
-        torch.manual_seed(771199)
-        torch.cuda.manual_seed(771199)
+        torch.manual_seed(DECODER_SEED)
+        torch.cuda.manual_seed(DECODER_SEED)
         model.shared_decoder = FixedBasisDecoder(
             env.context["decoder"], architecture.program_fields
         )
@@ -110,7 +125,9 @@ def construct_model(
             fallback=architecture.process_fallback,
         )
     with torch.no_grad():
-        coefficients = coefficient_query(model, env, monitor)
+        coefficients = coefficient_query(
+            model, env, monitor, gene_temperature_multiplier=gene_temperature_multiplier
+        )
         initialization = model.shared_decoder.initialize(coefficients)
         program = model.activity
         basis = model.shared_decoder.basis[:, :program_rank]
@@ -119,7 +136,7 @@ def construct_model(
         target = (env.targets["fit"].float() @ basis).to(activity.dtype)
         chol = torch.linalg.cholesky(
             activity @ activity.T
-            + 0.01 * len(activity) * torch.eye(len(activity), device=device)
+            + ACTIVITY_RIDGE * len(activity) * torch.eye(len(activity), device=device)
         )
         u = activity.T @ torch.cholesky_solve(target, chol)
         program.U.copy_(u / spectral(u).clamp_min(1e-12))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ceil, isfinite
 
 
 @dataclass(frozen=True)
@@ -31,3 +32,41 @@ class ModelConfig:
             raise ValueError("Invalid program rank or regulatory context")
         if self != ModelConfig(ag_context=self.ag_context):
             raise ValueError("Only the current MIL architecture is supported")
+
+
+@dataclass(frozen=True)
+class ResponseProxy:
+    """Estimate missing gene responses from nearby FIT perturbations.
+
+    Neighbors are ranked by Family cosine similarity. The softmax temperature
+    sets their relative weight. During training, hide at least the stated
+    fraction of FIT perturbations, including every query in the minibatch.
+    """
+
+    neighbors: int = 16
+    temperature: float = 0.18
+    hidden_fraction: float = 0.2
+
+    def __post_init__(self) -> None:
+        """Ensure that the weighted average has eligible inputs."""
+        if (
+            self.neighbors < 1
+            or self.temperature <= 0
+            or not isfinite(self.temperature)
+        ):
+            raise ValueError("Proxy count and temperature must be positive")
+        if not 0 <= self.hidden_fraction < 1:
+            raise ValueError("Hidden fraction must be in [0, 1)")
+
+    def check_batch(self, fit_rows: int, batch_size: int) -> None:
+        """A masked batch must retain enough measured neighbors for every gene."""
+        hidden = max(batch_size, ceil(self.hidden_fraction * fit_rows))
+        if fit_rows - hidden < self.neighbors:
+            raise ValueError(
+                "Too few visible FIT responses for the requested proxy neighbors"
+            )
+
+    @property
+    def candidates(self) -> int:
+        """Reserve an extra match in case the query itself ranks in the top k."""
+        return self.neighbors + 1

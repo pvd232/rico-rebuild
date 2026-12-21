@@ -210,8 +210,12 @@ def build_response_geometry(
         "anchor_target": anchor,
         "anchor_frame": anchor_frame,
         "anchors": F.normalize(anchor, dim=1),
-        "graph_values": (target - target.mean(0))
-        / target.std(0, unbiased=False).clamp_min(1e-6),
+        # Only the graph shares its 64 channels with GenePT. Keep cell bags
+        # at their fitted width for the attention teacher.
+        "graph_values": F.pad(
+            (target - target.mean(0)) / target.std(0, unbiased=False).clamp_min(1e-6),
+            (0, 64 - target.shape[1]),
+        ),
         "memory_mean": memory.mean(0),
         "memory_std": memory.std(0, unbiased=False).clamp_min(1e-6),
         "cell_mean": mean,
