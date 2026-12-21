@@ -27,6 +27,9 @@ def main() -> None:
     check_prior(prior)
     x = annotations(prior)
     x = (x / x.shape[1] ** 0.5).float()
+    # Features constant in FIT have zero centered training input. A graph
+    # that visits other roots can still send gradients to their parameters.
+    inactive = x[:FIT].abs().amax(0) == 0
     results = {}
     for arm in ARMS[1:]:
         for seed in range(123464, 123467):
@@ -38,11 +41,23 @@ def main() -> None:
             ck = torch.load(path, map_location="cuda", weights_only=True)
             assert ck["seed"] == seed
             before = ck["dependency"]["family"]
-            after = normalize(x @ ck["model"]["step_weight"])
+            w = ck["model"]["step_weight"]
+            after = normalize(x @ w)
+            removed = w.clone()
+            removed[inactive] = 0
+            restricted = normalize(x @ removed)
+            d = after[FIT:1785] - restricted[FIT:1785]
+            active = w.abs().amax(1) > 0
             a, b = nearest(before), nearest(after)
             common = (a[:, :, None] == b[:, None, :]).any(2).sum().item()
             results[name] = dict(
                 model=sha,
+                constant_fit=int(inactive.sum()),
+                nonzero_weights_on_constant=int((active & inactive).sum()),
+                tune_rms_removed=float(d.square().mean().sqrt()),
+                restricted_tune_rms=float(
+                    (restricted[FIT:1785] - before[FIT:1785]).square().mean().sqrt()
+                ),
                 top1=int((a[:, 0] == b[:, 0]).sum()),
                 shared=int(common),
                 overlap=common / (82 * 16),

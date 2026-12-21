@@ -45,3 +45,20 @@ python -m arm.step_neighbors
 The [scorer](step_score.py) reconstructs a separate library per variant and verifies the patch hashes, teacher and student training flags, input identities, shared minibatch and donor masks over common epochs, earliest TUNE maximum and checkpoint digest. It checks the original TUNE predictions before applying the inference-only residual weights. The weights modify the 0.75 residual branch only. The HOLD command verifies the TUNE lock and bound files before loading targets.
 
 [Gradient norms](step_gradients.json) come from the first minibatch of epoch two, before clipping. Each trainable encoder had a finite nonzero gradient. The same check passed for all six dynamic similarity tensors and all three additional reconstruction heads. [The neighborhood diagnostic](step_neighbors.py) compares the initial and final top 16 candidate lists on TUNE using annotation features only. Donor retrieval also depends on the learned graph and teacher keys, so these lists describe a different quantity from the final retrieval distribution.
+
+## Why did the dynamic graph change so much?
+
+We ran a [feature diagnostic](step_neighbors.json) after checkpoint selection. Of 6,766 annotation columns, 403 are identically zero once centered on FIT. They carry no gradient through a FIT-only linear projection. All 403 had zero weight in every learned and supervised checkpoint. All 403 acquired nonzero weights in every proxy and clean checkpoint.
+
+The dynamic graph is transductive. FIT neighborhoods can include unlabeled TUNE and HOLD nodes. Updating their proxy weights from a FIT objective lets their annotation features influence training. The standard deviation floor also magnifies variation in columns constant on FIT. This path uses annotations and FIT donor values. HOLD outcomes stayed on the scoring host.
+
+For each selected checkpoint, zero the 403 weight rows in a copy of the matrix and recompute the annotation coordinates. The table compares the root mean square change relative to initialization on 82 TUNE rows before and after the diagnostic. Overlap describes the unmodified checkpoint relative to initialization. All entries average three seeds.
+
+| Arm | TUNE RMS | RMS with rows zeroed | Top-16 overlap |
+|---|---:|---:|---:|
+| Learned | 0.0458 | 0.0458 | 95.33% |
+| Supervised | 0.0778 | 0.0778 | 91.90% |
+| Proxy | 0.5681 | 0.0325 | 78.23% |
+| Clean | 0.5506 | 0.0324 | 77.79% |
+
+This identifies a source of coordinate drift. It does not establish the effect on prediction. No rescoring or reselection used the modified weights. A follow-up can freeze the 403 rows at zero from initialization while retaining every annotation column. Independently, the clean arm changed the coefficient-loss multiplier from 12.6672 to 267.5270, a factor of 21.12. Match the effective scale in a separate contrast to isolate the effect of the auxiliary losses.
