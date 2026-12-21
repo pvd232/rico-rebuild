@@ -64,3 +64,24 @@ In a post hoc timing check, the three direct fits reproduced the first nine epoc
 These were direct exploratory runs outside VIPER. The [trainer](final_fit.py) prepared a separate source tree for each fit. From the prepared workspace with these scripts installed as `arm`, save the FIT array from `work/targets_R.npz` as `final/control_fit.npy`. The trainer checks its digest. For each arm and seed run `python -m arm.final_fit work final/${arm}_${seed} "$seed" "$arm"` and write `sha256sum model.pt >model.sha` from that fit directory. On the original scoring host run `python -m arm.final_score` with the earlier step scores and joint histories in place. For each Hopfield seed run `python -m arm.final_hop "$seed"` with the prior Hopfield histories, policies and inputs. Each Hopfield fit keeps its own earlier epoch and donor policy.
 
 The [scorer](final_score.py) checks input identities, training streams, the 403 zero rows, the frozen maps, target sources, native TUNE predictions and weight digests. The [Hopfield runner](final_hop.py) reloads each fit before scoring. We verified the private copies of 24 MIL and six Hopfield models against the score records. The [archive](archives/final.zip) contains per-perturbation scores, histories, specifications and hashes. Its SHA-256 is `d99b5d8b6ce6a7705ee9cc2dc431ccf7bcf1bb47569a0a614a388c06ef190cc5`. Weights remain outside Git. Run `python final_report.py` from this directory with NumPy to reproduce [the full paired results](final.json) from the archives.
+
+## Post hoc check of the identity gap
+
+The [geometry diagnostic](final_geometry.py) measures the initial identities and compares the two frozen MIL models. Reproduce the [measurements](final_geometry.json) on the scoring host with `python -m arm.final_geometry`. We explored eight descriptors after scoring. These observations use the same benchmark queries throughout.
+
+Control64 beat Response64 in every seed for 22 of 82 TUNE and 61 of 272 HOLD perturbations. Response64 did so for 37 and 125. The correlation of the mean per-perturbation Control64 advantage with the earlier Control64 versus Response64 gap was 0.921 on TUNE and 0.899 on HOLD. This is repeatability on the same queries across training recipes.
+
+A practical question is whether an observable feature can predict the advantage. Among queries whose closest FIT donor had higher cosine similarity under Control64, its mean advantage was +0.00131 on TUNE (43 queries) and −0.00386 on HOLD (164 queries using CUDA). One HOLD comparison differed from zero by +2.22e−16 on CUDA and −1.11e−16 on CPU. Treating it as tied gives 163 queries and −0.00388. These are subgroup means. Neither that statistic nor the relative coordinate norm reliably identified a subgroup benefiting from Control64 across splits. We did not train a router or combine model predictions.
+
+### One remaining simplification
+
+Let X be the centered, FIT-scaled annotation matrix and Y the centered FIT targets. For a query row x the first gradient step from zero gives a feature vector proportional to `x @ (X_fit.T @ Y)`. Standardizing each output over FIT cancels the common positive step size when the variance floor is inactive. This replaces the spectral norm calculation and second update for the identity with a cross-product. The map remains supervised, with the same response or control targets. Training rows contribute to their own map in both versions.
+
+| Identity | Split | Mean cosine with two steps | Same nearest FIT donor | Shared fraction of top 16 |
+|---|---|---:|---:|---:|
+| Response64 | TUNE | 0.997968 | 74/82 | 0.950457 |
+| Response64 | HOLD | 0.997991 | 253/272 | 0.948759 |
+| Control64 | TUNE | 0.997972 | 75/82 | 0.947408 |
+| Control64 | HOLD | 0.997847 | 246/272 | 0.927849 |
+
+These are cosine neighbors of the inputs. The learned retrieval network can assign different weights. A single paired experiment could substitute this frozen map for the two-step map in teacher, student and proxy initialization. Keep the process initialization, all other training settings, seeds and epoch nine unchanged. This diagnostic alone provides no scores for a retrained one-step model.
