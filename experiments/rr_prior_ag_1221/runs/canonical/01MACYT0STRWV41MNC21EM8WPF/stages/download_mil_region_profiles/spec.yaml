@@ -1,0 +1,44 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/rr_prior_ag_1221/runs/canonical/01MACYT0STRWV41MNC21EM8WPF/artifacts/download_mil_region_profiles/source/sources/region_profiles
+    relative_path: sources/region_profiles
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/sources/sha256/7c1b0d232fa92c8212f42785e5303c74a2ac849f13f1be69d6196fd307b4f8bf/region_profiles.npz
+    headers: {}
+    version: Original MIL regulatory source; 2026-09-30
+    expected_body_sha256: 7c1b0d232fa92c8212f42785e5303c74a2ac849f13f1be69d6196fd307b4f8bf
+    expected_body_bytes: 176602033
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - storage.googleapis.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 4
+  max_body_bytes: 176602033
+  timeout_seconds: 1800.0

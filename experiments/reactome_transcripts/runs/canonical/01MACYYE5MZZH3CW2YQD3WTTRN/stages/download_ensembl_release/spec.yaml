@@ -1,0 +1,36 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  release:
+    kind: file
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/artifacts/download_ensembl_release/release/release.json
+    relative_path: release.json
+    loader: null
+    data_role: train
+inputs:
+  release:
+    kind: http
+    method: GET
+    url: https://rest.ensembl.org/info/data?content-type=application/json
+    headers: {}
+    version: current
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - rest.ensembl.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 17179869184
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

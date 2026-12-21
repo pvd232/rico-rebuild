@@ -1,0 +1,38 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_reactome_01macynjfv2f1py1dbtmj7kpfe/runs/baseline/01MACYNJFV2F1PY1DBTMJ7KPFE/artifacts/download_reactome/source/reactome
+    relative_path: reactome
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://download.reactome.org/97/biopax.zip
+    headers: {}
+    version: reactome97_biopax.zip
+    expected_body_sha256: efedb0f6bd9fb788056d9f8ac1d5916b5efc25fbcd03606c618a051c46e7a4d7
+    expected_body_bytes: 173989993
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - download.reactome.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 173989993
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

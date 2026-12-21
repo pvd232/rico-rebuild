@@ -1,0 +1,36 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_dorothea_omnipath_01macynj0jte9b31ymff6ndavm/runs/baseline/01MACYNJ0JTE9B31YMFF6NDAVM/artifacts/download_dorothea_omnipath/source/dorothea_human_signed.tsv
+    relative_path: dorothea_human_signed.tsv
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://omnipathdb.org/interactions?datasets=dorothea&dorothea_levels=A%2CB%2CC&fields=dorothea_level%2Cis_stimulation%2Cis_inhibition&genesymbols=1&format=tsv
+    headers: {}
+    version: publisher-current
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - omnipathdb.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 17179869184
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

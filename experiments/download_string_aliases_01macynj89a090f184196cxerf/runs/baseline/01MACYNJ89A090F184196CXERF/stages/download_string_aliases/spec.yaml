@@ -1,0 +1,38 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_string_aliases_01macynj89a090f184196cxerf/runs/baseline/01MACYNJ89A090F184196CXERF/artifacts/download_string_aliases/source/9606.protein.aliases.v12.0.txt.gz
+    relative_path: 9606.protein.aliases.v12.0.txt.gz
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://stringdb-downloads.org/download/protein.aliases.v12.0/9606.protein.aliases.v12.0.txt.gz
+    headers: {}
+    version: '12.0'
+    expected_body_sha256: b65f730b993ed0c1bd72edf4565d3d425db42861101b29699704810e8f125680
+    expected_body_bytes: 19777800
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - stringdb-downloads.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 19777800
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

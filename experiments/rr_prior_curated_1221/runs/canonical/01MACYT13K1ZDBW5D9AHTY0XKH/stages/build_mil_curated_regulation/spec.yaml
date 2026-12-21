@@ -1,0 +1,78 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  unsigned_edges:
+    kind: file
+    path: experiments/rr_prior_curated_1221/runs/canonical/01MACYT13K1ZDBW5D9AHTY0XKH/artifacts/build_mil_curated_regulation/unsigned_edges/priors/unsigned_edges.json
+    relative_path: priors/unsigned_edges.json
+    loader: null
+    data_role: train
+  signed_edges:
+    kind: file
+    path: experiments/rr_prior_curated_1221/runs/canonical/01MACYT13K1ZDBW5D9AHTY0XKH/artifacts/build_mil_curated_regulation/signed_edges/priors/signed_edges.json
+    relative_path: priors/signed_edges.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/priors/curated_regulation.py
+  symbol: curated_regulation
+  sha256: 627057b5193e3f27804e29801820128aa709eea8ae063dc7cf62f828618ee8ca
+  bytes: 1200
+  dependencies:
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 853fc2d94ebc19d8e6f8a93b34ff73396e66f3a151863050621079c5626e6880
+    bytes: 13514
+    path: src/rico/priors/curated_regulation.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  dorothea:
+    kind: stored
+    pointer:
+      sha256: 5542c16bb63e2ab8b3eb3a6e562e5a881dbf23d3b1698db54067c44aa9613e11
+      bytes: 563
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: ebc08abbaf276fd385fbf4f480733cf4c9f095819e27590ba40ef9fcbfbeb38e
+        path: .viper/pointers/8c06983b4e71acef586de2445fd82fe5832d20705630550aa7919c95d80d0666/download_dorothea_omnipath/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/source/dorothea_human_signed.tsv
+    data_role: train
+    materialization: attempt_workspace
+  collectri:
+    kind: stored
+    pointer:
+      sha256: 4d75c394f6afc08fbadff8f0981e48f55e4ca674dc99222f3fa5244a7192153e
+      bytes: 547
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 6cf70c03922a8488e76d50366a41b1c1d3a2e436951cbc4bce57827bc18bfec6
+        path: .viper/pointers/8b0c6c79d20b3211a5ee555add6af17e5afb12bdd30f4ac8b90b4ba726a20b1d/download_collectri/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/source/collectri_human_interaction_evidence.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2

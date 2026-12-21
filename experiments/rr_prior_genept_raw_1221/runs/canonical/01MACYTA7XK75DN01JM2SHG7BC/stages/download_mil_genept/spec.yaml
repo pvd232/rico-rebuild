@@ -1,0 +1,36 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/rr_prior_genept_raw_1221/runs/canonical/01MACYTA7XK75DN01JM2SHG7BC/artifacts/download_mil_genept/source/sources/genept
+    relative_path: sources/genept
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://zenodo.org/api/records/10030426/files/data_embedding.zip/content
+    headers: {}
+    version: '10030426'
+    expected_body_sha256: 3f4b1971c1fc80875a699244cf467cd414b1b8883620726da55ef8c28603a20d
+    expected_body_bytes: 221991269
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - zenodo.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 4
+  max_body_bytes: 221991269
+  timeout_seconds: 1800.0

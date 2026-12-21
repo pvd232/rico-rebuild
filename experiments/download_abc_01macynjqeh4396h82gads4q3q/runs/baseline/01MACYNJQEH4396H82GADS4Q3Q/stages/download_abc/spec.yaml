@@ -1,0 +1,38 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_abc_01macynjqeh4396h82gads4q3q/runs/baseline/01MACYNJQEH4396H82GADS4Q3Q/artifacts/download_abc/source/abc
+    relative_path: abc
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://www.encodeproject.org/files/ENCFF431MXT/@@download/ENCFF431MXT.bed.gz
+    headers: {}
+    version: Original MIL regulatory source; 2026-09-30
+    expected_body_sha256: 66344129e5a30b9c1e3630cc3e98ee8f4cd7165cf294cce5f20897d65c9223fa
+    expected_body_bytes: 3796100
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - www.encodeproject.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 3796100
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

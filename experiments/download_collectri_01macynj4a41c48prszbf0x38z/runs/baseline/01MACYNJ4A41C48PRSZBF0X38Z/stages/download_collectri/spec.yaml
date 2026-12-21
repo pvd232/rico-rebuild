@@ -1,0 +1,36 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_collectri_01macynj4a41c48prszbf0x38z/runs/baseline/01MACYNJ4A41C48PRSZBF0X38Z/artifacts/download_collectri/source/collectri_human_interaction_evidence.json
+    relative_path: collectri_human_interaction_evidence.json
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://omnipathdb.org/interactions?datasets=collectri&genesymbols=1&fields=sources%2Creferences%2Ccuration_effort%2Cevidences&format=json
+    headers: {}
+    version: publisher-current
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - omnipathdb.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 17179869184
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

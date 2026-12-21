@@ -1,0 +1,81 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: succeeded
+started_at: '2026-12-21T18:48:42.395360Z'
+completed_at: '2026-12-21T18:49:00.346643Z'
+resolved_stages:
+- stage_id: download_ensembl_parents
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 3c881636b3e4386eeb88a86c6678603e6c39e7c44e1691eb1ac13c0ac1154ee3
+  resolved_spec:
+    sha256: 3a7e58cf7bc04d08d90419ca6bac365aae00547519b83562ac3760c162d76d46
+    bytes: 12217
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/stages/download_ensembl_parents/resolved.yaml
+- stage_id: download_ensembl_release
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 1815481855b09edaae75242df69acd6f95cab0a1030917e583461fda42e829e0
+  resolved_spec:
+    sha256: 8f008a133e11197f75f32d66c94d162e89cd5f3eec6d1785fc717dd7d88c5637
+    bytes: 6865
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/stages/download_ensembl_release/resolved.yaml
+- stage_id: build_transcript_parents
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 37523a730c88f15ee4cc615cfdf7cc749d59256252f25fad76c0dfc60e918219
+  resolved_spec:
+    sha256: 619293a5ba73ed7a3c46d4f754f92c1de4db9dc0f0578bf4a476ea4a56346752
+    bytes: 17338
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/stages/build_transcript_parents/resolved.yaml
+invocations:
+- sha256: 7b00d79a9897162ba8f10d78e0c1c3b04058b4c8bf7538541b60ee72f94d64bb
+  bytes: 1738
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: bec50077f3fd07f93c5ac1c5e1c50dde4670796bc3bacf466050eca08fa11487
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/attempts/1/invocations/build_transcript_parents.yaml
+  kind: stage_invocation
+journal:
+  sha256: fdda1d55f546695f8aff76aa7ace539890d35fda0ecda291a3318f840f61dd9e
+  bytes: 2258
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 0fcd4fe36eb7da9def5e4924d731c88772e9012d113f3338b568ec25929e77e1
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 0fcd4fe36eb7da9def5e4924d731c88772e9012d113f3338b568ec25929e77e1
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/attempts/1/logs/build_transcript_parents.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 0fcd4fe36eb7da9def5e4924d731c88772e9012d113f3338b568ec25929e77e1
+    path: experiments/reactome_transcripts/runs/canonical/01MACYYE5MZZH3CW2YQD3WTTRN/attempts/1/logs/build_transcript_parents.stdout.log
+failure: null

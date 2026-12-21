@@ -1,0 +1,38 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_mitocarta_01macynjkjhdrmxh8m3qr214da/runs/baseline/01MACYNJKJHDRMXH8M3QR214DA/artifacts/download_mitocarta/source/mitocarta
+    relative_path: mitocarta
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://personal.broadinstitute.org/scalvo/MitoCarta3.0/Human.MitoPathways3.0.gmx
+    headers: {}
+    version: Human.MitoPathways3.0.gmx
+    expected_body_sha256: fef0f6e4bc9231ec4a33fa02f6f1ae998e438735e5ece94e3efbdc7728b92dff
+    expected_body_bytes: 100153
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - personal.broadinstitute.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 100153
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

@@ -1,0 +1,38 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_ccre_01macynjvbbdsc40vzjt9fx842/runs/baseline/01MACYNJVBBDSC40VZJT9FX842/artifacts/download_ccre/source/ccre
+    relative_path: ccre
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://www.encodeproject.org/files/ENCFF286VQG/@@download/ENCFF286VQG.bed.gz
+    headers: {}
+    version: Original MIL regulatory source; 2026-09-30
+    expected_body_sha256: f72211065ed101e9998a39676295c1e96e1abd2c21aed2025dc6e3a8100c01e0
+    expected_body_bytes: 32698783
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - www.encodeproject.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 32698783
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

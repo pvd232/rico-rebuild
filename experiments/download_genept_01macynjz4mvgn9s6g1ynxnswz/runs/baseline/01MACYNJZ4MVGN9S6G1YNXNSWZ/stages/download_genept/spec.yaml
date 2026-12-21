@@ -1,0 +1,38 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/download_genept_01macynjz4mvgn9s6g1ynxnswz/runs/baseline/01MACYNJZ4MVGN9S6G1YNXNSWZ/artifacts/download_genept/source/genept
+    relative_path: genept
+    loader: null
+    data_role: train
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://zenodo.org/records/10030426/files/data_embedding.zip?download=1
+    headers: {}
+    version: '10030426'
+    expected_body_sha256: 3f4b1971c1fc80875a699244cf467cd414b1b8883620726da55ef8c28603a20d
+    expected_body_bytes: 221991269
+    credentials: null
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - zenodo.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 221991269
+  timeout_seconds: 21600.0
+  allow_https_cross_origin_redirects: true
+  inactivity_timeout_seconds: 60

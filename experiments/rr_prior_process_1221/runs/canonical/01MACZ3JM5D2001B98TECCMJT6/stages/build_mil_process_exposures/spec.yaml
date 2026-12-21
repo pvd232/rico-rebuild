@@ -1,0 +1,185 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  graph:
+    kind: file
+    path: experiments/rr_prior_process_1221/runs/canonical/01MACZ3JM5D2001B98TECCMJT6/artifacts/build_mil_process_exposures/graph/priors/process_exposures.npz
+    relative_path: priors/process_exposures.npz
+    loader: null
+    data_role: train
+  metadata:
+    kind: file
+    path: experiments/rr_prior_process_1221/runs/canonical/01MACZ3JM5D2001B98TECCMJT6/artifacts/build_mil_process_exposures/metadata/priors/process_exposures.json
+    relative_path: priors/process_exposures.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/priors/process_exposures.py
+  symbol: process_exposures
+  sha256: 2d06d58fafb641bee5f587ef25854ba8a8de7bdd61a0239072dfacee94511c92
+  bytes: 1002
+  dependencies:
+  - sha256: e43b0e8ceba67c125afb7ea2d62a3b6c3482a9118a5c9d411675127300e19bd1
+    bytes: 44750
+    path: src/rico/domain/control_programs.py
+  - sha256: 163d4dbe596f819c0c407aa4b645d33582870234524063a907adaf943a3c5242
+    bytes: 23272
+    path: src/rico/domain/control_state.py
+  - sha256: 7765619d77bbb2556e678e3e83a17d93b7eddb0fd9c9ee0f85da0b7400816c2b
+    bytes: 26406
+    path: src/rico/domain/identifiers.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 699edbce5570cb23b0da24a03ebdd2cdf617c6022c389dfbcaf7a9a608d5131a
+    bytes: 4593
+    path: src/rico/identifiers.py
+  - sha256: 16646210d06ffd3ace7c20d8a856b9baf174f48399174613f24ee08b27ae0242
+    bytes: 22270
+    path: src/rico/priors/interactions.py
+  - sha256: 81632dfdd47473e735a15eeb23b6f155e96d9e9b9c927f3db937a9a59c792d9a
+    bytes: 10046
+    path: src/rico/priors/process_exposures.py
+  - sha256: 1aa2b6469f1d690959a32e552ad89876de0ee72941836075362ebc926dfd8bff
+    bytes: 40091
+    path: tools/build_process_activity_graph.py
+  - sha256: 13112b16336801e3916585f5a276f05a290d26a7f9679fd91f764ce8349724fb
+    bytes: 17408
+    path: tools/compile_directed_process_graph.py
+  - sha256: 9576af162a5810abf94571b18e7025dace7f0c7d88b50ae5f8b67e285e13d64c
+    bytes: 13223
+    path: tools/compile_process_interventions.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  catalog:
+    kind: stored
+    pointer:
+      sha256: b831e561828e9ee53d267fca10167143b7e5e1f30bc7df0eb4fa6bb9c9b46d78
+      bytes: 539
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: cc21cfa0a0611d70a5795564f9b47579cd458d287f63b38d9eeb919a84e31a32
+        path: .viper/pointers/4912213c9a0a9efc051fd3be3388ee142a8fe46206ed29cdb2205156a03fa794/build_k562_gene_catalog/gene_catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/gene_catalog/gene_catalog.json
+    data_role: train
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 9ce130a2acd1a48b2983c331195d036314e4a2589936c3946bfa386f34ebde2a
+      bytes: 542
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: eb18f638d2dc895cf6628fa4472e91db8c55f2cf72fe033e4bbde13ff1d5c268
+        path: .viper/pointers/51ce55db01efff6e4d9be2a9b6eaa285a85cc0af221985fef733f786244660ec/build_perturbation_splits/perturbation_splits.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/perturbation_splits/splits/perturbations.json
+    data_role: train
+    materialization: attempt_workspace
+  hgnc:
+    kind: stored
+    pointer:
+      sha256: e96afb9d2e03580e5736e049a8b6726eab1a73c8c8517cda5f21b1a9d9b4185a
+      bytes: 536
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 071374701f132b78bac56f9c582fdf3161f6683b82ff57b4a5e6c08eb1b59f0e
+        path: .viper/pointers/c3acedd4e7c927ede3d5c96be333ecdbad4c47d52860d24c488d4bf24dd4bbaf/download_hgnc/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/source/hgnc_complete_set.json
+    data_role: train
+    materialization: attempt_workspace
+  corum:
+    kind: stored
+    pointer:
+      sha256: 09cb8bca4d0b933300f6231c191221246379f017593e9554cc50b67d113a5396
+      bytes: 528
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 1552f68195bf62e8a8245e4ef6296e71984b0bc29e8178ff86b923306b4ed39b
+        path: .viper/pointers/cb85b5bdd3234eb9ec41fa24e75411d20c7260e8b22486a32eb55b792e357da5/recover_interactions/corum.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/corum/corum/allComplexes.xml.normalized.gz
+    data_role: train
+    materialization: attempt_workspace
+  reactome:
+    kind: stored
+    pointer:
+      sha256: f194d23b47aaef677e67f00ef10eff41ad1ae901042c7c1c71b90415b5fe08f9
+      bytes: 544
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 77d06f0990086067d9e6736ed619b8f19c07bd34a026f255e47522cfec2f8752
+        path: .viper/pointers/c9d196a797ad9ac91d00447983a187486379cd32b62e7c344b585d21c35c0f52/download_reactome/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/source/reactome
+    data_role: train
+    materialization: attempt_workspace
+  mitocarta:
+    kind: stored
+    pointer:
+      sha256: 69a52df5f7381dcaaead37216f6ca44d63b145f3496cc32e7b5ab582f8b3e73d
+      bytes: 547
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 43a338c7f15f2aada2cae1fa7fc45e5839c0e99c1180cd0084c20e63e4972fb6
+        path: .viper/pointers/31131bf883e3fa0977e09ba6239362a3ff322b98926bfc2086b455a91fcde3c5/download_mitocarta/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/source/mitocarta
+    data_role: train
+    materialization: attempt_workspace
+  transcripts:
+    kind: stored
+    pointer:
+      sha256: c143d0a289f890c8f0b5d6b6ecb04b6a90423862b83f95c0b9bb2e7079ecf5b2
+      bytes: 533
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 8932e038d25be4b81912e1161566b49c4ef2c23e4f88c7e3d03755b72384264b
+        path: .viper/pointers/10baad0c0888cfa0870f88e72c9af7b2655f51e94c0b52a31fa6508c5316849c/build_transcript_parents/transcripts.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/transcripts/ensembl_transcript_parents.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
