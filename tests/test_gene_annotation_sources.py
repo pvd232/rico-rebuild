@@ -104,3 +104,17 @@ def test_source_annotations_reject_duplicate_source_identities() -> None:
     row = _row("P00001", ())
     with pytest.raises(ValueError, match="UniProt source repeats"):
         GeneAnnotations.from_sources(_catalog(), _hgnc(), {}, (row, row), {})
+
+
+def test_perturbation_order_does_not_change_gene_membership() -> None:
+    """HGNC IDs recover the same annotations after the catalog rows move."""
+    catalog = _catalog()
+    permuted = GeneCatalog(genes=catalog.genes[3:] + catalog.genes[:3])
+    accessions = {"HGNC:1": ("P00001",)}
+    rows = (_row("P00001", ("Kinase",)),)
+    first = GeneAnnotations.from_sources(catalog, _hgnc(), accessions, rows, {})
+    second = GeneAnnotations.from_sources(permuted, _hgnc(), accessions, rows, {})
+    assert first.columns == second.columns
+    assert not np.array_equal(first.matrix, second.matrix)
+    ids = [gene.hgnc_id for gene in catalog.genes]
+    np.testing.assert_array_equal(first.matrix, second.rows_for(ids))

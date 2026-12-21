@@ -5,18 +5,17 @@ from __future__ import annotations
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,
-    StageDraftOutputRef,
+    StageInputDraft,
     download,
     experiment,
     replicate,
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
-from viper.outputs import StageOutputs, output
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_path
 from rico.config import Aria2Config, CellQcConfig, SlimAtlasConfig
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
 from rico.stages.atlas import select_cells, slim_atlas
@@ -52,14 +51,13 @@ K562_GWPS_POLICY = HttpRetrievalPolicy(
 def declare_atlas_download() -> StageDraft:
     """Declare the verified retrieval of the pinned raw K562 atlas."""
     raw_atlas = output(
-        path="K562_essential_raw_singlecell_01.h5ad",
-        loader=load_path,
-        data_role="training",
+        relative_path="K562_essential_raw_singlecell_01.h5ad",
+        data_role=DataRole.TRAIN,
     )
     return download(
         stage_id="download_k562_gwps",
         inputs={"raw_atlas": K562_GWPS_REQUEST},
-        outputs=StageOutputs.model_validate({"raw_atlas": raw_atlas}),
+        outputs={"raw_atlas": raw_atlas},
         policy=K562_GWPS_POLICY,
         http=CustomHttpDraft(
             implementation=transfer_with_aria2,
@@ -70,7 +68,7 @@ def declare_atlas_download() -> StageDraft:
 
 
 def declare_atlas_build_pipeline(
-    raw_atlas: RunArtifactDraft | StageDraftOutputRef,
+    raw_atlas: StageInputDraft,
 ) -> dict[str, StageDraft]:
     """Declare one QC mask and one canonical slim atlas from verified raw bytes."""
     quality_control = stage(
@@ -78,15 +76,12 @@ def declare_atlas_build_pipeline(
         stage_id="select_cells",
         config=CellQcConfig(),
         inputs={"raw_atlas": raw_atlas},
-        outputs=StageOutputs.model_validate(
-            {
-                "cell_qc": output(
-                    path="cell_qc.json",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "cell_qc": output(
+                relative_path="cell_qc.json",
+                data_role=DataRole.TRAIN,
+            )
+        },
         input_roots="download",
     )
     slim = _declare_slim_atlas_stage(
@@ -101,8 +96,8 @@ def declare_atlas_build_pipeline(
 
 def _declare_slim_atlas_stage(
     *,
-    raw_atlas: RunArtifactDraft | StageDraftOutputRef,
-    cell_qc: RunArtifactDraft | StageDraftOutputRef,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
 ) -> StageDraft:
     """Build the canonical slim atlas from one already-selected cell set."""
     return stage(
@@ -113,15 +108,12 @@ def _declare_slim_atlas_stage(
             "raw_atlas": raw_atlas,
             "cell_qc": cell_qc,
         },
-        outputs=StageOutputs.model_validate(
-            {
-                "slim_atlas": output(
-                    path="K562_essential_slim_log1p.h5ad",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "slim_atlas": output(
+                relative_path="K562_essential_slim_log1p.h5ad",
+                data_role=DataRole.TRAIN,
+            )
+        },
         input_roots="download",
     )
 
@@ -168,7 +160,7 @@ def declare_atlas_experiment() -> ExperimentDraft:
     )
 
 
-def declare_atlas_build_experiment(raw_atlas: RunArtifactDraft) -> ExperimentDraft:
+def declare_atlas_build_experiment(raw_atlas: StageInputDraft) -> ExperimentDraft:
     """Declare the QC and slim build from one completed acquisition run."""
     stages = declare_atlas_build_pipeline(raw_atlas)
     slim = stages["build_slim_atlas"]
@@ -187,8 +179,8 @@ def declare_atlas_build_experiment(raw_atlas: RunArtifactDraft) -> ExperimentDra
 
 def declare_slim_atlas_materialization_experiment(
     *,
-    raw_atlas: RunArtifactDraft,
-    cell_qc: RunArtifactDraft,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
 ) -> ExperimentDraft:
     """Materialize the canonical slim atlas from an accepted QC artifact."""
     slim = _declare_slim_atlas_stage(raw_atlas=raw_atlas, cell_qc=cell_qc)

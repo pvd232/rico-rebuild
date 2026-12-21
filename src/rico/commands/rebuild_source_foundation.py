@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import plan, run_artifact
-from viper.benchmark import RunArtifactDraft
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.artifacts import artifact
+from viper.authoring import plan
+from viper.roles import DataRole
 
-from rico.commands.prior_source import build_environment
+from rico.plans.model_inputs import write_references
 from rico.plans.source_foundation import declare_source_foundation_experiment
-from rico.repository import git_source_environment
+from rico.repository import git_source_environment, read_git_source
 
 
 def execute(
@@ -26,39 +26,40 @@ def execute(
 ) -> Path:
     """Execute source preparation and publish references to its completed outputs."""
     root = root.resolve()
-    source, environment = build_environment(root)
+    source = read_git_source(root)
+    pointer = None
+    atlas = None
+    if raw_atlas is not None:
+        pointer = ArtifactPointer.model_validate_json((root / raw_atlas).read_bytes())
+        atlas = artifact(pointer, root=root)
+        if atlas.data_role != DataRole.TRAIN or atlas.name != "raw_atlas":
+            raise ValueError("Expected the raw K562 training atlas")
     study = declare_source_foundation_experiment(
         experiment_id,
         source_catalog=root / source_catalog,
         uniprot_pins=root / uniprot_pins,
-        raw_atlas=(
-            RunArtifactDraft.model_validate_json((root / raw_atlas).read_bytes())
-            if raw_atlas is not None
-            else None
-        ),
+        raw_atlas=atlas,
     )
     with git_source_environment(source):
         result = execution.run(
-            plan(experiment=study, source=source, env=environment),
-            repository_root=root,
+            plan(experiment=study, source=source, compute="cpu"), root=root
         )
     if result.status != "succeeded":
-        failure = result.latest_attempt.failure
-        detail = failure.message if failure is not None else result.status
-        raise RuntimeError(
-            f"Original-source foundation failed: {detail}; {result.path}"
+        raise RuntimeError(f"K562 source preparation failed: {result.path}")
+    outputs = {
+        f"{stage_id}/{name}": ArtifactPointer(
+            run=result.reference,
+            artifact=StageArtifactRef(stage_id=stage_id, artifact_name=name),
         )
-    outputs = {}
-    for stage_id, stage in study.variants["canonical"].stages.items():
-        for name, specification in stage.spec.outputs.items():
-            outputs[f"{stage_id}/{name}"] = run_artifact(
-                result.reference,
-                StageArtifactRef(stage_id=stage_id, artifact_name=name),
-                path=f"inputs/source_foundation/{stage_id}/{specification.path}",
-                data_role=specification.data_role,
-            ).model_dump(mode="json")
+        for stage_id, producer in study.variants["canonical"].stages.items()
+        for name in producer.spec.outputs
+    }
+    # A reused atlas still belongs to the original run. Downstream stages
+    # need that pointer alongside the new QC record and gene panels.
+    if pointer is not None:
+        outputs["download_k562_gwps/raw_atlas"] = pointer
     destination = result.path.parent / "source_inputs.json"
-    destination.write_text(json.dumps(outputs, indent=2) + "\n")
+    write_references(destination, outputs)
     return destination
 
 

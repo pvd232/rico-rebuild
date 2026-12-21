@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Literal, Self, cast
 
 import anndata as ad
+import h5py
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -13,7 +14,7 @@ from scipy import sparse
 
 from rico.config import SlimAtlasConfig
 from rico.data.fast_h5ad import FastH5ADLoader
-from rico.files import atomic_output
+from rico.files import FileSource, atomic_output, open_binary
 from rico.hashing import ordered_strings_sha256
 
 
@@ -124,13 +125,13 @@ def _mad_bounds(values: np.ndarray, width: float) -> MadBounds:
 
 
 def calculate_cell_qc(
-    raw_h5ad: Path,
+    raw_h5ad: FileSource,
     *,
     median_absolute_deviations: float = 5.0,
     chunk_size: int = 1024,
 ) -> CellQcRecord:
     """Select one ordered cell set using the declared MANTRA quality policy."""
-    with FastH5ADLoader(raw_h5ad) as atlas:
+    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as atlas:
         total_counts = np.empty(atlas.n_obs, dtype=np.float64)
         detected_genes = np.empty(atlas.n_obs, dtype=np.float64)
         top20_percent = np.empty(atlas.n_obs, dtype=np.float64)
@@ -194,33 +195,36 @@ def _normalize_log1p(matrix: object, target_sum: float) -> object:
 
 
 def build_slim_atlas(
-    raw_h5ad: Path,
+    raw_h5ad: FileSource,
     qc_record: CellQcRecord,
     destination: Path,
     config: SlimAtlasConfig,
 ) -> None:
     """Write selected log1p expression and only canonical identity annotations."""
-    raw = ad.read_h5ad(raw_h5ad, backed="r")
-    try:
+    # AnnData's backed reader requires a filename. Read the metadata and
+    # selected X rows through the open atlas to avoid a second 10 GB copy.
+    with open_binary(raw_h5ad) as stream, h5py.File(stream, "r") as raw:
+        raw_obs = cast(pd.DataFrame, ad.io.read_elem(raw["obs"]))
+        raw_var = cast(pd.DataFrame, ad.io.read_elem(raw["var"]))
         observed_ids = tuple(
-            str(raw.obs_names[index]) for index in qc_record.selected_indices
+            str(raw_obs.index[index]) for index in qc_record.selected_indices
         )
         if observed_ids != qc_record.selected_cell_ids:
             raise ValueError("quality-control record does not match the raw cell axis")
-        missing_obs = sorted(set(config.obs_fields) - set(raw.obs.columns))
-        missing_var = sorted(set(config.var_fields) - set(raw.var.columns))
+        missing_obs = sorted(set(config.obs_fields) - set(raw_obs.columns))
+        missing_var = sorted(set(config.var_fields) - set(raw_var.columns))
         if missing_obs:
             raise ValueError(f"raw atlas lacks required cell fields: {missing_obs}")
         if missing_var:
             raise ValueError(f"raw atlas lacks required gene fields: {missing_var}")
 
         indices = list(qc_record.selected_indices)
-        matrix = raw.X
+        matrix = raw.get("X")
         if matrix is None:
             raise ValueError("raw atlas has no expression matrix")
+        if isinstance(matrix, h5py.Group):
+            matrix = ad.io.sparse_dataset(matrix)
         expression = _normalize_log1p(matrix[indices], config.target_sum)
-        raw_obs = cast(pd.DataFrame, raw.obs)
-        raw_var = cast(pd.DataFrame, raw.var)
         observations = raw_obs.iloc[indices].loc[:, list(config.obs_fields)].copy()
         variables = raw_var.loc[:, list(config.var_fields)].copy()
         slim = ad.AnnData(X=expression, obs=observations, var=variables)
@@ -239,5 +243,3 @@ def build_slim_atlas(
         slim.uns["rico_slim_atlas"] = metadata.model_dump(mode="json")
         with atomic_output(destination) as temporary:
             slim.write_h5ad(temporary, compression="gzip")
-    finally:
-        raw.file.close()

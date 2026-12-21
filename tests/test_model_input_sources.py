@@ -6,12 +6,12 @@ from unittest.mock import Mock, patch
 
 import pytest
 from pydantic import TypeAdapter
-from viper.artifact_values import ArtifactPointer
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.authoring import ComputationDraft, input
 from viper.references import is_gcs_file
 from viper.roles import DataRole
 
-from rico.commands import rebuild_hopfield_inputs
+from rico.commands import rebuild_hopfield_inputs, rebuild_source_foundation
 from rico.commands.rebuild_models import step
 from rico.plans.mil import declare_training_pipeline
 from rico.plans.model_inputs import (
@@ -239,3 +239,46 @@ def test_interrupted_fit_can_retry_only_with_the_same_inputs(tmp_path: Path) -> 
         step(tmp_path, "mil", {}, build)
     assert step(tmp_path, "mil", source, build) == pins
     assert build.call_count == 2
+
+
+def test_reused_atlas_keeps_the_original_download_run(tmp_path: Path) -> None:
+    """The new run owns the QC mask and panels, while the raw file keeps its producer."""
+    references = archived_pointers("hopfield")
+    original = ArtifactPointer(
+        run=references["responses"].run,
+        artifact=StageArtifactRef(
+            stage_id="download_k562_gwps", artifact_name="raw_atlas"
+        ),
+    )
+    saved = tmp_path / "atlas.json"
+    saved.write_text(original.model_dump_json())
+    atlas = input("raw_atlas", path="inputs/k562/raw.h5ad", data_role=DataRole.TRAIN)
+    completed = references["benchmark_truth"].run
+    assert original.run != completed
+    with (
+        patch.object(
+            rebuild_source_foundation, "artifact", return_value=atlas
+        ) as resolve,
+        patch.object(
+            rebuild_source_foundation.execution,
+            "run",
+            return_value=Mock(
+                status="succeeded", path=tmp_path / "resolved.yaml", reference=completed
+            ),
+        ),
+    ):
+        result = rebuild_source_foundation.execute(
+            ROOT,
+            "reuse_k562_atlas",
+            raw_atlas=saved,
+            source_catalog=Path("configs/priors/source_catalog.json"),
+            uniprot_pins=Path("configs/priors/uniprot_feature_sources.json"),
+        )
+    resolve.assert_called_once_with(original, root=ROOT)
+    outputs = read_references(result)
+    assert outputs.pop("download_k562_gwps/raw_atlas") == original
+    assert "select_cells/cell_qc" in outputs
+    assert "build_gene_annotations/memberships" in outputs
+    for key, pointer in outputs.items():
+        assert pointer.run == completed
+        assert key == f"{pointer.artifact.stage_id}/{pointer.artifact.artifact_name}"

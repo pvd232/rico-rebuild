@@ -6,15 +6,15 @@ from typing import Any, cast
 import anndata as ad
 import numpy as np
 import pandas as pd
-from viper.artifacts import StageArtifactRef
+from scipy import sparse
 from viper.authoring import (
-    BuildSpecDraft,
+    ComputationDraft,
     DownloadSpecDraft,
     StageDraftOutputRef,
-    run_artifact,
+    input,
 )
 from viper.http import CustomHttpDraft, HttpContext
-from viper.references import LocalFileRef, ResolvedRunRef
+from viper.roles import DataRole
 
 from rico.config import Aria2Config, SlimAtlasConfig
 from rico.domain.atlas import (
@@ -33,6 +33,7 @@ from rico.plans.atlas_foundation import (
     declare_atlas_pipeline,
     declare_slim_atlas_materialization_experiment,
 )
+from tests.stage_inputs import LocalInput
 
 
 def _write_raw_atlas(path: Path) -> ad.AnnData:
@@ -90,6 +91,8 @@ def test_restores_pinned_raw_atlas() -> None:
 
 def test_rejects_partial_or_changed_atlas() -> None:
     """Make source byte count and digest mandatory parts of the request."""
+    assert K562_GWPS_REQUEST.expected_body_bytes is not None
+    assert K562_GWPS_REQUEST.expected_body_sha256 is not None
     assert K562_GWPS_REQUEST.expected_body_bytes > 10_000_000_000
     assert len(K562_GWPS_REQUEST.expected_body_sha256) == 64
 
@@ -253,24 +256,10 @@ def test_atlas_download_experiment_executes_only_the_source_retrieval() -> None:
 
 def test_atlas_build_experiment_consumes_verified_download(tmp_path: Path) -> None:
     """Build from a completed acquisition without downloading the source again."""
-    download_run = ResolvedRunRef(
-        sha256="a" * 64,
-        bytes=1,
-        stored_at=LocalFileRef(
-            workspace=tmp_path.resolve(),
-            store_id="b" * 32,
-            commit="c" * 64,
-            path="experiments/download/runs/source/run/resolved.yaml",
-        ),
-    )
-    raw_atlas = run_artifact(
-        download_run,
-        StageArtifactRef(
-            stage_id="download_k562_gwps",
-            artifact_name="raw_atlas",
-        ),
+    raw_atlas = input(
+        "raw_atlas",
         path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
-        data_role="training",
+        data_role=DataRole.TRAIN,
     )
 
     study = declare_atlas_build_experiment(raw_atlas)
@@ -285,27 +274,11 @@ def test_atlas_build_experiment_consumes_verified_download(tmp_path: Path) -> No
 
 def test_slim_materialization_uses_the_accepted_qc_artifact(tmp_path: Path) -> None:
     """Rebuild only the slim H5AD without selecting a different cell set."""
-    producer = ResolvedRunRef(
-        sha256="a" * 64,
-        bytes=1,
-        stored_at=LocalFileRef(
-            workspace=tmp_path.resolve(),
-            store_id="b" * 32,
-            commit="c" * 64,
-            path="experiments/atlas/runs/canonical/run/resolved.yaml",
-        ),
+    raw_atlas = input(
+        "raw_atlas", path="inputs/k562/raw_atlas.h5ad", data_role=DataRole.TRAIN
     )
-    raw_atlas = run_artifact(
-        producer,
-        StageArtifactRef(stage_id="download", artifact_name="raw_atlas"),
-        path="inputs/k562/raw_atlas.h5ad",
-        data_role="training",
-    )
-    cell_qc = run_artifact(
-        producer,
-        StageArtifactRef(stage_id="select_cells", artifact_name="cell_qc"),
-        path="inputs/k562/cell_qc.json",
-        data_role="training",
+    cell_qc = input(
+        "cell_qc", path="inputs/k562/cell_qc.json", data_role=DataRole.TRAIN
     )
 
     study = declare_slim_atlas_materialization_experiment(
@@ -316,7 +289,7 @@ def test_slim_materialization_uses_the_accepted_qc_artifact(tmp_path: Path) -> N
     slim = selected.stages["build_slim_atlas"]
 
     assert tuple(selected.stages) == ("build_slim_atlas",)
-    assert isinstance(slim.spec, BuildSpecDraft)
+    assert isinstance(slim.spec, ComputationDraft)
     assert slim.spec.inputs == {"raw_atlas": raw_atlas, "cell_qc": cell_qc}
     assert slim.spec.input_roots == "download"
     assert selected.estimator.output_name == "slim_atlas"
@@ -361,3 +334,28 @@ def test_historical_qc_record_remains_readable(tmp_path: Path) -> None:
     assert restored.selected_indices == record.selected_indices
     assert restored.selected_cell_ids == record.selected_cell_ids
     assert "mitochondrial_ceiling_percent" not in restored.model_dump()
+
+
+def test_sparse_and_dense_atlases_preserve_the_same_axes(tmp_path: Path) -> None:
+    """Read both H5AD layouts through streams and compare the selected cells."""
+    dense = tmp_path / "dense.h5ad"
+    csr = tmp_path / "csr.h5ad"
+    atlas = _write_raw_atlas(dense)
+    atlas.X = sparse.csr_matrix(atlas.X)
+    atlas.write_h5ad(csr)
+    selection = calculate_cell_qc(LocalInput(csr))
+    assert selection == calculate_cell_qc(LocalInput(dense))
+    for path in (dense, csr):
+        build_slim_atlas(
+            LocalInput(path),
+            selection,
+            path.with_suffix(".slim.h5ad"),
+            SlimAtlasConfig(),
+        )
+    expected = ad.read_h5ad(dense.with_suffix(".slim.h5ad"))
+    actual = ad.read_h5ad(csr.with_suffix(".slim.h5ad"))
+    assert isinstance(actual.obs, pd.DataFrame)
+    assert isinstance(actual.var, pd.DataFrame)
+    assert expected.obs.equals(actual.obs)
+    assert expected.var.equals(actual.var)
+    np.testing.assert_allclose(cast(Any, actual.X).toarray(), expected.X, rtol=1e-6)

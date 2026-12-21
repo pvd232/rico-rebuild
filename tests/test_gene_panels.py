@@ -8,9 +8,8 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
-from viper.artifacts import StageArtifactRef
-from viper.authoring import BuildSpecDraft, DownloadSpecDraft, run_artifact
-from viper.references import LocalFileRef, ResolvedRunRef
+from viper.authoring import ComputationDraft, DownloadSpecDraft, input
+from viper.roles import DataRole
 
 from rico.config import (
     ControlProgramPanelConfig,
@@ -108,20 +107,6 @@ def _build_ieg(tmp_path: Path) -> ImmediateEarlyGeneSet:
         ImmediateEarlyGeneConfig(
             expected_source_bytes=source_bytes,
             expected_source_sha256=source_sha256,
-        ),
-    )
-
-
-def _run_ref(tmp_path: Path, marker: str) -> ResolvedRunRef:
-    """Return one deterministic completed-run reference for plan tests."""
-    return ResolvedRunRef(
-        sha256=marker * 64,
-        bytes=1,
-        stored_at=LocalFileRef(
-            workspace=tmp_path.resolve(),
-            store_id="b" * 32,
-            commit="c" * 64,
-            path=f"experiments/{marker}/runs/canonical/run/resolved.yaml",
         ),
     )
 
@@ -306,17 +291,11 @@ def test_rejects_changed_gears_response_order(tmp_path: Path) -> None:
 
 def test_panel_plan_consumes_verified_atlas_and_cell_selection(tmp_path: Path) -> None:
     """Connect the IEG record and prior-run artifacts without copying their bytes."""
-    raw_atlas = run_artifact(
-        _run_ref(tmp_path, "a"),
-        StageArtifactRef(stage_id="download_k562_gwps", artifact_name="raw_atlas"),
-        path="inputs/k562/raw.h5ad",
-        data_role="training",
+    raw_atlas = input(
+        "raw_atlas", path="inputs/k562/raw.h5ad", data_role=DataRole.TRAIN
     )
-    cell_qc = run_artifact(
-        _run_ref(tmp_path, "d"),
-        StageArtifactRef(stage_id="select_cells", artifact_name="cell_qc"),
-        path="inputs/k562/cell_qc.json",
-        data_role="training",
+    cell_qc = input(
+        "cell_qc", path="inputs/k562/cell_qc.json", data_role=DataRole.TRAIN
     )
 
     study = declare_control_program_panel_experiment(
@@ -339,10 +318,10 @@ def test_panel_plan_consumes_verified_atlas_and_cell_selection(tmp_path: Path) -
     assert request.expected_body_sha256 == IEG_SOURCE_CONFIG.expected_source_sha256
     assert request.credentials is not None
     assert request.credentials.variable == "GITHUB_TOKEN"
-    assert isinstance(ieg_stage.spec, BuildSpecDraft)
+    assert isinstance(ieg_stage.spec, ComputationDraft)
     assert ieg_stage.spec.input_roots == "download"
     panel_stage = selected.stages["build_control_program_panel"]
-    assert isinstance(panel_stage.spec, BuildSpecDraft)
+    assert isinstance(panel_stage.spec, ComputationDraft)
     assert panel_stage.spec.input_roots == "download"
     assert panel_stage.spec.inputs["raw_atlas"] == raw_atlas
     assert panel_stage.spec.inputs["cell_qc"] == cell_qc
@@ -367,32 +346,21 @@ def test_declares_the_pinned_official_gears_download() -> None:
 
 def test_gene_panel_build_emits_two_distinct_outputs(tmp_path: Path) -> None:
     """Build control and response panels once from three verified prior runs."""
-    raw_atlas = run_artifact(
-        _run_ref(tmp_path, "a"),
-        StageArtifactRef(stage_id="download_k562_gwps", artifact_name="raw_atlas"),
-        path="inputs/k562/raw.h5ad",
-        data_role="training",
+    raw_atlas = input(
+        "raw_atlas", path="inputs/k562/raw.h5ad", data_role=DataRole.TRAIN
     )
-    cell_qc = run_artifact(
-        _run_ref(tmp_path, "d"),
-        StageArtifactRef(stage_id="select_cells", artifact_name="cell_qc"),
-        path="inputs/k562/cell_qc.json",
-        data_role="training",
+    cell_qc = input(
+        "cell_qc", path="inputs/k562/cell_qc.json", data_role=DataRole.TRAIN
     )
-    gears_archive = run_artifact(
-        _run_ref(tmp_path, "e"),
-        StageArtifactRef(stage_id="download_gears_k562", artifact_name="gears_archive"),
+    gears_archive = input(
+        "gears_archive",
         path="inputs/k562/replogle_k562_essential.zip",
-        data_role="training",
+        data_role=DataRole.TRAIN,
     )
-    immediate_early_genes = run_artifact(
-        _run_ref(tmp_path, "f"),
-        StageArtifactRef(
-            stage_id="build_immediate_early_gene_set",
-            artifact_name="immediate_early_genes",
-        ),
+    immediate_early_genes = input(
+        "immediate_early_genes",
         path="inputs/k562/immediate_early_genes.json",
-        data_role="training",
+        data_role=DataRole.TRAIN,
     )
 
     study = declare_gene_panel_build_experiment(
@@ -410,7 +378,7 @@ def test_gene_panel_build_emits_two_distinct_outputs(tmp_path: Path) -> None:
     assert panels.spec.inputs["cell_qc"] == cell_qc
     assert panels.spec.inputs["gears_archive"] == gears_archive
     assert panels.spec.inputs["immediate_early_genes"] == immediate_early_genes
-    assert {name for name, _ in panels.spec.outputs} == {
+    assert set(panels.spec.outputs) == {
         "control_program_panel",
         "response_program_panel",
     }
@@ -419,17 +387,11 @@ def test_gene_panel_build_emits_two_distinct_outputs(tmp_path: Path) -> None:
 
 def test_complete_gene_panel_plan_downloads_then_builds(tmp_path: Path) -> None:
     """Connect the official source download to the one two-panel build stage."""
-    raw_atlas = run_artifact(
-        _run_ref(tmp_path, "a"),
-        StageArtifactRef(stage_id="download_k562_gwps", artifact_name="raw_atlas"),
-        path="inputs/k562/raw.h5ad",
-        data_role="training",
+    raw_atlas = input(
+        "raw_atlas", path="inputs/k562/raw.h5ad", data_role=DataRole.TRAIN
     )
-    cell_qc = run_artifact(
-        _run_ref(tmp_path, "d"),
-        StageArtifactRef(stage_id="select_cells", artifact_name="cell_qc"),
-        path="inputs/k562/cell_qc.json",
-        data_role="training",
+    cell_qc = input(
+        "cell_qc", path="inputs/k562/cell_qc.json", data_role=DataRole.TRAIN
     )
 
     study = declare_gene_panel_experiment(raw_atlas=raw_atlas, cell_qc=cell_qc)

@@ -28,7 +28,7 @@ from rico.serialization import model_json_bytes
 def immediate_early_genes(context: StageContext[ImmediateEarlyGeneConfig]) -> None:
     """Parse and persist the core IEG blacklist from downloaded MANTRA source."""
     record = build_immediate_early_gene_set(
-        context.inputs["source"],
+        context.input_file("source"),
         context.config,
     )
     write_bytes_atomic(
@@ -39,12 +39,14 @@ def immediate_early_genes(context: StageContext[ImmediateEarlyGeneConfig]) -> No
 @build(config=ControlProgramPanelConfig)
 def control_program_panel(context: StageContext[ControlProgramPanelConfig]) -> None:
     """Rank eligible genes on selected non-targeting cells and persist the panel."""
-    qc_record = CellQcRecord.model_validate_json(context.inputs["cell_qc"].read_text())
+    qc_record = CellQcRecord.model_validate_json(
+        context.input_file("cell_qc").read_text()
+    )
     ieg_record = ImmediateEarlyGeneSet.model_validate_json(
-        context.inputs["immediate_early_genes"].read_text()
+        context.input_file("immediate_early_genes").read_text()
     )
     record = build_control_program_panel(
-        context.inputs["raw_atlas"],
+        context.input_file("raw_atlas"),
         qc_record,
         ieg_record,
         context.config,
@@ -57,19 +59,21 @@ def control_program_panel(context: StageContext[ControlProgramPanelConfig]) -> N
 @build(config=GenePanelConfig)
 def gene_panels(context: StageContext[GenePanelConfig]) -> None:
     """Build distinct control 2K and ordered GEARS 5K panel records."""
-    qc_record = CellQcRecord.model_validate_json(context.inputs["cell_qc"].read_text())
+    qc_record = CellQcRecord.model_validate_json(
+        context.input_file("cell_qc").read_text()
+    )
     ieg_record = ImmediateEarlyGeneSet.model_validate_json(
-        context.inputs["immediate_early_genes"].read_text()
+        context.input_file("immediate_early_genes").read_text()
     )
     control = build_control_program_panel(
-        context.inputs["raw_atlas"],
+        context.input_file("raw_atlas"),
         qc_record,
         ieg_record,
         context.config,
     )
     response = build_response_program_panel(
-        context.inputs["gears_archive"],
-        context.inputs["raw_atlas"],
+        context.input_file("gears_archive"),
+        context.input_file("raw_atlas"),
         ieg_record,
         control,
         context.config,

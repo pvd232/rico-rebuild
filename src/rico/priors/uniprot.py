@@ -23,6 +23,7 @@ from rico.domain.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )
+from rico.files import BinaryInput
 from rico.hashing import sha256_bytes
 
 UNIPROT_RESPONSE_COLUMNS = (
@@ -220,9 +221,9 @@ def load_uniprot_response_pins(path: Path) -> UniProtResponsePinManifest:
 
 
 def build_uniprot_source_index(
-    request_manifest_path: Path,
+    request_manifest_path: Path | BinaryInput,
     pins: UniProtResponsePinManifest,
-    response_paths: Mapping[str, Path],
+    response_paths: Mapping[str, Path | BinaryInput],
 ) -> UniProtFeatureSourceIndex:
     """Validate all response bodies against one identity-produced request set."""
     request_bytes = request_manifest_path.read_bytes()
@@ -260,7 +261,7 @@ def _validate_response_pins(
     request_manifest: UniProtFeatureRequestManifest,
     pins: UniProtResponsePinManifest,
     request_digest: str,
-    response_paths: Mapping[str, Path],
+    response_paths: Mapping[str, Path | BinaryInput],
 ) -> None:
     """Require response pins and paths to cover one exact request manifest."""
     if pins.request_manifest_sha256 != request_digest:
@@ -278,7 +279,7 @@ def _validate_response_pins(
 def _index_response_chunk(
     request: UniProtRequestChunk,
     pin: UniProtResponseChunkPin,
-    response_path: Path,
+    response_path: Path | BinaryInput,
 ) -> UniProtResponseChunkIndex:
     """Verify and index one pinned UniProt response body."""
     if pin.request_id != request.request_id or pin.url != request.url:
@@ -288,7 +289,9 @@ def _index_response_chunk(
         raise ValueError(f"response byte count changed for {request.request_id}")
     if sha256_bytes(response_bytes) != pin.sha256:
         raise ValueError(f"response SHA-256 changed for {request.request_id}")
-    returned = _read_response_accessions(response_path)
+    returned = tuple(
+        row.accession for row in parse_uniprot_feature_rows(response_bytes)
+    )
     extras = sorted(set(returned).difference(request.accessions))
     if extras:
         raise ValueError(
@@ -339,11 +342,6 @@ def parse_uniprot_feature_rows(body: bytes) -> tuple[UniProtFeatureRow, ...]:
     if len(accessions) != len(set(accessions)):
         raise ValueError("UniProt response repeats an accession")
     return tuple(sorted(rows, key=lambda row: row.accession))
-
-
-def _read_response_accessions(path: Path) -> tuple[str, ...]:
-    """Read primary accessions and reject malformed or duplicate TSV rows."""
-    return tuple(row.accession for row in read_uniprot_feature_rows(path))
 
 
 def _split_values(raw: str) -> tuple[str, ...]:

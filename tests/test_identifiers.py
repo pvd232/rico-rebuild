@@ -10,11 +10,9 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
-from viper.artifacts import StageArtifactRef
-from viper.authoring import DownloadSpecDraft, run_artifact
-from viper.benchmark import RunArtifactDraft
+from viper.authoring import DownloadSpecDraft, input
 from viper.config import BuildConfig
-from viper.references import LocalFileRef, ResolvedRunRef
+from viper.roles import DataRole
 from viper.stages import StageContext
 
 from rico.domain.identifiers import (
@@ -23,6 +21,7 @@ from rico.domain.identifiers import (
     UNIPROT_FIELDS,
     K562PerturbationIdentityMap,
     UniProtFeatureRequestManifest,
+    _index_hgnc_records,
     _source_ensembl_status,
     build_k562_gene_catalog,
 )
@@ -33,6 +32,7 @@ from rico.plans.identifiers import (
 )
 from rico.serialization import canonical_model_json_bytes
 from rico.stages.identifiers import gene_catalog
+from tests.stage_inputs import LocalInput
 
 
 def _write_identity_sources(tmp_path: Path) -> tuple[Path, Path]:
@@ -194,6 +194,8 @@ def _write_identity_sources(tmp_path: Path) -> tuple[Path, Path]:
             },
         )
     )
+    for document in documents:
+        document["status"] = "Approved"
     hgnc_json = tmp_path / "hgnc_complete_set.json"
     hgnc_json.write_text(
         json.dumps({"response": {"docs": documents}}, sort_keys=True),
@@ -202,28 +204,9 @@ def _write_identity_sources(tmp_path: Path) -> tuple[Path, Path]:
     return slim_h5ad, hgnc_json
 
 
-def _run_artifact(tmp_path: Path, name: str) -> RunArtifactDraft:
-    """Return one completed-run artifact fixture for plan declarations."""
-    artifact_id = name.replace(".", "_")
-    resolved = ResolvedRunRef(
-        sha256="a" * 64,
-        bytes=1,
-        stored_at=LocalFileRef(
-            workspace=tmp_path.resolve(),
-            store_id="b" * 32,
-            commit="c" * 64,
-            path=f"experiments/{name}/runs/canonical/run/resolved.yaml",
-        ),
-    )
-    return run_artifact(
-        resolved,
-        StageArtifactRef(
-            stage_id=f"produce_{artifact_id}",
-            artifact_name=artifact_id,
-        ),
-        path=f"inputs/k562/{name}",
-        data_role="training",
-    )
+def _catalog_input(name: str):
+    """Use each file stem as the name of its catalog input."""
+    return input(Path(name).stem, path=f"inputs/k562/{name}", data_role=DataRole.TRAIN)
 
 
 def test_builds_complete_catalog_and_protein_request_manifest(tmp_path: Path) -> None:
@@ -336,13 +319,10 @@ def test_stage_writes_three_valid_atomic_outputs(tmp_path: Path) -> None:
         / "uniprot_feature_requests.json",
     }
     context = StageContext(
-        run_id="0" * 26,
-        attempt_id=1,
-        stage_id="build_k562_gene_catalog",
         config=BuildConfig(),
         inputs={
-            "slim_atlas": slim_h5ad,
-            "hgnc_complete_set": hgnc_json,
+            "slim_atlas": LocalInput(slim_h5ad),
+            "hgnc_complete_set": LocalInput(hgnc_json),
         },
         outputs=outputs,
         metrics={},
@@ -373,7 +353,7 @@ def test_plan_reuses_pinned_hgnc_source_and_exposes_all_outputs(
 ) -> None:
     """Connect the shared HGNC download to one three-output identity build."""
     repository_root = Path(__file__).resolve().parents[1]
-    slim_atlas = _run_artifact(tmp_path, "slim_atlas.h5ad")
+    slim_atlas = _catalog_input("slim_atlas.h5ad")
 
     study = declare_gene_catalog_experiment(
         slim_atlas=slim_atlas,
@@ -407,10 +387,42 @@ def test_plan_reuses_pinned_hgnc_source_and_exposes_all_outputs(
 def test_build_experiment_accepts_completed_source_artifacts(tmp_path: Path) -> None:
     """Run the identity build from already verified source bytes."""
     study = declare_gene_catalog_build_experiment(
-        slim_atlas=_run_artifact(tmp_path, "slim_atlas.h5ad"),
-        hgnc_complete_set=_run_artifact(tmp_path, "hgnc_complete_set.json"),
+        slim_atlas=_catalog_input("slim_atlas.h5ad"),
+        hgnc_complete_set=_catalog_input("hgnc_complete_set.json"),
     )
     selected = study.variants["canonical"]
 
     assert tuple(selected.stages) == ("build_k562_gene_catalog",)
     assert selected.estimator.output_name == "gene_catalog"
+
+
+@pytest.mark.parametrize(
+    ("symbol", "atlas_id", "target", "current", "owners"),
+    [
+        ("SOD2", "ENSG00000112096", "HGNC:11180", "ENSG00000291237", ("HGNC:1",)),
+        ("HSPA14", "ENSG00000284024", "HGNC:29526", "ENSG00000187522", ("HGNC:1",)),
+        ("HSPA14", "ENSG00000284024", "HGNC:29526", "ENSG00000000001", ("HGNC:56248",)),
+        (
+            "TP53",
+            "ENSG00000141510",
+            "HGNC:11998",
+            "ENSG00000141510",
+            ("HGNC:11998", "HGNC:1"),
+        ),
+    ],
+)
+def test_rejects_changed_ensembl_assignments(
+    symbol: str, atlas_id: str, target: str, current: str, owners: tuple[str, ...]
+) -> None:
+    """A matching symbol cannot excuse a change in Ensembl ownership."""
+    index = {atlas_id: tuple({"hgnc_id": owner} for owner in owners)}
+    with pytest.raises(ValueError, match="no reviewed override"):
+        _source_ensembl_status(symbol, atlas_id, target, current, index, set())
+
+
+def test_duplicate_hgnc_id_with_different_symbols_is_ambiguous() -> None:
+    record = {"hgnc_id": "HGNC:1", "symbol": "A", "status": "Approved"}
+    with pytest.raises(ValueError, match="repeats ID"):
+        _index_hgnc_records([record, {**record, "symbol": "B"}])
+    with pytest.raises(ValueError, match="approved status"):
+        _index_hgnc_records([{**record, "status": "Entry Withdrawn"}])

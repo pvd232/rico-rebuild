@@ -25,6 +25,7 @@ from rico.config import (
 )
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.atlas import CellQcRecord
+from rico.files import FileSource, open_binary
 from rico.hashing import ordered_strings_sha256, sha256_bytes
 
 CORE_IMMEDIATE_EARLY_GENES = (
@@ -314,11 +315,12 @@ class ResponseProgramPanel(GenePanelRecord):
 
 
 def build_immediate_early_gene_set(
-    source_path: Path,
+    source_path: FileSource,
     config: ImmediateEarlyGeneConfig,
 ) -> ImmediateEarlyGeneSet:
     """Parse and freeze ``IEG_CORE`` from byte-pinned MANTRA source code."""
-    source = source_path.read_bytes()
+    with open_binary(source_path) as stream:
+        source = stream.read()
     if len(source) != config.expected_source_bytes:
         raise ValueError(
             "downloaded IEG source byte count changed: "
@@ -348,12 +350,8 @@ def build_immediate_early_gene_set(
     if len(declarations) != 1:
         raise ValueError("downloaded MANTRA source must declare IEG_CORE exactly once")
     declared = declarations[0]
-    if not isinstance(declared, list | tuple) or not all(
-        isinstance(symbol, str) for symbol in declared
-    ):
-        raise ValueError("downloaded IEG_CORE must be a sequence of strings")
-    symbols = tuple(declared)
-    if symbols != CORE_IMMEDIATE_EARLY_GENES:
+    symbols = CORE_IMMEDIATE_EARLY_GENES
+    if declared != symbols and declared != list(symbols):
         raise ValueError("downloaded IEG_CORE differs from the accepted 12-gene tuple")
     return ImmediateEarlyGeneSet(
         symbols=symbols,
@@ -398,7 +396,7 @@ def _exclusion_reasons(
 
 
 def build_control_program_panel(
-    raw_h5ad: Path,
+    raw_h5ad: FileSource,
     qc_record: CellQcRecord,
     immediate_early_gene_set: ImmediateEarlyGeneSet,
     config: ControlProgramPanelConfig,
@@ -439,12 +437,12 @@ class _ControlPanelSource:
 
 
 def _load_control_panel_source(
-    raw_h5ad: Path,
+    raw_h5ad: FileSource,
     qc_record: CellQcRecord,
     policy: _ControlPanelPolicy,
 ) -> _ControlPanelSource:
     """Read and validate the exact control-cell counts offered to Seurat v3."""
-    with FastH5ADLoader(raw_h5ad) as raw:
+    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as raw:
         selected_indices = np.asarray(qc_record.selected_indices, dtype=np.int64)
         observed_ids = tuple(str(raw.obs_names[index]) for index in selected_indices)
         if observed_ids != qc_record.selected_cell_ids:
@@ -591,10 +589,10 @@ def _control_program_panel_record(
 
 
 def _read_gears_axis(
-    archive: Path, member: str
+    archive: FileSource, member: str
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """Extract the declared GEARS H5AD and return its Ensembl IDs and symbols."""
-    with zipfile.ZipFile(archive) as bundle:
+    with open_binary(archive) as stream, zipfile.ZipFile(stream) as bundle:
         try:
             member_info = bundle.getinfo(member)
         except KeyError as error:
@@ -621,8 +619,8 @@ def _read_gears_axis(
 
 
 def build_response_program_panel(
-    gears_archive: Path,
-    raw_h5ad: Path,
+    gears_archive: FileSource,
+    raw_h5ad: FileSource,
     immediate_early_gene_set: ImmediateEarlyGeneSet,
     control_program_panel: ControlProgramPanel,
     config: GenePanelConfig,
@@ -638,7 +636,7 @@ def build_response_program_panel(
     if observed_digest != config.expected_gene_ids_sha256:
         raise ValueError("ordered GEARS gene identifiers differ from the pinned axis")
 
-    with FastH5ADLoader(raw_h5ad) as raw:
+    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as raw:
         if "gene_name" not in raw.var_keys:
             raise ValueError("raw atlas lacks var['gene_name']")
         atlas_ids = tuple(str(value) for value in raw.var_names)

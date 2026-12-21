@@ -7,9 +7,8 @@ from pathlib import Path
 
 import pytest
 from pydantic import HttpUrl, TypeAdapter
-from viper.artifacts import StageArtifactRef
-from viper.authoring import BuildSpecDraft, run_artifact
-from viper.references import LocalFileRef, ResolvedRunRef
+from viper.authoring import ComputationDraft, input
+from viper.roles import DataRole
 
 from rico.domain.identifiers import (
     UNIPROT_FIELDS,
@@ -131,24 +130,11 @@ def _write_fixture(tmp_path: Path):
     return manifest, request_path, pin_path, response_paths
 
 
-def _run_artifact(tmp_path: Path):
-    return run_artifact(
-        ResolvedRunRef(
-            sha256="b" * 64,
-            bytes=1,
-            stored_at=LocalFileRef(
-                workspace=tmp_path.resolve(),
-                store_id="c" * 32,
-                commit="d" * 64,
-                path="experiments/catalog/runs/canonical/run/resolved.yaml",
-            ),
-        ),
-        StageArtifactRef(
-            stage_id="build_k562_gene_catalog",
-            artifact_name="uniprot_request_manifest",
-        ),
+def _request_input():
+    return input(
+        "request_manifest",
         path="inputs/k562/uniprot_feature_requests.json",
-        data_role="training",
+        data_role=DataRole.TRAIN,
     )
 
 
@@ -203,7 +189,7 @@ def test_plan_declares_one_download_per_response_pin(
 
     monkeypatch.chdir(tmp_path)
     experiment = declare_uniprot_source_experiment(
-        request_manifest=_run_artifact(tmp_path),
+        request_manifest=_request_input(),
         response_pin_path=Path(pin_path.name),
     )
 
@@ -214,7 +200,7 @@ def test_plan_declares_one_download_per_response_pin(
         "index_uniprot_sources",
     }
     index = stages["index_uniprot_sources"].spec
-    assert isinstance(index, BuildSpecDraft)
+    assert isinstance(index, ComputationDraft)
     assert isinstance(index.config, UniProtSourceConfig)
     assert index.input_roots == "download"
     assert "response_pins" not in index.inputs
