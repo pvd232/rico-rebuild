@@ -18,14 +18,14 @@ from rico.serialization import canonical_model_json_bytes
 def protein_domains(context: StageContext[ProteinDomainConfig]) -> None:
     """Build and publish canonical protein-domain arrays and metadata."""
     response_paths = {
-        name.removeprefix("response_"): path
-        for name, path in context.inputs.items()
+        name.removeprefix("response_"): context.input_file(name)
+        for name in context.inputs
         if name.startswith("response_chunk_")
     }
     catalog, requests, source_index, rows = load_protein_domain_inputs(
-        context.inputs["gene_catalog"],
-        context.inputs["request_manifest"],
-        context.inputs["source_index"],
+        context.input_file("gene_catalog"),
+        context.input_file("request_manifest"),
+        context.input_file("source_index"),
         response_paths,
     )
     result = build_protein_domains(
