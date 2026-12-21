@@ -200,12 +200,26 @@ def build_responses(
         selected["panel"] = foundation["build_gene_panels/control_program_panel"]
     else:
         bank = read_references(root / source_artifacts)
-        if "raw_atlas" in bank and bank["raw_atlas"] != raw:
+        # A controls run publishes a stage-qualified pointer for every input
+        # and output. A recovered bank contains just the named model files.
+        prefix = ""
+        if "build_control_program_bank/control_program_bank" in bank:
+            for source in (
+                "download_k562_gwps/raw_atlas",
+                "build_slim_atlas/slim_atlas",
+                "build_gene_panels/control_program_panel",
+            ):
+                if bank[source] != foundation[source]:
+                    raise ValueError(
+                        f"Control bank and foundation disagree on {source}"
+                    )
+            prefix = "build_control_program_bank/"
+        elif "raw_atlas" in bank and bank["raw_atlas"] != raw:
             raise ValueError(
                 "Control and response inputs must refer to the same raw atlas"
             )
         for name in ("control_program_bank", "control_program_bank_metadata"):
-            selected[name] = bank[name]
+            selected[name] = bank[prefix + name]
     inputs = {name: artifact(ref, root=root) for name, ref in selected.items()}
     if any(value.data_role != DataRole.TRAIN for value in inputs.values()):
         raise ValueError("Projection requires training atlas, panel and program files")

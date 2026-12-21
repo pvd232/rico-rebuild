@@ -197,11 +197,12 @@ def _saved_output(stage: str, name: str) -> ArtifactPointer:
     )
 
 
-@pytest.mark.parametrize("refit", (False, True))
+@pytest.mark.parametrize("source", ("recovered", "controls", "refit"))
 def test_response_commands_accept_a_recovered_or_refitted_bank(
-    tmp_path: Path, refit: bool
+    tmp_path: Path, source: str
 ) -> None:
-    """Both sources of control programs use the raw counts pinned by the foundation."""
+    """A completed controls run can supply the fitted bank without repeating NMF."""
+    refit = source == "refit"
     root = Path(__file__).resolve().parents[1]
     raw = _saved_output("download_k562_gwps", "raw_atlas")
     slim = _saved_output("build_slim_atlas", "slim_atlas")
@@ -219,7 +220,21 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
     )
     bank = tmp_path / "bank.json"
     names = ("control_program_bank", "control_program_bank_metadata")
-    if not refit:
+    if source == "controls":
+        bank = foundation
+        write_references(
+            bank,
+            {
+                **read_references(foundation),
+                **{
+                    f"build_control_program_bank/{name}": _saved_output(
+                        "build_control_program_bank", name
+                    )
+                    for name in names
+                },
+            },
+        )
+    elif not refit:
         write_references(
             bank, {name: _saved_output("recover_rico_sources", name) for name in names}
         )
