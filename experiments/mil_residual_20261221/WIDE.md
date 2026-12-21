@@ -51,7 +51,7 @@ Refreshing the SVD256 similarities alone changed HOLD by +0.000006 relative to k
 
 With both proxy maps reset to their initial similarities, the advantage of masked training remained +0.000380, about 75% of its original magnitude. Replacing the final similarities leaves the trained encoder, graph network, teacher and retrieval parameters intact. The result supports a training-mediated effect and cannot locate it in a single parameter block. Silencing the whole graph reduced the masked model's score by 0.012610. That comparison measures reliance on all graph information, including measured FIT values.
 
-A direct follow-up would train the masked objective through the shared projection while keeping the main graph's donor similarities fixed throughout training. Match it against learn256 and mask256 at the same cutoff. That separates the value of auxiliary supervision from the benefits of changing neighborhoods during training. This condition has not run.
+A direct follow-up would train the masked objective through the shared projection while keeping the main graph's donor similarities fixed throughout training. Match it against learn256 and mask256 at the same cutoff. That separates the value of auxiliary supervision from the benefits of changing neighborhoods during training. The [shared encoder study](SHARED.md) now reports this comparison.
 
 ## Evidence
 

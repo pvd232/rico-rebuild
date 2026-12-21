@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[Shared annotation encoder and fixed graph](SHARED.md) · Across nine fits, masked reconstruction with fixed similarities reached **0.625835** HOLD against **0.626227** with refreshed similarities. Real process supervision scored **0.625828** and shuffled supervision **0.625841**.
+
 [Process membership and donor weights](PROCESS_PROBE.md) · Adding a bounded process similarity to the existing regulatory graph donors moved the frozen masked model from **0.626227** to **0.626358** on HOLD. The paired interval includes zero.
 
 [Longer training and masked graph donors](WIDE.md) · At epoch 16, masked SVD256 reached **0.626227** on HOLD, Control64 **0.627295** and Response64 **0.629416**. The masked objective improved the learned graph across all three seeds.

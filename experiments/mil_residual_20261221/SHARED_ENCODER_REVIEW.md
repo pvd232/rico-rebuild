@@ -2,7 +2,7 @@
 
 **Design review at [6c0abfe0](https://github.com/pvd232/rico-rebuild/tree/6c0abfe01da9b0dfc558e5579c90cc8e453de7ed/experiments/mil_residual_20261221)**
 
-Two independent reviews covered gradient flow and statistical evidence. Both recommend a controlled comparison. No shared process head has been trained. The measured models use the direct experiment drivers in this directory. The production library has evolved separately.
+Two independent reviews covered gradient flow and statistical evidence. Both recommend a controlled comparison. At review time, no shared process head had been trained. The measured models use the direct experiment drivers in this directory. The production library has evolved separately.
 
 ## What would change
 
@@ -55,4 +55,4 @@ The [earlier TxPert operator comparison](../../docs/results/direct_mil_gap/IDENT
 
 ## Review checks already performed
 
-A small CPU autograd check used PyTorch 2.14, seed 1221, 1,703 synthetic FIT rows, 128 queries, 341 hidden donors, 32 synthetic input features, a 256-wide projection and a 2,981-wide head. The existing proxy loss on detached scores had no gradient. The live loss had a nonzero weight gradient. The process loss reached both the head and projection and left detached targets and excluded predictions without direct gradients. After perturbing the projection, recomputed detached scores changed 77 of 128 eligible donor sets while the stored table preserved every set for the same mask. An additional hidden donor was excluded when the mask changed. These are mechanism checks. Training, integrated replay parity and the new process-head performance remain open.
+A small CPU autograd check used PyTorch 2.14, seed 1221, 1,703 synthetic FIT rows, 128 queries, 341 hidden donors, 32 synthetic input features, a 256-wide projection and a 2,981-wide head. The existing proxy loss on detached scores had no gradient. The live loss had a nonzero weight gradient. The process loss reached both the head and projection and left detached targets and excluded predictions without direct gradients. After perturbing the projection, recomputed detached scores changed 77 of 128 eligible donor sets while the stored table preserved every set for the same mask. An additional hidden donor was excluded when the mask changed. These are mechanism checks. See the [subsequent experiment](SHARED.md) for training, integrated replay parity and process-head performance.
