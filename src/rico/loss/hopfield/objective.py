@@ -8,26 +8,57 @@ Prediction-policy selection belongs to TUNE evaluation, outside this objective.
 from __future__ import annotations
 
 import math
+from typing import Literal, Self
 
 import torch
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from torch import Tensor
 from torch.nn import functional as F
 
+Objective = Literal["calibrated", "kl_only", "equal_gradient", "mse_only"]
+
 
 class LossWeights(BaseModel):
-    """Positive finite coefficients for the two terms used in training."""
+    """Effective FIT coefficients recorded in each selected checkpoint."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
     donor_kl: float = Field(
         default=1.0,
-        gt=0,
-        description="Weight of donor-distribution KL against the fixed response teacher.",
+        ge=0,
+        description="Weight of donor KL against the FIT teacher. Zero disables this term.",
     )
     matched_gene_mse: float = Field(
-        gt=0,
-        description="Weight of matched-response MSE, calibrated from FIT gradient norms.",
+        ge=0,
+        description="Weight of matched-response MSE. Zero disables this term.",
     )
+
+    @model_validator(mode="after")
+    def require_active_term(self) -> Self:
+        """A zero objective supplies no learning signal."""
+        if self.donor_kl == self.matched_gene_mse == 0:
+            raise ValueError("At least one loss term must be active")
+        return self
+
+    def for_objective(self, objective: Objective) -> Self:
+        """Derive one arm from the shared FIT-only calibration.
+
+        The original MSE coefficient targets one tenth of the KL gradient
+        norm at initialization. Multiplying it by ten equalizes the norms
+        at that reference point only. Single-term runs use unit weight.
+        """
+        if self.donor_kl <= 0 or self.matched_gene_mse <= 0:
+            raise ValueError("The input calibration must contain two positive weights")
+        if objective == "kl_only":
+            return type(self)(donor_kl=1.0, matched_gene_mse=0.0)
+        if objective == "mse_only":
+            return type(self)(donor_kl=0.0, matched_gene_mse=1.0)
+        if objective == "equal_gradient":
+            return type(self)(
+                donor_kl=self.donor_kl, matched_gene_mse=10 * self.matched_gene_mse
+            )
+        if objective == "calibrated":
+            return self
+        raise ValueError(f"Unknown Hopfield objective: {objective}")
 
 
 def loss_terms(

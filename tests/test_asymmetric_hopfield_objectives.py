@@ -148,13 +148,40 @@ def test_invalid_response_inputs_are_rejected(defect: str) -> None:
 
 
 @pytest.mark.parametrize("field", ["donor_kl", "matched_gene_mse"])
-@pytest.mark.parametrize("weight", [0, -1, math.inf, math.nan])
-def test_weights_require_both_positive_finite_terms(field: str, weight: float) -> None:
-    """Reject coefficients that disable a required term or invalidate the sum."""
+@pytest.mark.parametrize("weight", [-1, math.inf, math.nan])
+def test_weights_require_nonnegative_finite_terms(field: str, weight: float) -> None:
+    """Reject negative and nonfinite coefficients."""
     coefficients = {"donor_kl": 1.0, "matched_gene_mse": 0.2}
     coefficients[field] = weight
     with pytest.raises(ValidationError):
         LossWeights(**coefficients)
+
+
+def test_objective_ablation_weights_and_gradients() -> None:
+    """Check the update for each arm, including the unchanged default."""
+    base = LossWeights(matched_gene_mse=0.2)
+    for objective, kl, mse in (
+        ("calibrated", 1.0, 0.2),
+        ("kl_only", 1.0, 0.0),
+        ("mse_only", 0.0, 1.0),
+        ("equal_gradient", 1.0, 2.0),
+    ):
+        config = HopfieldTrainConfig.model_validate({"objective": objective})
+        weights = base.for_objective(config.objective)
+        sim, teacher, values, target = objective_inputs()
+        terms = loss_terms(sim, teacher, values, target, 0.075)
+        actual = weighted_loss(terms, weights)
+        expected = kl * terms["donor_kl"] + mse * terms["matched_gene_mse"]
+        torch.testing.assert_close(actual, expected)
+        torch.testing.assert_close(
+            torch.autograd.grad(actual, sim, retain_graph=True)[0],
+            torch.autograd.grad(expected, sim)[0],
+        )
+    assert base.for_objective(HopfieldTrainConfig().objective) == base
+    with pytest.raises(ValidationError):
+        LossWeights(donor_kl=0.0, matched_gene_mse=0.0)
+    with pytest.raises(ValueError):
+        LossWeights(matched_gene_mse=0.0).for_objective("calibrated")
 
 
 def test_removed_loss_fields_are_rejected_and_schema_is_documented() -> None:

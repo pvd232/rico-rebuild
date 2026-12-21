@@ -42,8 +42,9 @@ def train_encoder(context: StageContext[HopfieldTrainConfig]) -> None:
     reference = torch.load(
         context.inputs["teacher"], map_location="cuda", weights_only=True
     )["reference"]
-    weights = LossWeights(
-        **json.loads(context.inputs["calibration"].read_text())["weights"]
+    calibration = json.loads(context.inputs["calibration"].read_text())
+    weights = LossWeights(**calibration["weights"]).for_objective(
+        context.config.objective
     )
 
     def loss(

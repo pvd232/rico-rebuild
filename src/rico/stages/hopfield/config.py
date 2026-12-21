@@ -7,8 +7,14 @@ from typing import Literal
 from pydantic import Field
 from viper.config import BuildConfig, EvalConfig, TrainConfig
 
+from rico.loss.hopfield.objective import Objective
+
 
 class HopfieldTrainConfig(TrainConfig):
+    objective: Objective = Field(
+        default="calibrated",
+        description="FIT loss used by both AdamW and the VIPER objective measurement.",
+    )
     seed: int = 123457
     epochs: int = Field(default=180, ge=1)
     hidden_dim: int = 384

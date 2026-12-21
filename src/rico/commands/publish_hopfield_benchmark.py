@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import get_args
 
 from pydantic import TypeAdapter
 from viper import execution
@@ -14,6 +15,7 @@ from viper.benchmark import RunArtifactDraft
 from viper.references import GitFileRef
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
+from rico.loss.hopfield.objective import Objective
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.model_inputs import load_model_inputs
 from rico.repository import git_source_environment, read_git_source
@@ -138,6 +140,12 @@ def main() -> None:
     parser.add_argument("--experiment-id", required=True)
     parser.add_argument("--preset", choices=("expanded",), default="expanded")
     parser.add_argument("--seed", type=int, default=123457)
+    parser.add_argument(
+        "--objective",
+        choices=get_args(Objective),
+        default="calibrated",
+        help="Select the FIT loss while retaining the same TUNE selection rule.",
+    )
     parser.add_argument("--candidate-only", action="store_true")
     parser.add_argument(
         "--prepared",
@@ -151,6 +159,7 @@ def main() -> None:
         args.experiment_id,
         preset=args.preset,
         seed=args.seed,
+        training_config=HopfieldTrainConfig(seed=args.seed, objective=args.objective),
         confirm=not args.candidate_only,
         publish_cloud=args.publish_cloud,
         model_inputs=args.model_inputs,
