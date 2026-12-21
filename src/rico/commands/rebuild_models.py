@@ -8,7 +8,14 @@ from functools import partial
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from rico.commands import recover_model_sources
 from rico.config import ResponseProgramBankConfig, ResponseSettings
@@ -37,6 +44,16 @@ class ReconstructionConfig(ResponseSettings):
     predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(
         device="cuda", refit_scope="fit_only"
     )
+
+    @field_validator("projection", "predictor", "dictionary", mode="before")
+    @classmethod
+    def apply_study_defaults(cls, value: object, info: ValidationInfo) -> object:
+        """Keep the study's FIT scope, device and NNLS budget across partial overrides."""
+        if isinstance(value, dict) and info.field_name is not None:
+            default = cls.model_fields[info.field_name].default
+            if isinstance(default, BaseModel):
+                return {**default.model_dump(mode="json"), **value}
+        return value
 
     @model_validator(mode="after")
     def check_predictor(self) -> Self:

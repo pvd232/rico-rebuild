@@ -358,3 +358,19 @@ def test_study_checks_hopfield_key_width_before_reconstruction() -> None:
     study = model_pipeline.TrainingStudy(hopfield={"keys": {"dimensions": 48}})
     with pytest.raises(ValueError, match="Hopfield key blocks"):
         model_pipeline.training_settings(Path(__file__).parents[1], "hopfield", study)
+
+
+def test_partial_reconstruction_settings_preserve_study_defaults() -> None:
+    """Each change should affect only the named parameter of the study."""
+    study = model_pipeline.TrainingStudy.model_validate_json(
+        '{"reconstruction":{"predictor":{"clusters":32},'
+        '"projection":{"tolerance":0.0001},"dictionary":{"projection_ridge":0.01}}}',
+        extra="forbid",
+    )
+    cfg = study.reconstruction
+    assert cfg.predictor.clusters == 32
+    assert cfg.predictor.device == "cuda"
+    assert cfg.projection.tolerance == 0.0001
+    assert cfg.projection.max_iterations == 1500
+    assert cfg.dictionary.projection_ridge == 0.01
+    assert cfg.dictionary.refit_scope == "fit_only"
