@@ -56,7 +56,13 @@ class FormPostConfig(ViperHttpConfig):
 
 
 class CellQcConfig(ViperBuildConfig):
-    """Configure the three-metric atlas quality policy."""
+    """Fit the three QC intervals on controls and retain every treated cell."""
+
+    control_label: str = Field(
+        default="non-targeting",
+        min_length=1,
+        description="Only cells with this atlas gene label define and undergo QC.",
+    )
 
     median_absolute_deviations: float = Field(
         default=5.0,

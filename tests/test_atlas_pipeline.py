@@ -6,6 +6,7 @@ from typing import Any, cast
 import anndata as ad
 import numpy as np
 import pandas as pd
+import pytest
 from scipy import sparse
 from viper.authoring import (
     ComputationDraft,
@@ -44,7 +45,7 @@ def _write_raw_atlas(path: Path) -> ad.AnnData:
     expression[9, 0] = 80
     obs = pd.DataFrame(
         {
-            "gene": [f"PERT{index}" for index in range(10)],
+            "gene": ["non-targeting"] * 10,
             "gene_id": [f"ENSG{index:011d}" for index in range(10)],
             "gene_transcript": [f"ENST{index:011d}" for index in range(10)],
             "sgID_AB": [f"sg-{index}" for index in range(10)],
@@ -303,7 +304,9 @@ def test_qc_preserves_cells_with_matching_count_distributions(tmp_path: Path) ->
     expression[9, 0] = 40
     atlas = ad.AnnData(
         X=expression,
-        obs=pd.DataFrame(index=[f"cell-{i}" for i in range(10)]),
+        obs=pd.DataFrame(
+            {"gene": ["non-targeting"] * 10}, index=[f"cell-{i}" for i in range(10)]
+        ),
         var=pd.DataFrame(
             {
                 "gene_name": ["MT-TEST", *[f"GENE{i}" for i in range(99)]],
@@ -383,3 +386,25 @@ def test_normalization_skips_empty_chunks_and_keeps_the_partial_tail(
     ]
     np.testing.assert_array_equal(observed.X, np.log1p(expected))
     assert tuple(observed.obs_names) == record.selected_cell_ids
+
+
+def test_qc_never_filters_treated_cells_or_uses_them_to_fit_bounds(
+    tmp_path: Path,
+) -> None:
+    """Identical outliers have different eligibility according to treatment."""
+    path = tmp_path / "atlas.h5ad"
+    data = _write_raw_atlas(path)
+    expected = calculate_cell_qc(path)
+    treated = data[[9] * 12].copy()
+    treated.obs_names = [f"treated-{i}" for i in range(12)]
+    treated.obs["gene"] = "PERT"
+    mixed = ad.concat([treated[:1], data, treated[1:]])
+    mixed.write_h5ad(path)
+    qc = calculate_cell_qc(path, chunk_size=3)
+    assert qc.bounds == expected.bounds
+    assert qc.selected_cell_ids == tuple(
+        name for name in mixed.obs_names if name != "cell-9"
+    )
+    treated.write_h5ad(path)
+    with pytest.raises(ValueError, match="requires non-targeting"):
+        calculate_cell_qc(path)

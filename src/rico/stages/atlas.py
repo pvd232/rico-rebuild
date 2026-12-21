@@ -16,9 +16,10 @@ from rico.serialization import model_json_bytes
 
 @build(config=CellQcConfig)
 def select_cells(context: StageContext[CellQcConfig]) -> None:
-    """Persist the only cell set accepted by the declared quality-control policy."""
+    """Keep all treated cells and controls passing the control-derived thresholds."""
     record = calculate_cell_qc(
         context.input_file("raw_atlas"),
+        control_label=context.config.control_label,
         median_absolute_deviations=context.config.median_absolute_deviations,
         chunk_size=context.config.chunk_size,
     )

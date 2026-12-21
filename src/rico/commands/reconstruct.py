@@ -93,8 +93,8 @@ def build_annotations(root: Path, source_inputs: Path) -> Path:
 def learn_controls(root: Path, source_inputs: Path) -> Path:
     """Learn control programs from the downloaded atlas and GEARS gene panel.
 
-    Atlas QC determines which cells contribute to the normalized expression
-    matrix. Only unperturbed cells contribute to the residuals used for NMF.
+    Only non-targeting cells determine the QC thresholds and contribute to
+    the residuals used for NMF. The normalized atlas retains all treated cells.
     Gene function annotations play no role in fitting these programs.
     """
     from rico.plans.atlas_foundation import declare_atlas_build_pipeline
@@ -120,7 +120,7 @@ def learn_controls(root: Path, source_inputs: Path) -> Path:
         stages["build_gene_panels"].outputs["control_program_panel"],
     )
     study = experiment(
-        experiment_id="learn_control_programs",
+        experiment_id="learn_control_programs_control_qc",
         variants=(
             variant(
                 "canonical",

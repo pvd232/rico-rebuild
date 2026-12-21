@@ -38,7 +38,8 @@ class CellQcRecord(AtlasRecord):
 
     source_cells: int = Field(gt=0, description="Number of cells in the raw atlas.")
     selected_cells: int = Field(
-        gt=0, description="Number of cells retained by every rule."
+        gt=0,
+        description="All perturbed cells plus controls within all three QC intervals.",
     )
     selected_indices: tuple[int, ...] = Field(
         description="Zero-based raw-atlas row indices retained in source order."
@@ -55,7 +56,7 @@ class CellQcRecord(AtlasRecord):
         description="Number of MADs used on each quality-control metric."
     )
     bounds: dict[str, MadBounds] = Field(
-        description="Acceptance interval for each declared quality-control metric."
+        description="Intervals estimated from non-targeting cells alone."
     )
 
     @model_validator(mode="after")
@@ -124,26 +125,39 @@ def _mad_bounds(values: np.ndarray, width: float) -> MadBounds:
 def calculate_cell_qc(
     raw_h5ad: FileSource,
     *,
+    control_label: str = "non-targeting",
     median_absolute_deviations: float = 5.0,
     chunk_size: int = 1024,
 ) -> CellQcRecord:
-    """Select one ordered cell set using the declared MANTRA quality policy."""
-    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as atlas:
-        total_counts = np.empty(atlas.n_obs, dtype=np.float64)
-        detected_genes = np.empty(atlas.n_obs, dtype=np.float64)
-        top20_percent = np.empty(atlas.n_obs, dtype=np.float64)
+    """Keep every perturbed cell and screen only non-targeting controls.
 
-        for rows, values in atlas.iter_X_chunks(chunk_size=chunk_size):
+    A perturbation can change library size, gene detection or expression
+    concentration. Letting those changes influence QC would alter the
+    control reference and could remove genuine perturbation responses.
+    """
+    with open_binary(raw_h5ad) as stream, FastH5ADLoader(stream) as atlas:
+        controls = np.flatnonzero(atlas.read_obs_column("gene") == control_label)
+        if not controls.size:
+            raise ValueError("QC requires non-targeting controls")
+        total_counts = np.empty(controls.size, dtype=np.float64)
+        detected_genes = np.empty(controls.size, dtype=np.float64)
+        top20_percent = np.empty(controls.size, dtype=np.float64)
+
+        # Metric arrays use positions within the controls. The output record
+        # uses positions in the original atlas, including every treated cell.
+        for start in range(0, controls.size, chunk_size):
+            block = slice(start, start + chunk_size)
+            values = atlas.read_X_rows_cols(row_idx=controls[block])
             totals = values.sum(axis=1, dtype=np.float64)
             if (totals <= 0).any():
-                raise ValueError("every source cell must have a positive count total")
-            total_counts[rows] = totals
-            detected_genes[rows] = np.count_nonzero(values, axis=1)
+                raise ValueError("Control cells must have positive count totals")
+            total_counts[block] = totals
+            detected_genes[block] = np.count_nonzero(values, axis=1)
             top = min(20, values.shape[1])
-            # All order-dependent reads have finished for this block.
             values.partition(values.shape[1] - top, axis=1)
-            top_counts = values[:, -top:]
-            top20_percent[rows] = top_counts.sum(axis=1) / totals * 100.0
+            top20_percent[block] = (
+                values[:, -top:].sum(axis=1, dtype=np.float64) / totals * 100.0
+            )
 
         metrics = {
             "log1p_total_counts": np.log1p(total_counts),
@@ -157,11 +171,13 @@ def calculate_cell_qc(
         selected = np.ones(atlas.n_obs, dtype=bool)
         for name, values in metrics.items():
             interval = bounds[name]
-            selected &= (values >= interval.lower) & (values <= interval.upper)
+            selected[controls] &= (values >= interval.lower) & (
+                values <= interval.upper
+            )
 
         indices = tuple(int(value) for value in np.flatnonzero(selected))
-        if not indices:
-            raise ValueError("quality-control policy rejected every source cell")
+        if not selected[controls].any():
+            raise ValueError("QC rejected every control cell")
         cell_ids = tuple(str(atlas.obs_names[value]) for value in indices)
         return CellQcRecord(
             source_cells=atlas.n_obs,
