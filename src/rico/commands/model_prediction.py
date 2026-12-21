@@ -10,6 +10,8 @@ from typing import Any
 
 import numpy as np
 import torch
+from viper.artifact_values import ArtifactPointer
+from viper.artifacts import artifact, artifact_reference
 
 from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
 from rico.domain.hopfield.model import configure_reproducible_torch, restore_encoder
@@ -17,18 +19,19 @@ from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
 from rico.domain.mil.model import construct_model
-from rico.domain.mil.serialization import file_sha256, seed_all
+from rico.domain.mil.serialization import file_sha256, load_tensor_file, seed_all
+from rico.files import FileSource
 from rico.metrics.pearson import pearson_delta_torch
 
 
 def mil_prediction(
-    checkpoint: Path, files: Mapping[str, Path], split: str
+    checkpoint: FileSource, files: Mapping[str, FileSource], split: str
 ) -> dict[str, np.ndarray]:
     """Use the evaluation stage's strict MIL reload and prediction operations."""
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     manifest = read_manifest(files["manifest"])
     data = load_response_data(files["response_data"], manifest)
-    saved = torch.load(checkpoint, map_location="cuda", weights_only=True)
+    saved = load_tensor_file(checkpoint, device="cuda")
     if saved["schema_version"] != 3 or saved["input_manifest_sha256"] != file_sha256(
         files["manifest"]
     ):
@@ -58,15 +61,15 @@ def mil_prediction(
 
 
 def hopfield_prediction(
-    checkpoint: Path, files: Mapping[str, Path], split: str
+    checkpoint: FileSource, files: Mapping[str, FileSource], split: str
 ) -> dict[str, np.ndarray]:
-    """Encode response donors and Family64 queries with the saved retrieval policy."""
+    """Weight measured FIT responses by similarity to the selected gene queries."""
     configure_reproducible_torch(123457, torch.device("cuda"))
-    saved = torch.load(checkpoint, map_location="cuda", weights_only=True)
+    saved = load_tensor_file(checkpoint, device="cuda")
     model, layout = restore_encoder(saved, "cuda")
-    data = torch.load(files["fit_data"], map_location="cuda", weights_only=True)
-    queries = torch.load(files["queries"], map_location="cuda", weights_only=True)
-    key = torch.load(files["keys"], map_location="cuda", weights_only=True)["key"]
+    data = load_tensor_file(files["fit_data"], device="cuda")
+    queries = load_tensor_file(files["queries"], device="cuda")
+    key = load_tensor_file(files["keys"], device="cuda")["key"]
     with torch.no_grad():
         donors = model(
             layout.response(key) if layout else views(torch.zeros_like(key), key)
@@ -84,17 +87,47 @@ def hopfield_prediction(
     }
 
 
-def predict(index: Path, output: Path, split: str = "hold") -> Path:
-    """Load a generated inference index and save predictions independently of truth."""
+def predict(
+    index: Path, output: Path, split: str = "hold", *, root: Path | None = None
+) -> Path:
+    """Read the confirmed model and its inputs without opening scoring truth."""
     if output.exists():
         raise FileExistsError(output)
     settings = json.loads(index.read_bytes())
-    checkpoint = Path(settings["checkpoint"])
-    if file_sha256(checkpoint) != settings["checkpoint_sha256"]:
-        raise ValueError("Checkpoint changed since inference inputs were indexed")
-    files = {name: Path(path) for name, path in settings["files"].items()}
-    functions = {"mil": mil_prediction, "hopfield": hopfield_prediction}
-    arrays = functions[settings["model"]](checkpoint, files, split)
+    model = settings["model"]
+    refs = {
+        name: ArtifactPointer.model_validate(value)
+        for name, value in settings["artifacts"].items()
+    }
+    ref = refs.pop("checkpoint")
+    stage = {"mil": "train_shared_program", "hopfield": "train_hopfield"}[model]
+    if (
+        ref.benchmark_result is None
+        or ref.artifact.stage_id != stage
+        or ref.artifact.artifact_name != "model"
+    ):
+        raise ValueError("Expected a confirmed checkpoint for the selected model")
+    checkpoint = artifact(ref, root=root)
+    digest = artifact_reference(
+        ref.run, ref.artifact, root=root, benchmark_result=ref.benchmark_result
+    ).sha256
+    if model == "mil":
+        files = {
+            name: artifact(refs[name], root=root)
+            for name in ("response_data", "manifest")
+        }
+        arrays = mil_prediction(checkpoint, files, split)
+    else:
+        # All three outputs must belong to this exact run, even when another
+        # seed has the same gene axes and tensor shapes.
+        files = {
+            "fit_data": artifact(
+                ref.run, "fit_data", stage="hopfield_inputs", root=root
+            ),
+            "queries": artifact(ref.run, "queries", stage="hopfield_inputs", root=root),
+            "keys": artifact(ref.run, "keys", stage="donor_key_geometry", root=root),
+        }
+        arrays = hopfield_prediction(checkpoint, files, split)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("xb") as destination:
         np.savez_compressed(
@@ -103,7 +136,7 @@ def predict(index: Path, output: Path, split: str = "hold") -> Path:
             perts=arrays["perts"],
             genes=arrays["genes"],
             split=split,
-            checkpoint_sha256=settings["checkpoint_sha256"],
+            checkpoint_sha256=digest,
         )
     return output
 

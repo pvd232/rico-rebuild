@@ -9,59 +9,42 @@ from pathlib import Path
 from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from viper import execution
+from viper.artifacts import artifact
 
 from rico.commands import publish_hopfield_benchmark, publish_mil_benchmark
 from rico.commands.model_prediction import evaluate, predict, smoke
 from rico.commands.rebuild_models import ReconstructionConfig, build_inputs
-from rico.domain.mil.serialization import file_sha256
 from rico.files import write_json_atomic
 from rico.plans.model_inputs import ModelName, read_references
 from rico.stages.hopfield.config import HopfieldTrainConfig
 from rico.stages.mil.config import MILTrainConfig
 
 
-def _one_file(directory: Path) -> Path:
-    """Require one declared artifact file rather than guessing among candidates."""
-    files = [path for path in directory.rglob("*") if path.is_file()]
-    if len(files) != 1:
-        raise ValueError(
-            f"Expected one artifact file under {directory}; found {len(files)}"
-        )
-    return files[0].resolve()
-
-
 def inference_index(
     root: Path, model: ModelName, candidate: Path, inputs: Path
 ) -> dict[str, Any]:
-    """Locate native outputs needed to reload a checkpoint in another process."""
-    run = (root / candidate).parent
+    """Confirm the selected checkpoint and retain its exact VIPER output reference.
+
+    Hopfield prepares its FIT values, keys and queries in the checkpoint run.
+    MIL reads the same response data and manifest used to fit its predictor.
+    """
+    confirmation = execution.benchmark(candidate, root=root)
+    if confirmation.status not in ("verified", "passed"):
+        raise RuntimeError(f"Independent benchmark failed for {candidate}")
+    checkpoint = artifact(
+        confirmation.record.run, root=root, benchmark_result=confirmation.reference
+    )
+    records = {"checkpoint": checkpoint.pointer}
     if model == "mil":
-        checkpoint = _one_file(run / "artifacts/train_shared_program/model")
-        references = read_references(inputs)
-        files = {}
-        for name in ("response_data", "manifest"):
-            ref = references[name]
-            producer = (root / str(ref.run.stored_at.path)).parent
-            files[name] = str(
-                _one_file(
-                    producer
-                    / "artifacts"
-                    / ref.artifact.stage_id
-                    / ref.artifact.artifact_name
-                )
-            )
-    else:
-        checkpoint = _one_file(run / "artifacts/train_hopfield/model")
-        files = {
-            "fit_data": str(_one_file(run / "artifacts/hopfield_inputs/fit_data")),
-            "queries": str(_one_file(run / "artifacts/hopfield_inputs/queries")),
-            "keys": str(_one_file(run / "artifacts/donor_key_geometry/keys")),
-        }
+        sources = read_references(inputs)
+        records.update({key: sources[key] for key in ("response_data", "manifest")})
     return {
         "model": model,
-        "checkpoint": str(checkpoint),
-        "checkpoint_sha256": file_sha256(checkpoint),
-        "files": files,
+        "artifacts": {
+            name: ref.model_dump(mode="json") for name, ref in records.items()
+        },
+        "status": confirmation.status,
     }
 
 
@@ -171,16 +154,29 @@ def _train(
                     confirm=False,
                     training_config=config,
                 )
+            result["candidate"] = str(
+                (root / str(result["candidate"])).relative_to(root)
+            )
             completed = {"signature": signature, "result": result}
             write_json_atomic(record, completed)
         inference = directory / "records" / f"{model}_{seed}_inference.json"
-        write_json_atomic(
-            inference,
-            inference_index(
+        # A failure during confirmation or indexing can be retried without fitting.
+        if "index" not in completed:
+            completed["index"] = inference_index(
                 root, model, Path(completed["result"]["candidate"]), inputs
-            ),
+            )
+            write_json_atomic(record, completed)
+        index = completed["index"]
+        write_json_atomic(inference, index)
+        results.append(
+            {
+                **completed["result"],
+                "status": index["status"],
+                "confirmation": index["artifacts"]["checkpoint"]["benchmark_result"],
+                "independently_verified": True,
+                "inference": str(inference),
+            }
         )
-        results.append({**completed["result"], "inference": str(inference)})
     return results
 
 
@@ -220,15 +216,21 @@ def run(
         refit_control_programs=refit_control_programs,
         settings=study.reconstruction,
     )
-    result: dict[str, Any] = {
-        "model_inputs": {name: str(inputs[name]) for name in models}
-    }
-    write_json_atomic(directory / "pipeline.json", result)
+    summary = directory / "pipeline.json"
+    result: dict[str, Any] = (
+        json.loads(summary.read_bytes()) if summary.exists() else {}
+    )
+    result.setdefault("model_inputs", {}).update(
+        {name: str(inputs[name]) for name in models}
+    )
     if train:
         for name in models:
-            result[name] = _train(root, directory, name, inputs[name], study)
-            write_json_atomic(directory / "pipeline.json", result)
-    return directory / "pipeline.json"
+            finished = _train(root, directory, name, inputs[name], study)
+            previous = {item["inference"]: item for item in result.get(name, [])}
+            previous.update({item["inference"]: item for item in finished})
+            result[name] = list(previous.values())
+    write_json_atomic(summary, result)
+    return summary
 
 
 def main() -> None:
@@ -290,7 +292,7 @@ def main() -> None:
             )
         )
     elif args.command == "predict":
-        print(predict(args.run, args.output, args.split))
+        print(predict(args.run, args.output, args.split, root=args.root))
     elif args.command == "evaluate":
         print(json.dumps({"pearson_delta": evaluate(args.predictions, args.truth)}))
     else:

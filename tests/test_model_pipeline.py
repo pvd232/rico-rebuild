@@ -7,7 +7,7 @@ import os
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pytest
@@ -15,6 +15,7 @@ from viper import execution
 from viper.artifact_values import Artifact, ArtifactPointer, StageArtifactRef
 from viper.authoring import ExperimentDraft, RunPlanDraft
 from viper.benchmark import _SavedInput
+from viper.references import BenchmarkFile
 from viper.roles import DataRole
 
 from rico.commands import (
@@ -25,7 +26,7 @@ from rico.commands import (
     recover_model_sources,
 )
 from rico.commands.model_prediction import evaluate
-from rico.plans.model_inputs import read_references, write_references
+from rico.plans.model_inputs import ModelName, read_references, write_references
 from tests.stage_inputs import LocalInput
 from tests.test_model_input_sources import archived_pointers
 from tests.test_model_repository_source import init_workspace
@@ -240,53 +241,124 @@ def test_training_resume_reuses_completed_seeds_and_ignores_mapping_order(
     inputs.write_text('{"first":1,"second":2}')
     train = Mock(return_value={"candidate": "fixture/resolved.yaml"})
     monkeypatch.setattr(model_pipeline.publish_mil_benchmark, "execute", train)
-    monkeypatch.setattr(model_pipeline, "inference_index", Mock(return_value={}))
+    confirm = Mock(
+        side_effect=[
+            RuntimeError("interrupted confirmation"),
+            {
+                "status": "verified",
+                "artifacts": {"checkpoint": {"benchmark_result": "fixture"}},
+            },
+        ]
+    )
+    monkeypatch.setattr(model_pipeline, "inference_index", confirm)
     directory = tmp_path / "experiments/fixture"
+    with pytest.raises(RuntimeError, match="interrupted confirmation"):
+        model_pipeline._train(tmp_path, directory, "mil", inputs)
     model_pipeline._train(tmp_path, directory, "mil", inputs)
     inputs.write_text('{"second":2,"first":1}')
     model_pipeline._train(tmp_path, directory, "mil", inputs)
     train.assert_called_once()
+    assert confirm.call_count == 2
     assert train.call_args.kwargs["confirm"] is False
     inputs.write_text('{"second":3,"first":1}')
     with pytest.raises(ValueError, match="settings changed"):
         model_pipeline._train(tmp_path, directory, "mil", inputs)
 
 
-def test_prediction_checks_checkpoint_before_forward_and_keeps_truth_separate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("model", ["mil", "hopfield"])
+def test_prediction_uses_confirmed_outputs_and_keeps_truth_separate(
+    tmp_path: Path, model: ModelName
 ) -> None:
-    """A hash mismatch or existing output fails before a model is called."""
-    checkpoint = tmp_path / "model.pt"
-    checkpoint.write_bytes(b"fixture")
-    settings: dict[str, object] = {
-        "model": "mil",
-        "checkpoint": str(checkpoint),
-        "checkpoint_sha256": "wrong",
-        "files": {},
-    }
-    index = tmp_path / "inference.json"
-    index.write_text(json.dumps(settings))
-    output = tmp_path / "predictions.npz"
-    forward = Mock(
-        return_value={
-            "prediction": np.ones((1, 2)),
-            "perts": np.asarray(["A"]),
-            "genes": np.asarray(["x", "y"]),
-        }
+    """The serialized index should work without a local training directory."""
+    sources = archived_pointers("mil")
+    run = sources["manifest"].run
+    benchmark = BenchmarkFile.at(sha256="d" * 64, bytes=71, stored_at=run.stored_at)
+    stage = "train_shared_program" if model == "mil" else "train_hopfield"
+    pin = ArtifactPointer(
+        run=run,
+        artifact=StageArtifactRef(stage_id=stage, artifact_name="model"),
+        benchmark_result=benchmark,
     )
-    monkeypatch.setattr(model_prediction, "mil_prediction", forward)
-    with pytest.raises(ValueError, match="Checkpoint changed"):
-        model_prediction.predict(index, output)
-    forward.assert_not_called()
-    settings["checkpoint_sha256"] = model_prediction.file_sha256(checkpoint)
-    index.write_text(json.dumps(settings))
-    model_prediction.predict(index, output)
-    with np.load(output, allow_pickle=False) as saved:
-        assert "target" not in saved.files
-        assert str(saved["checkpoint_sha256"]) == settings["checkpoint_sha256"]
-    with pytest.raises(FileExistsError):
-        model_prediction.predict(index, output)
-    forward.assert_called_once()
+    inputs = tmp_path / "inputs.json"
+    write_references(inputs, sources)
+    confirmation = SimpleNamespace(
+        status="verified", record=SimpleNamespace(run=run), reference=benchmark
+    )
+    with (
+        patch("viper.execution.benchmark", return_value=confirmation),
+        patch.object(model_pipeline, "artifact", return_value=Mock(pointer=pin)),
+    ):
+        data = model_pipeline.inference_index(
+            tmp_path, model, Path("candidate"), inputs
+        )
+    assert str(tmp_path) not in json.dumps(data)
+    index = tmp_path / "inference.json"
+    index.write_text(json.dumps(data))
+    output = tmp_path / "predictions.npz"
+    with (
+        patch.object(model_prediction, "artifact") as resolve,
+        patch.object(
+            model_prediction, "artifact_reference", return_value=Mock(sha256="e" * 64)
+        ),
+        patch.object(
+            model_prediction,
+            model + "_prediction",
+            return_value={
+                "prediction": np.ones((1, 2)),
+                "perts": np.asarray(["A"]),
+                "genes": np.asarray(["x", "y"]),
+            },
+        ) as forward,
+    ):
+        resolve.side_effect = ValueError("Checkpoint changed")
+        with pytest.raises(ValueError, match="Checkpoint changed"):
+            model_prediction.predict(index, output, root=tmp_path)
+        forward.assert_not_called()
+        resolve.reset_mock()
+        resolve.side_effect = None
+        model_prediction.predict(index, output, root=tmp_path)
+        assert resolve.call_args_list[0].args == (pin,)
+        if model == "hopfield":
+            assert [c.args for c in resolve.call_args_list[1:]] == [
+                (run, "fit_data"),
+                (run, "queries"),
+                (run, "keys"),
+            ]
+        else:
+            assert [c.args for c in resolve.call_args_list[1:]] == [
+                (sources["response_data"],),
+                (sources["manifest"],),
+            ]
+        with np.load(output, allow_pickle=False) as saved:
+            assert "target" not in saved.files
+            assert str(saved["checkpoint_sha256"]) == "e" * 64
+        with pytest.raises(FileExistsError):
+            model_prediction.predict(index, output)
+        forward.assert_called_once()
+
+
+def test_resume_preserves_summary_when_training_fails(tmp_path: Path) -> None:
+    directory = tmp_path / "experiments/resumed"
+    directory.mkdir(parents=True)
+    summary = directory / "pipeline.json"
+    previous = {"model_inputs": {"mil": "old_mil"}, "mil": [{"inference": "completed"}]}
+    summary.write_text(json.dumps(previous))
+    with (
+        patch.object(
+            model_pipeline,
+            "build_inputs",
+            return_value={"hopfield": Path("new_hopfield")},
+        ),
+        patch.object(model_pipeline, "training_settings"),
+        patch.object(
+            model_pipeline, "_train", side_effect=ValueError("settings changed")
+        ),
+    ):
+        with pytest.raises(ValueError, match="settings changed"):
+            model_pipeline.run(tmp_path, "resumed", "hopfield", train=True, resume=True)
+        assert json.loads(summary.read_bytes()) == previous
+        model_pipeline.run(tmp_path, "resumed", "hopfield", resume=True)
+    assert json.loads(summary.read_bytes())["mil"] == previous["mil"]
 
 
 def gpu_inputs(*args: object) -> None:
@@ -382,7 +454,7 @@ def test_partial_reconstruction_settings_preserve_study_defaults() -> None:
 
 @pytest.mark.parametrize("model", ["mil", "hopfield"])
 def test_requested_model_owns_its_assembly(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, model: ModelName
 ) -> None:
     """A single-model build never invokes the other model to get HOLD truth."""
     repository = Path(__file__).parents[1]

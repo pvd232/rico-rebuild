@@ -151,8 +151,10 @@ This requests a fresh control bank and new model weights. Omit
 `--refit-control-programs` to use the saved bank. MIL uses seed `123464`;
 Hopfield uses `123457`, `123458`, and `123459`. Training settings are read from
 the current model records' configuration files. Existing publishers select on
-TUNE and retain HOLD predictions and benchmark results. Independent confirmation
-is disabled for this command; it does not promote a new SOTA pointer.
+TUNE and retain HOLD predictions and benchmark results. The pipeline saves each candidate before independent confirmation. VIPER
+must reproduce the benchmark before RICO writes the inference index. A
+verified result establishes reproducibility. It makes no performance claim
+beyond the recorded score. The command leaves the published model unchanged.
 
 Resume an interrupted invocation with the same arguments and `--resume`:
 
@@ -189,8 +191,10 @@ before a forward pass.
 
 These queries must already be represented in the prepared TUNE/HOLD inputs.
 Arbitrary new genes require corresponding prepared prior and query inputs.
-Inference indices contain local absolute paths; keep the producing run's files
-available on that host.
+The inference index records a confirmed VIPER checkpoint. Hopfield reads its
+FIT values, keys and queries from the same run. MIL opens its recorded manifest
+and response data. Cross-host prediction requires published artifacts and
+access to their backing store.
 
 ## Evaluate saved predictions
 
