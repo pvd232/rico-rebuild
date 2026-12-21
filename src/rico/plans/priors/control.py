@@ -15,7 +15,7 @@ from rico.stages.priors.control import (
     control_shift_baselines,
     control_shifts,
 )
-from rico.stages.priors.modern_annotations import modern_annotations
+from rico.stages.priors.gene_annotations import gene_annotations
 
 
 def declare_control_reconstruction(
@@ -40,7 +40,7 @@ def declare_control_reconstruction(
             "Control annotation sources require original HGNC and UniProt downloads"
         )
     annotations = stage(
-        modern_annotations,
+        gene_annotations,
         stage_id="build_control_annotations",
         inputs=annotation_sources,
         outputs=StageOutputs(
@@ -55,7 +55,7 @@ def declare_control_reconstruction(
         stage_id="fit_control_family64",
         inputs={
             **{name: inputs[name] for name in names},
-            "modern_annotations": annotations.outputs["memberships"],
+            "gene_annotations": annotations.outputs["memberships"],
         },
         outputs=StageOutputs(
             family=artifact("control/family64.npz", "validation"),

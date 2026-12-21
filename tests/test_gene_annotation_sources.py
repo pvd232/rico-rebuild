@@ -1,4 +1,4 @@
-"""Check complete source memberships and the model's fixed keyword filter."""
+"""Check complete source memberships and retention of common keywords."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from rico.identifiers import GeneCatalog, GeneIdentity
-from rico.priors.modern_annotations import ModernGeneAnnotations
+from rico.priors.gene_annotations import GeneAnnotations
 from rico.priors.uniprot import UniProtFeatureRow
 
 
@@ -59,10 +59,11 @@ def test_source_annotations_preserve_groups_go_and_isoform_memberships() -> None
         f"HGNC:{index}": (f"P{index:05d}",) for index in range(1, 5)
     }
     accessions["HGNC:1"] = ("P00001", "P00011")
-    result = ModernGeneAnnotations.from_sources(
+    result = GeneAnnotations.from_sources(
         _catalog(), _hgnc(), accessions, rows, {"hgnc": "a" * 64}
     )
-    assert "KW:Common" not in result.columns
+    assert "KW:Common" in result.columns
+    assert result.matrix[:, result.columns.index("KW:Common")].sum() == 4
     assert "KW:Boundary" in result.columns
     assert "KW:Rare" in result.columns
     first = {
@@ -77,6 +78,7 @@ def test_source_annotations_preserve_groups_go_and_isoform_memberships() -> None
         "GO:0000003",
         "GO:0000004",
         "KW:Boundary",
+        "KW:Common",
         "KW:Rare",
     }
     last = {
@@ -96,9 +98,9 @@ def test_source_annotations_reject_duplicate_source_identities() -> None:
     payload = json.loads(_hgnc())
     payload["response"]["docs"].append(payload["response"]["docs"][0])
     with pytest.raises(ValueError, match="HGNC source repeats"):
-        ModernGeneAnnotations.from_sources(
+        GeneAnnotations.from_sources(
             _catalog(), json.dumps(payload).encode(), {}, (), {}
         )
     row = _row("P00001", ())
     with pytest.raises(ValueError, match="UniProt source repeats"):
-        ModernGeneAnnotations.from_sources(_catalog(), _hgnc(), {}, (row, row), {})
+        GeneAnnotations.from_sources(_catalog(), _hgnc(), {}, (row, row), {})

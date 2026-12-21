@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -305,7 +306,12 @@ def _index_response_chunk(
 
 def read_uniprot_feature_rows(path: Path) -> tuple[UniProtFeatureRow, ...]:
     """Parse one verified response body into normalized accession features."""
-    with path.open(encoding="utf-8", newline="") as stream:
+    return parse_uniprot_feature_rows(path.read_bytes())
+
+
+def parse_uniprot_feature_rows(body: bytes) -> tuple[UniProtFeatureRow, ...]:
+    """Parse the exact TSV bytes whose length and digest the caller checked."""
+    with io.StringIO(body.decode("utf-8"), newline="") as stream:
         reader = csv.DictReader(stream, delimiter="\t")
         if reader.fieldnames != list(UNIPROT_RESPONSE_COLUMNS):
             raise ValueError(

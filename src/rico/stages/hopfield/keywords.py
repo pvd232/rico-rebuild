@@ -93,10 +93,10 @@ def _project_annotations(
     multiplier of the original 100,000 penalty for this annotation matrix.
     """
     return fit_grouped(
-        {"modern_annotations": design.copy()},
+        {"gene_annotations": design.copy()},
         rows,
         response,
-        {"modern_annotations": penalty / 100000.0},
+        {"gene_annotations": penalty / 100000.0},
     )[0]
 
 

@@ -1,10 +1,9 @@
-"""Complete frozen biological memberships joined through canonical gene identities."""
+"""Map HGNC gene groups, GO terms and UniProt keywords to the genes in the K562 catalog."""
 
 from __future__ import annotations
 
 import json
 import re
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import chain
@@ -25,11 +24,23 @@ class AnnotationInputs(TypedDict):
     source_hashes: dict[str, str]
 
 
+# Counts from the pinned K562 catalog and UniProt release. The sorted term
+# names define the column order, independent of the order of the TSV files.
+COLUMN_COUNTS = {"HGNC_GROUP:": 676, "GO:": 5628, "KW:": 462}
+ANNOTATION_WIDTH = sum(COLUMN_COUNTS.values())
+
 TYPES = ("hgnc", "go_mf", "go_bp", "go_cc", "keyword")
 
 
 @dataclass(frozen=True)
-class ModernGeneAnnotations:
+class GeneAnnotations:
+    """A binary matrix with one row per catalog gene and one column per term.
+
+    A one means the pinned databases associate the term with the gene.
+    A zero means the files contain no matching assignment. It cannot rule
+    out a biological function that the databases have yet to record.
+    """
+
     catalog: GeneCatalog
     columns: tuple[str, ...]
     matrix: np.ndarray
@@ -43,8 +54,12 @@ class ModernGeneAnnotations:
         accessions: Mapping[str, Sequence[str]],
         rows: Sequence[UniProtFeatureRow],
         source_hashes: dict[str, str],
-    ) -> ModernGeneAnnotations:
-        """Join HGNC groups and complete GO memberships in the selected keyword vocabulary."""
+    ) -> GeneAnnotations:
+        """Record each HGNC group, GO ID and UniProt keyword once per gene.
+
+        A gene inherits the union of terms on its assigned protein accessions.
+        Frequency across other genes never changes that membership.
+        """
         documents = json.loads(hgnc_complete_set)["response"]["docs"]
         by_id = {document["hgnc_id"]: document for document in documents}
         if len(by_id) != len(documents):
@@ -53,14 +68,12 @@ class ModernGeneAnnotations:
         if len(by_accession) != len(rows):
             raise ValueError("UniProt source repeats an accession")
         memberships: list[set[str]] = []
-        keywords: list[set[str]] = []
         for gene in catalog.genes:
             document = by_id[gene.hgnc_id]
             groups = document.get("gene_group_id", [])
             if len(groups) != len(document.get("gene_group", [])):
                 raise ValueError("HGNC group identifiers and names differ")
             terms = {f"HGNC_GROUP:{group}" for group in groups}
-            gene_keywords: set[str] = set()
             for accession in accessions.get(gene.hgnc_id, ()):
                 row = by_accession.get(accession)
                 if row is None:
@@ -71,16 +84,8 @@ class ModernGeneAnnotations:
                     row.cellular_components,
                 ):
                     terms.update(re.findall(r"GO:\d+", value))
-                gene_keywords.update(row.keywords)
+                terms.update(f"KW:{keyword}" for keyword in row.keywords)
             memberships.append(terms)
-            keywords.append(gene_keywords)
-        frequency = Counter(keyword for values in keywords for keyword in values)
-        # The selected model vocabulary omits keywords shared by over 30% of genes.
-        # Every membership in the retained vocabulary survives this join.
-        limit = int(0.30 * len(catalog.genes))
-        vocabulary = {keyword for keyword, count in frequency.items() if count <= limit}
-        for terms, values in zip(memberships, keywords, strict=True):
-            terms.update(f"KW:{keyword}" for keyword in values & vocabulary)
         columns = tuple(sorted(set().union(*memberships)))
         column_index = {term: index for index, term in enumerate(columns)}
         matrix = np.zeros((len(catalog.genes), len(columns)), dtype=np.float32)
@@ -91,7 +96,8 @@ class ModernGeneAnnotations:
     @classmethod
     def from_unified(
         cls, catalog: GeneCatalog, inputs: AnnotationInputs
-    ) -> ModernGeneAnnotations:
+    ) -> GeneAnnotations:
+        """Read the historical 6,757-column graph used by the original preparation tools."""
         by_id = {g.hgnc_id: g for g in catalog.genes}
         aligned = GeneCatalog(genes=tuple(by_id[h] for h in inputs["gene_hgnc_ids"]))
         terms = tuple(inputs["annotation_terms"])
@@ -114,6 +120,7 @@ class ModernGeneAnnotations:
         return cls(aligned, terms, matrix, dict(inputs["source_hashes"]))
 
     def rows_for(self, hgnc_ids: Sequence[str]) -> np.ndarray:
+        """Reorder the matrix by HGNC ID, rejecting duplicate and unknown genes."""
         lookup = {g.hgnc_id: i for i, g in enumerate(self.catalog.genes)}
         if len(hgnc_ids) != len(set(hgnc_ids)):
             raise ValueError("Duplicate requested gene identities")

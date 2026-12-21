@@ -34,9 +34,7 @@ def execute(
     root = Path(root).resolve()
     source = read_git_source(root)
     if preset != "expanded":
-        raise ValueError(
-            "The published modern Family64 recipe uses the expanded preset"
-        )
+        raise ValueError("The published Family64 model uses the expanded preset")
     training_config = training_config or HopfieldTrainConfig(
         seed=seed, training_temperature=0.075
     )

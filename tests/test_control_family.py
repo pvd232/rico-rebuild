@@ -1,5 +1,6 @@
 """Observe control-prior identity joins and FIT-only supervision."""
 
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -38,9 +39,9 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     priors = {}
     for name in CONTROL_PRIOR_PENALTIES:
         path = tmp_path / (name + ".npz")
-        annotation = name == "modern_annotations"
+        annotation = name == "gene_annotations"
         values = (
-            random.integers(0, 2, size=(4, 6757)).astype(np.float32)
+            random.integers(0, 2, size=(4, 6766)).astype(np.float32)
             if annotation
             else random.normal(size=(4, 3)).astype(np.float32)
         )
@@ -61,22 +62,21 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     }
     torch.save(payload, geometry)
 
-    def fit() -> tuple[dict[str, np.ndarray], dict[str, object]]:
-        """Fit this fixture through the public control-prior boundary."""
-        return fit_control_family(
-            catalog_path=catalog_path,
-            main_family=main,
-            geometry=geometry,
-            partitions=partitions,
-            priors=priors,
-            device="cpu",
-        )
+    # Each assertion below supplies a different set or order of prior matrices.
+    fit = partial(
+        fit_control_family,
+        catalog_path=catalog_path,
+        main_family=main,
+        geometry=geometry,
+        partitions=partitions,
+        device="cpu",
+    )
 
-    first, receipt = fit()
-    assert set(priors) == {"modern_annotations", "ppi_spectral", "corum"}
+    first, receipt = fit(priors=priors)
+    assert set(priors) == {"gene_annotations", "ppi_spectral", "corum"}
     assert receipt["widths"] == {
         **dict.fromkeys(priors, 3),
-        "modern_annotations": 6757,
+        "gene_annotations": 6766,
     }
     assert receipt["fit_only"] is True
     with pytest.raises(ValueError, match="only annotation, PPI and CORUM"):
@@ -91,19 +91,19 @@ def test_control_family_aligns_prior_rows_and_uses_shared_response_target(
     payload["state"]["control_target"] *= 100
     torch.save(payload, geometry)
     priors = dict(reversed(list(priors.items())))
-    second, _ = fit()
+    second, _ = fit(priors=priors)
     np.testing.assert_array_equal(first["family64_fit"], second["family64_fit"])
     np.testing.assert_array_equal(first["perts_hold"], ["T"])
     payload["state"]["family_target"] *= -1
     torch.save(payload, geometry)
-    changed, _ = fit()
+    changed, _ = fit(priors=priors)
     np.testing.assert_allclose(changed["family64_fit"], -first["family64_fit"])
-    obsolete = priors["modern_annotations"]
+    obsolete = priors["gene_annotations"]
     np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 8810), np.float32))
-    with pytest.raises(ValueError, match="6,757 binary"):
-        fit()
-    np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 6757), np.float32))
+    with pytest.raises(ValueError, match="6,766 binary"):
+        fit(priors=priors)
+    np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 6766), np.float32))
     bad = priors["corum"]
     np.savez(bad, hgnc_ids=[ids[0]] * 4, E=np.ones((4, 3), np.float32))
     with pytest.raises(ValueError, match="corum identities"):
-        fit()
+        fit(priors=priors)

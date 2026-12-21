@@ -133,8 +133,8 @@ def build_inputs(
         "family",
         {
             "catalog": catalog,
-            "memberships": foundation["build_modern_annotations/memberships"],
-            "annotation_metadata": foundation["build_modern_annotations/metadata"],
+            "memberships": foundation["build_gene_annotations/memberships"],
+            "annotation_metadata": foundation["build_gene_annotations/metadata"],
             "response_geometry": geometry,
             "partitions": partitions,
         },

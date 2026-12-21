@@ -14,7 +14,7 @@ import torch
 
 from rico.domain.mil.serialization import file_sha256, save_tensor_file, tensor_sha256
 from rico.identifiers import load_gene_catalog
-from rico.priors.modern_annotations import ModernGeneAnnotations
+from rico.priors.gene_annotations import GeneAnnotations
 from rico.priors.supervised_family import fit_grouped
 
 
@@ -45,7 +45,7 @@ def main() -> None:
     ]
     catalog_path = Path("/home/machina/rico/inputs/regenerated/gene_catalog.json")
     catalog = load_gene_catalog(catalog_path)
-    annotations = ModernGeneAnnotations.from_unified(catalog, unified)
+    annotations = GeneAnnotations.from_unified(catalog, unified)
     n = len(annotations.catalog.genes)
     perts = np.empty(n, object)
     hgnc = np.empty(n, object)
@@ -54,10 +54,10 @@ def main() -> None:
         hgnc[rows.numpy()] = [
             unified["gene_hgnc_ids"][i] for i in ep["roots"][split].tolist()
         ]
-    modern = annotations.rows_for(list(hgnc))
+    membership_matrix = annotations.rows_for(list(hgnc))
     rows = data["split_rows"]["fit"].cuda()
     family, parts, main_receipt = fit_grouped(
-        dict(modern_annotations=modern),
+        dict(modern_annotations=membership_matrix),
         rows,
         state["family_target"],
         dict(modern_annotations=1.0),

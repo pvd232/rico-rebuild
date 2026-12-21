@@ -25,7 +25,7 @@ from rico.plans.identifiers import declare_gene_catalog_pipeline
 from rico.plans.mil import artifact
 from rico.plans.priors.uniprot import declare_uniprot_source_pipeline
 from rico.priors.uniprot import load_uniprot_response_pins
-from rico.stages.priors.modern_annotations import modern_annotations
+from rico.stages.priors.gene_annotations import gene_annotations
 
 
 def declare_source_foundation(
@@ -69,9 +69,9 @@ def declare_source_foundation(
         for name, producer in stages.items()
         if name.startswith("download_uniprot_")
     }
-    stages["build_modern_annotations"] = stage(
-        modern_annotations,
-        stage_id="build_modern_annotations",
+    stages["build_gene_annotations"] = stage(
+        gene_annotations,
+        stage_id="build_gene_annotations",
         inputs={
             "catalog": catalog.outputs["gene_catalog"],
             "request_manifest": catalog.outputs["uniprot_request_manifest"],
@@ -80,8 +80,8 @@ def declare_source_foundation(
             **responses,
         },
         outputs=StageOutputs(
-            memberships=artifact("priors/modern_annotations/memberships.npz"),
-            metadata=artifact("priors/modern_annotations/metadata.json"),
+            memberships=artifact("priors/gene_annotations/memberships.npz"),
+            metadata=artifact("priors/gene_annotations/metadata.json"),
         ),
         input_roots="download",
     )
@@ -107,7 +107,7 @@ def declare_source_foundation_experiment(
             variant(
                 "canonical",
                 stages=stages,
-                estimator=stages["build_modern_annotations"].outputs["memberships"],
+                estimator=stages["build_gene_annotations"].outputs["memberships"],
             ),
         ),
         replicates=(replicate(seed=0),),

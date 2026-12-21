@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import torch
@@ -11,34 +12,51 @@ from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.serialization import (
+    file_sha256,
+    load_tensor_file,
+    save_tensor_file,
+)
+from rico.files import BinaryInput, open_binary
 from rico.identifiers import load_gene_catalog
-from rico.priors.modern_annotations import ModernGeneAnnotations
+from rico.priors.gene_annotations import ANNOTATION_WIDTH, GeneAnnotations
 from rico.priors.supervised_family import fit_grouped
 
 
 def fit_annotation_coordinates(
     *,
-    memberships: Path,
-    annotation_metadata: Path,
-    catalog_path: Path,
-    geometry: Path,
+    memberships: Path | BinaryInput,
+    annotation_metadata: Path | BinaryInput,
+    catalog_path: Path | BinaryInput,
+    geometry: Path | BinaryInput,
     partitions: PerturbationSplitOrder,
     device: str,
 ) -> dict[str, object]:
-    """Use the 6,757 HGNC/UniProt columns to predict one shared 64-column frame."""
+    """Predict 64 FIT response coordinates from 6,766 binary annotations.
+
+    The catalog orders the membership matrix. The response target follows
+    FIT order, so align all rows to FIT, TUNE, HOLD before choosing FIT rows.
+    Only FIT rows determine means, scales and ridge coefficients.
+
+    The returned family tensor has one row per perturbation. hgnc_ids
+    identifies those rows and fit_hgnc_ids records the training subset.
+    The receipt identifies the fitted weights by their SHA-256 digest.
+    """
     catalog = load_gene_catalog(catalog_path)
     metadata = json.loads(annotation_metadata.read_bytes())
     if metadata["source_hashes"]["catalog"] != file_sha256(catalog_path):
         raise ValueError("Annotation metadata belongs to another gene catalog")
-    with np.load(memberships, allow_pickle=False) as archive:
+    with (
+        open_binary(memberships) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         identifiers = archive["hgnc_ids"].astype(str).tolist()
         columns = tuple(archive["columns"].astype(str).tolist())
         matrix = archive["matrix"].copy()
     if identifiers != [gene.hgnc_id for gene in catalog.genes]:
         raise ValueError("Annotation row identities differ from the gene catalog")
-    if len(columns) != 6757 or len(set(columns)) != len(columns):
-        raise ValueError("Main Family64 requires 6,757 unique annotation columns")
+    if len(columns) != ANNOTATION_WIDTH or len(set(columns)) != len(columns):
+        raise ValueError("Main Family64 requires 6,766 unique annotation columns")
     if any(not term.startswith(("HGNC_GROUP:", "GO:", "KW:")) for term in columns):
         raise ValueError("Main Family64 accepts only HGNC and UniProt annotations")
     if (
@@ -46,10 +64,8 @@ def fit_annotation_coordinates(
         or not np.isin(matrix, (0, 1)).all()
     ):
         raise ValueError("Annotation matrix dimensions differ from its identities")
-    annotations = ModernGeneAnnotations(
-        catalog, columns, matrix, metadata["source_hashes"]
-    )
-    payload = torch.load(geometry, map_location=device, weights_only=True)
+    annotations = GeneAnnotations(catalog, columns, matrix, metadata["source_hashes"])
+    payload = load_tensor_file(geometry, device=device)
     if tuple(payload["perturbations"]) != partitions.fit:
         raise ValueError("Response geometry FIT order differs from the partition")
     target = payload["state"]["family_target"]
@@ -62,10 +78,13 @@ def fit_annotation_coordinates(
     }
     symbols = partitions.fit + partitions.tune + partitions.hold
     canonical = [labels[name.casefold()] for name in symbols]
+    if set(canonical) != set(identifiers):
+        raise ValueError("Perturbation splits must cover the catalog")
     design = annotations.rows_for(canonical)
     rows = torch.arange(len(partitions.fit), device=device)
+    # fit_grouped multiplies this block's 1.0 by the base penalty of 100,000.
     family, parts, receipt = fit_grouped(
-        {"modern_annotations": design}, rows, target, {"modern_annotations": 1.0}
+        {"gene_annotations": design}, rows, target, {"gene_annotations": 1.0}
     )
     return {
         "family": family,
@@ -82,17 +101,28 @@ def fit_annotation_coordinates(
     }
 
 
-@build(config=BuildConfig)
-def annotation_family(context: StageContext[BuildConfig]) -> None:
-    """Persist common teacher, student, proxy and Hopfield coordinates."""
+class FamilyFitConfig(BuildConfig):
+    """Run the same double-precision ridge solve on a CPU or the replay GPU."""
+
+    device: Literal["cpu", "cuda"] = "cuda"
+
+
+@build(config=FamilyFitConfig)
+def annotation_family(context: StageContext[FamilyFitConfig]) -> None:
+    """Save the 64 predicted response coordinates for each perturbed gene.
+
+    Hopfield uses them to compare a query gene with FIT genes. MIL combines
+    them with protein interaction features and uses them to select similar
+    FIT genes when building its regulatory neighborhoods.
+    """
     family = fit_annotation_coordinates(
-        memberships=context.inputs["memberships"],
-        annotation_metadata=context.inputs["annotation_metadata"],
-        catalog_path=context.inputs["catalog"],
-        geometry=context.inputs["response_geometry"],
+        memberships=context.input_file("memberships"),
+        annotation_metadata=context.input_file("annotation_metadata"),
+        catalog_path=context.input_file("catalog"),
+        geometry=context.input_file("response_geometry"),
         partitions=PerturbationSplitOrder.model_validate_json(
-            context.inputs["partitions"].read_bytes()
+            context.input_file("partitions").read_bytes()
         ),
-        device="cuda",
+        device=context.config.device,
     )
     save_tensor_file(context.outputs["family"], family)

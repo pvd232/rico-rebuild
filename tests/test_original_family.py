@@ -32,11 +32,11 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
     )
     members = tmp_path / "members.npz"
     random = np.random.default_rng(9)
-    matrix = random.integers(0, 2, (5, 6757)).astype(np.float32)
+    matrix = random.integers(0, 2, (5, 6766)).astype(np.float32)
     np.savez(
         members,
         hgnc_ids=[gene.hgnc_id for gene in catalog.genes],
-        columns=[f"GO:{index:07d}" for index in range(6757)],
+        columns=[f"GO:{index:07d}" for index in range(6766)],
         matrix=matrix,
     )
     geometry = tmp_path / "geometry.pt"
@@ -61,6 +61,29 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
     assert isinstance(result["proxy_family"], torch.Tensor)
     torch.testing.assert_close(result["student_family"], result["family"])
     torch.testing.assert_close(result["proxy_family"], result["family"])
+    # H and T are catalog rows 0 and 2. Flipping their annotations should
+    # change their predictions while leaving the fitted coefficients alone.
+    changed = matrix.copy()
+    changed[[0, 2]] = 1 - changed[[0, 2]]
+    query_members = tmp_path / "changed_queries.npz"
+    np.savez(
+        query_members,
+        hgnc_ids=[gene.hgnc_id for gene in catalog.genes],
+        columns=[f"GO:{index:07d}" for index in range(6766)],
+        matrix=changed,
+    )
+    refit = fit_annotation_coordinates(
+        memberships=query_members,
+        annotation_metadata=metadata,
+        catalog_path=catalog_path,
+        geometry=geometry,
+        partitions=partitions,
+        device="cpu",
+    )
+    assert isinstance(refit["family"], torch.Tensor)
+    assert refit["receipt"] == result["receipt"]
+    assert torch.equal(refit["family"][:3], result["family"][:3])
+    assert not torch.equal(refit["family"][3:], result["family"][3:])
     family_path = tmp_path / "family.pt"
     torch.save(result, family_path)
     aligned, identities = align_family64(
@@ -82,7 +105,7 @@ def test_original_family_joins_catalog_and_shares_all_model_coordinates(
             ),
             device="cpu",
         )
-    columns = [f"GO:{index:07d}" for index in range(6757)]
+    columns = [f"GO:{index:07d}" for index in range(6766)]
     columns[0] = "JOUNG:feature"
     np.savez(
         members,
