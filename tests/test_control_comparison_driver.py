@@ -12,6 +12,11 @@ from tools import run_control_correction_comparison as driver
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def assembled(root: Path, source: Path, **kwargs: object) -> Path:
+    """Return distinct assembly paths for the six model and correction pairs."""
+    return source.with_suffix(".model.json")
+
+
 def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -22,9 +27,12 @@ def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
         ROOT / "configs/shared_program_modern_baseline.json",
         configs / "shared_program_modern_baseline.json",
     )
-    historical = Path("archive/configs/inputs/hopfield_filtered_ot_20261005.json")
-    (tmp_path / historical).parent.mkdir(parents=True)
-    shutil.copyfile(ROOT / historical, tmp_path / historical)
+    benchmark = tmp_path / "benchmark.json"
+    pointers = {
+        "benchmark_split": {"run": "split"},
+        "benchmark_truth": {"run": "truth"},
+    }
+    benchmark.write_text(json.dumps(pointers))
     controls = tmp_path / "controls.json"
     controls.write_text(
         json.dumps(
@@ -34,10 +42,6 @@ def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
     sources = tmp_path / "sources.json"
     sources.write_text("{}")
 
-    def assembled(root: Path, source: Path, **kwargs: object) -> Path:
-        """Return distinct assembly paths for the six model and correction pairs."""
-        return source.with_suffix(".model.json")
-
     mil_assembly = Mock(side_effect=assembled)
     hopfield_assembly = Mock(side_effect=assembled)
     mil = Mock(return_value={"status": "succeeded"})
@@ -46,10 +50,14 @@ def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
     monkeypatch.setattr(driver, "assemble_hopfield", hopfield_assembly)
     monkeypatch.setattr(driver, "train_mil", mil)
     monkeypatch.setattr(driver, "train_hopfield", hopfield)
-    driver.run(tmp_path, controls, sources, sources)
+    driver.run(tmp_path, controls, sources, sources, benchmark)
     assert mil.call_count == 3
     assert hopfield.call_count == 9
     assert mil_assembly.call_count == hopfield_assembly.call_count == 3
+    for assembly in (mil_assembly, hopfield_assembly):
+        for call in assembly.call_args_list:
+            inputs = json.loads(call.args[1].read_bytes())
+            assert {key: inputs[key] for key in pointers} == pointers
     assert {call.kwargs["seed"] for call in hopfield.call_args_list} == {
         123457,
         123458,
@@ -62,7 +70,7 @@ def test_comparison_reuses_assemblies_for_seeds_and_skips_completed_runs(
             if call.args[1].startswith(f"hopfield_control_no_joung_{arm}_")
         }
         assert len(paths) == 1
-    driver.run(tmp_path, controls, sources, sources)
+    driver.run(tmp_path, controls, sources, sources, benchmark)
     assert mil.call_count == 3
     assert hopfield.call_count == 9
     assert mil_assembly.call_count == hopfield_assembly.call_count == 3
