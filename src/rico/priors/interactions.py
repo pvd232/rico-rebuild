@@ -222,12 +222,19 @@ def _parse_tabular(
         if context.source_id.startswith("comppi_")
         else stream_bytes
     )
-    with io.TextIOWrapper(raw, encoding="utf-8") as stream:
+    stream = io.TextIOWrapper(raw, encoding="utf-8")
+    try:
         reader = csv.reader(stream, delimiter="\t")
         if context.source_id in {"apid", "comppi_interactions"}:
             next(reader, None)
         for count, row in enumerate(reader, 1):
             _append_tabular_row(edges, context, count, row)
+    finally:
+        # VIPER still needs the borrowed binary stream for verification.
+        if raw is stream_bytes:
+            stream.detach()
+        else:
+            stream.close()
     return edges, count
 
 

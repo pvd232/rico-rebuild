@@ -5,7 +5,10 @@ from __future__ import annotations
 import gzip
 import hashlib
 import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import BinaryIO
 
 import numpy as np
 import pytest
@@ -102,6 +105,28 @@ def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
     paths["comppi_localizations"] = localization
     identities = tuple(_identity(name, path) for name, path in sorted(paths.items()))
     return paths, PpiUnionConfig(sources=identities)
+
+
+def test_union_leaves_input_open_for_verification(tmp_path: Path) -> None:
+    """VIPER checks the stream after the parser returns."""
+
+    class CheckedInput:
+        def __init__(self, path: Path) -> None:
+            self.path = path
+
+        def read_bytes(self) -> bytes:
+            return self.path.read_bytes()
+
+        @contextmanager
+        def open(self) -> Iterator[BinaryIO]:
+            with self.path.open("rb") as stream:
+                yield stream
+                stream.seek(0)
+                assert stream.read() == self.read_bytes()
+
+    paths, config = _sources(tmp_path)
+    inputs = {name: CheckedInput(path) for name, path in paths.items()}
+    build_ppi_union(_catalog(), _accessions(), inputs, config)
 
 
 def test_rebuilds_interactions_from_complete_sources_repeatably(tmp_path: Path) -> None:
