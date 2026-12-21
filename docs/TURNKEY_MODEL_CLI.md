@@ -207,9 +207,24 @@ relative to the earlier float32 iteration at a fixed iteration budget.
 
 ### Reconstruct individual stages
 
-For individual steps use `python -m rico.commands.reconstruct` with
-`foundation`, `responses`, `family` or `dataset`. The `responses` command fits
-and projects controls in one VIPER run unless `--source-artifacts` supplies a saved bank. Residualization and bank fitting call the existing numerical builders.
+The two commands below accept the same VIPER download list. The first
+builds the gene catalog and all observed HGNC and UniProt memberships.
+The second keeps all perturbed cells, filters non-targeting controls
+with control-derived QC intervals and stops after learning the control
+programs. Each command prints the path to its output pointers.
+
+```bash
+python -m rico.commands.reconstruct annotations "$sources"
+python -m rico.commands.reconstruct controls "$sources"
+```
+
+Set `sources` to the `source_inputs.json` written by the downloads.
+For a later `responses` run, pass the output list from `controls` as both
+`--source-inputs` and `--source-artifacts` to reuse the fitted bank.
+The control-state stage projects controls, FIT and TUNE cells once.
+The response stage requires complete FIT and TUNE projections.
+Use `foundation`, `family` and `dataset` for the other reconstruction steps.
+
 Downloaded GenePT and regulatory-model outputs remain external source inputs;
 this command does not retrain their upstream models.
 

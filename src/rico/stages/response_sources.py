@@ -37,9 +37,8 @@ class ResponseSplitConfig(BuildConfig):
 
 
 class PopulationConfig(ResponseSplitConfig):
-    """Restore missing cells with the QC projection. A null transport uses global controls."""
+    """Choose matched controls or a single global mean for all treated cells."""
 
-    projection: ControlStateProjectionConfig
     transport: MatchedControlTransportConfig | None
 
 
@@ -90,7 +89,6 @@ def response_populations(context: StageContext[PopulationConfig]) -> None:
         response_gene_ids=tuple(gene.ensembl_gene_id for gene in panel.genes),
         partitions=context.config.partitions,
         cell_residuals_destination=context.outputs["mil_cell_residuals"],
-        projection=context.config.projection,
         transport=context.config.transport,
         device="cuda",
     )

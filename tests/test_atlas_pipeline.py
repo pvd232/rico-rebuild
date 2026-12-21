@@ -395,8 +395,11 @@ def test_qc_never_filters_treated_cells_or_uses_them_to_fit_bounds(
     path = tmp_path / "atlas.h5ad"
     data = _write_raw_atlas(path)
     expected = calculate_cell_qc(path)
-    treated = data[[9] * 12].copy()
-    treated.obs_names = [f"treated-{i}" for i in range(12)]
+    treated = ad.AnnData(
+        X=np.repeat(np.asarray(data.X)[9:10], 12, axis=0),
+        obs=pd.DataFrame(index=[f"treated-{i}" for i in range(12)]),
+        var=pd.DataFrame(index=data.var_names),
+    )
     treated.obs["gene"] = "PERT"
     mixed = ad.concat([treated[:1], data, treated[1:]])
     mixed.write_h5ad(path)

@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 import torch
 
-from rico.config import ControlStateProjectionConfig, MatchedControlTransportConfig
+from rico.config import MatchedControlTransportConfig
 from rico.domain import response_populations as populations
 from rico.domain.control_state import PerturbationSplitOrder
 from tests.stage_inputs import LocalInput
@@ -33,7 +33,7 @@ def test_shared_model_targets_use_original_treated_means() -> None:
         populations.population_responses(historical, matched[:, :1], np.zeros(2))
 
 
-def test_all_treated_ot_restores_fit_and_tune_without_recentering(
+def test_all_treated_ot_requires_complete_fit_and_tune_projections(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Transport both treated populations, retain QC controls and keep HOLD unread."""
@@ -57,7 +57,7 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     variables = pd.DataFrame(index=pd.Index(genes))
     raw_path = tmp_path / "raw.h5ad"
     ad.AnnData(counts, obs=observation, var=variables).write_h5ad(raw_path)
-    legal = np.asarray([0, 1, 3, 5], dtype=np.int64)
+    legal = np.asarray([0, 1, 3, 4, 5, 6], dtype=np.int64)
     normalized = populations.normalize_original_counts(counts[legal])
     slim_path = tmp_path / "slim.h5ad"
     ad.AnnData(
@@ -67,7 +67,7 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
     ).write_h5ad(slim_path)
     state = SimpleNamespace(
         cell_ids=np.asarray(names)[legal],
-        split_labels=np.asarray(["control", "control", "fit", "tune"]),
+        split_labels=np.asarray(["control", "control", "fit", "fit", "tune", "tune"]),
         coefficients=normalized[:, :2].copy(),
         gene_ids=np.asarray(["g0", "g1"]),
         metadata=SimpleNamespace(program_bank_sha256="a" * 64),
@@ -105,12 +105,17 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
         build()
     transport.assert_not_called()
     bank.metadata.programs_sha256 = state.metadata.program_bank_sha256
+    original_ids = state.cell_ids
+    state.cell_ids = np.asarray([*original_ids[:-1], "unknown"])
+    with pytest.raises(ValueError, match="lacks a FIT or TUNE cell"):
+        build()
+    transport.assert_not_called()
+    state.cell_ids = original_ids
     result = build()
     assert transport.call_count == 2
     np.testing.assert_array_equal(result["transport_converged"], [True, True])
     np.testing.assert_allclose(result["transport_maximum_scaling_update"], [1e-6, 1e-6])
     assert all(call.args[0].shape == (2, 2) for call in transport.call_args_list)
-    assert result["restored_cell_count"] == 2
     np.testing.assert_array_equal(result["residual_cell_ids"], ["f0", "f1"])
     np.testing.assert_array_equal(result["cell_offsets"], [0, 2])
     anchor = normalized[:2].mean(0)
@@ -142,30 +147,21 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
         plan=torch.tensor([[1.0, 0.0], [1.0, 0.0]]),
         maximum_scaling_update=torch.tensor(0.1),
     )
-    solver = Mock(wraps=populations.solve_dense_nnls_tensor)
-    monkeypatch.setattr(populations, "solve_dense_nnls_tensor", solver)
     whiten = Mock(wraps=populations._whiten_on_controls)
     monkeypatch.setattr(populations, "_whiten_on_controls", whiten)
     config = MatchedControlTransportConfig(whiten=False, epsilon=0.25)
-    matched = build(
-        transport=config,
-        projection=ControlStateProjectionConfig(max_iterations=75, tolerance=1e-4),
-    )
+    matched = build(transport=config)
     assert transport.call_args.args[-1] == config
     np.testing.assert_array_equal(matched["transport_converged"], [False, False])
     assert matched["transport_convergence_tolerance"] == config.convergence_tolerance
-    assert solver.call_args.kwargs["max_iterations"] == 75
-    assert solver.call_args.kwargs["tolerance"] == 1e-4
     whiten.assert_not_called()
     np.testing.assert_allclose(
         np.load(cells_path), all_treated[:2] - normalized[0], atol=1e-6
     )
     assert not np.allclose(matched["residuals"], matched["global_control_truth"])
     transport.reset_mock()
-    solver.reset_mock()
     global_response = build(transport=None)
     transport.assert_not_called()
-    solver.assert_not_called()
     np.testing.assert_allclose(np.load(cells_path), all_treated[:2] - anchor, atol=1e-6)
     np.testing.assert_array_equal(
         global_response["residuals"], matched["global_control_truth"]

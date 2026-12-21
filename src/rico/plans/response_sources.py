@@ -102,7 +102,6 @@ def declare_response_source_pipeline(
         stage_id="build_response_populations",
         config=PopulationConfig(
             partitions=partitions,
-            projection=settings.projection,
             transport=settings.transport if settings.subtraction == "matched" else None,
         ),
         inputs={
