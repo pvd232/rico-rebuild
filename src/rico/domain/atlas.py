@@ -87,16 +87,13 @@ class SlimAtlasMetadata(AtlasRecord):
     gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
-def read_slim_atlas_metadata(path: Path) -> SlimAtlasMetadata:
-    """Read the small canonical-atlas record without materializing expression."""
-    atlas = ad.read_h5ad(path, backed="r")
-    try:
-        raw = atlas.uns.get("rico_slim_atlas")
-        if raw is None:
+def read_slim_atlas_metadata(path: FileSource) -> SlimAtlasMetadata:
+    """Read the normalization target and axis digests without loading X."""
+    with open_binary(path) as stream, h5py.File(stream, "r") as atlas:
+        key = "uns/rico_slim_atlas"
+        if key not in atlas:
             raise ValueError("slim atlas lacks canonical expression metadata")
-        return SlimAtlasMetadata.model_validate(dict(raw))
-    finally:
-        atlas.file.close()
+        return SlimAtlasMetadata.model_validate(ad.io.read_elem(atlas[key]))
 
 
 def _dense_rows(matrix: object) -> np.ndarray:

@@ -1,7 +1,9 @@
 """Verify original treated-cell reconstruction and current-control anchoring."""
 
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import anndata as ad
 import h5py
@@ -10,9 +12,9 @@ import pandas as pd
 import pytest
 import torch
 
-from rico.config import MatchedControlTransportConfig
 from rico.domain import response_populations as populations
 from rico.domain.control_state import PerturbationSplitOrder
+from tests.stage_inputs import LocalInput
 
 
 def test_shared_model_targets_use_original_treated_means() -> None:
@@ -64,28 +66,24 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
         cell_ids=np.asarray(names)[legal],
         split_labels=np.asarray(["control", "control", "fit", "tune"]),
         coefficients=normalized[:, :2].copy(),
+        gene_ids=np.asarray(["g0", "g1"]),
+        metadata=SimpleNamespace(program_bank_sha256="a" * 64),
     )
-    bank = SimpleNamespace(programs=np.eye(2, dtype=np.float32), gene_ids=("g0", "g1"))
-    monkeypatch.setattr(populations, "_load_control_state", lambda *_: state)
-    monkeypatch.setattr(populations, "_load_program_bank", lambda *_: bank)
-    transported = []
-
-    def transport(
-        cost: torch.Tensor,
-        treated_weights: torch.Tensor,
-        control_weights: torch.Tensor,
-        config: MatchedControlTransportConfig,
-    ) -> SimpleNamespace:
-        """Assign each original treated cell a distinct observed control donor."""
-        assert cost.shape == (2, 2)
-        transported.append(cost)
-        return SimpleNamespace(plan=torch.eye(2))
-
+    bank = SimpleNamespace(
+        metadata=SimpleNamespace(programs_sha256="a" * 64),
+        programs=np.eye(2, dtype=np.float32),
+        gene_ids=("g0", "g1"),
+    )
+    monkeypatch.setattr(populations, "_load_control_state", Mock(return_value=state))
+    monkeypatch.setattr(populations, "_load_program_bank", Mock(return_value=bank))
+    # Each treated cell receives the expression profile of one control.
+    transport = Mock(return_value=SimpleNamespace(plan=torch.eye(2)))
     monkeypatch.setattr(populations, "_sinkhorn_plan", transport)
     cells_path = tmp_path / "mil_cells.npy"
-    result = populations.build_response_populations(
-        raw_atlas_path=raw_path,
-        slim_atlas_path=slim_path,
+    build = partial(
+        populations.build_response_populations,
+        raw_atlas_path=LocalInput(raw_path),
+        slim_atlas_path=LocalInput(slim_path),
         control_state_path=tmp_path / "state.npz",
         control_state_metadata_path=tmp_path / "state.json",
         control_program_bank_path=tmp_path / "bank.npz",
@@ -95,7 +93,14 @@ def test_all_treated_ot_restores_fit_and_tune_without_recentering(
         cell_residuals_destination=cells_path,
         device="cpu",
     )
-    assert len(transported) == 2
+    bank.metadata.programs_sha256 = "b" * 64
+    with pytest.raises(ValueError, match="different bases"):
+        build()
+    transport.assert_not_called()
+    bank.metadata.programs_sha256 = state.metadata.program_bank_sha256
+    result = build()
+    assert transport.call_count == 2
+    assert all(call.args[0].shape == (2, 2) for call in transport.call_args_list)
     assert result["restored_cell_count"] == 2
     np.testing.assert_array_equal(result["residual_cell_ids"], ["f0", "f1"])
     np.testing.assert_array_equal(result["cell_offsets"], [0, 2])

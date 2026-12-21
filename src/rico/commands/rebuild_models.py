@@ -7,8 +7,11 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
+from rico.commands import recover_model_sources
 from rico.files import write_json_atomic
+from rico.hashing import sha256_file
 from rico.plans.model_inputs import References, read_references, write_references
+from rico.repository import read_git_source
 
 
 def step(
@@ -37,50 +40,60 @@ def step(
     return result
 
 
+def bind_reconstruction(
+    root: Path, directory: Path, refit_control_programs: bool
+) -> None:
+    """Prevent a resumed build from mixing source revisions or control banks."""
+    configuration = {
+        str(path.relative_to(root)): json.loads(path.read_bytes())
+        for path in sorted((root / "configs").rglob("*.json"))
+    }
+    configuration["refit_control_programs"] = refit_control_programs
+    configuration["source_commit"] = read_git_source(root).commit
+    configuration["uv_lock_sha256"] = sha256_file(root / "uv.lock")
+    bound = directory / "configuration.json"
+    if not bound.exists() and (
+        any(directory.glob("*/inputs.json")) or any(directory.glob("*/outputs.json"))
+    ):
+        raise ValueError(
+            "Missing configuration for saved reconstruction. Use a new run ID"
+        )
+    if bound.exists() and json.loads(bound.read_bytes()) != configuration:
+        raise ValueError("Reconstruction settings changed; use a new run ID")
+    write_json_atomic(bound, configuration)
+
+
+def _foundation(root: Path, run_id: str, _request: Path) -> Path:
+    """Acquire the atlas, panels and annotations before any program is fitted."""
+    from rico.commands import rebuild_source_foundation
+
+    return rebuild_source_foundation.execute(
+        root,
+        run_id + "_foundation",
+        source_catalog=Path("configs/priors/source_catalog.json"),
+        uniprot_pins=Path("configs/priors/uniprot_feature_sources.json"),
+    )
+
+
+def _recover(root: Path, group: str, _request: Path) -> Path:
+    """Resolve the historical provider receipts pinned in the run configuration."""
+    return recover_model_sources.execute(root, group)
+
+
 def build_inputs(
     root: Path, run_id: str, *, refit_control_programs: bool = False
 ) -> dict[str, Path]:
     """Fit Family64 once and share its gene coordinates across both datasets."""
     # Prediction and CPU scoring need no atlas or control fitting modules.
     from rico.commands import (
-        rebuild_control,
         rebuild_control_programs,
         rebuild_family,
-        rebuild_hopfield_dictionary,
-        rebuild_hopfield_inputs,
-        rebuild_interactions,
-        rebuild_mil_depmap,
-        rebuild_mil_genept,
-        rebuild_mil_inputs,
-        rebuild_mil_interaction,
-        rebuild_mil_process,
-        rebuild_mil_regulation,
-        rebuild_mil_regulatory_evidence,
         rebuild_response_sources,
-        rebuild_source_foundation,
     )
 
     directory = root / "experiments" / run_id / "records" / "reconstruction"
-    configuration = {
-        str(path.relative_to(root)): json.loads(path.read_bytes())
-        for path in sorted((root / "configs").rglob("*.json"))
-    }
-    configuration["refit_control_programs"] = refit_control_programs
-    bound = directory / "configuration.json"
-    if bound.exists() and json.loads(bound.read_bytes()) != configuration:
-        raise ValueError("Reconstruction settings changed; use a new run ID")
-    write_json_atomic(bound, configuration)
-    foundation = step(
-        directory,
-        "foundation",
-        {},
-        lambda _: rebuild_source_foundation.execute(
-            root,
-            run_id + "_foundation",
-            source_catalog=Path("configs/priors/source_catalog.json"),
-            uniprot_pins=Path("configs/priors/uniprot_feature_sources.json"),
-        ),
-    )
+    bind_reconstruction(root, directory, refit_control_programs)
+    foundation = step(directory, "foundation", {}, partial(_foundation, root, run_id))
     raw = foundation["download_k562_gwps/raw_atlas"]
     slim = foundation["build_slim_atlas/slim_atlas"]
     if refit_control_programs:
@@ -95,17 +108,21 @@ def build_inputs(
             partial(rebuild_control_programs.execute, root),
         )
     else:
-        bank = read_references(root / "configs/inputs/response_source_artifacts.json")
-        bank["raw_atlas"] = raw
+        bank = step(
+            directory,
+            "saved_control_programs",
+            {},
+            partial(_recover, root, "control-programs"),
+        )
     bank_path = directory / "control_program_sources.json"
     write_references(bank_path, bank)
     response = step(
         directory,
         "response",
         {**foundation, **bank},
-        lambda path: rebuild_response_sources.execute(
+        partial(
+            rebuild_response_sources.execute,
             root,
-            source_inputs=path,
             source_artifacts=bank_path,
             partitions=Path("configs/inputs/model_partition.json"),
             experiment_id=run_id + "_responses",
@@ -129,8 +146,22 @@ def build_inputs(
         },
         partial(rebuild_family.execute, root),
     )
-    physical_sources = read_references(
-        root / "configs/inputs/interaction_source_artifacts.json"
+    from rico.commands import (
+        rebuild_control,
+        rebuild_hopfield_dictionary,
+        rebuild_hopfield_inputs,
+        rebuild_interactions,
+        rebuild_mil_depmap,
+        rebuild_mil_genept,
+        rebuild_mil_inputs,
+        rebuild_mil_interaction,
+        rebuild_mil_process,
+        rebuild_mil_regulation,
+        rebuild_mil_regulatory_evidence,
+    )
+
+    physical_sources = step(
+        directory, "interaction_sources", {}, partial(_recover, root, "interactions")
     )
     physical_sources.update(catalog=catalog, request_manifest=request)
     physical = step(
@@ -225,7 +256,9 @@ def build_inputs(
     regulation = step(
         directory,
         "regulation",
-        read_references(root / "configs/inputs/mil_regulation_source_artifacts.json"),
+        step(
+            directory, "regulation_sources", {}, partial(_recover, root, "regulation")
+        ),
         partial(rebuild_mil_regulation.execute, root),
     )
     regulatory = step(

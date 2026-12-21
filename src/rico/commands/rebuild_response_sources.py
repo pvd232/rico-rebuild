@@ -3,33 +3,33 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import experiment, plan, replicate, run_artifact, variant
-from viper.benchmark import RunArtifactDraft
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.artifacts import artifact
+from viper.authoring import experiment, plan, replicate, variant
+from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
 
-from rico.commands.prior_source import build_environment
 from rico.commands.rebuild_control_programs import execute as rebuild_control_programs
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.plans.model_inputs import read_references, write_references
 from rico.plans.response_sources import declare_response_source_pipeline
-from rico.repository import git_source_environment
+from rico.repository import git_source_environment, read_git_source
 
 
 def execute(
     root: Path,
-    *,
     source_inputs: Path,
+    *,
     source_artifacts: Path | None = None,
     partitions: Path,
     experiment_id: str = "model_response_source_rebuild",
 ) -> Path:
     """Run GPU projection and matching while retaining each measurement separately."""
     root = root.resolve()
-    foundation = json.loads((root / source_inputs).read_bytes())
+    foundation = read_references(root / source_inputs)
     if source_artifacts is None:
         bank_inputs = {
             "raw_atlas": foundation["download_k562_gwps/raw_atlas"],
@@ -37,23 +37,34 @@ def execute(
             "panel": foundation["build_gene_panels/control_program_panel"],
         }
         request = (root / source_inputs).parent / "control_program_inputs.json"
-        request.write_text(json.dumps(bank_inputs, indent=2) + "\n")
+        write_references(request, bank_inputs)
         source_artifacts = rebuild_control_programs(root, request)
-    bank = json.loads((root / source_artifacts).read_bytes())
+    bank = read_references(root / source_artifacts)
+    raw = foundation["download_k562_gwps/raw_atlas"]
+    # A recovered bank contains only its matrix and metadata. A refit
+    # also records the atlas used to select the training genes.
+    if "raw_atlas" in bank and bank["raw_atlas"] != raw:
+        raise ValueError("Control and response inputs must refer to the same raw atlas")
+    selected = {
+        "raw_atlas": raw,
+        "slim_atlas": foundation["build_slim_atlas/slim_atlas"],
+        "response_program_panel": foundation[
+            "build_gene_panels/response_program_panel"
+        ],
+        "control_program_bank": bank["control_program_bank"],
+        "control_program_bank_metadata": bank["control_program_bank_metadata"],
+    }
+    # The foundation also contains 33 UniProt chunks. These five files
+    # are sufficient to reconstruct the observed response profiles.
+    inputs = {name: artifact(ref, root=root) for name, ref in selected.items()}
+    if any(value.data_role != DataRole.TRAIN for value in inputs.values()):
+        raise ValueError("Projection requires training atlas, panel and program files")
     stages = declare_response_source_pipeline(
-        raw_atlas=RunArtifactDraft.model_validate(bank["raw_atlas"]),
-        slim_atlas=RunArtifactDraft.model_validate(
-            foundation["build_slim_atlas/slim_atlas"]
-        ),
-        response_program_panel=RunArtifactDraft.model_validate(
-            foundation["build_gene_panels/response_program_panel"]
-        ),
-        control_program_bank=RunArtifactDraft.model_validate(
-            bank["control_program_bank"]
-        ),
-        control_program_bank_metadata=RunArtifactDraft.model_validate(
-            bank["control_program_bank_metadata"]
-        ),
+        raw_atlas=inputs["raw_atlas"],
+        slim_atlas=inputs["slim_atlas"],
+        response_program_panel=inputs["response_program_panel"],
+        control_program_bank=inputs["control_program_bank"],
+        control_program_bank_metadata=inputs["control_program_bank_metadata"],
         partitions=PerturbationSplitOrder.model_validate_json(
             (root / partitions).read_bytes()
         ),
@@ -71,29 +82,28 @@ def execute(
         ),
         replicates=(replicate(seed=0),),
     )
-    source, environment = build_environment(root)
-    environment = environment.model_copy(
-        update={"compute": CUDAComputeSpec(model="NVIDIA L4", count=1)}
-    )
+    source = read_git_source(root)
     with git_source_environment(source):
         result = execution.run(
-            plan(experiment=study, source=source, env=environment), repository_root=root
+            plan(
+                experiment=study,
+                source=source,
+                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+            ),
+            root=root,
         )
     if result.status != "succeeded":
-        failure = result.latest_attempt.failure
-        detail = failure.message if failure is not None else result.status
-        raise RuntimeError(f"Response reconstruction failed: {detail}; {result.path}")
-    outputs = {}
-    for stage_id, producer in stages.items():
-        for name, specification in producer.spec.outputs.items():
-            outputs[f"{stage_id}/{name}"] = run_artifact(
-                result.reference,
-                StageArtifactRef(stage_id=stage_id, artifact_name=name),
-                path=f"inputs/response_sources/{stage_id}/{specification.path}",
-                data_role=specification.data_role,
-            ).model_dump(mode="json")
+        raise RuntimeError(f"Response reconstruction failed: {result.path}")
+    outputs = {
+        f"{stage_id}/{name}": ArtifactPointer(
+            run=result.reference,
+            artifact=StageArtifactRef(stage_id=stage_id, artifact_name=name),
+        )
+        for stage_id, producer in stages.items()
+        for name in producer.spec.outputs
+    }
     destination = result.path.parent / "source_inputs.json"
-    destination.write_text(json.dumps(outputs, indent=2) + "\n")
+    write_references(destination, outputs)
     return destination
 
 

@@ -59,6 +59,10 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
         open_binary(context.input_file("population_responses")) as stream,
         np.load(stream, allow_pickle=False) as archive,
     ):
+        if archive["perturbation_labels"].astype(str).tolist() != list(
+            partitions.fit + partitions.tune
+        ):
+            raise ValueError("Hopfield population rows differ from FIT and TUNE order")
         if archive["response_gene_ids"].astype(str).tolist() != dictionary["gene_ids"]:
             raise ValueError("Hopfield dictionary gene identities differ")
         values = torch.from_numpy(archive["residuals"][: len(partitions.fit)].copy())

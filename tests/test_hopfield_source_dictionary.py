@@ -28,19 +28,18 @@ def test_hopfield_dictionary_ignores_tune_and_encodes_fit_means(tmp_path: Path) 
         refit_scope="fit_only", expected_gene_count=6, component_count=2
     )
 
-    def fit() -> dict[str, object]:
-        """Fit the current fixture without reading withheld response values."""
+    results = []
+    for tune_row in (residuals[-1].copy(), np.full(6, np.nan)):
+        residuals[-1] = tune_row
         np.savez(
             path,
             perturbation_labels=np.array(partitions.fit + partitions.tune),
             residuals=residuals,
             response_gene_ids=np.array([f"G{i}" for i in range(6)]),
         )
-        return fit_hopfield_dictionary(path, partitions, config, device="cpu")
+        results.append(fit_hopfield_dictionary(path, partitions, config, device="cpu"))
 
-    first = fit()
-    residuals[-1] = np.nan
-    second = fit()
+    first, second = results
     for name in ("decoder", "coefficient_fit"):
         assert isinstance(first[name], torch.Tensor)
         assert isinstance(second[name], torch.Tensor)
@@ -67,8 +66,10 @@ def test_hopfield_dictionary_ignores_tune_and_encodes_fit_means(tmp_path: Path) 
         )
 
 
+@pytest.mark.parametrize("reordered", (False, True))
 def test_hopfield_assembly_publishes_priors_and_excludes_hold_responses(
     tmp_path: Path,
+    reordered: bool,
 ) -> None:
     """Copy prior bytes into declared outputs and keep response observations FIT-only."""
     partitions = PerturbationSplitOrder(fit=("A",), tune=("B",), hold=("C",))
@@ -87,6 +88,7 @@ def test_hopfield_assembly_publishes_priors_and_excludes_hold_responses(
     with inputs["population_responses"].open("wb") as stream:
         np.savez(
             stream,
+            perturbation_labels=np.array(["B", "A"] if reordered else ["A", "B"]),
             residuals=np.ones((2, 3), np.float32),
             global_control_truth=np.ones((2, 3), np.float32),
             response_gene_ids=np.array(["X", "Y", "Z"]),
@@ -123,14 +125,15 @@ def test_hopfield_assembly_publishes_priors_and_excludes_hold_responses(
             "catalog",
         )
     }
-    source_dataset(
-        cast(
-            StageContext[BuildConfig],
-            SimpleNamespace(
-                inputs=inputs, input_file=inputs.__getitem__, outputs=outputs
-            ),
-        )
+    context = cast(
+        StageContext[BuildConfig],
+        SimpleNamespace(inputs=inputs, input_file=inputs.__getitem__, outputs=outputs),
     )
+    if reordered:
+        with pytest.raises(ValueError, match="FIT and TUNE order"):
+            source_dataset(context)
+        return
+    source_dataset(context)
     for name in ("family", "catalog"):
         assert outputs[name].read_bytes() == inputs[name].read_bytes()
     responses = torch.load(outputs["responses"], weights_only=True)

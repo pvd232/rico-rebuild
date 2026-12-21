@@ -1,38 +1,46 @@
-"""Connect existing control residualization and bank fitting to source reconstruction."""
+"""Fit consensus programs on QC-selected, non-targeting K562 cells."""
 
-from __future__ import annotations
-
-import json
 from pathlib import Path
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import experiment, plan, replicate, run_artifact, stage, variant
-from viper.benchmark import RunArtifactDraft
-from viper.outputs import StageOutputs
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
+from viper.artifacts import artifact
+from viper.authoring import experiment, plan, replicate, stage, variant
+from viper.outputs import output
+from viper.roles import DataRole
 from viper.runtime import CUDAComputeSpec
 
-from rico.commands.prior_source import build_environment
 from rico.config import ControlProgramBankConfig
-from rico.plans.mil import artifact
-from rico.repository import git_source_environment
+from rico.plans.model_inputs import read_references, write_references
+from rico.repository import git_source_environment, read_git_source
 from rico.stages.control_programs import control_program_bank, control_residuals
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
-    """Build the bank from foundation references and return its native references."""
-    payload = json.loads(source_inputs.read_bytes())
-    sources = {
-        name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
-    }
+    """Fit control programs and return their matrix and metadata references.
+
+    The raw atlas supplies counts for the later matching step. Fitting uses
+    only the normalized slim atlas and the panel selected on control cells.
+    """
+    root = root.resolve()
+    refs = read_references(root / source_inputs)
+    if set(refs) != {"raw_atlas", "slim_atlas", "panel"}:
+        raise ValueError("Control fitting requires raw_atlas, slim_atlas and panel")
+    sources = {key: artifact(refs[key], root=root) for key in ("slim_atlas", "panel")}
+    if any(value.data_role != DataRole.TRAIN for value in sources.values()):
+        raise ValueError("Control fitting requires training inputs")
     residuals = stage(
         control_residuals,
         stage_id="build_control_residuals",
-        inputs={"slim_atlas": sources["slim_atlas"], "panel": sources["panel"]},
-        outputs=StageOutputs(
-            residuals=artifact("control/residuals.npz", "training"),
-            metadata=artifact("control/residuals.json", "training"),
-        ),
+        inputs=sources,
+        outputs={
+            "residuals": output(
+                relative_path="control/residuals.npz", data_role=DataRole.TRAIN
+            ),
+            "metadata": output(
+                relative_path="control/residuals.json", data_role=DataRole.TRAIN
+            ),
+        },
         input_roots="download",
         reuse="verified",
     )
@@ -45,10 +53,14 @@ def execute(root: Path, source_inputs: Path) -> Path:
             "metadata": residuals.outputs["metadata"],
             "panel": sources["panel"],
         },
-        outputs=StageOutputs(
-            control_program_bank=artifact("control/bank.npz", "training"),
-            control_program_bank_metadata=artifact("control/bank.json", "training"),
-        ),
+        outputs={
+            "control_program_bank": output(
+                relative_path="control/bank.npz", data_role=DataRole.TRAIN
+            ),
+            "control_program_bank_metadata": output(
+                relative_path="control/bank.json", data_role=DataRole.TRAIN
+            ),
+        },
         input_roots="download",
         reuse="verified",
     )
@@ -63,24 +75,26 @@ def execute(root: Path, source_inputs: Path) -> Path:
         ),
         replicates=(replicate(seed=9),),
     )
-    source, env = build_environment(root)
-    env = env.model_copy(
-        update={"compute": CUDAComputeSpec(model="NVIDIA L4", count=1)}
-    )
+    source = read_git_source(root)
     with git_source_environment(source):
         result = execution.run(
-            plan(experiment=study, source=source, env=env), repository_root=root
+            plan(
+                experiment=study,
+                source=source,
+                compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
+            ),
+            root=root,
         )
     if result.status != "succeeded":
         raise RuntimeError(f"Control program reconstruction failed: {result.path}")
-    outputs = {"raw_atlas": sources["raw_atlas"].model_dump(mode="json")}
-    for name in ("control_program_bank", "control_program_bank_metadata"):
-        outputs[name] = run_artifact(
-            result.reference,
-            StageArtifactRef(stage_id="build_control_program_bank", artifact_name=name),
-            path=f"inputs/control_programs/{name}",
-            data_role="training",
-        ).model_dump(mode="json")
+    outputs = {"raw_atlas": refs["raw_atlas"]}
+    for name in bank.spec.outputs:
+        outputs[name] = ArtifactPointer(
+            run=result.reference,
+            artifact=StageArtifactRef(
+                stage_id="build_control_program_bank", artifact_name=name
+            ),
+        )
     destination = result.path.parent / "source_inputs.json"
-    destination.write_text(json.dumps(outputs, indent=2) + "\n")
+    write_references(destination, outputs)
     return destination

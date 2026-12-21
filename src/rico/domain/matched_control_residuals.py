@@ -14,6 +14,7 @@ from rico.config import MatchedControlTransportConfig
 from rico.domain.control_state import (
     ControlStateMetadata,
 )
+from rico.files import BinaryInput, FileSource, open_binary
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 
 
@@ -208,7 +209,7 @@ class _ControlState:
 
 
 def _read_control_state_archive(
-    state_path: Path,
+    state_path: FileSource,
     metadata: ControlStateMetadata,
 ) -> _ControlState:
     """Deserialize the complete control-state archive without validating it."""
@@ -220,7 +221,10 @@ def _read_control_state_archive(
         "perturbation_labels",
         "split_labels",
     }
-    with np.load(state_path, allow_pickle=False) as archive:
+    with (
+        open_binary(state_path) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         if set(archive.files) != required:
             raise ValueError("control-state archive has an unexpected schema")
         return _ControlState(
@@ -314,13 +318,11 @@ def _validate_control_state_values(state: _ControlState) -> None:
 
 
 def _load_control_state(
-    state_path: Path,
-    metadata_path: Path,
+    state_path: FileSource,
+    metadata_path: Path | BinaryInput,
 ) -> _ControlState:
     """Load and validate one complete cellwise ctrl19 artifact."""
-    metadata = ControlStateMetadata.model_validate_json(
-        metadata_path.read_text(encoding="utf-8")
-    )
+    metadata = ControlStateMetadata.model_validate_json(metadata_path.read_bytes())
     state = _read_control_state_archive(state_path, metadata)
     _validate_control_state_shapes(state)
     _validate_control_state_digests(state)

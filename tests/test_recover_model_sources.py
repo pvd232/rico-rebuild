@@ -159,3 +159,17 @@ def fake_response(
 ) -> httpx.Response:
     requests.append(str(request.url))
     return httpx.Response(200, content=files[str(request.url)])
+
+
+def test_original_control_and_network_inputs_exclude_rebuilt_files() -> None:
+    assert set(source_pins(ROOT, "control-programs")) == {
+        "control_program_bank",
+        "control_program_bank_metadata",
+    }
+    interactions = source_pins(ROOT, "interactions")
+    assert (
+        "corum" in interactions
+        and "catalog" not in interactions
+        and "request_manifest" not in interactions
+    )
+    assert set(source_pins(ROOT, "regulation")) == {"dorothea", "collectri"}

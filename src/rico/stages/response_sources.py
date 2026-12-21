@@ -59,17 +59,17 @@ def benchmark_truth(context: StageContext[BuildConfig]) -> None:
 def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
     """Rebuild shared model responses from all original treated cells."""
     panel = ResponseProgramPanel.model_validate_json(
-        context.inputs["response_program_panel"].read_bytes()
+        context.input_file("response_program_panel").read_bytes()
     )
     result = build_response_populations(
-        raw_atlas_path=context.inputs["raw_atlas"],
-        slim_atlas_path=context.inputs["slim_atlas"],
-        control_state_path=context.inputs["control_state"],
-        control_state_metadata_path=context.inputs["control_state_metadata"],
-        control_program_bank_path=context.inputs["control_program_bank"],
-        control_program_bank_metadata_path=context.inputs[
+        raw_atlas_path=context.input_file("raw_atlas"),
+        slim_atlas_path=context.input_file("slim_atlas"),
+        control_state_path=context.input_file("control_state"),
+        control_state_metadata_path=context.input_file("control_state_metadata"),
+        control_program_bank_path=context.input_file("control_program_bank"),
+        control_program_bank_metadata_path=context.input_file(
             "control_program_bank_metadata"
-        ],
+        ),
         response_gene_ids=tuple(gene.ensembl_gene_id for gene in panel.genes),
         partitions=context.config.partitions,
         cell_residuals_destination=context.outputs["mil_cell_residuals"],
@@ -82,8 +82,8 @@ def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
 def response_geometry(context: StageContext[ResponseSplitConfig]) -> None:
     """Persist the FIT response basis and teacher cell pool before downstream fitting."""
     result = build_response_geometry(
-        context.inputs["population_responses"],
-        context.inputs["mil_cell_residuals"],
+        context.input_file("population_responses"),
+        context.input_file("mil_cell_residuals"),
         context.config.partitions,
         device="cuda",
     )
@@ -129,10 +129,10 @@ def perturbation_splits(context: StageContext[ResponseSplitConfig]) -> None:
 def control_state(context: StageContext[ControlStateProjectionConfig]) -> None:
     """Project control, FIT and TUNE cells onto the measured control-program bank."""
     result = build_control_state_projection(
-        context.inputs["slim_atlas"],
-        context.inputs["control_program_bank"],
-        context.inputs["control_program_bank_metadata"],
-        context.inputs["perturbation_splits"],
+        context.input_file("slim_atlas"),
+        context.input_file("control_program_bank"),
+        context.input_file("control_program_bank_metadata"),
+        context.input_file("perturbation_splits"),
         context.config,
         device="cuda",
     )

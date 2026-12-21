@@ -7,7 +7,12 @@ import pytest
 import torch
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.response_geometry import build_response_geometry, fit_response_basis
+from rico.domain.response_geometry import (
+    _project_fit_cells,
+    build_response_geometry,
+    fit_response_basis,
+)
+from tests.stage_inputs import LocalInput
 
 
 def test_basis_retains_the_adopted_256_column_construction() -> None:
@@ -42,8 +47,9 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
     summaries = tmp_path / "means.npz"
     cell_path = tmp_path / "cells.npy"
 
-    def write_inputs(poison: bool) -> None:
-        """Change only the validation rows in both original-source measurements."""
+    results = []
+    for poison in (False, True):
+        # The two populations differ only in their TUNE measurements.
         means[-1] = np.nan if poison else 0
         cells[-1] = np.nan if poison else 0
         np.savez(
@@ -59,10 +65,12 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
         )
         np.save(cell_path, cells)
 
-    write_inputs(False)
-    first = build_response_geometry(summaries, cell_path, partitions, device="cpu")
-    write_inputs(True)
-    second = build_response_geometry(summaries, cell_path, partitions, device="cpu")
+        results.append(
+            build_response_geometry(
+                LocalInput(summaries), LocalInput(cell_path), partitions, device="cpu"
+            )
+        )
+    first, second = results
     for name, value in first.state.items():
         if isinstance(value, torch.Tensor):
             torch.testing.assert_close(value, second.state[name], rtol=0, atol=0)
@@ -73,3 +81,17 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
     np.testing.assert_array_equal(first.cell_offsets, np.arange(261) * 2)
     for index in first.farthest:
         np.testing.assert_array_equal(first.farthest[index], second.farthest[index])
+
+
+def test_streamed_cell_projection_preserves_permuted_rows(tmp_path: Path) -> None:
+    """A FIT cell can precede or follow a TUNE cell across a block boundary."""
+    matrix = np.arange(4100 * 3, dtype=np.float32).reshape(4100, 3)
+    rows = np.array([4098, 0, 4095, 10, 4096])
+    projection = torch.tensor([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+    path = tmp_path / "cells.npy"
+    np.save(path, matrix)
+    result = _project_fit_cells(LocalInput(path), (4100, 3), rows, projection)
+    torch.testing.assert_close(result, torch.from_numpy(matrix[rows]) @ projection)
+    path.write_bytes(path.read_bytes()[:-1])
+    with pytest.raises(ValueError, match="Truncated"):
+        _project_fit_cells(LocalInput(path), (4100, 3), rows, projection)

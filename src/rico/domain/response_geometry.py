@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -11,6 +10,7 @@ from torch.nn import functional as F
 
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.serialization import tensor_sha256
+from rico.files import FileSource, open_binary
 
 
 @dataclass(frozen=True)
@@ -58,16 +58,62 @@ def fit_response_basis(responses: torch.Tensor) -> torch.Tensor:
     return basis[:, :128].contiguous()
 
 
+def _project_fit_cells(
+    source: FileSource,
+    shape: tuple[int, int],
+    selected: np.ndarray,
+    projection: torch.Tensor,
+) -> torch.Tensor:
+    """Project FIT rows from the float32 NPY file written by response_populations.
+
+    VIPER supplies a binary stream. Read at most 4,096 cells per block and
+    scatter the projected rows into perturbation order. The full cell-by-gene
+    matrix can exceed 5 GB, while the result has only 64 columns.
+    """
+    rows, genes = shape
+    positions = np.full(rows, -1, dtype=np.int64)
+    positions[selected] = np.arange(len(selected))
+    result = projection.new_empty(len(selected), projection.shape[1])
+    with open_binary(source) as stream:
+        if np.lib.format.read_magic(stream) != (1, 0):
+            raise ValueError("Expected a NumPy 1.0 cell residual file")
+        dimensions, fortran, dtype = np.lib.format.read_array_header_1_0(stream)
+        if dimensions != shape or fortran or dtype != np.dtype(np.float32):
+            raise ValueError(
+                "Cell residuals must match the row-major float32 cell and gene axes"
+            )
+        for start in range(0, rows, 4096):
+            stop = min(rows, start + 4096)
+            size = (stop - start) * genes * dtype.itemsize
+            data = stream.read(size)
+            if len(data) != size:
+                raise ValueError("Truncated cell residual matrix")
+            block = np.frombuffer(data, dtype=dtype).reshape(stop - start, genes)
+            dest = positions[start:stop]
+            keep = dest >= 0
+            if keep.any():
+                values = torch.as_tensor(block[keep], device=projection.device)
+                result[torch.as_tensor(dest[keep], device=projection.device)] = (
+                    values @ projection
+                )
+        if stream.read(1):
+            raise ValueError("Extra bytes after cell residual matrix")
+    return result
+
+
 @torch.no_grad()
 def build_response_geometry(
-    residuals_path: Path,
-    cell_residuals_path: Path,
+    residuals_path: FileSource,
+    cell_residuals_path: FileSource,
     partitions: PerturbationSplitOrder,
     *,
     device: str,
 ) -> ResponseGeometry:
     """Derive response coordinates, reliability and sampling from FIT cells only."""
-    with np.load(residuals_path, allow_pickle=False) as archive:
+    with (
+        open_binary(residuals_path) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         names = archive["perturbation_labels"].astype(str)
         splits = archive["split_labels"].astype(str)
         cell_names = archive["residual_cell_perturbation_labels"].astype(str)
@@ -90,10 +136,7 @@ def build_response_geometry(
         1e-6
     )
     anchor, anchor_frame = fit_projection(standardized, 128, center=False, whiten=False)
-    source = np.load(cell_residuals_path, mmap_mode="r", allow_pickle=False)
-    if source.shape != (len(cell_names), len(genes)) or len(cell_splits) != len(
-        cell_names
-    ):
+    if len(cell_splits) != len(cell_names):
         raise ValueError("Cell residual dimensions differ from the declared axes")
     cells = [
         np.flatnonzero((cell_names == name) & (cell_splits == "fit"))
@@ -105,11 +148,9 @@ def build_response_geometry(
     offsets = np.concatenate((np.zeros(1, dtype=np.int64), counts.cumsum()))
     selected = np.concatenate(cells)
     projection = basis @ response_frame["projection"]
-    projected = memory.new_empty(len(selected), 64)
-    for start in range(0, len(selected), 4096):
-        indices = selected[start : start + 4096]
-        block = torch.as_tensor(np.asarray(source[indices]), device=device)
-        projected[start : start + len(indices)] = block @ projection
+    projected = _project_fit_cells(
+        cell_residuals_path, (len(cell_names), len(genes)), selected, projection
+    )
     if not torch.isfinite(projected).all():
         raise ValueError("FIT cell projections must be finite")
     mean = projected.mean(0)

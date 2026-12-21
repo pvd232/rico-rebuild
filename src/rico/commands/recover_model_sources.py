@@ -139,8 +139,29 @@ def select_file(
     )
 
 
+# Only recover measurements that the current reconstruction does not build.
+# The new foundation supplies the raw atlas, catalog and UniProt requests.
+ARCHIVED_INPUTS = {
+    "control-programs": ("response_source_artifacts.json", {"raw_atlas"}),
+    "interactions": (
+        "interaction_source_artifacts.json",
+        {"catalog", "request_manifest"},
+    ),
+    "regulation": ("mil_regulation_source_artifacts.json", set()),
+}
+
+
 def source_pins(root: Path, group: str) -> dict[str, Record]:
     """Keep HOLD truth separate. Only rebuilding it requires the two atlases."""
+    if group in ARCHIVED_INPUTS:
+        filename, replaced = ARCHIVED_INPUTS[group]
+        saved = json.loads((root / "configs/inputs" / filename).read_bytes())
+        selected = {name: ref for name, ref in saved.items() if name not in replaced}
+        if not selected or any(
+            ref["data_role"] != "training" for ref in selected.values()
+        ):
+            raise ValueError(f"Expected training inputs for {group}")
+        return selected
     if group == "annotations":
         # This manifest pins the catalog, HGNC, accession assignments,
         # coverage index and 33 original UniProt TSVs alongside control data.
@@ -230,7 +251,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "group",
-        choices=("hopfield", "mil", "benchmark", "hopfield-atlas", "annotations"),
+        choices=(
+            "hopfield",
+            "mil",
+            "benchmark",
+            "hopfield-atlas",
+            "annotations",
+            *ARCHIVED_INPUTS,
+        ),
     )
     print(execute(Path.cwd(), parser.parse_args().group))
 

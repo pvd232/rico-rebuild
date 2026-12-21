@@ -17,6 +17,7 @@ from rico.domain.matched_control_residuals import (
     _sinkhorn_plan,
     _whiten_on_controls,
 )
+from rico.files import BinaryInput, FileSource, open_binary
 from rico.solvers.nnls import (
     DenseNNLSKernel,
     prepare_dense_nnls,
@@ -53,17 +54,17 @@ def population_responses(
 
 
 def read_control_expression(
-    path: Path, rows: np.ndarray, genes: tuple[str, ...]
+    path: FileSource, rows: np.ndarray, genes: tuple[str, ...]
 ) -> np.ndarray:
     """Read dense Atlas blocks while preserving requested control and gene order."""
-    with FastH5ADLoader(path) as atlas:
+    with open_binary(path) as stream, FastH5ADLoader(stream) as atlas:
         gene_index = {str(name): row for row, name in enumerate(atlas.var_names)}
         columns = np.asarray([gene_index[name] for name in genes], dtype=np.int64)
     result = np.empty((len(rows), len(genes)), dtype=np.float32)
-    with h5py.File(path, "r") as archive:
+    with open_binary(path) as stream, h5py.File(stream, "r") as archive:
         matrix = archive["X"]
         if isinstance(matrix, h5py.Group):
-            with FastH5ADLoader(path) as atlas:
+            with open_binary(path) as stream, FastH5ADLoader(stream) as atlas:
                 return atlas.read_selected(row_idx=rows, gene_ids=genes).values
         if not isinstance(matrix, h5py.Dataset):
             raise ValueError("Atlas expression must be a dense dataset or sparse group")
@@ -114,26 +115,38 @@ def _restore_cell_states(
 @torch.no_grad()
 def build_response_populations(
     *,
-    raw_atlas_path: Path,
-    slim_atlas_path: Path,
-    control_state_path: Path,
-    control_state_metadata_path: Path,
-    control_program_bank_path: Path,
-    control_program_bank_metadata_path: Path,
+    raw_atlas_path: FileSource,
+    slim_atlas_path: FileSource,
+    control_state_path: FileSource,
+    control_state_metadata_path: Path | BinaryInput,
+    control_program_bank_path: FileSource,
+    control_program_bank_metadata_path: Path | BinaryInput,
     response_gene_ids: tuple[str, ...],
     partitions: PerturbationSplitOrder,
     cell_residuals_destination: Path,
     device: str,
 ) -> dict[str, np.ndarray]:
-    """Match every original FIT/TUNE treated cell to the QC-selected control donors."""
+    """Estimate a control expression profile for each FIT and TUNE perturbation.
+
+    Controls must pass QC. Treated cells omitted from the slim atlas get
+    NNLS coefficients from their original counts. Only FIT cell residuals
+    enter the cell matrix used to supervise MIL.
+    """
     state = _load_control_state(control_state_path, control_state_metadata_path)
     bank = _load_program_bank(
         control_program_bank_path, control_program_bank_metadata_path
     )
+    # A refit can preserve the rank while changing the meaning of every
+    # coefficient. Use the same programs for both QC and restored cells.
+    if (
+        state.metadata.program_bank_sha256 != bank.metadata.programs_sha256
+        or tuple(state.gene_ids) != bank.gene_ids
+    ):
+        raise ValueError("Cell coefficients and control programs have different bases")
     genes = np.asarray(response_gene_ids)
     control_mask = state.split_labels == "control"
     control_ids = state.cell_ids[control_mask]
-    with FastH5ADLoader(slim_atlas_path) as slim:
+    with open_binary(slim_atlas_path) as stream, FastH5ADLoader(stream) as slim:
         index = {str(name): row for row, name in enumerate(slim.obs_names)}
         control_rows = np.asarray(
             [index[str(name)] for name in control_ids], dtype=np.int64
@@ -145,11 +158,13 @@ def build_response_populations(
     global_control_mean = control_values.astype(np.float64).mean(0)
     known = {str(name): row for row, name in enumerate(state.cell_ids)}
     kernel = prepare_dense_nnls(bank.programs, device=device)
-    means, anchors = [], []
-    cell_ids, cell_names = [], []
+    means: list[np.ndarray] = []
+    anchors: list[np.ndarray] = []
+    cell_ids: list[str] = []
+    cell_names: list[str] = []
     offsets = [0]
     names = partitions.fit + partitions.tune
-    with FastH5ADLoader(raw_atlas_path) as raw:
+    with open_binary(raw_atlas_path) as stream, FastH5ADLoader(stream) as raw:
         raw_labels = raw.read_obs_column("gene").astype(str)
         groups = [np.flatnonzero(raw_labels == name) for name in names]
         if any(len(group) == 0 for group in groups):
