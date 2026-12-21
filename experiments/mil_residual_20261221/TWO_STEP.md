@@ -17,3 +17,31 @@ For every new arm initialize a shared 64-output annotation layer by two full-bat
 The first four arms keep the original auxiliary control inputs. The last arm tests a bundle of dependency removals. It retains fixed response geometry, the teacher/student schedule, and FIT donor measurements. End-to-end learning here concerns the student path from annotations to predicted gene responses. Discrete graph membership does not carry gradients.
 
 Use the original per-seed TUNE checkpoint rule. Rank the reference and all five arms on three-seed mean TUNE Pearson Δ with the fixed residual reliability rule. Ties favor the reference and then table order. Save hashes, measures of encoder movement and decisions before scoring HOLD. Report all arms and paired changes against the reference using 20,000 bootstrap draws over perturbations after averaging seed scores. Intervals condition on the split and fitted models. This is an exploratory comparison outside VIPER.
+
+## Implementation and replay
+
+The [initialization](step_init.py) uses the FIT rows of the standardized annotation matrix and the 64 measured response targets. It scales the two factors inversely by the square root of 6,766 so the product stays the same. The [student](step_layers.py) learns 433,024 weights. It standardizes the 64 outputs on FIT on each forward pass. The interaction features remain unchanged. The teacher sees the starting coordinates throughout training and updates its own parameters. Both components still use FIT response supervision.
+
+The [training changes](step_patch.py) enter the private copy created by [the launcher](step_fit.py). In the two dynamic graph arms, each masked neighborhood excludes hidden donors and its own query. The model uses the 16 highest remaining cosine similarities at temperature 0.18 for missing gene nodes. Observed values and regulatory regions retain their original inputs. Only the selected scores carry gradients. The other variants keep the initial graph similarities.
+
+The final arm sets the teacher control width to zero. It replaces the process loading solve with two updates from zero, replaces the per-batch variable projection with a trainable 128 × 5,000 reconstruction head, and scales coefficient loss by the reciprocal mean square of FIT response deltas. That last change can alter the relative influence of the losses. The prepared input bundle still contains the historical fits. This experiment replaces their use in the model and keeps the previously constructed response coordinates, cell bags and graph.
+
+Run from the prepared workspace with this directory available as the package `arm`, using the original R1_100 sensitivity library with variable teacher control width. The FIT artifacts, prior, TUNE truth and configuration paths appear in each run specification. Save each model digest next to its checkpoint. On the scoring host provide the previous joint run histories, graph reference scores and FIT noise estimates. The commands below assume fresh output directories.
+
+```bash
+set -eu
+for arm in frozen learned supervised proxy clean; do
+  for seed in 123464 123465 123466; do
+    run="step/${arm}_${seed}"
+    python -m arm.step_fit work "$run" "$seed" "$arm"
+    (cd "$run" && sha256sum model.pt >model.sha)
+  done
+done
+python -m arm.step_score tune
+python -m arm.step_score hold
+python -m arm.step_neighbors
+```
+
+The [scorer](step_score.py) reconstructs a separate library per variant and verifies the patch hashes, teacher and student training flags, input identities, shared minibatch and donor masks over common epochs, earliest TUNE maximum and checkpoint digest. It checks the original TUNE predictions before applying the inference-only residual weights. The weights modify the 0.75 residual branch only. The HOLD command verifies the TUNE lock and bound files before loading targets.
+
+[Gradient norms](step_gradients.json) come from the first minibatch of epoch two, before clipping. Each trainable encoder had a finite nonzero gradient. The same check passed for all six dynamic similarity tensors and all three additional reconstruction heads. [The neighborhood diagnostic](step_neighbors.py) compares the initial and final top 16 candidate lists on TUNE using annotation features only. Donor retrieval also depends on the learned graph and teacher keys, so these lists describe a different quantity from the final retrieval distribution.
