@@ -1,5 +1,7 @@
 # RICO MIL residual recovery
 
+[PPI in donor retrieval](RETRIEVAL.md) · Halving the retrieval weight raised mean HOLD from **0.622722** to **0.624197** across three rebuilt checkpoints. TUNE changed by **+0.000004**. The eight selected queries still averaged **252.7** effective donors.
+
 [Dynamic graph and stronger process supervision](GAIN.md) · Raising the process weight to 0.30 raised the median sampled process-to-MIL gradient ratio to **65.36%**. HOLD reached **0.626170** against **0.626227** for masked reconstruction alone. Both stronger weights beat their matching shuffled means. The paired intervals include zero.
 
 [Shared annotation encoder and fixed graph](SHARED.md) · Across nine fits, masked reconstruction with fixed similarities reached **0.625835** HOLD against **0.626227** with refreshed similarities. Real process supervision scored **0.625828** and shuffled supervision **0.625841**.
