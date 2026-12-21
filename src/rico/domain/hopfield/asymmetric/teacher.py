@@ -50,8 +50,8 @@ def matching_temperature(similarity: Tensor, target_entropy: float) -> float:
 
 
 @torch.no_grad()
-def donor_reference(coordinates: Tensor) -> Tensor:
-    """Return the self-excluding FIT coordinate teacher at temperature 0.043.
+def donor_reference(coordinates: Tensor, temperature: float = 0.043) -> Tensor:
+    """Return the self-excluding FIT coordinate teacher at the reference temperature.
 
     Its entropy sets the response teacher's temperature. Sorting the other
     donors before softmax preserves the original coordinate-teacher reduction.
@@ -63,7 +63,7 @@ def donor_reference(coordinates: Tensor) -> Tensor:
     if not bool(torch.isfinite(coordinates).all()):
         raise ValueError("FIT coordinates must be finite")
     centered = F.normalize(coordinates - coordinates.mean(1, keepdim=True), dim=1)
-    logits = centered @ centered.T / 0.043
+    logits = centered @ centered.T / temperature
     logits.fill_diagonal_(-1e9)
     top = torch.topk(logits, k=len(coordinates) - 1, dim=1)
     return torch.zeros_like(logits).scatter(1, top.indices, top.values.softmax(1))

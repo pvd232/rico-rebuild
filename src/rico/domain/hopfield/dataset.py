@@ -42,7 +42,9 @@ def fit_hopfield_dictionary(
         raise ValueError("Hopfield response genes must be unique and effects finite")
     fitted = fit_response_dictionary(residuals, config, device=device)
     centered = fitted.programs - fitted.programs.mean(0, keepdims=True)
-    encoder = prepare_ridge_encoder(centered, ridge=1e-3, device=device)
+    encoder = prepare_ridge_encoder(
+        centered, ridge=config.projection_ridge, device=device
+    )
     coefficients = torch.as_tensor(residuals, device=device) @ encoder.projection
     return {
         "decoder": torch.from_numpy(fitted.programs),

@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
-from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
+from rico.domain.hopfield.model import configure_reproducible_torch, restore_encoder
 from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
@@ -63,15 +63,16 @@ def hopfield_prediction(
     """Encode response donors and Family64 queries with the saved retrieval policy."""
     configure_reproducible_torch(123457, torch.device("cuda"))
     saved = torch.load(checkpoint, map_location="cuda", weights_only=True)
-    model = HopfieldEncoder(192, saved["hidden_dim"], saved["latent_dim"]).cuda()
-    model.load_state_dict(saved["state_dict"], strict=True)
-    model.eval()
+    model, layout = restore_encoder(saved, "cuda")
     data = torch.load(files["fit_data"], map_location="cuda", weights_only=True)
     queries = torch.load(files["queries"], map_location="cuda", weights_only=True)
     key = torch.load(files["keys"], map_location="cuda", weights_only=True)["key"]
     with torch.no_grad():
-        donors = model(views(torch.zeros_like(key), key))
-        query = model(views(queries["family_" + split]))
+        donors = model(
+            layout.response(key) if layout else views(torch.zeros_like(key), key)
+        )
+        family = queries["family_" + split]
+        query = model(layout.query(family) if layout else views(family))
         weights = calibrated_weights(query @ donors.T, saved["policy"])
         prediction = (
             (weights @ data["values"] + queries["shift_" + split]).cpu().numpy()
@@ -151,10 +152,7 @@ def smoke(root: Path, models: tuple[str, ...]) -> dict[str, Any]:
                     raise ValueError("Unsupported MIL checkpoint schema")
                 state = checkpoint["model"]
             else:
-                encoder = HopfieldEncoder(
-                    192, checkpoint["hidden_dim"], checkpoint["latent_dim"]
-                )
-                encoder.load_state_dict(checkpoint["state_dict"], strict=True)
+                restore_encoder(checkpoint, "cpu")
                 state = checkpoint["state_dict"]
             if any(not torch.isfinite(value).all() for value in state.values()):
                 raise ValueError(f"{model} checkpoint contains nonfinite weights")

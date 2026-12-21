@@ -16,8 +16,15 @@ from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.sources import response_dictionary
 
 
-def execute(root: Path, source_inputs: Path) -> Path:
-    """Fit 210 signed programs on FIT perturbation means and record their dictionary."""
+def execute(
+    root: Path,
+    source_inputs: Path,
+    *,
+    config: ResponseProgramBankConfig = ResponseProgramBankConfig(
+        refit_scope="fit_only"
+    ),
+) -> Path:
+    """Fit signed programs on FIT perturbation means and record their dictionary."""
     root = root.resolve()
     inputs = resolve_inputs(
         root / source_inputs, root=root, expected={"population_responses", "partitions"}
@@ -25,7 +32,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
     dictionary = stage(
         response_dictionary,
         stage_id="fit_hopfield_dictionary",
-        config=ResponseProgramBankConfig(refit_scope="fit_only"),
+        config=config,
         inputs=inputs,
         outputs={"dictionary": artifact("responses/dictionary.pt", "validation")},
         input_roots="download",

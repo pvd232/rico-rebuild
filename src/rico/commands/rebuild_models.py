@@ -11,7 +11,7 @@ from typing import Literal, Self
 from pydantic import ConfigDict, Field, model_validator
 
 from rico.commands import recover_model_sources
-from rico.config import ResponseSettings
+from rico.config import ResponseProgramBankConfig, ResponseSettings
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.files import write_json_atomic
 from rico.hashing import sha256_file
@@ -30,6 +30,9 @@ class ReconstructionConfig(ResponseSettings):
 
     model_config = ConfigDict(extra="forbid")
     correction: Literal["zero", "direct_ridge", "control_components"] = "zero"
+    dictionary: ResponseProgramBankConfig = ResponseProgramBankConfig(
+        refit_scope="fit_only"
+    )
     family_penalty: float = Field(default=BASE_RIDGE, gt=0, allow_inf_nan=False)
     predictor: Ctrl19HoldoutConfig = Ctrl19HoldoutConfig(
         device="cuda", refit_scope="fit_only"
@@ -41,6 +44,8 @@ class ReconstructionConfig(ResponseSettings):
             raise ValueError(
                 "Global responses already use the scoring reference. Select zero correction."
             )
+        if self.dictionary.refit_scope != "fit_only":
+            raise ValueError("The response dictionary requires FIT supervision")
         if self.predictor.refit_scope != "fit_only":
             raise ValueError("Control clusters must be fitted on FIT cells only")
         return self
@@ -237,7 +242,7 @@ def build_inputs(
             "population_responses": populations,
             "partitions": partitions,
         },
-        partial(rebuild_hopfield_dictionary.execute, root),
+        partial(rebuild_hopfield_dictionary.execute, root, config=settings.dictionary),
     )
     shared = {
         "catalog": catalog,

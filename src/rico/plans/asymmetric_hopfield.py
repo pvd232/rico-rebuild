@@ -61,7 +61,7 @@ def declare_hopfield_training(
     family_scale: float = 1.0,
 ) -> tuple[tuple[StageDraft, ...], StageDraft, StageDraft, StageDraft]:
     """Assemble FIT geometry and declare the shared encoder training stages."""
-    config = config or HopfieldTrainConfig(training_temperature=0.075)
+    config = config or HopfieldTrainConfig()
     required = {"responses", "queries", "validation", "family", "split", "catalog"}
     if set(inputs) != required:
         raise ValueError(
@@ -95,6 +95,7 @@ def declare_hopfield_training(
     keys = stage(
         donor_key_geometry,
         stage_id="donor_key_geometry",
+        config=config.keys,
         inputs={"fit_data": fit},
         outputs={"keys": artifact("keys.pt")},
         file_access="declared",
@@ -104,6 +105,7 @@ def declare_hopfield_training(
     teacher = stage(
         response_teacher,
         stage_id="response_teacher",
+        config=config.teacher,
         inputs={"fit_data": fit},
         outputs={"teacher": artifact("teacher.pt")},
         file_access="declared",
@@ -113,11 +115,7 @@ def declare_hopfield_training(
     calibration = stage(
         loss_calibration,
         stage_id="loss_calibration",
-        config=HopfieldCalibrationConfig(
-            hidden_dim=config.hidden_dim,
-            latent_dim=config.latent_dim,
-            training_temperature=config.training_temperature,
-        ),
+        config=HopfieldCalibrationConfig.from_training(config),
         inputs={
             "fit_data": fit,
             "keys": keys.outputs["keys"],
@@ -225,7 +223,7 @@ def declare_hopfield(
     prepared: bool = False,
 ) -> tuple[ExperimentDraft, BenchmarkDraft]:
     """Declare encoder training and exact independent HOLD benchmarking."""
-    config = config or HopfieldTrainConfig(training_temperature=0.075)
+    config = config or HopfieldTrainConfig()
     declare_training = (
         declare_prepared_hopfield_training if prepared else declare_hopfield_training
     )

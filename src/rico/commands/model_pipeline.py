@@ -114,12 +114,19 @@ def training_settings(
     seeds = study.mil_seeds if model == "mil" else study.hopfield_seeds
     overrides = study.mil if model == "mil" else study.hopfield
     schema = MILTrainConfig if model == "mil" else HopfieldTrainConfig
-    unknown = overrides.keys() - schema.model_fields.keys()
-    if unknown:
-        raise ValueError(f"Unknown {model} settings: {sorted(unknown)}")
-    return source, [
-        schema.model_validate({**settings, **overrides, "seed": seed}) for seed in seeds
-    ]
+    recipes: list[MILTrainConfig | HopfieldTrainConfig] = []
+    for seed in seeds:
+        config = schema.model_validate(
+            {**settings, **overrides, "seed": seed}, extra="forbid"
+        )
+        if isinstance(config, HopfieldTrainConfig):
+            key = config.keys.dimensions
+            if study.reconstruction.geometry.family_width not in (key, 2 * key):
+                raise ValueError(
+                    "Family coordinates must fill one or two Hopfield key blocks"
+                )
+        recipes.append(config)
+    return source, recipes
 
 
 def _train(

@@ -16,6 +16,7 @@ def build_key_geometry(
     decoder: np.ndarray,
     kind: KeyGeometry,
     dimensions: int = 64,
+    gain: float = 0.2,
 ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
     """Project observed coefficients in coefficient or decoded-gene geometry.
 
@@ -61,7 +62,7 @@ def build_key_geometry(
     else:
         rms = float(np.sqrt(np.mean(centered_coordinates.astype(np.float64) ** 2)))
         scale = np.full((1, dimensions), max(rms, 1e-6), dtype=np.float32)
-    key = (0.25 * (0.8 * centered_coordinates / scale)).astype(np.float32)
+    key = (gain * centered_coordinates / scale).astype(np.float32)
     return key, {
         "metric_map": metric,
         "projection": projection,

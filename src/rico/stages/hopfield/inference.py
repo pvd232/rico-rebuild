@@ -9,8 +9,12 @@ import torch
 from viper.config import EmbedConfig
 from viper.stages import StageContext, embed, eval
 
-from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
-from rico.domain.hopfield.model import HopfieldEncoder
+from rico.domain.hopfield.asymmetric.retrieval import (
+    EncoderLayout,
+    calibrated_weights,
+    views,
+)
+from rico.domain.hopfield.model import HopfieldEncoder, restore_encoder
 from rico.domain.mil.serialization import (
     file_sha256,
     load_tensor_file,
@@ -21,6 +25,7 @@ from rico.stages.hopfield.config import HopfieldEvalConfig
 
 
 class HopfieldCheckpoint(TypedDict):
+    layout: EncoderLayout | None
     hidden_dim: int
     latent_dim: int
     state_dict: dict[str, torch.Tensor]
@@ -29,17 +34,14 @@ class HopfieldCheckpoint(TypedDict):
 
 def load_model(path: FileSource) -> tuple[HopfieldEncoder, HopfieldCheckpoint]:
     saved = load_tensor_file(path, device="cuda")
+    model, layout = restore_encoder(saved, "cuda")
     checkpoint = HopfieldCheckpoint(
+        layout=layout,
         hidden_dim=saved["hidden_dim"],
         latent_dim=saved["latent_dim"],
         state_dict=saved["state_dict"],
         policy=saved["policy"],
     )
-    model = HopfieldEncoder(
-        192, checkpoint["hidden_dim"], checkpoint["latent_dim"]
-    ).cuda()
-    model.load_state_dict(checkpoint["state_dict"], strict=True)
-    model.eval()
     return model, checkpoint
 
 
@@ -49,7 +51,10 @@ def donor_memory(context: StageContext[EmbedConfig]) -> None:
     data = load_tensor_file(context.input_file("fit_data"), device="cuda")
     key = load_tensor_file(context.input_file("keys"), device="cuda")["key"]
     with torch.no_grad():
-        embedding = model(views(torch.zeros_like(key), key))
+        layout = checkpoint["layout"]
+        embedding = model(
+            layout.response(key) if layout else views(torch.zeros_like(key), key)
+        )
     save_tensor_file(
         context.outputs["memory"],
         dict(
@@ -63,10 +68,12 @@ def donor_memory(context: StageContext[EmbedConfig]) -> None:
 
 @embed(config=EmbedConfig)
 def encode_queries(context: StageContext[EmbedConfig]) -> None:
-    model, _ = load_model(context.input_file("model"))
+    model, checkpoint = load_model(context.input_file("model"))
     data = load_tensor_file(context.input_file("queries"), device="cuda")
     with torch.no_grad():
-        embeddings = {s: model(views(data["family_" + s])) for s in ("tune", "hold")}
+        layout = checkpoint["layout"]
+        pack = layout.query if layout else views
+        embeddings = {s: model(pack(data["family_" + s])) for s in ("tune", "hold")}
     save_tensor_file(
         context.outputs["encoded_queries"],
         dict(

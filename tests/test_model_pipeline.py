@@ -351,3 +351,10 @@ def test_study_distinguishes_subtraction_from_correction() -> None:
         model_pipeline.TrainingStudy.model_validate_json(
             '{"reconstruction":{"substraction":"global"}}'
         )
+
+
+def test_study_checks_hopfield_key_width_before_reconstruction() -> None:
+    """The encoder layout requires one or two Family blocks for each key."""
+    study = model_pipeline.TrainingStudy(hopfield={"keys": {"dimensions": 48}})
+    with pytest.raises(ValueError, match="Hopfield key blocks"):
+        model_pipeline.training_settings(Path(__file__).parents[1], "hopfield", study)

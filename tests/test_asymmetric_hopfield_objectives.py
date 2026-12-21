@@ -157,7 +157,7 @@ def test_weights_require_nonnegative_finite_terms(field: str, weight: float) -> 
 
 def test_objective_ablation_weights_and_gradients() -> None:
     """Check the update for each arm, including the unchanged default."""
-    base = LossWeights(matched_gene_mse=0.2)
+    norms = {"donor_kl": 2.0, "matched_gene_mse": 1.0}
     for objective, kl, mse in (
         ("calibrated", 1.0, 0.2),
         ("kl_only", 1.0, 0.0),
@@ -165,7 +165,9 @@ def test_objective_ablation_weights_and_gradients() -> None:
         ("equal_gradient", 1.0, 2.0),
     ):
         config = HopfieldTrainConfig.model_validate({"objective": objective})
-        weights = base.for_objective(config.objective)
+        weights = LossWeights.from_norms(
+            norms, config.mse_gradient_ratio, config.objective
+        )
         sim, teacher, values, target = objective_inputs()
         terms = loss_terms(sim, teacher, values, target, 0.075)
         actual = weighted_loss(terms, weights)
@@ -175,11 +177,12 @@ def test_objective_ablation_weights_and_gradients() -> None:
             torch.autograd.grad(actual, sim, retain_graph=True)[0],
             torch.autograd.grad(expected, sim)[0],
         )
-    assert base.for_objective(HopfieldTrainConfig().objective) == base
+    assert LossWeights.from_norms(norms, 0.3, "equal_gradient").matched_gene_mse == 2.0
+    assert LossWeights.from_norms(norms, 0.3).matched_gene_mse == 0.6
     with pytest.raises(ValidationError):
         LossWeights(donor_kl=0.0, matched_gene_mse=0.0)
     with pytest.raises(ValueError):
-        LossWeights(matched_gene_mse=0.0).for_objective("calibrated")
+        LossWeights.from_norms(dict(norms, matched_gene_mse=0.0), 0.1)
 
 
 def test_removed_loss_fields_are_rejected_and_schema_is_documented() -> None:

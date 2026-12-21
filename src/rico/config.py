@@ -369,6 +369,12 @@ class ResponseProgramBankConfig(ViperBuildConfig):
     component_count: int = Field(default=210, gt=0)
     coefficient_threshold: float = Field(default=0.15, ge=0.0)
     dictionary_ridge: float = Field(default=1.0e-3, gt=0.0)
+    projection_ridge: float = Field(
+        default=1.0e-3,
+        gt=0,
+        allow_inf_nan=False,
+        description="Penalty for projecting FIT means onto the centered Hopfield decoder.",
+    )
     initialization: Literal["signed_svd"] = "signed_svd"
     coefficient_solver: Literal["soft_thresholded_projection"] = (
         "soft_thresholded_projection"

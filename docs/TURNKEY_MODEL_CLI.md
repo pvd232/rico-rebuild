@@ -23,25 +23,69 @@ training reproduced its checkpoint bytes exactly. See the
 [Hopfield certification](HOPFIELD_CERTIFICATION.md) and
 [MIL certification](STRING112_CERTIFICATION.md).
 
-## Independently confirm training from the current prepared inputs
+## Choose an experiment
 
-On a configured L4 host with the retained Viper store available, use the saved
-download-run references and a new experiment ID:
+With no study file the reconstruction subtracts matched controls and adds
+zero expression correction. It fits the 64 Family coordinates from FIT
+perturbation means. The model files supply the reference training recipes.
+MIL uses seed 123464. Hopfield uses 123457, 123458 and 123459. The historical
+scores above describe the recorded checkpoints. A fresh fit has its own
+measurements.
 
-```bash
-.venv/bin/python -m rico.commands.publish_hopfield_benchmark \
-  --prepared \
-  --model-inputs experiments/hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json \
-  --experiment-id hopfield_new_confirmation_123457 \
-  --seed 123457 --publish-cloud
+To change just the control subtraction, save the following as
+`global.json` and run from the repository root.
+
+```json
+{"reconstruction": {"subtraction": "global"}}
 ```
 
-Repeat with seeds `123458` and `123459` and distinct experiment IDs for the
-three-seed comparison. This trains the encoder, selects on TUNE, evaluates HOLD,
-and independently executes the declared model pipeline. Prepared keys, teacher,
-calibration and upstream fits are reused. The
-[archive reference](../experiments/hopfield_certification_20261007/snapshot_archive.json)
-identifies the complete store and runtime needed to restore these input references.
+```bash
+.venv/bin/python -m rico.commands.model_pipeline run --run-id global_comparison --study global.json --train
+```
+
+This changes both the perturbation means and the individual FIT cell
+residuals used for training. Both arms score against global-control
+expression changes. The independent `correction` setting chooses the shift
+added to predictions. Global subtraction requires zero correction.
+
+| Study field | Scientific meaning |
+|---|---|
+| `reconstruction.transport.epsilon` | Entropy penalty for control matching. The default is 0.5. |
+| `reconstruction.geometry.family_width` | Coordinates predicted from gene annotations, either 64 or 128. |
+| `reconstruction.family_penalty` | Ridge penalty on annotation coefficients. The default is 100000. |
+| `reconstruction.predictor.clusters` | Number of control states predicted for each perturbed gene. |
+| `reconstruction.geometry.farthest_cells` | Maximum number of cells retained per perturbation for distance-based teacher sampling. |
+| `mil.predictor`, `mil.teacher`, `mil.loss` | Optimizer schedules, cell sampling and coefficients for the predictor objective. |
+| `mil.proxy` | Number and temperature of neighboring FIT responses and fraction withheld from the graph during training. |
+| `hopfield.keys`, `hopfield.teacher` | Response projection and target similarity distribution fitted on FIT. |
+| `hopfield.candidate_counts`, `hopfield.temperature_rules` | Ordered search over the number of FIT responses and their weights. TUNE selects the first maximum. |
+| `mil_seeds`, `hopfield_seeds` | Independent training runs, in order. Each MIL seed applies to the teacher and predictor. |
+
+For a smaller Hopfield retrieval search, use this study with
+`--model hopfield`. Here the temperature stays fixed while the number of
+training perturbations contributing to each prediction varies.
+
+```json
+{
+  "hopfield": {
+    "candidate_counts": [10, 25, 50, 100],
+    "temperature_rules": [["fixed_070", {"fixed": 0.07}]]
+  }
+}
+```
+
+Each training record under `experiments/<run-id>/records` stores the
+input pointers, reference recipe path and resolved settings for its seed.
+Use a distinct run ID for changed settings. Replay of a selected checkpoint
+uses its recorded temperature rule. Historical Hopfield checkpoints that
+only store a rule name use the original temperature table.
+
+A training replay needs a MIL teacher with its update settings and a
+Hopfield calibration with the hashes of its FIT inputs. Regenerate older
+preparations by running the source pipeline with a new run ID. The
+`--prepared` training route accepts a matching, fully recorded calibration.
+The [historical archive](../experiments/hopfield_certification_20261007/snapshot_archive.json)
+identifies the original store and runtime.
 
 ## Check the current models without training
 
