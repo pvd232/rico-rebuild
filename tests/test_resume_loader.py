@@ -30,6 +30,7 @@ def test_teacher_sampling_state_loads_without_rewriting_bytes(tmp_path: Path):
     save_resume_state(path, state)
     digest = file_sha256(path)
     restored = load(path)
+    assert restored.dataloader is not None
     np.testing.assert_array_equal(restored.dataloader.state_dict["pool_seen"], counters)
     assert restored.dataloader.state_dict["completed_epoch"] == 25
     assert file_sha256(path) == digest

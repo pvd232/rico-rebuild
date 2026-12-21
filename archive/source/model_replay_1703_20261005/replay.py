@@ -9,8 +9,13 @@ import numpy as np
 import torch
 from viper.repository import read_source
 
+from archive.source.model_replay_1703_20261005.measurement import (
+    FileInput,
+    Request,
+    measure,
+)
 from rico.domain.mil.serialization import file_sha256
-from tools.check_model_parity import FileInput, Request, compare_arrays, measure
+from tools.check_model_parity import compare_arrays
 
 ROOT = Path.cwd().resolve()
 HOP_DATA = (

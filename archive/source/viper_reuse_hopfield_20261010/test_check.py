@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 import torch
 
-from experiments.viper_reuse_hopfield_20261010 import run_check as checker
-from experiments.viper_reuse_hopfield_20261010.prediction_stage import (
+from archive.source.viper_reuse_hopfield_20261010 import run_check as checker
+from archive.source.viper_reuse_hopfield_20261010.prediction_stage import (
     predict_checkpoint,
 )
-from experiments.viper_reuse_hopfield_20261010.run_check import (
+from archive.source.viper_reuse_hopfield_20261010.run_check import (
     prediction_comparison,
     require_exact_parity,
 )

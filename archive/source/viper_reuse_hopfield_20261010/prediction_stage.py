@@ -3,7 +3,7 @@
 `predict_checkpoint` uses the existing Hopfield encoder and calibrated retrieval.
 `predict_certified` is the Viper stage that writes immutable per-seed predictions.
 
-Execution: run through `python -m experiments.viper_reuse_hopfield_20261010.run_check
+Execution: run through `python -m archive.source.viper_reuse_hopfield_20261010.run_check
 --label candidate --device mps` from the repository root. All weights stay frozen.
 """
 

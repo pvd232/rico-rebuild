@@ -9,7 +9,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, override
 
 
 class ProgressStream(io.TextIOBase):
@@ -20,6 +20,7 @@ class ProgressStream(io.TextIOBase):
         self.started = time.monotonic()
         self.lock = threading.RLock()
 
+    @override
     def write(self, value: str) -> int:
         with self.lock:
             self.archive.write(value)
@@ -48,6 +49,7 @@ class ProgressStream(io.TextIOBase):
         self.display.write(line + "\n")
         self.display.flush()
 
+    @override
     def flush(self) -> None:
         with self.lock:
             if not self.archive.closed:

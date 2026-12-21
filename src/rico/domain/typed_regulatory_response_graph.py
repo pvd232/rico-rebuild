@@ -1,4 +1,4 @@
-"""Typed gene-response / regulatory-evidence message passing, awaiting review.
+"""Pass evidence between genes and regulatory regions through typed edges.
 
 Gene states and region states are both 64D but have different semantics. Each
 cross-type relation therefore learns its own value/key/query translations.
@@ -9,7 +9,7 @@ controls new relations inside each joint layer, not as a late graph residual.
 from __future__ import annotations
 
 import math
-from typing import NotRequired, TypedDict, cast
+from typing import NotRequired, TypedDict, cast, override
 
 import torch
 from torch import nn
@@ -70,6 +70,7 @@ class ElementContextEncoder(nn.Module):
             self.fusion = encoder(129, 64)
             self.log_scale = nn.Parameter(torch.tensor(math.log(response_rms)))
 
+    @override
     def forward(
         self,
         context: torch.Tensor,
@@ -126,6 +127,7 @@ class JointOccupancyGate(nn.Module):
             nn.init.zeros_(cast(nn.Linear, self.head[-1]).weight)
             nn.init.zeros_(cast(nn.Linear, self.head[-1]).bias)
 
+    @override
     def forward(
         self,
         binding: torch.Tensor,
@@ -158,6 +160,7 @@ class JointCisGate(nn.Module):
             nn.init.zeros_(cast(nn.Linear, self.head[-1]).weight)
             nn.init.zeros_(cast(nn.Linear, self.head[-1]).bias)
 
+    @override
     def forward(self, link: torch.Tensor, evidence: torch.Tensor) -> torch.Tensor:
         return self.head(
             torch.cat((self.link(link), self.evidence(evidence)), 1)
@@ -174,6 +177,7 @@ class CrossTypeAttention(RelationAttention):
             for projection in (self.value, self.source, self.target):
                 nn.init.orthogonal_(projection.weight)
 
+    @override
     def forward(
         self,
         source: torch.Tensor,
@@ -213,6 +217,7 @@ class TypedRegulatoryLayer(JointLayer):
                 )
             )
 
+    @override
     def forward(
         self,
         source: torch.Tensor,
@@ -224,7 +229,9 @@ class TypedRegulatoryLayer(JointLayer):
         gene_target: torch.Tensor,
         capture: bool = False,
     ) -> tuple[torch.Tensor, LayerDetails]:
-        messages, presence, attention = [], [], {}
+        messages: list[torch.Tensor] = []
+        presence: list[torch.Tensor] = []
+        attention: dict[str, dict[str, torch.Tensor]] = {}
         for index, relation in enumerate(RELATIONS):
             if active[index]:
                 message, present, details = self.messages[relation](
@@ -513,6 +520,7 @@ class TypedRegulatoryResponseCore(JointResponseCore):
             )
         return graph
 
+    @override
     def graph_parameters(self) -> list[torch.Tensor]:
         return (
             super().graph_parameters()
@@ -521,6 +529,7 @@ class TypedRegulatoryResponseCore(JointResponseCore):
             + list(self.occupancy_encoder.parameters())
         )
 
+    @override
     def constrain(self) -> None:
         super().constrain()
         with torch.no_grad():
