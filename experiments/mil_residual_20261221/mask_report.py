@@ -62,7 +62,7 @@ def summarize() -> dict:
                         wins=int((difference > 0).sum()),
                     )
             report[split] = table
-    return dict(selected=lock["selected"], ridge_free=lock["ridge_free"], **report)
+    return report
 
 
 if __name__ == "__main__":

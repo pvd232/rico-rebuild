@@ -1,7 +1,7 @@
-"""Check recovered checkpoints and replay each arm with its own training library.
+"""Score both splits in one checkpoint replay, with no automatic model choice.
 
-Run 'tune' first from the experiment workspace. 'hold' requires the saved
-decision and verifies its inputs again before reading any HOLD labels.
+Run on the scoring host only. Training workers receive no HOLD outcomes.
+The saved epoch comes from the original training run.
 """
 
 import argparse
@@ -34,7 +34,8 @@ SRC = Path("work/sensitivity/R1_100")
 PRIOR = Path("work/priors.npz")
 NOISE = Path("graph/noise.npz")
 REFERENCES = ("joint_noise", "learned", "supervised", "proxy")
-ORDER = (*REFERENCES[:3], *ARMS)
+SPLITS = ("tune", "hold")
+OUT = ROOT / "paired"
 
 
 def verify(arm: str, seed: int) -> dict:
@@ -51,7 +52,7 @@ def verify(arm: str, seed: int) -> dict:
     assert spec["prior"] == check_prior(PRIOR)
     assert spec["manifest"] == digest(SRC / "manifest.json")
     assert spec["driver"] == digest(Path(mask_fit.__file__))
-    assert spec["patches"] == read(ROOT / "libs" / arm / "patches.json")
+    assert spec["patches"] == read(OUT / "libs" / arm / "patches.json")
     baseline = read(Path(f"results/joint_{seed}/training.json"))
     for a, b in zip(report["history"], baseline["history"], strict=False):
         assert a["stream_sha256"] == b["stream_sha256"]
@@ -69,29 +70,34 @@ def verify(arm: str, seed: int) -> dict:
 
 
 @torch.no_grad()
-def replay(arm: str, split: str) -> None:
+def replay(arm: str) -> None:
     """Replay the training decoder and the fixed reliability rule in one forward pass."""
-    lib = ROOT / "libs" / arm / "lib"
+    lib = OUT / "libs" / arm / "lib"
     assert Path(inference.__file__).resolve().is_relative_to(lib.resolve())
     assert inference.TEMPERATURE_MULTIPLIER == 0.975
     data = load_response_data(
         SRC / "response_data.pt", read_manifest(SRC / "manifest.json")
     )
-    truth = np.load(
-        "work/M/tune_truth.npz" if split == "tune" else "work/M/benchmark_truth.npz"
-    )
-    rows = (
-        np.arange(82)
-        if split == "tune"
-        else np.load("work/M/benchmark_split.npz")["rows"]
-    )
-    assert len(set(rows)) == len(rows) == (82 if split == "tune" else 272)
-    names = np.asarray(data.perturbations[split])[rows]
-    np.testing.assert_array_equal(names, truth["perts"])
+    scores: dict[str, dict] = {}
+    targets = {}
+    for split in SPLITS:
+        truth = np.load(
+            "work/M/tune_truth.npz" if split == "tune" else "work/M/benchmark_truth.npz"
+        )
+        rows = (
+            np.arange(82)
+            if split == "tune"
+            else np.load("work/M/benchmark_split.npz")["rows"]
+        )
+        assert len(set(rows)) == len(rows) == (82 if split == "tune" else 272)
+        names = np.asarray(data.perturbations[split])[rows]
+        np.testing.assert_array_equal(names, truth["perts"])
+        scores[split] = {"perts": names}
+        targets[split] = (rows, truth["historical"])
+        truth.close()
     noise = np.load(NOISE)
     np.testing.assert_array_equal(noise["perts"], data.perturbations["fit"])
     direct = torch.tensor(noise["weight"], device="cuda")
-    scores = {"perts": names}
     records = {}
     for seed in SEEDS:
         key = f"{arm}_{seed}"
@@ -142,47 +148,38 @@ def replay(arm: str, split: str) -> None:
         assert record["fit_rms"] > 0 and record["tune_rms"] > 0
         if arm in HEAD:
             assert ck["model"]["step_head"].norm() > 0
-        parts = []
+        for split, (rows, target) in targets.items():
+            parts = []
 
-        def capture(
-            pred: torch.Tensor, weights: torch.Tensor, bank: torch.Tensor
-        ) -> torch.Tensor:
-            parts.append(recover(pred, adjust(weights, direct, "reliability"), bank))
-            return recover(pred, weights, bank)
-
-        with patch.object(inference, "recover", capture):
-            out = (
-                inference.predict_split(
-                    model, env, split, torch.as_tensor(rows, device="cuda")
+            def capture(
+                pred: torch.Tensor, weights: torch.Tensor, bank: torch.Tensor
+            ) -> torch.Tensor:
+                parts.append(
+                    recover(pred, adjust(weights, direct, "reliability"), bank)
                 )
-                .cpu()
-                .numpy()
-            )
-        if split == "tune":
-            saved = np.load(folder / "tune_predictions.npz")
-            np.testing.assert_allclose(out, saved["prediction"], rtol=1e-5, atol=1e-6)
-            assert abs(pearson(out, truth["historical"]).mean() - record["tune"]) < 1e-7
-        scores[key] = pearson(torch.cat(parts).cpu().numpy(), truth["historical"])
+                return recover(pred, weights, bank)
+
+            with patch.object(inference, "recover", capture):
+                out = (
+                    inference.predict_split(
+                        model, env, split, torch.as_tensor(rows, device="cuda")
+                    )
+                    .cpu()
+                    .numpy()
+                )
+            if split == "tune":
+                saved = np.load(folder / "tune_predictions.npz")
+                np.testing.assert_allclose(
+                    out, saved["prediction"], rtol=1e-5, atol=1e-6
+                )
+                assert abs(pearson(out, target).mean() - record["tune"]) < 1e-7
+            scores[split][key] = pearson(torch.cat(parts).cpu().numpy(), target)
         records[key] = record
-        print(split, key, float(scores[key].mean()))
+        print(key, {k: float(scores[k][key].mean()) for k in SPLITS})
         del model, ck, state, env
-    np.savez(ROOT / f"{arm}_{split}.npz", **scores)
-    (ROOT / f"{arm}_{split}.json").write_text(json.dumps(records, allow_nan=False))
-
-
-def bind() -> dict:
-    """Tie the decision to the exact inputs, recovered weights and replay code."""
-    assert (
-        digest(NOISE)
-        == "4b17e8d0a49c3a41b7ceb212d3608fef0d3d5282b8a3506386075c64ae422882"
-    )
-    return dict(
-        scorer=digest(Path(__file__)),
-        noise=digest(NOISE),
-        prior=check_prior(PRIOR),
-        reference=digest(Path("step/tune.npz")),
-        records={f"{a}_{s}": verify(a, s) for a in ARMS for s in SEEDS},
-    )
+    for split in SPLITS:
+        np.savez(OUT / f"{arm}_{split}.npz", **scores[split])
+    (OUT / f"{arm}.json").write_text(json.dumps(records, allow_nan=False))
 
 
 def merge(split: str) -> dict:
@@ -191,75 +188,63 @@ def merge(split: str) -> dict:
         "perts": reference["perts"],
         **{f"{k}_{s}": reference[f"{k}_{s}"] for k in REFERENCES for s in SEEDS},
     }
-    records = {}
     for arm in ARMS:
-        result = np.load(ROOT / f"{arm}_{split}.npz")
+        result = np.load(OUT / f"{arm}_{split}.npz")
         np.testing.assert_array_equal(result["perts"], scores["perts"])
         scores.update({k: result[k] for k in result.files if k != "perts"})
-        records.update(read(ROOT / f"{arm}_{split}.json"))
-    np.savez(ROOT / f"{split}.npz", **scores)
+    np.savez(OUT / f"{split}.npz", **scores)
     means = {
         a: float(np.mean([scores[f"{a}_{s}"] for s in SEEDS]))
         for a in (*REFERENCES, *ARMS)
     }
     print(split, means)
-    return dict(means=means, records=records)
+    return means
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("split", choices=("tune", "hold"))
     parser.add_argument("--arm", choices=ARMS)
     args = parser.parse_args()
-    lock = ROOT / "lock.json"
-    if args.split == "hold":
-        decision = read(lock)
-        assert decision["binding"] == bind()
-        assert decision["scores"] == digest(ROOT / "tune.npz")
-        assert decision["selected"] == max(ORDER, key=decision["means"].__getitem__)
-        assert decision["ridge_free"] == max(HEAD, key=decision["means"].__getitem__)
     if args.arm:
-        replay(args.arm, args.split)
+        replay(args.arm)
         return
-    if args.split == "tune":
-        if lock.exists():
-            raise FileExistsError(lock)
-        for arm in ARMS:
-            folder = ROOT / "libs" / arm
-            patches = mask_fit.prepare(arm, folder, Path("work/sensitivity/lib"))
-            (folder / "patches.json").write_text(json.dumps(patches))
-    binding = bind()
+    assert (
+        digest(NOISE)
+        == "4b17e8d0a49c3a41b7ceb212d3608fef0d3d5282b8a3506386075c64ae422882"
+    )
+    OUT.mkdir()
+    for arm in ARMS:
+        folder = OUT / "libs" / arm
+        patches = mask_fit.prepare(arm, folder, Path("work/sensitivity/lib"))
+        (folder / "patches.json").write_text(json.dumps(patches))
     from concurrent.futures import ThreadPoolExecutor
 
     def evaluate(arm: str) -> None:
-        lib = (ROOT / "libs" / arm / "lib").resolve()
+        lib = (OUT / "libs" / arm / "lib").resolve()
         env = dict(
             os.environ, PYTHONPATH=str(lib) + os.pathsep + os.environ["PYTHONPATH"]
         )
         subprocess.run(
-            [sys.executable, "-m", "arm.mask_score", args.split, "--arm", arm],
+            [sys.executable, "-m", "arm.mask_score", "--arm", arm],
             env=env,
             check=True,
         )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(evaluate, ARMS))
-    result = merge(args.split)
-    if args.split == "tune":
-        result.update(
-            binding=binding,
-            selected=max(ORDER, key=result["means"].__getitem__),
-            ridge_free=max(HEAD, key=result["means"].__getitem__),
-            scores=digest(ROOT / "tune.npz"),
-            utc=datetime.now(timezone.utc).isoformat(),
-        )
-        with lock.open("x") as f:
-            json.dump(result, f, indent=2, allow_nan=False)
-    else:
-        assert result["records"] == read(lock)["records"]
-        (ROOT / "hold.json").write_text(
-            json.dumps(result["means"], indent=2, allow_nan=False)
-        )
+    results = dict(
+        means={k: merge(k) for k in SPLITS},
+        records={
+            key: v for arm in ARMS for key, v in read(OUT / f"{arm}.json").items()
+        },
+        scorer=digest(Path(__file__)),
+        noise=digest(NOISE),
+        prior=check_prior(PRIOR),
+        reference={k: digest(Path(f"step/{k}.npz")) for k in SPLITS},
+        scores={k: digest(OUT / f"{k}.npz") for k in SPLITS},
+        utc=datetime.now(timezone.utc).isoformat(),
+    )
+    (OUT / "scores.json").write_text(json.dumps(results, allow_nan=False, indent=2))
 
 
 if __name__ == "__main__":
