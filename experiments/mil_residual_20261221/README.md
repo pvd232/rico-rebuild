@@ -106,7 +106,7 @@ The TUNE decision is in [lock.json](lock.json). [summary.json](summary.json) rec
 
 ## Next comparison — training with the residual
 
-The 0.629724 result above used the original checkpoints. The following experiment is prepared for training. It has no reported scores yet.
+The 0.629724 result above used the original checkpoints. Joint training reached 0.629752 on HOLD. The paired interval includes zero. See [the three-seed comparison](JOINT.md).
 
 [off_basis.py](trial/off_basis.py) forms a fixed bank of measured FIT responses outside the 128-column basis. The extra prediction is a weighted sum of those rows using the model’s own masked retrieval weights. Only the response bank is detached. Gradients through the weights can change which perturbations the model retrieves.
 
