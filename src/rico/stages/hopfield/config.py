@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from pydantic import ConfigDict, Field, PositiveInt, field_validator
+from pydantic import ConfigDict, Field, PositiveInt, field_validator, model_validator
 from viper.config import BuildConfig, EmbedConfig, EvalConfig, TrainConfig
 
 # VIPER validates this module in isolation from the training implementation.
-Objective = Literal["calibrated", "kl_only", "equal_gradient", "mse_only"]
+Objective = Literal["fixed", "calibrated", "kl_only", "equal_gradient", "mse_only"]
 
 
 class KeyGeometryConfig(EmbedConfig):
@@ -89,6 +89,19 @@ class HopfieldTrainConfig(TrainConfig):
         default="calibrated",
         description="FIT loss used by both AdamW and the VIPER objective measurement.",
     )
+    fixed_mse_weight: float | None = Field(
+        default=None,
+        gt=0,
+        description="Coefficient of matched expression MSE when holding KL at one across control comparisons.",
+    )
+
+    @model_validator(mode="after")
+    def check_fixed_weight(self) -> Self:
+        """Require the coefficient only for a fixed loss so overrides cannot go unused."""
+        if (self.objective == "fixed") != (self.fixed_mse_weight is not None):
+            raise ValueError("Use fixed_mse_weight and the fixed objective together")
+        return self
+
     donor_grid: Literal["standard", "restricted"] = Field(
         default="standard",
         description="Candidate donor counts for TUNE selection. FIT always uses every non-self donor.",

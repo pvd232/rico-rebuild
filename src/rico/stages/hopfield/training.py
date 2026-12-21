@@ -56,6 +56,10 @@ def calibration_weights(
         != calibration["weights"]
     ):
         raise ValueError("Saved coefficients differ from the measured FIT gradients")
+    # Compare control representations at the same loss scale. The fresh FIT
+    # measurement remains available to audit the effect of recalibration.
+    if config.fixed_mse_weight is not None:
+        return LossWeights(matched_gene_mse=config.fixed_mse_weight)
     return LossWeights.from_norms(norms, settings.mse_gradient_ratio, config.objective)
 
 

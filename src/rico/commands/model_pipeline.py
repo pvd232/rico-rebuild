@@ -249,7 +249,7 @@ def main() -> None:
     reconstruction.add_argument(
         "--study",
         type=Path,
-        help="JSON reconstruction settings, seed lists and model overrides",
+        help="Study JSON (default: configs/studies/paper.json in the workspace)",
     )
     reconstruction.add_argument("--resume", action="store_true")
     reconstruction.add_argument("--refit-control-programs", action="store_true")
@@ -283,10 +283,11 @@ def main() -> None:
                 args.model,
                 train=args.train,
                 study=TrainingStudy.model_validate_json(
-                    args.study.read_bytes(), extra="forbid"
-                )
-                if args.study
-                else TrainingStudy(),
+                    (
+                        args.study or args.root / "configs/studies/paper.json"
+                    ).read_bytes(),
+                    extra="forbid",
+                ),
                 resume=args.resume,
                 refit_control_programs=args.refit_control_programs,
             )

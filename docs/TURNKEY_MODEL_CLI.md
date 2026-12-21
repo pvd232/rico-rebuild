@@ -25,12 +25,21 @@ training reproduced its checkpoint bytes exactly. See the
 
 ## Choose an experiment
 
-With no study file the reconstruction subtracts matched controls and adds
-zero expression correction. It fits the 64 Family coordinates from FIT
-perturbation means. The model files supply the reference training recipes.
-MIL uses seed 123464. Hopfield uses 123457, 123458 and 123459. The historical
-scores above describe the recorded checkpoints. A fresh fit has its own
-measurements.
+The run command defaults to [the paper study](../configs/studies/paper.json).
+Both models selected whitened RICO control matching with ε = 1 on TUNE.
+They subtract matched controls, add zero correction and use 64 coordinates
+predicted from all 6,766 annotation columns. MIL uses seeds 123464–123466
+and Hopfield uses 123457–123459.
+
+The [keyword experiment](../experiments/hopfield_keywords_20261220/JOURNAL.md)
+kept the KL coefficient at one and the matched expression MSE coefficient at
+443.4873806627321. The paper study holds both coefficients fixed across control
+representations. The calibration stage also reports what the new FIT gradients
+would imply. To use that measurement, set the objective to "calibrated" and
+remove "fixed_mse_weight".
+
+An explicit study replaces the paper study. Start with a copy of the paper
+file for a paired ablation. The examples below use the underlying recipe defaults.
 
 To change just the control subtraction, save the following as
 `global.json` and run from the repository root.

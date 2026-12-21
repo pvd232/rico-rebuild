@@ -481,3 +481,24 @@ def test_requested_model_owns_its_assembly(
         read_references(Path(outputs[model]))["benchmark_truth"].artifact.stage_id
         == "build_benchmark_truth"
     )
+
+
+def test_paper_study_reproduces_locked_tune_choices() -> None:
+    """Both models used whitened RICO controls at epsilon one across three replicates."""
+    root = Path(__file__).parents[1]
+    study = model_pipeline.TrainingStudy.model_validate_json(
+        (root / "configs/studies/paper.json").read_bytes(), extra="forbid"
+    )
+    assert study.reconstruction.transport.epsilon == 1
+    assert study.reconstruction.transport.whiten
+    assert study.reconstruction.predictor.clusters == 64
+    _, mil = model_pipeline.training_settings(root, "mil", study)
+    _, hop = model_pipeline.training_settings(root, "hopfield", study)
+    assert [c.seed for c in mil] == [123464, 123465, 123466]
+    assert [c.seed for c in hop] == [123457, 123458, 123459]
+    assert all(
+        isinstance(c, model_pipeline.HopfieldTrainConfig)
+        and c.objective == "fixed"
+        and c.fixed_mse_weight == 443.4873806627321
+        for c in hop
+    )

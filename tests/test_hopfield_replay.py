@@ -82,6 +82,14 @@ def test_calibration_rejects_changed_fit_file_or_student(tmp_path: Path) -> None
     path.write_text(json.dumps(calibration))
     config = HopfieldTrainConfig(seed=123458)
     assert calibration_weights(calibration, config).matched_gene_mse == 0.2
+    fixed = HopfieldTrainConfig(objective="fixed", fixed_mse_weight=443.4873806627321)
+    assert calibration_weights(calibration, fixed).matched_gene_mse == 443.4873806627321
+    with pytest.raises(ValueError, match="fixed_mse_weight"):
+        HopfieldTrainConfig(objective="fixed")
+    with pytest.raises(ValueError, match="fixed_mse_weight"):
+        HopfieldTrainConfig(objective="kl_only", fixed_mse_weight=1)
+    with pytest.raises(ValueError, match="Missing FIT"):
+        calibration_weights(dict(calibration, input_sha256={}), fixed)
     for field in (
         "training_temperature",
         "mse_gradient_ratio",
