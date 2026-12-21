@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import fields
 
 import torch
+from viper.config import MetricConfig
 from viper.metrics import metric
 
 from rico.domain.mil.settings import PredictorLoss
@@ -13,6 +14,12 @@ from rico.loss.mil.objective import (
     ObjectiveInputs,
     compute_objective,
 )
+
+
+class MILObjectiveConfig(MetricConfig):
+    """Keep the predictor loss settings with the frozen VIPER measurement."""
+
+    loss: PredictorLoss = PredictorLoss()
 
 
 @metric(metric_id="shared_program_objective")
@@ -30,7 +37,7 @@ def mil_objective(
     retrieval_matrix: torch.Tensor,
     full_queries: torch.Tensor,
     reconstruction_target: torch.Tensor,
-    settings: PredictorLoss = PredictorLoss(),
+    config: MILObjectiveConfig = MILObjectiveConfig(),
 ) -> float:
     """Recompute the MIL loss from the tensors used for one optimizer update.
 
@@ -53,7 +60,7 @@ def mil_objective(
             full_queries=full_queries,
             reconstruction_target=reconstruction_target,
         ),
-        settings,
+        config.loss,
     )
 
 

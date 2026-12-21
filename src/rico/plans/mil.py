@@ -21,7 +21,7 @@ from viper.outputs import OutputDraft, output
 from viper.roles import DataRole
 
 from rico.artifact_loaders.resume_state import load as load_resume
-from rico.metrics.mil.measurements import mil_objective
+from rico.metrics.mil.measurements import MILObjectiveConfig, mil_objective
 from rico.metrics.pearson_delta import pearson_delta, saved_pearson_delta
 from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil import (
@@ -144,7 +144,7 @@ def declare_training_pipeline(
         "teacher": teacher.outputs["model"],
         "proxy_geometry": geometry.outputs["geometry"],
     }
-    loss = measure(mil_objective)
+    loss = measure(mil_objective, config=MILObjectiveConfig(loss=config.loss))
     selection = measure(pearson_delta)
     training = stage(
         train_mil,

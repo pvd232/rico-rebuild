@@ -10,7 +10,11 @@ from torch.nn import functional as F
 from rico.domain.mil.settings import PredictorLoss
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.metrics.correlation import mil_row_correlation
-from rico.metrics.mil.measurements import mil_objective, recompute_mil_objective
+from rico.metrics.mil.measurements import (
+    MILObjectiveConfig,
+    mil_objective,
+    recompute_mil_objective,
+)
 
 
 def fixed_target_varpro(
@@ -192,6 +196,5 @@ def test_custom_loss_weights_and_ridge_apply_to_metric_recomputation() -> None:
         result.terms["reconstruction"].item()
         != compute_objective(batch).terms["reconstruction"].item()
     )
-    assert mil_objective(**vars(batch), settings=settings) == float(
-        result.total.detach()
-    )
+    config = MILObjectiveConfig(loss=settings)
+    assert mil_objective(**vars(batch), config=config) == float(result.total.detach())
