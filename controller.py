@@ -1,11 +1,9 @@
-"""Execute a sealed Spot submission and retain independent evaluation evidence."""
+"""Dispatch two frozen-checkpoint interventions through one sealed VIPER stage."""
 
 import hashlib
 import io
 import json
-import re
 import subprocess
-import sys
 import tarfile
 import time
 from pathlib import Path
@@ -18,16 +16,8 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 
-SOURCE = (
-    "joint.py",
-    "build.py",
-    "dispatch.sh",
-    "run.sh",
-    "setup.sh",
-    "design.json",
-    "apply.py",
-)
-DISPATCH = "joint_spot_1221"
+SOURCE = ("crossover.py", "cross_score.py", "cross.sh", "send_cross.sh", "cross.json")
+DISPATCH = "cross_spot_1221"
 
 
 def load(value: Readable) -> bytes:
@@ -45,13 +35,11 @@ def submit(context: StageContext[BuildConfig]) -> None:
         raise ValueError("Source digest mismatch")
     root = Path(contract["root"])
     names = (
-        "joint.py",
-        "build.py",
-        "dispatch.sh",
-        "run.sh",
-        "setup.sh",
-        "design.json",
-        "apply.py",
+        "crossover.py",
+        "cross_score.py",
+        "cross.sh",
+        "send_cross.sh",
+        "cross.json",
     )
     if set(contract["files"]) != set(names):
         raise ValueError("Incomplete submission")
@@ -68,12 +56,12 @@ def submit(context: StageContext[BuildConfig]) -> None:
                 or hashlib.sha256(data).hexdigest() != contract["files"][name]
             ):
                 raise ValueError(name)
-    json.loads((root / "design.json").read_bytes())
-    guard = root / "controller" / "submission.lock"
+    json.loads((root / "cross.json").read_bytes())
+    guard = root / "crossctl" / "submission.lock"
     with guard.open("x") as out:
         out.write(contract["sha256"])
     call = subprocess.run(
-        ["/bin/bash", "dispatch.sh"],
+        ["/bin/bash", "send_cross.sh"],
         cwd=root,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -81,44 +69,33 @@ def submit(context: StageContext[BuildConfig]) -> None:
         check=False,
     )
     (guard.parent / "dispatch.log").write_bytes(call.stdout)
-    if call.returncode or call.stdout.splitlines().count(b"JOINT_SENT") != 1:
+    if call.returncode or call.stdout.splitlines().count(b"CROSS_SENT") != 1:
         raise ValueError(call.stdout.decode(errors="replace")[-2000:])
     context.outputs["launch"].write_bytes(call.stdout)
     context.outputs["artifact"].write_bytes(archive)
     context.outputs["evidence"].write_bytes(raw)
 
 
-@build(config=BuildConfig)
-def preserve(context: StageContext[BuildConfig]) -> None:
-    """Keep the ordered source and score archive with the per-file digests."""
-    raw = context.input_file("contract").read_bytes()
-    archive = context.input_file("source").read_bytes()
-    if hashlib.sha256(archive).hexdigest() != json.loads(raw)["sha256"]:
-        raise ValueError("Evidence digest mismatch")
-    context.outputs["artifact"].write_bytes(archive)
-    context.outputs["evidence"].write_bytes(raw)
-
-
 def main() -> None:
-    key = sys.argv[1]
-    if not re.fullmatch("[a-z][a-z0-9_]{1,54}", key):
-        raise ValueError(key)
+    key = DISPATCH
     root = Path.cwd().parents[1]
-    launch = key == DISPATCH
-    role = DataRole.TRAIN if launch else DataRole.BENCHMARK
-    paths = list(SOURCE) if launch else sys.argv[2:]
-    if not paths or len(set(paths)) != len(paths):
-        raise ValueError("Expected unique input files")
-    if launch and (root / "controller/submission.lock").exists():
+    if Path.cwd() != root / "crossctl" / "study":
+        raise RuntimeError("Run from the dedicated crossctl workspace")
+    if (root / "crossctl/submission.lock").exists():
         raise FileExistsError(
-            "Check controller/dispatch.log and worker before any retry"
+            "Check crossctl/dispatch.log and the worker before any retry"
         )
-    package, receipt, sha = archive_inputs(key, root, paths)
-    outputs = {"artifact": package.name, "evidence": receipt.name}
-    if launch:
-        outputs["launch"] = "submitted.txt"
+    if any((root / name).is_symlink() for name in SOURCE):
+        raise ValueError("Replay sources must be local files")
+    role = DataRole.BENCHMARK
+    package, receipt, sha = archive_inputs(key, root, list(SOURCE))
+    outputs = {
+        "artifact": package.name,
+        "evidence": receipt.name,
+        "launch": "submitted.txt",
+    }
     spec = stage(
-        submit if launch else preserve,
+        submit,
         stage_id=key,
         inputs=(
             input("source", path=str(package), data_role=role),
@@ -137,8 +114,7 @@ def main() -> None:
     print(result.status, result.path, run, flush=True)
     if result.status != "succeeded":
         raise ValueError(result.status)
-    if launch:
-        print((root / "controller/dispatch.log").read_text(), flush=True)
+    print((root / "crossctl/dispatch.log").read_text(), flush=True)
     verify_publication(key, run, sha)
 
 
