@@ -2,8 +2,10 @@
 # Use the immutable allocation identity. No default worker aliases.
 set -euo pipefail
 umask 077
+export RUN_SEED=$1
+[[ "$RUN_SEED" =~ ^(12346[56]|H12346[456])$ ]]
 d=experiments/gnn_neighborhood_verified
-j=inputs/gnn_init
+j=inputs/gnn_replicate/$RUN_SEED
 read -r vm id zone < <(.venv/bin/python - "$j/worker.json" <<'PY'
 import sys,json
 w=json.load(open(sys.argv[1]))
@@ -22,6 +24,10 @@ verify_worker(){
 }
 verify_worker
 bash "$d/submit.sh" >"$j/submit.log" 2>&1
+if [[ $RUN_SEED = H* ]]; then
+  echo "Staged Family64"
+  exit 0
+fi
 bash "$d/watch.sh" >"$j/watch.log" 2>&1 &
 watcher=$!
 echo "$watcher" > "$j/watch.pid"

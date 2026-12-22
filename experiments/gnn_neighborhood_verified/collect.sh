@@ -4,8 +4,8 @@ set -euo pipefail
 umask 077
 arm=$1
 seed=$2
-[[ "$arm" =~ ^[UBCDEFG]$ && "$seed" =~ ^12346[456]$ ]]
-job=inputs/gnn_init
+[[ "$arm" =~ ^[UBCDEFGH]$ && "$seed" =~ ^12346[456]$ ]]
+job=inputs/gnn_replicate/$RUN_SEED
 read -r vm id < <(.venv/bin/python - "$job/worker.json" <<'PY'
 import json,sys
 w=json.load(open(sys.argv[1]))
@@ -31,4 +31,4 @@ fi
 "${remote[@]}" "set -e; cd gnn_retrieval/$rel; sha256sum -c receipt.sha >/dev/null; tar cf - receipt.sha *.json *.jsonl *.pt *.npz" |
    tar xf - -C "$dst"
 (cd "$dst"; shasum -a 256 -c receipt.sha)
-(cd "$job"; PYTHONPATH=../.. ../../.venv/bin/python -m experiments.gnn_neighborhood_verified.placement.monitor "$arm" "$seed" 16)
+(cd "$job"; PYTHONPATH=../../.. ../../../.venv/bin/python -m experiments.gnn_neighborhood_verified.placement.monitor "$arm" "$seed" 16)

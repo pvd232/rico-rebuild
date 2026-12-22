@@ -4,7 +4,7 @@ umask 077
 base=$PWD
 source env.sh
 export V2_ARM=$1 seed=$2
-[[ "$1" =~ ^[UBCDEFG]$ && "$2" =~ ^12346[456]$ ]]
+[[ "$1" =~ ^[UBCDEFGH]$ && "$2" =~ ^12346[456]$ ]]
 test -e inputs.checked || exit 7
 export J="$base/fit_$1" BAMI_FACTOR=b arm=b key=b_$seed
 export PYTHONPATH="$J:$P:$P/src:$base"

@@ -32,7 +32,7 @@ from .trace import trace
 
 out = Path(os.environ["V2_OUT"])
 arm = os.environ["V2_ARM"]
-assert arm in ("U", "B", "C", "D", "E", "F", "G")
+assert arm in ("U", "B", "C", "D", "E", "F", "G", "H")
 record: dict[str, Any] = {}
 target: tuple[Tensor, Tensor, int]
 probes: list[Tensor] = []
@@ -67,6 +67,14 @@ def initialize(
             env.targets["fit"],
             model.step_weight,
             model.inactive_rows,
+        )
+    if arm == "H":
+        from .family_init import install as install_family
+
+        src = Path(os.environ["J"]) / "work/sensitivity/independent/dependency.pt"
+        memory = torch.load(src, weights_only=True, map_location="cpu")["memory"]
+        install_family(
+            model.step_x[:1703], memory, model.step_weight, model.inactive_rows
         )
     target = targets(env.targets["fit"])
     assert not target[2]
