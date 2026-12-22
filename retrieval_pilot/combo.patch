@@ -1,0 +1,32 @@
+--- pilot.py
++++ combo.py
+@@ -34,7 +34,8 @@
+     memory=env.context['memory']
+     basis=model.activity.gene_basis()
+     arrays={k:np.load('archives/'+k+'.npz',allow_pickle=False) for k in P['arms']}
+-    for a,b in [('G180','W180'),('J','Q'),('G','R'),('D','M')]:
++    arrays.update({k:np.load('output/'+k+'.npz',allow_pickle=False) for k in ['RG','RJ','RGK','RW']})
++    for a,b in [('RG','W180'),('RJ','RW'),('RW','M'),('RGK','W180')]:
+         result={}
+         for sp in ('tune','hold'):
+             for name in (a,b):
+@@ -48,7 +49,7 @@
+                     adj=u*direct[None]
+                     outputs.append(recover(base,adj/adj.sum(1,keepdim=True),bank))
+                 return torch.cat(outputs)
+-            if a=='G180':
++            if True:
+                 for v,k in [(w,a),(ref,b)]:
+                     err=np.max(np.abs(restore(v).cpu().numpy()-arrays[k][sp]))
+                     print('replay',sp,k,err)
+@@ -62,7 +63,9 @@
+             result['grid']=np.asarray(grid)
+             result[sp+'_grid']=torch.stack([restore((w.double().log()/f).softmax(1).float()) if f!=1 else restore(w) for f in grid]).cpu().numpy()
+             assert np.max(np.abs(result[sp+'_grid'][5]-arrays[a][sp]))<1e-5
+-        dump('temp_'+a,**result)
++        # Save the matched predictions and the temperatures. The grid is redundant for this interaction.
++        for k in ('grid','hold_grid','tune_grid'):result.pop(k)
++        dump('match_'+a,**result)
+ 
+ @torch.enable_grad()
+ def train(label,model,env,t,inf,raw_fit,batches,seed):
