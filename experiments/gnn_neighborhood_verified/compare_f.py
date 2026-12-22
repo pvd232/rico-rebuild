@@ -83,7 +83,7 @@ def main() -> None:
             median=float(np.median(delta)),
             donor_tv=float(np.abs(w - q).sum(1).mean() / 2),
             retained=int((top[:, :, None] == prior[:, None, :]).any(2).sum()),
-            slots=int(top.size),
+            slots=top.size,
         )
     print(json.dumps(report, allow_nan=False, indent=2))
 
