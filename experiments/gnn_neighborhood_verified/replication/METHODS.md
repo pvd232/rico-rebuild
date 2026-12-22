@@ -1,6 +1,6 @@
 # Matched initialization on the v2 heterogeneous graph
 
-Use seeds 123464, 123465 and 123466. Retain the original [U and G pilot](../initialization/RESULTS.md) and report the two additional seeds separately. The primary endpoint is mean adjusted TUNE Pearson at epoch 16 across 82 queries, each scored over 5,000 genes in float64. Each fit uses 224 updates. The teacher keeps its SVD-based covariates. HOLD outcomes remain sealed.
+Use seeds 123464, 123465 and 123466. Retain the original [U and G pilot](../initialization/RESULTS.md) and report the two additional seeds separately. The primary endpoint is mean adjusted TUNE Pearson at epoch 16 across 82 queries, each scored over 5,000 genes in float64. Each fit uses 224 updates. The teacher keeps its SVD-based covariates. HOLD outcomes stayed sealed during training and selection. The requested HOLD grading follows the [locked TUNE choice](lock.json).
 
 ## Which graph is being tested?
 
@@ -45,4 +45,17 @@ Run the following from the repository root on the scoring host.
 PYTHONPATH=src .venv/bin/python -m experiments.gnn_neighborhood_verified.family_check
 ```
 
-The three targeted tests passed. The repository-wide [static scans](static/) retained full reports and file lists. Ruff and Pyrefly both exited 1 in each scope, with 1 and 125 existing findings across 396 active files and 629 and 621 across 53 archived files. No finding was in this experiment. This exploratory comparison uses runtime checks without Lean certification.
+The three targeted tests passed. The repository-wide [static scans](static/) retained full reports and file lists. Ruff and Pyrefly both exited 1 in each scope, with 1 and 125 existing findings across 397 active files and 629 and 621 across 53 archived files. No finding was in this experiment. This exploratory comparison uses runtime checks without Lean certification.
+
+## HOLD scoring
+
+The user requested HOLD scoring after the fits were underway. Freeze the TUNE leader and prediction digests for all nine epoch-16 checkpoints before using any HOLD labels. The higher-scoring alternative must beat U in mean TUNE and in at least two seeds. Report U, G and H regardless of the ranking.
+
+Use the rebuilt 10,462-control reference on the scoring Mac. Match all 272 perturbation identities and compute Pearson correlation over 5,000 genes, with a second implementation using NumPy corrcoef. Average within seed, then across seeds. Use 20,000 paired perturbation resamples with seed 1221 for HOLD as specified in section 6 of v2. Report the eight previously selected genes, the other 264 and the STRING coverage subsets separately. The five missing profiles and the selected eight are exploratory. Prior use of HOLD limits generalization claims.
+
+After persisting the TUNE summary as `replication/tune.json`, run the following once on the scoring host. Keep the immutable lock and commit it before grading. Replaying the second command rechecks the lock.
+
+```sh
+.venv/bin/python -m experiments.gnn_neighborhood_verified.grade lock
+.venv/bin/python -m experiments.gnn_neighborhood_verified.grade grade
+```
