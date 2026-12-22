@@ -2,6 +2,8 @@
 
 **[Pilot results](PILOT.md)** · Post-graph training paused at the epoch-5 conflict threshold. HOLD remains sealed.
 
+**[Lean proof and VIPER gradient replay](optimal_mass/README.md)** · The budget requires attenuating four of 168 epoch-5 blocks. The proposed rule has yet to run in training.
+
 This experiment keeps the existing two-layer heterogeneous graph, disables static interaction messages and retains the direct STRING112 coordinates. It asks whether supervision on the student query improves prediction compared with supervision on the projection that feeds the graph. The [protocol](protocol.md) fixes the hypotheses, exclusions, training schedule and decision rules.
 
 ## What the replay established
