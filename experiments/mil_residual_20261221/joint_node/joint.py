@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Any, override
+from typing import Protocol, override
 
 import torch
 from torch import Tensor, nn
@@ -32,7 +32,24 @@ class LinkModel(nn.Module):
         ).squeeze(2)
 
 
-def attach(model: Any, params: list[nn.Parameter], seed: int) -> None:
+class Student(Protocol):
+    """Training and replay fields on the adapted response predictor."""
+
+    step_weight: Tensor
+    links: LinkModel
+    condition: str
+    variant: str
+    priors: dict[str, Tensor]
+    codes: Tensor
+    edge_logits: Tensor
+    link_target: Tensor
+    mask_checked: bool
+    eval_logits: Tensor
+    oracle: Tensor
+    missing: dict[str, Tensor]
+
+
+def attach(model: Student, params: list[nn.Parameter], seed: int) -> None:
     device = model.step_weight.device
     with torch.random.fork_rng(devices=[device]):
         torch.manual_seed(seed + 120)
@@ -50,7 +67,7 @@ def attach(model: Any, params: list[nn.Parameter], seed: int) -> None:
 
 
 def estimate(
-    model: Any, q: Tensor, v: Tensor, visible: Tensor
+    model: Student, q: Tensor, v: Tensor, visible: Tensor
 ) -> tuple[Tensor, Tensor]:
     # All STRING-dependent operations receive the induced visible subgraph only.
     p = model.priors["p"][:, q][:, :, v]
@@ -62,7 +79,7 @@ def estimate(
 
 
 def training_inputs(
-    model: Any, features: Tensor, rows: Tensor, hidden: Tensor
+    model: Student, features: Tensor, rows: Tensor, hidden: Tensor
 ) -> Tensor:
     q = hidden.nonzero().flatten()
     v = (~hidden).nonzero().flatten()
@@ -92,7 +109,7 @@ def training_inputs(
 
 
 def supervise(
-    model: Any, total: Tensor, task: Tensor, epoch: int, batch: int
+    model: Student, total: Tensor, task: Tensor, epoch: int, batch: int
 ) -> tuple[Tensor, Tensor]:
     if model.condition == "zero":
         return total, total.new_zeros(())
@@ -118,7 +135,7 @@ def supervise(
     return total + (0.05 if model.condition == "joint" else 0.0) * aux, aux
 
 
-def inputs(model: Any, features: Tensor, split: str) -> Tensor:
+def inputs(model: Student, features: Tensor, split: str) -> Tensor:
     y = model.priors["y"]
     if split == "fit":
         block = F.normalize(y, dim=1) @ model.codes
