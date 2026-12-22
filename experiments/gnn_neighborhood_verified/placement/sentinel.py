@@ -151,11 +151,17 @@ def _additional(
     other = hidden.clone()
     other[first], other[root] = False, True
     with torch.no_grad():
+        # Compare cache effects within the same execution mode. The checkpointed
+        # training path and the inference path can use different CUDA kernels.
+        baseline = post(model, env, hidden)
+        ep.cache.clear()
+        torch.testing.assert_close(post(model, env, hidden), baseline, atol=0, rtol=0)
+        report["mode_max_abs"] = float((baseline - z).abs().max())
         warm = post(model, env, other)
         ep.cache.clear()
         cold = post(model, env, other)
         torch.testing.assert_close(warm, cold, atol=0, rtol=0)
-        if torch.equal(z, warm):
+        if torch.equal(baseline, warm):
             raise ValueError("unchanged query bank after changing mask")
         old = model.step_weight.detach().clone()
         try:
@@ -170,9 +176,12 @@ def _additional(
             model.step_weight.copy_(old)
         # Restore current similarities.
         restored = post(model, env, hidden)
-        torch.testing.assert_close(restored, z, atol=0, rtol=0)
+        torch.testing.assert_close(restored, baseline, atol=0, rtol=0)
         report["swapped_mask"] = sha(other)
         report["projection_cache_checked"] = True
+    train_restored = run(original, original, 37, False)[0]
+    torch.testing.assert_close(train_restored, z, atol=0, rtol=0)
+    report["training_restored_exact"] = True
 
 
 def main() -> None:

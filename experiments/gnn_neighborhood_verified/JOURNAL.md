@@ -1,0 +1,22 @@
+# Independent GNN placement journal
+
+December 21, 2026 • Seed 123464 • Single NVIDIA L4 • HOLD outcomes sealed
+
+## Accepted evidence
+
+* VIPER run [01MADXK5W8PM4BYN2FCD7WHF6V](runs/initial/01MADXK5W8PM4BYN2FCD7WHF6V/resolved.yaml) measured **6,659 / 27,248** on the initial FIT projection. The [certified observation](runs/initial/01MADXK5W8PM4BYN2FCD7WHF6V/attempts/1/measurements/audit_fit.neighbor_agreement.jsonl) resolves to the same fraction as the independent Lean recount. [Input hashes](evidence/inputs.json) bind the ordering, prior, bank, response archive and fixed target probabilities. This is a projection diagnostic before training.
+* [Reference parity](evidence/parity.json) compared a new fit against the pinned reference. The teacher completed 41 epochs. All 16 student streams, loss records and scheduled rates matched over 224 updates. Both adjusted and unadjusted predictions matched exactly across 82 × 5,000 entries each. The [prediction](evidence/reference.sha) and [checkpoint](evidence/states.sha) digests were verified again after transfer. These are direct runtime checks.
+* [Masking tests](evidence/sentinel.json) changed packed seeds, dynamic proxy responses and both together. The six cases covered chunks of 64 and 37 with a common mask of 341. Candidate queries, logits and raw auxiliary gradients stayed identical. Changing visible inputs changed the bank. The visible candidate at index 0 passed independent self-exclusion probes. Swapping a hidden and visible candidate and changing the projection produced correct warm and cold behavior on the tested fixture.
+* [Correction](evidence/correction.json) zeroed 168 FIT, 2 TUNE and 5 HOLD annotation rows after scaling. Other rows were unchanged. The worker checked the [arm sources](evidence/arms.sha). U began at 22:59:27 New York time. A continues from U only after its epoch-16 checkpoint and prediction replay.
+
+## Investigations
+
+The initial VIPER attempt [01MADX5XYXNDNS0S0XH07VVPMP](runs/initial/01MADX5XYXNDNS0S0XH07VVPMP/resolved.yaml) rejected a source change during verification. Its successor ran against a fixed source revision.
+
+The first cache test compared checkpointed gradient-mode output with inference-mode output. A fresh comparison before any cache manipulation reproduced a maximum difference of 1.1920928955078125 × 10⁻⁷. The corrected test compares like modes separately and retains zero tolerance. Both restoration checks passed. The trainer, initial parameters and reference results stayed unchanged.
+
+The GPU fixture passed dense versus gathered cross-entropy, candidate gradients, chunked backward, single-block veto, shared budget, cloned update, constraint, decoder gain boundary and cancellation tests.
+
+## Limits
+
+The reference, a pilot and any engineering pause cannot rank placements. No three-seed selection, relation-specific attribution or HOLD inference about performance is established. The active checks do not certify arbitrary CUDA behavior. See the [verification boundary](README.md#what-the-checks-establish) and [static reports](evidence/static).

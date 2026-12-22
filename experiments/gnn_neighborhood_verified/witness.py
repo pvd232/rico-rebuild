@@ -9,7 +9,7 @@ import numpy as np
 from viper.config import DiagnosticConfig
 from viper.stages import StageContext, diagnostic
 
-from .measures import RATE, mean_pearson
+from experiments.gnn_neighborhood_verified.measures import RATE, mean_pearson
 
 SCALE = 10**12
 

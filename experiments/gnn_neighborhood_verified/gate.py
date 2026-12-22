@@ -15,8 +15,11 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, diagnostic
 
-from .measures import gradient_slack, suppression_rate
-from .placement.neighbors import budget
+from experiments.gnn_neighborhood_verified.measures import (
+    gradient_slack,
+    suppression_rate,
+)
+from experiments.gnn_neighborhood_verified.placement.neighbors import budget
 
 
 def replay(raw: bytes) -> dict[str, Any]:
