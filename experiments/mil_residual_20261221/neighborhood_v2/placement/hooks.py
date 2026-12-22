@@ -13,6 +13,7 @@ import numpy as np
 import torch
 from torch import Tensor
 
+from .continuous import apply
 from .contracts import Environment, Student
 from .neighbors import (
     audit,
@@ -185,6 +186,18 @@ def augment(
     grads = {k: gradients(v, monitored) for k, v in dict(ref=ref, **objectives).items()}
     stats = audit(list(monitored), grads)
     record.update(blocks=stats, branches={}, roots=1703 if "post" in objectives else 0)
+    if os.environ.get("V2_BUDGET") == "continuous" and objectives:
+        if arm != "C" or set(objectives) != {"post"} or len(stats) != 12:
+            raise ValueError("continuous routing is restricted to the 12-block C pilot")
+        offer = budget(stats, "post", 1.0, step)["before"]
+        total.backward()
+        decision = apply(monitored, grads, stats, offer)
+        record["branches"]["post"] = decision
+        record["losses"]["post"] = float(objectives["post"].detach())
+        record.update(
+            total=float(total.detach()), rng_end=sha(torch.cuda.get_rng_state())
+        )
+        return None, {k: p.detach().clone() for k, p in params.items()}
     for tag, value in objectives.items():
         decision = budget(stats, tag, 1 / len(objectives), step)
         record["branches"][tag] = decision
@@ -218,7 +231,10 @@ def finish(model: Student, before: dict[str, Any], norm: Tensor) -> None:
     for k, p in model.named_parameters():
         if k in before:
             deltas.setdefault(block(k), []).append((p - before[k]).square().sum())
-    if record["step"] == 1:
+    if record["step"] == 1 or (
+        os.environ.get("V2_BUDGET") == "continuous"
+        and record["step"] in (44, 45, 70, 224)
+    ):
         record.update(
             updated=digest_params(model, False), gradient=digest_params(model, True)
         )
