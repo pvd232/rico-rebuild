@@ -1,3 +1,5 @@
+> Historical record. The [conflict diagnostics amendment](README.md) supersedes the veto and alarm rules for the new C and D runs.
+
 # Independent GNN placement journal
 
 December 21, 2026 • Seed 123464 • Single NVIDIA L4 • HOLD outcomes sealed

@@ -21,7 +21,7 @@ from .witness import SCALE, score_tune, scores
 def main(arm: str, seed: int) -> None:
     if arm not in ("R", "U", "A", "B", "C", "D") or seed not in range(123464, 123467):
         raise ValueError
-    home = Path("inputs/gnn_fresh")
+    home = Path("inputs/gnn_observe")
     folder = home / (
         "R" if arm == "R" else f"fit_{'U' if arm == 'A' else arm}/b_{seed}"
     )
@@ -79,7 +79,7 @@ def main(arm: str, seed: int) -> None:
         reuse="never",
     )
     study = experiment(
-        experiment_id=f"gnn_verified_{arm.lower()}_{seed}",
+        experiment_id=f"gnn_observed_score_{arm.lower()}_{seed}",
         variants=(
             variant("adjusted", stages=(job,), estimator=job.outputs["receipt"]),
         ),

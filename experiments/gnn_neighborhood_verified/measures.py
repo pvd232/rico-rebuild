@@ -40,7 +40,7 @@ def neighbor_agreement(hits: Fraction, total: Fraction) -> Fraction:
 
 
 @metric(specification=RATE)
-def suppression_rate(hits: Fraction, total: Fraction) -> Fraction:
+def conflict_rate(hits: Fraction, total: Fraction) -> Fraction:
     return hits / total
 
 

@@ -2,7 +2,7 @@
 # Collect sealed evidence as soon as each arm finishes. Keep failures visible.
 set -euo pipefail
 umask 077
-job=inputs/gnn_fresh
+job=inputs/gnn_observe
 d=experiments/gnn_neighborhood_verified
 read -r vm id < <(.venv/bin/python - "$job/worker.json" <<'PY'
 import json,sys
@@ -11,21 +11,21 @@ if w["project"]!="jep-casanare-03" or w["model"]!="SPOT":raise ValueError("wrong
 print(w["name"],w["id"])
 PY
 )
-sock=/tmp/gnn-independent-"$id"
+sock=/tmp/gnn-observe-"$id"
 test -S "$sock"
 remote=(ssh -S "$sock" -o ForwardAgent=no -o BatchMode=yes gpu)
 test "$("${remote[@]}" 'hostname -s')" = "$vm"
 test "$("${remote[@]}" 'curl -fsS -H Metadata-Flavor:Google http://metadata.google.internal/computeMetadata/v1/instance/id')" = "$id"
-for arm in U B C D; do
+for arm in C D; do
   prefix="fit_$arm/b_123464"
   echo "Waiting for $arm $(date -u)"
-  state=$("${remote[@]}" "cd gnn_fresh || exit 7
+  state=$("${remote[@]}" "cd gnn_observe || exit 7
     while kill -0 \$(cat pilot.pid) 2>/dev/null && ! test -s '$prefix/receipt.sha'; do sleep 6; done
     if test -s '$prefix/receipt.sha';then echo complete
     elif test -s '$prefix/steps.jsonl';then echo partial
     else echo missing;fi")
   if [[ "$state" == missing ]]; then
-    "${remote[@]}" "cd gnn_fresh; cat pilot.log" >"$job/pilot.log"
+    "${remote[@]}" "cd gnn_observe; cat pilot.log" >"$job/pilot.log"
     grep -q 'Lease margin reached' "$job/pilot.log" || exit 7
     break
   fi
@@ -33,11 +33,11 @@ for arm in U B C D; do
   bash "$d/collect.sh" "$arm" 123464 >"$job/$arm.collection" 2>&1 || rc=$?
   echo "$arm collection status $rc $(date -u)"
   if [[ "$state" == partial && $rc == 8 ]]; then
-    "${remote[@]}" "cd gnn_fresh; cat pilot.log" >"$job/pilot.log"
+    "${remote[@]}" "cd gnn_observe; cat pilot.log" >"$job/pilot.log"
     grep -q "Paused at $arm with code 8" "$job/pilot.log" || exit 7
     break
   fi
   [[ "$state" == complete && $rc == 0 ]] || exit 7
 done
-"${remote[@]}" 'cd gnn_fresh; cat pilot.log' >"$job/pilot.log"
+"${remote[@]}" 'cd gnn_observe; cat pilot.log' >"$job/pilot.log"
 echo "Collected $(date -u)"

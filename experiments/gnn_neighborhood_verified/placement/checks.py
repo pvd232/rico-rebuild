@@ -42,11 +42,17 @@ def check() -> None:
         }.items()
     }
     stats = audit(list(params), gs)
-    assert budget(stats, "post", 0.5, 58)["veto"] == ["conflict query_projection"]
+    post = budget(stats, "post", 0.5, 58)
+    assert post["conflicts"] == ["query_projection"]
+    assert post["weight"] == post["before"] > 0
+    stats["query_projection"]["ref_post"] = 1.0
+    assert budget(stats, "post", 0.5, 58)["weight"] == post["weight"]
+    stats["query_projection"]["ref_post"] = -0.5
+    assert budget(stats, "post", 0.5, 58)["conflicts"] == []
     assert 0.124999 < budget(stats, "pre", 0.5, 58)["weight"] <= 0.125
     assert stats["query_projection"]["reached"]["pre"] == 0
     print(
-        "PASS: dense, gathered, candidate, chunked VJP, projection veto, fixed shares"
+        "PASS: dense, gathered, candidate, chunked VJP, conflict invariance, fixed shares"
     )
 
 

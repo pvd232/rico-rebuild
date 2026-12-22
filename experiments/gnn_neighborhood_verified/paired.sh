@@ -4,11 +4,11 @@ umask 077
 arm=$1
 seed=$2
 prefix=fit_$arm/b_$seed
-test -s "fit_U/b_$seed/receipt.sha"
+test -s "fit_U/b_$seed/paired.sha"
 test ! -e "$prefix"
 log="${arm}_$seed.log"
 # Own the child's process group. Stop both the wrapper and the generated
-# training subprocess if the epoch-five check fails.
+# training subprocess on mismatched pairing or invalid traces.
 setsid bash fit.sh "$arm" "$seed" >"$log" 2>&1 &
 job=$!
 stop_on_failure(){

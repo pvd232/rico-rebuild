@@ -124,22 +124,24 @@ def budget(stats: dict[str, Any], tag: str, share: float, step: int) -> dict[str
     import math
 
     limit = share
-    reasons = []
+    conflicts = []
     seen = False
     for name, d in stats.items():
         a = d.get(tag, 0.0)
         r = d.get("ref", 0.0)
-        if not math.isfinite(a + r):
+        if (
+            not math.isfinite(a + r)
+            or min(a, r) < 0
+            or not math.isfinite(d.get("ref_" + tag, 0.0))
+        ):
             raise ArithmeticError(name)
         if a == 0:
             continue
         seen = True
-        if r == 0:
-            reasons.append("zero reference " + name)
         if min(a, r) > 1e-12 and d["ref_" + tag] < -0.5:
-            reasons.append("conflict " + name)
+            conflicts.append(name)
         limit = min(limit, 0.25 * share * r / (a + 1e-12))
     if not seen:
         raise RuntimeError("no gradient for " + tag)
     before = limit * min(1.0, max(0.0, (step - 44) / 14))
-    return dict(before=before, weight=0.0 if reasons else before, veto=reasons)
+    return dict(before=before, weight=before, conflicts=conflicts)

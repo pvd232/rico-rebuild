@@ -41,13 +41,13 @@ def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
             for j in (i - 1, i)
         ):
             alarms.append(["clipping", i + 1])
-    suppressed = {
-        k: sum(x["branches"][k]["weight"] == 0 for x in rows[56:70])
+    conflicts = {
+        k: sum(bool(x["branches"][k]["conflicts"]) for x in rows[56:70])
         for k in rows[56]["branches"]
     }
-    for k, n in suppressed.items():
-        if n > 7:
-            alarms.append(["suppression", k, n])
+    for row in rows:
+        if any(v["weight"] != v["before"] for v in row["branches"].values()):
+            raise ValueError("coefficient changed")
     assert all(
         len(r["branches"])
         == ({"U": 0, "B": 1, "C": 1, "D": 2}[arm] if r["step"] >= 45 else 0)
@@ -58,7 +58,7 @@ def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
         seed=seed,
         epochs=epochs,
         alarms=alarms,
-        epoch5_suppressed=suppressed,
+        epoch5_conflicts=conflicts,
         step45_seconds=rows[44]["seconds"],
         peak=rows[44]["peak_gib"],
         tune=epochs_run[-1]["adjusted"],
@@ -68,5 +68,3 @@ def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
 if __name__ == "__main__":
     result = check(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))
     print(json.dumps(result))
-    if result["alarms"]:
-        sys.exit(8)

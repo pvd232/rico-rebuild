@@ -1,3 +1,5 @@
+> Historical record. The [conflict diagnostics amendment](README.md) supersedes the veto and alarm rules for the new C and D runs.
+
 # RICO | Where should the shared encoder learn response neighborhoods?
 
 **Training protocol v2 · 21 December 2026 · Proposed experiment**

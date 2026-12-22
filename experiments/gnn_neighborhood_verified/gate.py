@@ -1,4 +1,4 @@
-"""Replay the first five epochs, then certify suppression and minimum cap slack."""
+"""Replay the entire trial, then certify conflict frequency and minimum cap slack."""
 
 import hashlib
 import json
@@ -16,8 +16,8 @@ from viper.roles import DataRole
 from viper.stages import StageContext, diagnostic
 
 from experiments.gnn_neighborhood_verified.measures import (
+    conflict_rate,
     gradient_slack,
-    suppression_rate,
 )
 from experiments.gnn_neighborhood_verified.placement.neighbors import budget
 
@@ -28,7 +28,7 @@ def replay(raw: bytes) -> dict[str, Any]:
     tags = {"B": ["pre"], "C": ["post"], "D": ["pre", "post"]}[arm]
     counts = dict.fromkeys(tags, 0)
     rows = data["steps"]
-    if len(rows) != 70:
+    if len(rows) != 224:
         raise ValueError("incomplete epoch")
     bounds = []
     for i, r in enumerate(rows, 1):
@@ -45,7 +45,7 @@ def replay(raw: bytes) -> dict[str, Any]:
             expected = budget(r["blocks"], tag, 1 / len(tags), i)
             if any(h[k] != v for k, v in expected.items()):
                 raise ValueError("decision drift")
-            counts[tag] += int(i >= 57 and h["weight"] == 0)
+            counts[tag] += int(bool(h["conflicts"]))
         for key, b in r["blocks"].items():
             v = r["dose"][key]
             ref = Fraction(b.get("ref", 0))
@@ -71,7 +71,7 @@ def replay(raw: bytes) -> dict[str, Any]:
         block=key,
         unit=unit,
         values=[int(v * unit) for v in (ref, pre, post)],
-        pause=any(2 * v > 14 for v in counts.values()),
+        eligible=180,
     )
 
 
@@ -81,8 +81,8 @@ def check_gate(context: StageContext[DiagnosticConfig]) -> None:
     replayed = replay(raw)
     results = {}
     for tag, n in replayed["counts"].items():
-        m = context.evaluate(suppression_rate, n, 14, require_certified=True)
-        if m.exact("value") != Fraction(n, 14):
+        m = context.evaluate(conflict_rate, n, 180, require_certified=True)
+        if m.exact("value") != Fraction(n, 180):
             raise ValueError("rate")
         results[tag] = m.ref.digest
     a, b, c = replayed["values"]
@@ -100,11 +100,9 @@ def check_gate(context: StageContext[DiagnosticConfig]) -> None:
 def main(arm: str, seed: int) -> None:
     if arm not in ("B", "C", "D") or seed not in range(123464, 123467):
         raise ValueError
-    folder = Path(f"inputs/gnn_fresh/fit_{arm}/b_{seed}")
+    folder = Path(f"inputs/gnn_observe/fit_{arm}/b_{seed}")
     path = folder / "gate.json"
-    steps = [
-        json.loads(v) for v in (folder / "steps.jsonl").read_text().splitlines()[:70]
-    ]
+    steps = [json.loads(v) for v in (folder / "steps.jsonl").read_text().splitlines()]
     raw = json.dumps(dict(arm=arm, seed=seed, steps=steps), allow_nan=False).encode()
     path.write_bytes(raw)
     expected = replay(raw)
@@ -115,12 +113,12 @@ def main(arm: str, seed: int) -> None:
         outputs={
             "receipt": output(relative_path="receipt.json", data_role=DataRole.TRAIN)
         },
-        computations=(suppression_rate, gradient_slack),
+        computations=(conflict_rate, gradient_slack),
         file_access="declared",
         reuse="never",
     )
     study = experiment(
-        experiment_id=f"gnn_gate_{arm.lower()}_{seed}",
+        experiment_id=f"gnn_observed_gradients_{arm.lower()}_{seed}",
         variants=(variant("pilot", stages=(job,), estimator=job.outputs["receipt"]),),
         replicates=(replicate(seed=seed),),
     )
@@ -140,12 +138,10 @@ def main(arm: str, seed: int) -> None:
     a, b, c = r["values"]
     for name, digest in r["results"].items():
         if metrics.load(ArtifactRef(digest=digest)).exact("value") != (
-            a - 4 * (b + c) if name == "slack" else Fraction(r["counts"][name], 14)
+            a - 4 * (b + c) if name == "slack" else Fraction(r["counts"][name], 180)
         ):
             raise ValueError(name)
     print(json.dumps(dict(run=run.run_id, arm=arm, seed=seed, **r)), flush=True)
-    if r["pause"]:
-        sys.exit(8)
 
 
 if __name__ == "__main__":

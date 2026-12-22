@@ -194,6 +194,8 @@ def augment(
         c = decision["weight"]
         record["losses"][tag] = float(value.detach())
         record["weighted"][tag] = c * record["losses"][tag]
+        if c != decision["before"]:
+            raise ValueError("coefficient intervention")
         if c:
             total = total + c * value
     for b, d in stats.items():
@@ -206,7 +208,11 @@ def augment(
         record["dose"] = dose(stats, record["branches"], grads)
         if step in (58, 224):
             record["_shadow"] = shadow(base, params, opt)
-    record.update(total=float(total.detach()), rng_end=sha(torch.cuda.get_rng_state()))
+    record.update(
+        base_loss=float(base.detach()),
+        total=float(total.detach()),
+        rng_end=sha(torch.cuda.get_rng_state()),
+    )
     return total, {k: p.detach().clone() for k, p in params.items()}
 
 

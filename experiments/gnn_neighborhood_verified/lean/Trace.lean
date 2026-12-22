@@ -41,6 +41,21 @@ def readRows (p : String) : IO (Array Step) := do
     rows := rows.push r
   return rows
 
+-- The update coefficient depends on the scheduled weight only.
+-- Conflicts can change the evidence while leaving the update invariant.
+def observe (scheduled : Rat) (flags : List String) : Rat × Nat :=
+  (scheduled, flags.length)
+
+theorem diagnosticOnly (scheduled : Rat) (a b : List String) :
+    (observe scheduled a).1 = (observe scheduled b).1 := rfl
+
+theorem preserved (scheduled used : Rat) (flags : List String)
+    (ok : used = (observe scheduled flags).1) : used = scheduled := ok
+
+theorem sameUpdate {α : Type} (applyStep : Rat → α)
+    (scheduled : Rat) (a b : List String) :
+    applyStep (observe scheduled a).1 = applyStep (observe scheduled b).1 := rfl
+
 def main (args : List String) : IO Unit := do
   let [arm,base,path] := args | throw (IO.userError "arm U-log arm-log")
   let tags : Array String ← match arm with
@@ -51,7 +66,7 @@ def main (args : List String) : IO Unit := do
     | _ => throw (IO.userError "unknown arm")
   let u ← readRows base
   let rows ← readRows path
-  unless u.size == 224 && rows.size >= 70 && rows.size <= 224 do
+  unless u.size == 224 && rows.size == 224 do
     throw (IO.userError "wrong number of steps")
   let mut counts : Array Nat := Array.replicate tags.size 0
   for i in [:rows.size] do
@@ -67,6 +82,11 @@ def main (args : List String) : IO Unit := do
         let .ok branch := r.branches.getObjVal? tags[j]! | throw (IO.userError "missing branch")
         let .ok w := branch.getObjValAs? Float "weight" | throw (IO.userError "missing weight")
         unless w.isFinite && w >= 0 && w <= 1 do throw (IO.userError "invalid weight")
-        if i >= 56 && i < 70 && w == 0 then counts := counts.set! j (counts[j]!+1)
+        let .ok used := branch.getObjVal? "weight" | throw (IO.userError "missing applied coefficient")
+        let .ok scheduled := branch.getObjVal? "before" | throw (IO.userError "missing scheduled coefficient")
+        unless used == scheduled do throw (IO.userError s!"coefficient changed at {i+1}")
+        let .ok flags := branch.getObjValAs? (List String) "conflicts"
+          | throw (IO.userError "missing diagnostics")
+        if !flags.isEmpty then counts := counts.set! j (counts[j]!+1)
   IO.println (Json.mkObj [("arm",toJson arm),("steps",toJson rows.size),
-    ("counts",toJson counts),("pause",toJson (counts.any fun n => pause n 14))]).compress
+    ("counts",toJson counts),("eligible",toJson (180 : Nat))]).compress
