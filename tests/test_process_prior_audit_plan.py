@@ -1,5 +1,9 @@
 """Validate the isolated process-prior audit wiring and immutable source pins."""
 
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, cast
+
 import pytest
 from viper.authoring import ComputationDraft, input
 from viper.config import BuildConfig, DiagnosticConfig
@@ -9,6 +13,7 @@ from rico.commands.process_prior_audit import (
     LEGACY_COMPLEX_PORTAL,
     LEGACY_DEP_MAP,
     _legacy_request,
+    summarize_result,
 )
 from rico.plans.priors.process_prior_audit import (
     declare_process_prior_audit_experiment,
@@ -126,3 +131,39 @@ def test_legacy_recovery_requests_pin_exact_authenticated_bytes(
     assert request.expected_body_sha256 == expected_sha256
     assert request.credentials is not None
     assert request.credentials.variable == "RICO_DATA_TOKEN"
+
+
+class _Dumpable:
+    def __init__(self, payload: dict[str, object]) -> None:
+        self.payload = payload
+
+    def model_dump(self, *, mode: str) -> dict[str, object]:
+        assert mode == "json"
+        return self.payload
+
+
+class _AmbiguousOutputs:
+    def __getitem__(self, key: str) -> object:
+        raise AssertionError(f"ambiguous named output was accessed: {key}")
+
+
+def test_summary_uses_estimator_output_when_named_audit_outputs_repeat(
+    tmp_path: Path,
+) -> None:
+    """Select VIPER's declared estimator instead of an ambiguous output name."""
+    result = SimpleNamespace(
+        status="succeeded",
+        path=Path("experiments/audit/runs/canonical/run/resolved.yaml"),
+        reference=_Dumpable({"run_id": "run"}),
+        output=SimpleNamespace(
+            pointer=_Dumpable({"path": "artifacts/review/AUDIT.md"})
+        ),
+        outputs=_AmbiguousOutputs(),
+    )
+
+    summary = summarize_result(tmp_path, cast(Any, result))
+
+    assert summary["status"] == "succeeded"
+    assert summary["audit_artifact"] == {
+        "path": "artifacts/review/AUDIT.md"
+    }

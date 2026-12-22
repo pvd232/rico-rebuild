@@ -148,7 +148,7 @@ def summarize_result(root: Path, result: RunExecutionResult) -> dict[str, Any]:
         "status": result.status,
         "resolved_run": str(result_path.relative_to(root)),
         "reference": result.reference.model_dump(mode="json"),
-        "audit_artifact": result.outputs["audit"].pointer.model_dump(mode="json"),
+        "audit_artifact": result.output.pointer.model_dump(mode="json"),
     }
 
 
