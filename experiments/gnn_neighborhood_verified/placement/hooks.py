@@ -14,6 +14,7 @@ import torch
 from torch import Tensor
 
 from .contracts import Environment, Student
+from .dose import distance, dose, shadow
 from .neighbors import (
     audit,
     block,
@@ -25,6 +26,7 @@ from .neighbors import (
     targets,
     unit_rows,
 )
+from .trace import trace
 
 out = Path(os.environ["V2_OUT"])
 arm = os.environ["V2_ARM"]
@@ -181,6 +183,7 @@ def augment(
         losses(model, env, rows, hidden) if step >= 45 else {}
     )
     capture = False
+    base = total
     ref = parts["coefficient"] + parts["gene_correlation"]
     grads = {k: gradients(v, monitored) for k, v in dict(ref=ref, **objectives).items()}
     stats = audit(list(monitored), grads)
@@ -199,8 +202,20 @@ def augment(
             for tag, decision in record["branches"].items()
         )
         assert used <= 0.250001 * d.get("ref", 0), b
+    if objectives:
+        record["dose"] = dose(stats, record["branches"], grads)
+        if step in (58, 224):
+            record["_shadow"] = shadow(base, params, opt)
     record.update(total=float(total.detach()), rng_end=sha(torch.cuda.get_rng_state()))
     return total, {k: p.detach().clone() for k, p in params.items()}
+
+
+@torch.no_grad()
+def compare_step(model: Student) -> None:
+    if "_shadow" in record:
+        record["base_active_distance_preconstraint"] = distance(
+            record.pop("_shadow"), dict(model.named_parameters())
+        )
 
 
 @torch.no_grad()
@@ -326,6 +341,14 @@ def evaluate(model: Student, env: Environment, epoch: int, prediction: Tensor) -
         adjusted=y.cpu().numpy(),
         effective=eff.cpu().numpy(),
     )
+    if epoch in (4, 8, 16):
+        inference = import_module("rico.domain.mil.inference")
+        adjust = import_module("arm.weights").adjust
+        direct = torch.tensor(
+            np.load(Path(os.environ["J"]) / "arm/noise.npz")["weight"], device="cuda"
+        )
+        probes = trace(model, env, inference, adjust, direct, prediction)
+        arrays.update({k: t.cpu().numpy() for k, t in probes.items()})
     if epoch in (4, 8, 16):
         w = model.core.graph_input.weight
         old = w.clone()

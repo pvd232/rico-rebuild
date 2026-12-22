@@ -162,10 +162,13 @@ def load(root: Path, split: str) -> tuple[dict[str, np.ndarray], np.ndarray]:
 
 def lock(root: Path) -> dict[str, Any]:
     files = certify()
-    scores, _ = load(root, "tune")
+    scores, names = load(root, "tune")
     return dict(
         files=files,
         contrasts=CONTRASTS,
+        paired_tune={
+            a + "-" + b: paired((scores[a] - scores[b]), names) for a, b in CONTRASTS
+        },
         decision=choose({k: x.mean(1) for k, x in scores.items()}),
     )
 
@@ -214,8 +217,7 @@ def main() -> None:
             f.write(body)
         print(sha(path))
     elif mode == "hold" and path.read_text() == body:
-        result = report(root, json.loads(body)["decision"]["selected"])
-        Path("hold.json").write_text(json.dumps(result, allow_nan=False, indent=2))
+        raise RuntimeError("HOLD sealed until all run and metric proofs are reviewed")
     else:
         raise RuntimeError("Missing or modified TUNE selection")
 

@@ -8,6 +8,11 @@ from torch import Tensor, nn
 
 class Student(Protocol):
     core: Any
+    log_temperature: Tensor
+
+    def retrieve(self, *args: object) -> tuple[Tensor, Tensor]: ...
+    def embed(self, q: Tensor, x: Tensor) -> Tensor: ...
+
     step_x: Tensor
     step_weight: nn.Parameter
     inactive_rows: Tensor

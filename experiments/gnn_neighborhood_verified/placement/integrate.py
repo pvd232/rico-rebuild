@@ -60,7 +60,7 @@ def install(mil: Path, hashes: dict[str, Any]) -> None:
     edit(
         t,
         "        torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0, error_if_nonfinite=True)\n        optimizer.step()",
-        "        preclip=torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0, error_if_nonfinite=True)\n        optimizer.step()",
+        "        preclip=torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0, error_if_nonfinite=True)\n        optimizer.step()\n        v2.compare_step(model)",
     )
     edit(
         t,
@@ -93,6 +93,8 @@ def install(mil: Path, hashes: dict[str, Any]) -> None:
         teacher,
         Path(__file__),
         Path(__file__).with_name("neighbors.py"),
+        Path(__file__).with_name("dose.py"),
+        Path(__file__).with_name("trace.py"),
         Path(__file__).with_name("hooks.py"),
     ]:
         compile(p.read_text(), str(p), "exec")
