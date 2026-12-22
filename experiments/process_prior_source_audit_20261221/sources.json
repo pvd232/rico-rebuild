@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "experiment_id": "process_prior_source_audit_20261221",
+  "baseline_revision": "f7255ae9177f907405bf9327dd3a97769441ec07",
+  "baseline_direct_any": {
+    "fit": 1404,
+    "tune": 77,
+    "hold": 243
+  },
+  "expectations": [
+    {
+      "source_id": "go_cam",
+      "source_release": "2026-09-30 historical archive",
+      "input_name": "gocam_archive",
+      "expected_sha256": "5675e36ddee332d5e8b6d22fdd826427741eb570cddc0d3f32f8d64d036df661",
+      "expected_bytes": 3466711,
+      "locator": "git:pvd232/rico-rebuild@53e8837:archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/pathway_like_go_cams.ttl.tar.gz",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "GO-CAM causal activity archive; 1,531 RDF members"
+    },
+    {
+      "source_id": "encode_eclip_k562",
+      "source_release": "2026-09-30 K562 eCLIP bundle",
+      "input_name": "eclip_archive",
+      "expected_sha256": "2dd1259e1f4075f51f1797ca8223108712eb9a7ef44b8b03f679e0713e2c16e0",
+      "expected_bytes": 11133601,
+      "locator": "git:pvd232/rico-rebuild@f810537:archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/eclip_sources.tar.gz",
+      "archive_member": null,
+      "license": "ENCODE data terms; review pending",
+      "evidence_lineage": "145 BED payloads and two ENCODE metadata files"
+    },
+    {
+      "source_id": "gencode",
+      "source_release": "v29",
+      "input_name": "gencode_v29",
+      "expected_sha256": "e77a9568d8783f432a03f5e49d8f52d89e8b0e795382cfcb1d93bbd279b0c2b9",
+      "expected_bytes": 39387922,
+      "locator": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_29/gencode.v29.annotation.gtf.gz",
+      "archive_member": null,
+      "license": "GENCODE data terms; review pending",
+      "evidence_lineage": "Separate transcript annotation required by the historical eCLIP overlap"
+    },
+    {
+      "source_id": "goa_human",
+      "source_release": "generated 2026-01-27",
+      "input_name": "goa_human",
+      "expected_sha256": "938917f502ae4448babbcaf85019e4def54aaf6aa823b0a7ea894f4ad3da6ccb",
+      "expected_bytes": 15307627,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v360_hail_go_operator_prior_v343/diagnostics/cache/goa_human.gaf.gz",
+      "archive_member": null,
+      "license": "GO Consortium/UniProt terms; review pending",
+      "evidence_lineage": "GOA human GAF used by the historical GO operator experiment"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_complexes_csv",
+      "expected_sha256": "d5c4d6fcfa018517a89c5cd96a70f4afe5e0d5dc74e0558f0d6f5eb397e6abb4",
+      "expected_bytes": 40312,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_complexes.csv",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "CSV representation; XLSX is an alternate representation, not extra evidence"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_complexes_xlsx",
+      "expected_sha256": "6252787c75c0687a27fedddf5c754dac45f3ae1e3267477ff6f512624c41efc1",
+      "expected_bytes": 21905,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_complexes.xlsx",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "Alternate XLSX representation of complexes"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_histones_csv",
+      "expected_sha256": "5d31782c36812a5fc68aa8ed453bf8e7d4d4c71d81e14d1ce2a1ad4ec6fc17b0",
+      "expected_bytes": 24323,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_histones.csv",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "CSV representation; XLSX is an alternate representation"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_histones_xlsx",
+      "expected_sha256": "72219b258e8f7691e71981462bf8ad83c60ea40a248c03bdc850f731ca22042e",
+      "expected_bytes": 21292,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_histones.xlsx",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "Alternate XLSX representation of histones"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_lncrnas_csv",
+      "expected_sha256": "e36df63ba2f5ec08d48d002694545f954645f0e341de7c011fa286d8bcbcb5e1",
+      "expected_bytes": 38929,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_lncrnas.csv",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "CSV representation; XLSX is an alternate representation"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_lncrnas_xlsx",
+      "expected_sha256": "29702371401354ea3cad0eec904f8b086fb6b38cc628a42dbad646616319ef92",
+      "expected_bytes": 31312,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_lncrnas.xlsx",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "Alternate XLSX representation of lncRNAs"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_main_csv",
+      "expected_sha256": "4997647dccc97e067ff1a59408f7b3482746a1bdc00b7c37a32627899d2cbd63",
+      "expected_bytes": 378810,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_main.csv",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "CSV representation; XLSX is an alternate representation"
+    },
+    {
+      "source_id": "epifactors",
+      "source_release": "2.1",
+      "input_name": "epifactors_main_xlsx",
+      "expected_sha256": "cc05412d60093499d3a8eba56badc26998597596dba5680cc4c240243f4b1ef1",
+      "expected_bytes": 207583,
+      "locator": "git:pvd232/MANTRA@afe96d6c23bbe35054813419728e93208e4b1dbb:experiments/v870_multiresource_regulator_prior_bundle/assets/epifactors/EpiGenes_main.xlsx",
+      "archive_member": null,
+      "license": "pending_review",
+      "evidence_lineage": "Alternate XLSX representation of main EpiGenes table"
+    },
+    {
+      "source_id": "complex_portal",
+      "source_release": "historical current 2026-07-17",
+      "input_name": "complex_portal",
+      "expected_sha256": "29d3aeec7ede35e8686de3cf73620b5871c3e68d7ca069385153a9b28e80012a",
+      "expected_bytes": 5292514,
+      "locator": "viper:01M2QJDR31A03W6867RZQ51H6C/download_complex_portal_human_complexes.source",
+      "archive_member": null,
+      "license": "Complex Portal terms; review pending",
+      "evidence_lineage": "Preserve n-ary complex identity; production PPI parser pair-flattens it"
+    },
+    {
+      "source_id": "depmap",
+      "source_release": "24Q4 derived relation",
+      "input_name": "depmap_relation",
+      "expected_sha256": "233492bdb9ea5652456c46c442c6189946e726d590be9e3ef44c428e9a79f348",
+      "expected_bytes": 150721,
+      "locator": "gcs:viper/pvd232/rico_rebuild/2915d95e38db8f8606f0349b3fe5378b51b0a319cca9ecaddba841202c03d727/experiments/depmap_24q4_external_relation/derived/depmap_relation.npz",
+      "archive_member": null,
+      "license": "DepMap terms; review pending",
+      "evidence_lineage": "Derived functional association; raw CSV remains separately pinned"
+    },
+    {
+      "source_id": "go_cam",
+      "source_release": "2026-09-30 compiled witnesses",
+      "input_name": "gocam_witnesses",
+      "expected_sha256": "9914b33d86ea7fe3e311c6c5be7c89e101308baacd869fe875e11360e466fba2",
+      "expected_bytes": 36185,
+      "locator": "git:pvd232/rico-rebuild:archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/gocam_witnesses.jsonl.gz",
+      "archive_member": null,
+      "license": "derived audit evidence",
+      "evidence_lineage": "Occurrence-level GO-CAM edge witnesses"
+    },
+    {
+      "source_id": "encode_eclip_k562",
+      "source_release": "2026-09-30 compiled witnesses",
+      "input_name": "eclip_witnesses",
+      "expected_sha256": "be99add1180024ec9c435645fbef30afa8af87a6246dcbebc963c3d579c2f5d7",
+      "expected_bytes": 3430952,
+      "locator": "git:pvd232/rico-rebuild:archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/eclip_target_witnesses.jsonl.gz",
+      "archive_member": null,
+      "license": "derived audit evidence",
+      "evidence_lineage": "Occurrence-level eCLIP target witnesses"
+    },
+    {
+      "source_id": "historical_mechanism_graph",
+      "source_release": "2026-09-30",
+      "input_name": "historical_mechanism_graph",
+      "expected_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+      "expected_bytes": 1993000,
+      "locator": "git:pvd232/rico-rebuild:archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/mechanism_graph.npz",
+      "archive_member": null,
+      "license": "derived audit evidence",
+      "evidence_lineage": "Historical compiled graph used only to recover activity-to-gene witnesses"
+    },
+    {
+      "source_id": "encode_eclip_k562",
+      "source_release": "2026-09-30 source receipt",
+      "input_name": "mechanism_source_receipt",
+      "expected_sha256": "2611d349bf5c2adbfea122a92a03acd549e8a42ef4040cabb69b9a4a775082fc",
+      "expected_bytes": 210604,
+      "locator": "git:pvd232/rico-rebuild:archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/source_receipt.json",
+      "archive_member": null,
+      "license": "derived audit evidence",
+      "evidence_lineage": "Per-member size and digest receipt"
+    },
+    {
+      "source_id": "encode_eclip_k562",
+      "source_release": "2026-09-30 selection metadata",
+      "input_name": "selected_eclip_files",
+      "expected_sha256": "34182fb3d7840d3907f9032400ae192753ebb72a039f21f1fa8f19a32b44dfcb",
+      "expected_bytes": 1095448,
+      "locator": "git:pvd232/rico-rebuild:archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/selected_eclip_files.json",
+      "archive_member": null,
+      "license": "derived audit evidence",
+      "evidence_lineage": "Selected ENCODE file and experiment metadata"
+    }
+  ]
+}
