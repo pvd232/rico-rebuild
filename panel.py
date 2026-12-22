@@ -66,5 +66,5 @@ def matrix(root,truth,split,tmp):
                 q=bin_score(pred,target)
                 v.append(q);f.write(str(q)+'\n')
             out[j['key'].split('_')[0]][j['arm']].append(v)
-    replay(rows,bins,len(names)*len(list(jobs())))
+
     return names,{s:{a:np.array(v,dtype=np.int64) for a,v in scores.items()} for s,scores in out.items()}

@@ -3,7 +3,9 @@ from pathlib import Path
 import hashlib, json, sys
 
 HERE = Path(__file__).resolve().parent
-P = json.loads((HERE / "protocol.json").read_text())
+from frozen_design import RAW
+P = json.loads(RAW)
+PROTOCOL = hashlib.sha256(RAW).hexdigest()
 
 def digest(b):
     return hashlib.sha256(b).hexdigest()

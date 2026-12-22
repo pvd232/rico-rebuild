@@ -1,0 +1,43 @@
+implementation:
+  path: smoke.py
+  symbol: validate
+  sha256: ca20e013697c1524b1500baffce75b30b70961471faa065893e46cc6a9a9a4b2
+  bytes: 1808
+  dependencies:
+  - sha256: 048ede8d881c6722ccfcf53855da0aab844296f791ade7f4d2ffc32e6c366b41
+    bytes: 981
+    path: verified_metrics.py
+context:
+  schema_version: 3
+  run_id: 01MADYW1V69N3K5AX95W0VD2KR
+  attempt_id: 1
+  stage_id: check
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: BuildConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+    schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+  config_digest: 8337ae2cb47bb7a168840edf7103c8fa6eacd4c305d0621159ee1852b72deb3c
+  inputs:
+    fixture: .viper/workspaces/01MADYW1V69N3K5AX95W0VD2KR/attempt-1/inputs/check/fixture.json
+  outputs:
+    proof: experiments/graph_smoke_v2/runs/cpu/01MADYW1V69N3K5AX95W0VD2KR/artifacts/check/proof/proof.json
+  metric_ids:
+  - exact_mean
+  - paired_gain
+  numpy_generator_names: []
+context_digest: 95c5748358aeec5fe5844c1c7547acf649b17b6c5cccae64419c18c8f958ee38
+started_at: '2026-12-22T04:07:40.322807Z'
+completed_at: '2026-12-22T04:09:02.604633Z'
+outcome: succeeded
+file_access:
+  schema_version: 1
+  reads:
+  - .viper/workspaces/01MADYW1V69N3K5AX95W0VD2KR/attempt-1/inputs/check/fixture.json
+  writes:
+  - experiments/graph_smoke_v2/runs/cpu/01MADYW1V69N3K5AX95W0VD2KR/artifacts/check/proof/proof.json
+  - experiments/graph_smoke_v2/runs/cpu/01MADYW1V69N3K5AX95W0VD2KR/attempts/1/measurements/check.exact_mean.jsonl
+  - experiments/graph_smoke_v2/runs/cpu/01MADYW1V69N3K5AX95W0VD2KR/attempts/1/measurements/check.paired_gain.jsonl

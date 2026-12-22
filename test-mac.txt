@@ -1,0 +1,34 @@
+Test environment
+Graph fixture commit 1ed742772c64619bf5c9786af8e049a7dabf02f2
+VIPER checkout 7168c50efee2b20266f242f0a003f065ef6c5bb3
+Lean 4.37.0, arm64-apple-darwin24.6.0
+PyTorch 2.15.0 CPU
+The synthetic tests use the original fit.py, test_fit.py and proof sources. Later changes added more archive pins and the scientific stage wrapper. No CUDA result is implied.
+
+test_dense_gradient (__main__.Test.test_dense_gradient) ... ok
+test_plan (__main__.Test.test_plan) ... ok
+test_routes (__main__.Test.test_routes) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 28.884s
+
+OK
+
+✔ [3/5] Built GraphStudy (5.5s)
+Build completed successfully (5 jobs).
+checked six theorems
+verified positive, negative and random FP32 including subnormal
+rejected one-unit substitution
+
+VIPER local CPU fixture
+The first attempt wrote two measurements but failed to import the artifact loader. Its outputs are excluded. The loader now runs independently of the project modules.
+Successful fixture source e1d1030461c843d8f1684c134ea0c752c9e343eb
+Experiment graph_smoke_v2, run 01MADYW1V69N3K5AX95W0VD2KR, attempt 1, stage check
+succeeded
+verified exact_mean 8ab4a7c5c01b9a1916a9b0f706989c43c2866a6e55989a543c1af589c78f23e8 0.5
+verified paired_gain a65d9688bd6e65398f48317fe3257d724b152e1ff406959ae59b5791dfff75e4 0.25
+test-viper.jsonl contains the two original stage measurement records. The full VIPER workspace and source history are retained separately on the Mac. The measurement extract by itself is insufficient for standalone publication replay.
+
+The exported fixture is in smoke-evidence/. VIPER independently verified the 23-entry manifest.
+SHA-256 14b9ff1387578b1272516fd5182801511fc515adc0cbd8909208d3679e0eb7de
+The delivered workflow module imported successfully under the same VIPER environment. Its generated job list matched jobs.json byte-for-byte. The GPU fitting, seal and scoring stages have not run on the real checkpoint packages.
