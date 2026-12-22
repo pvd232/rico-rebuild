@@ -20,10 +20,13 @@ def check_coefficients(arm: str, rows: list[dict[str, Any]]) -> None:
             raise ValueError("coefficient changed")
 
 
-def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
-    folder = Path("fit_" + arm) / f"b_{seed}"
-    u = Path("fit_U") / f"b_{seed}"
-    assert lines(u, "init.json") == lines(folder, "init.json")
+def match(
+    arm: str, u: Path, folder: Path, epochs: int
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    a, b0 = lines(u, "init.json")[0], lines(folder, "init.json")[0]
+    if arm == "G":
+        assert a["initial"].pop("step_weight") != b0["initial"].pop("step_weight")
+    assert a == b0
     rows = lines(folder, "steps.jsonl")[: epochs * 14]
     ref = lines(u, "steps.jsonl")[: epochs * 14]
     assert len(rows) == len(ref) == epochs * 14
@@ -31,10 +34,20 @@ def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
         assert i == r["step"] and r["hidden_retrieval_max"] == 0
         for k in ("n", "rows", "hidden", "noise", "rng", "rng_end", "lr"):
             assert r[k] == b[k], (i, k)
+        if arm == "G":
+            assert not r["branches"]
+            continue
         if i <= 44:
             assert r["total"] == b["total"] and r["delta"] == b["delta"], i
         if i == 1:
             assert r["updated"] == b["updated"] and r["gradient"] == b["gradient"]
+    return rows, ref
+
+
+def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
+    folder = Path("fit_" + arm) / f"b_{seed}"
+    u = Path("fit_U") / f"b_{seed}"
+    rows, ref = match(arm, u, folder, epochs)
     epochs_run = lines(folder, "epochs.jsonl")[:epochs]
     assert len(epochs_run) == epochs
     alarms = []
@@ -59,7 +72,7 @@ def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
     assert all(
         len(r["branches"])
         == (
-            {"U": 0, "B": 1, "C": 1, "D": 2, "E": 1, "F": 1}[arm]
+            {"U": 0, "B": 1, "C": 1, "D": 2, "E": 1, "F": 1, "G": 0}[arm]
             if r["step"] >= 45
             else 0
         )

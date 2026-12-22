@@ -32,7 +32,7 @@ from .trace import trace
 
 out = Path(os.environ["V2_OUT"])
 arm = os.environ["V2_ARM"]
-assert arm in ("U", "B", "C", "D", "E", "F")
+assert arm in ("U", "B", "C", "D", "E", "F", "G")
 record: dict[str, Any] = {}
 target: tuple[Tensor, Tensor, int]
 probes: list[Tensor] = []
@@ -59,6 +59,15 @@ def initialize(
         [names[id(p)] for p in g["params"]] for o in (opt, gain) for g in o.param_groups
     ]
     assert sorted(sum(groups, [])) == sorted(names.values())
+    if arm == "G":
+        from .response_init import install
+
+        install(
+            model.step_x[:1703],
+            env.targets["fit"],
+            model.step_weight,
+            model.inactive_rows,
+        )
     target = targets(env.targets["fit"])
     assert not target[2]
     torch.save(model.state_dict(), out / "initial.pt")
