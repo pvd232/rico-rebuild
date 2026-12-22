@@ -104,7 +104,11 @@ def declare_process_prior_audit_experiment(
         raise ValueError("Process-prior audit model inputs differ")
     local = local_source_inputs()
     recover_inputs = {
-        **local,
+        **{
+            name: value
+            for name, value in local.items()
+            if name != "current_comparison_graph_provenance"
+        },
         "complex_portal": model_inputs["complex_portal"],
         "depmap_relation": model_inputs["depmap_relation"],
     }

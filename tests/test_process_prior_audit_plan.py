@@ -51,6 +51,9 @@ def test_plan_is_five_isolated_audit_stages_with_one_terminal_diagnostic() -> No
         "audit_process_coverage",
         "review_and_publish_audit",
     )
+    provenance = "current_comparison_graph_provenance"
+    assert provenance not in selected.stages["recover_prior_sources"].spec.inputs
+    assert provenance in selected.stages["audit_process_coverage"].spec.inputs
     for stage_id, stage in selected.stages.items():
         assert isinstance(stage.spec, ComputationDraft)
         expected = (
