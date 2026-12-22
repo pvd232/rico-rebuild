@@ -304,13 +304,13 @@ def audit_source_identifiers(context: StageContext[BuildConfig]) -> None:
         },
     )
     _write_jsonl(context.outputs["records"], records)
+    _write_jsonl(context.outputs["assertions"], assertions)
 
 
 @build(config=BuildConfig)
 def audit_assertion_semantics(context: StageContext[BuildConfig]) -> None:
     """Separate witnessed occurrences, biological claims, and contradictions."""
-    catalog = load_gene_catalog(context.input_file("catalog"))
-    assertions = _collect_assertions(_sources(context), catalog)
+    assertions = _read_assertions(context.input_file("resolved_assertions"))
     claims = Counter(item.claim_fingerprint for item in assertions)
     source_sets: dict[str, set[str]] = {}
     for item in assertions:

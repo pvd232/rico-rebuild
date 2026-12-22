@@ -124,6 +124,7 @@ def declare_process_prior_audit_experiment(
         outputs={
             "audit": benchmark_output("mapping_audit.json"),
             "records": benchmark_output("mapping_records.jsonl"),
+            "assertions": benchmark_output("resolved_assertions.jsonl"),
         },
         file_access="declared",
         reuse="verified",
@@ -136,6 +137,7 @@ def declare_process_prior_audit_experiment(
             "inventory": recovery.outputs["inventory"],
             "mapping_audit": identifiers.outputs["audit"],
             "mapping_records": identifiers.outputs["records"],
+            "resolved_assertions": identifiers.outputs["assertions"],
             "catalog": model_inputs["catalog"],
         },
         outputs={
