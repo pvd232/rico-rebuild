@@ -37,6 +37,7 @@ from rico.priors.process_prior_audit import (
     source_coverage_summary,
     verify_source_files,
 )
+from rico.stages.priors import process_prior_audit as audit_stages
 from tests.stage_inputs import LocalInput
 
 
@@ -515,6 +516,34 @@ def test_depmap_uses_association_polarity_without_causal_sign(
     assert assertions[0].association_polarity == "positive"
     assert assertions[0].causal_sign == "not_applicable"
     assert contradiction_groups(assertions) == ()
+
+
+def test_out_of_catalog_identity_remains_raw_and_unresolved() -> None:
+    """Exclude stale HGNC identities from coverage without dropping their witness."""
+    assertion = build_assertion(
+        source_id="depmap",
+        source_release="24Q4",
+        witness=_witness(),
+        relation_class="coessentiality",
+        participants=(
+            AssertionParticipant(
+                role="associated_gene",
+                raw_identifier="HGNC:32207",
+                mapping_id="depmap:stale",
+                hgnc_id="HGNC:32207",
+            ),
+        ),
+        container_id=None,
+        direction="undirected",
+        causal_sign="not_applicable",
+        association_polarity="positive",
+    )
+
+    (restricted,) = audit_stages._restrict_to_catalog((assertion,), _catalog())
+
+    assert restricted.participants[0].raw_identifier == "HGNC:32207"
+    assert restricted.participants[0].hgnc_id is None
+    assert restricted.mapping_status == "unmapped"
 
 
 def test_canonical_serialization_is_order_independent_for_mappings() -> None:

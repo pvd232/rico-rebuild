@@ -210,7 +210,45 @@ def _collect_assertions(
             source_sha256=expected["depmap_relation"].expected_sha256,
         )
     )
-    return tuple(sorted(result, key=lambda item: item.occurrence_id))
+    restricted = _restrict_to_catalog(result, catalog)
+    return tuple(sorted(restricted, key=lambda item: item.occurrence_id))
+
+
+def _restrict_to_catalog(
+    assertions: Sequence[AssertionOccurrence], catalog: GeneCatalog
+) -> tuple[AssertionOccurrence, ...]:
+    """Keep raw witnesses while marking out-of-catalog identities unresolved."""
+    known = {gene.hgnc_id for gene in catalog.genes}
+    restricted = []
+    for assertion in assertions:
+        participants = tuple(
+            AssertionParticipant(
+                role=item.role,
+                raw_identifier=item.raw_identifier,
+                mapping_id=item.mapping_id,
+                hgnc_id=item.hgnc_id if item.hgnc_id in known else None,
+            )
+            for item in assertion.participants
+        )
+        restricted.append(
+            build_assertion(
+                source_id=assertion.source_id,
+                source_release=assertion.source_release,
+                witness=assertion.witness,
+                relation_class=assertion.relation_class,
+                participants=participants,
+                container_id=assertion.container_id,
+                direction=assertion.direction,
+                causal_sign=assertion.causal_sign,
+                association_polarity=assertion.association_polarity,
+                negated=assertion.negated,
+                context=assertion.context,
+                evidence_codes=assertion.evidence_codes,
+                publications=assertion.publications,
+                providers=assertion.providers,
+            )
+        )
+    return tuple(restricted)
 
 
 def _mapping_records(
