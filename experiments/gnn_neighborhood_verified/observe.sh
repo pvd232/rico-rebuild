@@ -32,13 +32,18 @@ for field in ("input","availability","hgnc_order","corrected","missing_by_split"
 if not read("evidence/sentinel.json")["training_restored_exact"]:raise ValueError("masking")
 if read("evidence/parity.json")["tune_max_abs"]!=0:raise ValueError("reference")
 PY
-(cd fit_U/b_123464; sha256sum -c paired.sha)
 touch inputs.checked
-for arm in G; do
+[[ "$RUN_SEED" =~ ^12346[56]$ ]]
+for arm in U G; do
   sha256sum -c source.sha >/dev/null
-  echo "Starting $arm $(date -u)"
-  bash paired.sh "$arm" 123464
-  (cd "fit_$arm/b_123464"; sha256sum -c receipt.sha >/dev/null)
-  echo "Completed $arm $(date -u)"
+  echo "Starting $arm $RUN_SEED $(date -u)"
+  if [[ $arm = U ]];then
+    bash fit.sh U "$RUN_SEED" > "U_$RUN_SEED.log" 2>&1
+    (cd "fit_U/b_$RUN_SEED";grep -E '  (init.json|steps.jsonl|epochs.jsonl)$' receipt.sha > paired.sha;sha256sum -c paired.sha)
+  else
+    bash paired.sh "$arm" "$RUN_SEED"
+  fi
+  (cd "fit_$arm/b_$RUN_SEED"; sha256sum -c receipt.sha >/dev/null)
+  echo "Completed $arm $RUN_SEED $(date -u)"
 done
 echo "Training complete"

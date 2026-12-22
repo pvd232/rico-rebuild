@@ -22,7 +22,6 @@ if ! test -s "$key/training.json"; then
 fi
 export PYTHONPATH="$V2_OUT/lib:$PYTHONPATH"
 python -P -m arm.predict "$key"
-if [[ "$1" == U ]]; then python -P -m placement.sequence "$key"; fi
 cd "$key"
 sha256sum *.json *.jsonl *.pt *.npz >receipt.sha
 echo FINISHED "$1" "$seed" "$(date -u)"

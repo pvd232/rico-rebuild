@@ -2,7 +2,7 @@
 # Collect sealed evidence as soon as each arm finishes. Keep failures visible.
 set -euo pipefail
 umask 077
-job=inputs/gnn_init
+job=inputs/gnn_replicate/$RUN_SEED
 d=experiments/gnn_neighborhood_verified
 read -r vm id < <(.venv/bin/python - "$job/worker.json" <<'PY'
 import json,sys
@@ -16,8 +16,8 @@ test -S "$sock"
 remote=(ssh -S "$sock" -o ForwardAgent=no -o BatchMode=yes gpu)
 test "$("${remote[@]}" 'hostname -s')" = "$vm"
 test "$("${remote[@]}" 'curl -fsS -H Metadata-Flavor:Google http://metadata.google.internal/computeMetadata/v1/instance/id')" = "$id"
-for arm in G; do
-  prefix="fit_$arm/b_123464"
+for arm in U G; do
+  prefix="fit_$arm/b_$RUN_SEED"
   echo "Waiting for $arm $(date -u)"
   state=$("${remote[@]}" "cd gnn_retrieval || exit 7
     while kill -0 \$(cat pilot.pid) 2>/dev/null && ! test -s '$prefix/receipt.sha'; do sleep 6; done
@@ -30,7 +30,7 @@ for arm in G; do
     break
   fi
   rc=0
-  bash "$d/collect.sh" "$arm" 123464 >"$job/$arm.collection" 2>&1 || rc=$?
+  bash "$d/collect.sh" "$arm" $RUN_SEED >"$job/$arm.collection" 2>&1 || rc=$?
   echo "$arm collection status $rc $(date -u)"
   if [[ "$state" == partial && $rc == 8 ]]; then
     "${remote[@]}" "cd gnn_retrieval; cat pilot.log" >"$job/pilot.log"
