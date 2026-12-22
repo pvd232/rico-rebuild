@@ -5,8 +5,11 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from io import BytesIO
 from pathlib import Path
-from typing import cast
+from typing import BinaryIO, cast
 
 import numpy as np
 
@@ -35,6 +38,26 @@ from rico.priors.process_prior_audit import (
     verify_source_files,
 )
 from tests.stage_inputs import LocalInput
+
+
+class StrictBinaryInput:
+    """Require parsers to leave a declared input open for its owner to verify."""
+
+    def __init__(self, payload: bytes) -> None:
+        self.payload = payload
+
+    @contextmanager
+    def open(self) -> Iterator[BinaryIO]:
+        stream = BytesIO(self.payload)
+        try:
+            yield stream
+        finally:
+            if stream.closed:
+                raise AssertionError("parser closed the declared input stream")
+            stream.close()
+
+    def read_bytes(self) -> bytes:
+        return self.payload
 
 
 def _catalog() -> GeneCatalog:
@@ -414,11 +437,9 @@ def test_goa_preserves_not_qualifier_and_evidence(tmp_path: Path) -> None:
     assert assertions[0].participants[0].hgnc_id == "HGNC:1"
 
 
-def test_epifactors_uses_csv_once_and_keeps_complex_membership(
-    tmp_path: Path,
-) -> None:
-    """Parse the four CSV authorities without adding parallel XLSX records."""
-    sources: dict[str, Path] = {}
+def test_epifactors_uses_csv_once_and_keeps_complex_membership() -> None:
+    """Parse CSV inputs once without closing VIPER-owned binary streams."""
+    sources: dict[str, StrictBinaryInput] = {}
     rows = {
         "main": "Id,HGNC_symbol,Function\n1,A,chromatin\n",
         "histones": "Id,HGNC_Symbol,Function\n1,B,histone\n",
@@ -428,9 +449,7 @@ def test_epifactors_uses_csv_once_and_keeps_complex_membership(
         "complexes": "Id,Complex_name,Protein\n1,C1,\"A, B\"\n",
     }
     for name, payload in rows.items():
-        path = tmp_path / f"{name}.csv"
-        path.write_text(payload, encoding="utf-8")
-        sources[name] = path
+        sources[name] = StrictBinaryInput(payload.encode("utf-8"))
 
     assertions = read_epifactors_assertions(
         sources,

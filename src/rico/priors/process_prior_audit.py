@@ -669,11 +669,14 @@ def _csv_rows(
     delimiter: str = ",",
 ) -> Iterable[tuple[int, list[str], list[str]]]:
     with open_binary(source) as raw:
-        with io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream:
+        stream = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
+        try:
             reader = csv.reader(stream, delimiter=delimiter)
             header = next(reader)
             for line_number, row in enumerate(reader, 2):
                 yield line_number, header, row
+        finally:
+            stream.detach()
 
 
 def _column(header: Sequence[str], *names: str) -> int | None:
