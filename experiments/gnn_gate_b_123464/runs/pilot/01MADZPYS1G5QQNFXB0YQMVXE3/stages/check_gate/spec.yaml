@@ -1,0 +1,43 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- suppression_rate
+- gradient_slack
+outputs:
+  receipt:
+    kind: file
+    path: experiments/gnn_gate_b_123464/runs/pilot/01MADZPYS1G5QQNFXB0YQMVXE3/artifacts/check_gate/receipt/receipt.json
+    relative_path: receipt.json
+    loader: null
+    data_role: train
+implementation:
+  path: experiments/gnn_neighborhood_verified/gate.py
+  symbol: check_gate
+  sha256: db882700b3636f0b1d50cdda458928ec6e23a661f4a054f94f02219a35286810
+  bytes: 5487
+  dependencies:
+  - sha256: 1265686eb794dcb25bb3add061f7331c6cae0e9a4842f58b46c0b22fecdc60fa
+    bytes: 3099
+    path: experiments/gnn_neighborhood_verified/measures.py
+  - sha256: 6fec5f4b2813c32ba97189d760aa27021fa0a069ebbada4d1261de4bee41e861
+    bytes: 4986
+    path: experiments/gnn_neighborhood_verified/placement/neighbors.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  evidence:
+    kind: external
+    source: inputs/gnn_fresh/fit_B/b_123464/gate.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
