@@ -9,8 +9,7 @@ from viper.outputs import output
 from viper.roles import DataRole
 from verified_metrics import exact_mean,paired_gain
 
-def load_json(path: Path):
-    return json.loads(path.read_text())
+from loaders import read_json as load_json
 
 @build(config=BuildConfig)
 def validate(context: StageContext[BuildConfig]) -> None:
@@ -26,7 +25,7 @@ if __name__=='__main__':
         inputs=(input('fixture',path='fixture.json',data_role=DataRole.TRAIN),),
         outputs={'proof':output(relative_path='proof.json',loader=load_json,data_role=DataRole.TRAIN)},
         computations=(metrics.measure(exact_mean),metrics.measure(paired_gain)))
-    ex=experiment(experiment_id='graph_smoke',variants=(variant('cpu',stages=(stage1,),estimator=stage1.outputs['proof']),),replicates=(replicate(seed=1221),))
+    ex=experiment(experiment_id='graph_smoke_v2',variants=(variant('cpu',stages=(stage1,),estimator=stage1.outputs['proof']),),replicates=(replicate(seed=1221),))
     run=execution.run(plan(experiment=ex))
     print(run.status,run.path)
     print(run.output.read_text())
