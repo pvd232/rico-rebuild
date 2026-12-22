@@ -2,10 +2,12 @@
 
 import hashlib
 import json
+import math
 import os
 import time
 from importlib import import_module
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
@@ -30,7 +32,7 @@ from .trace import trace
 
 out = Path(os.environ["V2_OUT"])
 arm = os.environ["V2_ARM"]
-assert arm in ("U", "B", "C", "D")
+assert arm in ("U", "B", "C", "D", "E")
 record: dict[str, Any] = {}
 target: tuple[Tensor, Tensor, int]
 probes: list[Tensor] = []
@@ -136,6 +138,41 @@ def measure(tag: str) -> None:
         probes.clear()
 
 
+def retrieval_ce(
+    model: Student, env: Environment, rows: Tensor, hidden: Tensor
+) -> Tensor:
+    """Score outcome-masked queries against all nonself FIT keys, without donor values."""
+    inference = import_module("rico.domain.mil.inference")
+    retrieve = import_module(
+        "rico.domain.mil.retrieval"
+    ).PriorWeightedDonorRetrieval.retrieve
+    assert inference.TEMPERATURE_MULTIPLIER == 0.975
+    fit = inference.steps.features(model, env, "fit")
+    ep = env.episodes
+    graph = inference.prepare(ep, ep.roots["fit"][rows], hidden)
+    assert graph["hidden"] is hidden and hidden[rows].all() and "packs" not in graph
+    x = fit[rows]
+    query = model.query(x, graph)
+    # Use predict_split's temperature, preserving the live parameter and its gradient.
+    log_t = model.log_temperature + math.log(inference.TEMPERATURE_MULTIPLIER)
+    scorer = SimpleNamespace(embed=model.embed, log_temperature=log_t)
+    keys = env.keys.detach()
+    _, q = retrieve(scorer, query, x, fit, keys, keys.new_zeros((len(keys), 1)), rows)
+    ids, p, _ = target
+    support = q.gather(1, ids[rows])
+    assert q.shape == (len(rows), 1703) and support.shape == (len(rows), 96)
+    assert not q.gather(1, rows[:, None]).count_nonzero() and (support > 0).all()
+    if record["step"] == 45:
+        with torch.no_grad():
+            logits = model.embed(query, x) @ model.embed(keys, fit).T / log_t.exp()
+            expected = logits.scatter(1, rows[:, None], -torch.inf).softmax(1)
+            torch.testing.assert_close(q, expected, atol=0, rtol=0)
+            record["score_parity"] = True
+    record["fit_mass96"] = float(support.detach().sum(1).mean())
+    record["temperature"] = float(log_t.detach().exp())
+    return -(p[rows].detach() * support.log()).sum(1).mean()
+
+
 def losses(
     model: Student, env: Environment, rows: Tensor, hidden: Tensor
 ) -> dict[str, Any]:
@@ -148,6 +185,9 @@ def losses(
         z = post(model, env, hidden)
         terms["post"] = objective(z, rows, target)[0]
         measure("masked_post")
+    if arm == "E":
+        terms["retrieval"] = retrieval_ce(model, env, rows, hidden)
+        measure("masked_retrieval")
     return terms
 
 
@@ -183,11 +223,26 @@ def augment(
         losses(model, env, rows, hidden) if step >= 45 else {}
     )
     capture = False
+    if "retrieval" in objectives:
+        head = {
+            k: params[k]
+            for k in ("matrix", "log_temperature", "log_family_interaction_ratio")
+        }
+        reach = gradients(objectives["retrieval"], head)
+        record["head_norms"] = {k: float(v.norm()) for k, v in reach.items()}
     base = total
     ref = parts["coefficient"] + parts["gene_correlation"]
     grads = {k: gradients(v, monitored) for k, v in dict(ref=ref, **objectives).items()}
     stats = audit(list(monitored), grads)
-    record.update(blocks=stats, branches={}, roots=1703 if "post" in objectives else 0)
+    record.update(
+        blocks=stats,
+        branches={},
+        roots=1703
+        if "post" in objectives
+        else len(rows)
+        if "retrieval" in objectives
+        else 0,
+    )
     for tag, value in objectives.items():
         decision = budget(stats, tag, 1 / len(objectives), step)
         record["branches"][tag] = decision

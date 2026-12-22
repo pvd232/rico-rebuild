@@ -34,7 +34,7 @@ if read("evidence/parity.json")["tune_max_abs"]!=0:raise ValueError("reference")
 PY
 (cd fit_U/b_123464; sha256sum -c paired.sha)
 touch inputs.checked
-for arm in C D; do
+for arm in E; do
   sha256sum -c source.sha >/dev/null
   echo "Starting $arm $(date -u)"
   bash paired.sh "$arm" 123464

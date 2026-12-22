@@ -50,7 +50,7 @@ def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
             raise ValueError("coefficient changed")
     assert all(
         len(r["branches"])
-        == ({"U": 0, "B": 1, "C": 1, "D": 2}[arm] if r["step"] >= 45 else 0)
+        == ({"U": 0, "B": 1, "C": 1, "D": 2, "E": 1}[arm] if r["step"] >= 45 else 0)
         for r in rows
     )
     return dict(

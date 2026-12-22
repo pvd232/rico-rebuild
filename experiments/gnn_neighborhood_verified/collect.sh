@@ -4,8 +4,8 @@ set -euo pipefail
 umask 077
 arm=$1
 seed=$2
-[[ "$arm" =~ ^[UBCD]$ && "$seed" =~ ^12346[456]$ ]]
-job=inputs/gnn_observe
+[[ "$arm" =~ ^[UBCDE]$ && "$seed" =~ ^12346[456]$ ]]
+job=inputs/gnn_retrieval
 read -r vm id < <(.venv/bin/python - "$job/worker.json" <<'PY'
 import json,sys
 w=json.load(open(sys.argv[1]))
@@ -13,7 +13,7 @@ if w["project"]!="jep-casanare-03" or w["model"]!="SPOT":raise ValueError("wrong
 print(w["name"],w["id"])
 PY
 )
-sock=/tmp/gnn-observe-"$id"
+sock=/tmp/gnn-retrieval-"$id"
 test -S "$sock"
 remote=(ssh -S "$sock" -o ForwardAgent=no -o BatchMode=yes gpu)
 test "$("${remote[@]}" 'hostname -s')" = "$vm"
@@ -22,13 +22,13 @@ rel=fit_$arm/b_$seed
 dst="$job/$rel"
 mkdir -p "$dst"
 # On a protocol pause retain the prefix for an independent gate audit.
-if ! "${remote[@]}" "cd gnn_observe/$rel && test -f receipt.sha"; then
-  "${remote[@]}" "set -e; cd gnn_observe/$rel; test \$(wc -l <steps.jsonl) -ge 70; tar cf - spec.json config.json init.json steps.jsonl epochs.jsonl target.pt initial.pt teacher.pt" |
+if ! "${remote[@]}" "cd gnn_retrieval/$rel && test -f receipt.sha"; then
+  "${remote[@]}" "set -e; cd gnn_retrieval/$rel; test \$(wc -l <steps.jsonl) -ge 70; tar cf - spec.json config.json init.json steps.jsonl epochs.jsonl target.pt initial.pt teacher.pt" |
     tar xf - -C "$dst"
   echo "Partial evidence only. A complete fit receipt is absent."
   exit 8
 fi
-"${remote[@]}" "set -e; cd gnn_observe/$rel; sha256sum -c receipt.sha >/dev/null; tar cf - receipt.sha *.json *.jsonl *.pt *.npz" |
+"${remote[@]}" "set -e; cd gnn_retrieval/$rel; sha256sum -c receipt.sha >/dev/null; tar cf - receipt.sha *.json *.jsonl *.pt *.npz" |
    tar xf - -C "$dst"
 (cd "$dst"; shasum -a 256 -c receipt.sha)
 (cd "$job"; PYTHONPATH=../.. ../../.venv/bin/python -m experiments.gnn_neighborhood_verified.placement.monitor "$arm" "$seed" 16)
