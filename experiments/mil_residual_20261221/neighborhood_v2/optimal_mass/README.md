@@ -57,6 +57,12 @@ In epoch 5 the original rule vetoed 12 of 14 batches. The local cosine test flag
 3. [The VIPER stage](verified/check.py) checks its source archive twice, regenerates the instances byte for byte, runs both Lean projects and checks the axiom output. It evaluates [one VIPER metric](verified/measure.py) 24 times. [Mass.ratio](lean/Mass.lean) specifies exact rational division and returns none for a zero denominator. Each window has eight endpoints and four rates. The metric certifies the division. The separate Lean checks establish the inputs to that division for these batches.
 4. [The receipt](receipt.json), [measurement stream](measurements.jsonl) and [report](report.json) bind the recorded results to their run. The script below checks the exports against each other. A full VIPER replay also verifies the run and regenerates the proofs. The receipt and source revision must come from a trusted copy.
 
+## Verification record
+
+VIPER verified run `01MADXDVW88Z4JR8ZABGBP9MZD` locally. Cloud publication returned the same resolved-run digest. The receipt records the immutable storage revision. A fresh project built from Git commit `25bdc48a` with cached mathlib dependencies produced verified run `01MADY43K40502V4Q9AB4CPD3S`. The two runs matched on the input archive, Lean outputs, block decisions, batch floors, totals and all 24 exact values. A redundant cloud rerun was stopped during compilation. It contributes no evidence.
+
+An independent 90-digit bisection calculation agreed with the 312 retained coefficients within absolute tolerance $10^{-65}$ and reproduced all 104 ratio floors. The export checker rejected seven negative controls covering status, definition, exact value, digest, position, run ID and missing data.
+
 ## Reproduce
 
 Run the export check with Python 3.12 or newer. For a new local VIPER run, start from the repository root with its locked environment installed, Git configured and both pinned Lean toolchains available through elan. The separate project directory keeps the metric's import root and relative input paths stable. The commands use the repository's local storage setting. Fetching the mathlib cache requires network access.
