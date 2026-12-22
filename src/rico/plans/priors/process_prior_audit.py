@@ -111,7 +111,6 @@ def declare_process_prior_audit_experiment(
         inputs=recover_inputs,
         outputs={"inventory": benchmark_output("source_inventory.json")},
         file_access="declared",
-        input_roots="download",
         reuse="verified",
     )
     identifiers = stage(
@@ -127,7 +126,6 @@ def declare_process_prior_audit_experiment(
             "records": benchmark_output("mapping_records.jsonl"),
         },
         file_access="declared",
-        input_roots="download",
         reuse="verified",
     )
     semantics = stage(
@@ -145,7 +143,6 @@ def declare_process_prior_audit_experiment(
             "summary": benchmark_output("assertion_summary.json"),
         },
         file_access="declared",
-        input_roots="download",
         reuse="verified",
     )
     coverage = stage(
@@ -167,7 +164,6 @@ def declare_process_prior_audit_experiment(
             "table": benchmark_output("coverage.tsv"),
         },
         file_access="declared",
-        input_roots="download",
         reuse="verified",
     )
     review = stage(
@@ -185,7 +181,6 @@ def declare_process_prior_audit_experiment(
             "decisions": benchmark_output("decision_ledger.json"),
         },
         file_access="declared",
-        input_roots="download",
         reuse="never",
     )
     stages: tuple[StageDraft, ...] = (
