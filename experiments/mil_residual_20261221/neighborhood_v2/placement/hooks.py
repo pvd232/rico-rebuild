@@ -26,9 +26,11 @@ from .neighbors import (
     targets,
     unit_rows,
 )
+from .visible import visible_loss
 
 out = Path(os.environ["V2_OUT"])
 arm = os.environ["V2_ARM"]
+visible = os.environ.get("V2_BUDGET") == "visible"
 assert arm in ("U", "B", "C", "D")
 record: dict[str, Any] = {}
 target: tuple[Tensor, Tensor, int]
@@ -144,8 +146,11 @@ def losses(
             0
         ]
     if arm in ("C", "D"):
-        z = post(model, env, hidden)
-        terms["post"] = objective(z, rows, target)[0]
+        if visible:
+            terms["post"] = visible_loss(model, env, rows, hidden, target, record)
+        else:
+            z = post(model, env, hidden)
+            terms["post"] = objective(z, rows, target)[0]
         measure("masked_post")
     return terms
 
@@ -186,9 +191,18 @@ def augment(
     grads = {k: gradients(v, monitored) for k, v in dict(ref=ref, **objectives).items()}
     stats = audit(list(monitored), grads)
     record.update(blocks=stats, branches={}, roots=1703 if "post" in objectives else 0)
-    if os.environ.get("V2_BUDGET") == "continuous" and objectives:
-        if arm != "C" or set(objectives) != {"post"} or len(stats) != 12:
-            raise ValueError("continuous routing is restricted to the 12-block C pilot")
+    if os.environ.get("V2_BUDGET") in ("continuous", "visible") and objectives:
+        if (
+            arm != "C"
+            or set(objectives) != {"post"}
+            or len(stats) != (13 if visible else 12)
+        ):
+            raise ValueError(
+                "continuous routing is restricted to the specified C pilot"
+            )
+        if visible:
+            record["roots"] = len(rows)
+            assert stats["head"]["post"] > 0
         offer = budget(stats, "post", 1.0, step)["before"]
         total.backward()
         decision = apply(monitored, grads, stats, offer)
@@ -230,9 +244,12 @@ def finish(model: Student, before: dict[str, Any], norm: Tensor) -> None:
     deltas: dict[str, list[Tensor]] = {}
     for k, p in model.named_parameters():
         if k in before:
-            deltas.setdefault(block(k), []).append((p - before[k]).square().sum())
+            group = block(k)
+            if group == "head" and record["step"] <= 44:
+                group = "base"
+            deltas.setdefault(group, []).append((p - before[k]).square().sum())
     if record["step"] == 1 or (
-        os.environ.get("V2_BUDGET") == "continuous"
+        os.environ.get("V2_BUDGET") in ("continuous", "visible")
         and record["step"] in (44, 45, 70, 224)
     ):
         record.update(

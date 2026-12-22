@@ -1,6 +1,7 @@
 """Student-to-student supervision over a common, outcome-masked FIT bank."""
 
 import hashlib
+import os
 from importlib import import_module
 from typing import Any
 
@@ -61,6 +62,12 @@ def post(model: Student, env: Environment, hidden: Tensor) -> Tensor:
 
 
 def block(k: str) -> str:
+    if os.environ.get("V2_BUDGET") == "visible" and k in (
+        "matrix",
+        "log_temperature",
+        "log_family_interaction_ratio",
+    ):
+        return "head"
     if k == "step_weight":
         return "W"
     if k.startswith("core.student."):

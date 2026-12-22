@@ -1,0 +1,7 @@
+# Visible-donor retrieval pilot
+
+Use the pinned U control and seed 123464. Repeat C from its original initialization with the same base objectives, schedule, 14-step ramp, 25% cap and 7/8 reference floor. Fix the adjusted TUNE endpoint at epoch 16. Compare with U and the [previous C](../CONTINUOUS.md). Leave HOLD outcomes sealed. Treat one seed as a diagnostic.
+
+On steps 45 through 224, use the unnoised masked student query and the current detached teacher keys. Use the production projection, prior scales and temperature including the inference multiplier. The main retrieval distribution precedes the separate reliability tilt for residual correction. Exclude all 341 hidden donors, restrict the original top 96 phenotype target to the remaining 1,362 donors and renormalize. Keep the original 12 blocks and bound the three retrieval parameters as one additional block. The same minimum determines the scalar offer across all participating blocks. Log coverage, head gradients and hidden probability. Use C as the worker directory name with V2_BUDGET=visible.
+
+Replay the fixed U and visible checkpoints on TUNE. Verify predictions exactly, then measure movement of the actual donor distributions, their agreement with phenotype neighbors and paired Pearson change. Improved training alignment alone cannot establish generalization. Require positive transfer before considering replication. Select no checkpoint or hyperparameter from the trajectory.

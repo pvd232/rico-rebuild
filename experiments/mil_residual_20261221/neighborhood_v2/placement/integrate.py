@@ -95,6 +95,7 @@ def install(mil: Path, hashes: dict[str, Any]) -> None:
         Path(__file__).with_name("neighbors.py"),
         Path(__file__).with_name("hooks.py"),
         Path(__file__).with_name("continuous.py"),
+        Path(__file__).with_name("visible.py"),
     ]:
         compile(p.read_text(), str(p), "exec")
         hashes[p.stem] = digest(p)
