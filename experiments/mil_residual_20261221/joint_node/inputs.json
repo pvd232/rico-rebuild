@@ -1,0 +1,133 @@
+{
+  "dispatch": {
+    "receipt": {
+      "run": "01MADGM02JWWFR0M80P4ATHRCB",
+      "operation": "d72cf590ab1a484189994541967d72bd",
+      "proofs": 7,
+      "resolved": "experiments/joint_spot_1221_01madgm02jwwfr0m80p4athrcb/runs/baseline/01MADGM02JWWFR0M80P4ATHRCB/resolved.yaml",
+      "sha256": "40d4fbbdf38b668a5cfde099321df1be99b92133c9e96ce3e04b950ef6b9c779",
+      "archive": "58ebb2fd665f9634e779a3f4a3173b13eaafca43a8fdfe7adfe4ebd746ee85a6"
+    },
+    "protocol": {
+      "experiment": "joint-node-1221",
+      "protocol": "All query genes and other hidden donors are simultaneously removed from STRING rows and columns before message passing and projection. Only raw FIT STRING can enter training. Physical PPI and annotations remain available. The physical graph, teacher inputs and response basis are shared.",
+      "arms": {
+        "zero": "visible donor block, hidden rows zero",
+        "response": "learn from response objectives without the link loss",
+        "joint": "same model plus 0.05 times listwise edge reconstruction cross entropy"
+      },
+      "seeds": [
+        123464,
+        123465,
+        123466
+      ],
+      "epoch": 16,
+      "primary": "Joint minus response-only on all 267 HOLD queries with known edges withheld, mean per-query Pearson across 5000 response genes. Companion joint minus zero. TUNE and HOLD locked, both previously used in development.",
+      "secondary": "All nodes including 2 TUNE and 5 HOLD natural isolates, 1-4 positive sparse subset, link ranking, observed, shuffled and zero query counterfactuals, within-split natural missing permutations. These are exploratory.",
+      "training": "Use identical 341 donor hiding masks including every minibatch query. Ground truth links are read separately for supervised loss only. Train student with physical graph, 256 annotation, 112 projected STRING and 112 physical dimensions, top-level gradients measured separately. Teacher gets a zero STRING block. Normalize visible and reconstructed partner profiles before shared projection. Candidate identity codes are fixed random Gaussian, seed 1221. Every arm retrains from scratch.",
+      "materials": "01MAD08YDYMKN3CQ15WWCRGCE3",
+      "prior_recovery": "01MADFGPWY52EXQS5HWF5SY6VX"
+    }
+  },
+  "archive": "33b0b99f8e9a05ba102e9ea5f1e4cc79f14ff8131afe6cfbc7c3b9cb1786faf1",
+  "files": {
+    "results/zero_123464/complete": "1086fe05e4b0227cb91888396b1e35b86985aa32b9c888a340d0c0327dfc46c2",
+    "results/zero_123464/metrics.tar": "9f06da623b2870f8d51ba90f008652d92f475b0ba397714521afd391359c24ca",
+    "results/zero_123464/train.log": "d36bf04777e17a3a0754b1fc70852f47df84bcc07a8d37502b4c7ab45f851ca2",
+    "results/response_123464/complete": "ca7d725c552bd29cb314124835a28d16ea6b512b0ec7675afce4186b3d4743b9",
+    "results/response_123464/metrics.tar": "5578b1ab56d24153af849ecc4a890bc7e9cd9ad7e1bad9a1084c6271c4ef4422",
+    "results/response_123464/train.log": "d00cd44bf84f1fb77a6271b2c328e2622e7db91cef4a9adfabaebfe7ab50243a",
+    "results/joint_123464/complete": "49cb80d527a925bb05cddb15cdb8b34fcd1208dd7c72e7635ccebda4750a9909",
+    "results/joint_123464/metrics.tar": "721962e3b61941e3c6436be56ac8a81c804fb601412aa6007c3a00856d5a64d0",
+    "results/joint_123464/train.log": "9d36ab1c3c40db8499d2f2074f332266228b722024b11daa51a39512686848b0",
+    "results/zero_123465/complete": "39e86178e690ae0e76c76c3dfc6d020ba6c9de3e62491f2b3770e5d654cf22ee",
+    "results/zero_123465/metrics.tar": "30135350020fac86ff87948cb31e5f745ad85bf6b5b090a8fd5f43920d532747",
+    "results/zero_123465/train.log": "fca9a0bb3c4c0a7c472b660cdc5765c7a1529e7eb7acd4d708b825f21b8301bf",
+    "results/response_123465/complete": "afdb8be2d51863b9cf4961c1a965650537251a83e96b8a510e7d696703cf99fa",
+    "results/response_123465/metrics.tar": "887d2ff4c5ef2398819086d41bb662620f217ccb564f274c48e44918d92fac95",
+    "results/response_123465/train.log": "1659b77bb72277b1f60f9bf0d3b75de7b8cc787678943c6c7b818554ef94cbf0",
+    "results/joint_123465/complete": "74326facad620ef314222369b797f62810c7f484b1ecf298d09da88a60fd8f2f",
+    "results/joint_123465/metrics.tar": "f045bfce17a7a0a3f7308687ab7cb7bacfb6965fd4c5c7f7dad96178da985947",
+    "results/joint_123465/train.log": "9e5bebfece0b0d0763ce12128fa1be2f020ebb2cb501b8eecf1ccf08428d02c7",
+    "results/zero_123466/complete": "c0b0a539154d175c938e53c2f9ecc9930e7d6d92f6934348ea36057fba767281",
+    "results/zero_123466/metrics.tar": "858ec1ecc7b079be4f744f24b1111b24afc071d3bd0606f1c8c51361852b85c7",
+    "results/zero_123466/train.log": "c55b0779e84f3bd9c0c268087426b7fdca5e5690fd370a37250595ad87cdfb60",
+    "results/response_123466/complete": "fdd0b20c8e9a5a0b22502d5c72d48edd0f058d6cd1a68e09e7c9610c559be43a",
+    "results/response_123466/metrics.tar": "b5fc39954544fdb3388e12bd94ed3e5240bc1e26ece8de68e857592beba14e2f",
+    "results/response_123466/train.log": "a9f41191c5caff2e156156cf59f5e25d16c99c91228f7c97bd5bc0ee40dc188b",
+    "results/joint_123466/complete": "01fac74cb9043e8442c0fd60b5343e6848b9ed675c8e79636c0af7f2c9723f3b",
+    "results/joint_123466/metrics.tar": "79191c00472f35f5e2a191064faaa5515106c25f53c9af03117df5d6959aa64f",
+    "results/joint_123466/train.log": "39bf9e3a77b27987ff0b06753147e7a38408fccf8f62dd5a500da77dae751d25"
+  },
+  "references": {
+    "string112-1221-2106/refs/hold.npz": "574cda0b0d8f38dd2d47135819a3623ab3239ce3457e309b104e5937ab530ff8",
+    "string112-1221-2106/refs/tune.npz": "f30203e556c7fef4f01e24d6635870518f25777e0488d6b72e9d286c7d1b125d",
+    "string112-1221-2106/source.npz": "2defcd1ce3869f98a02d62807be205a8f70d4418257c39e71e60f6fed517476d",
+    "stringmask-1221-2206/availability.npz": "ff6c1db3f024c9b7b5b0455f46ad739b3f36781090688a9f796d2a37b6d92ea9"
+  },
+  "scorer": "f8277bb04bd8a725db838cf4b7a87baea8f81501d143d720ef758f1c8cf2ebc0",
+  "other_inputs": {
+    "physical.npz": "85094d32b03228ec3c39e141b420009343f0cd8e76c7ec80d87981c6197105cc",
+    "priors.npz": "112f962344d880ee80acf1e623aa5c7374a9560956fedda9be207e6536a8ff94",
+    "codes.npy": "25eccb802a1f4e01a669f142f93285d8444baf8dddf1049b627b9b75828caca4",
+    "train.pt": "087475e34d11f9221b1778de650e1a4910426cf1bda298c4140e0a5149375c77",
+    "oracle.pt": "e18130f149ebecccc339796b23aa06eb24c5d79b6cb6599a4a878c3f964bf2d8",
+    "materials.tar": "d00e4b0805308b60c09405cc796f7cc7ce83531cb6422c595f7426772edc56be",
+    "env.zst": "5b1517d453e687ae534d47c364f12df6177a901e99c2887a3fd2228c32657b73",
+    "py.zst": "2fc8f9104be2dfdff69e3b384feedbb2eb873af58324f9e452bb6aed21aaeef7"
+  },
+  "training_source": {
+    "joint.py": "6440c86f45b4574db19f9a15a6497b47ad15d4a1bb5a4d35a3aaedafd84720eb",
+    "build.py": "1e759e096d538044718f0fd113aa24f81c20be533adf1434aeffb9134cbfbfa1",
+    "dispatch.sh": "db701071d92549d26668f11f63f10b0ee4608f0e7579332a46a0a104906299ff",
+    "run.sh": "03d0dd35b8f205f7a93dba8aa6a7560f288e9013a1ec0a0daaf006dd1b306406",
+    "setup.sh": "c0928963cb503fc3602f4c9b7c19581d600f1ef83400f33dd54ce003b49c8f22",
+    "design.json": "9d4cc4d379e66d5c9ec0e5893ad22d474bcdff0c1ba459974711694ec7da0c58",
+    "apply.py": "df7e1651da6d65ebe1e61b5b4b1ccdbee6b7c63c13209d6e54e7a5e9d56fe002"
+  },
+  "replay_source": {
+    "crossover.py": "d90fcb8d4badb47770583275404cf7a6c14aeda5965ddf68aaf424043adcb1ab",
+    "cross_score.py": "a8b8f56b6d961f07202fd0f8357aa79e10433d96f28b9081388c630246fc8833",
+    "cross.sh": "ea7dcf8bce9d6ae533f0a83aaa147dd6d7ce650d04c0a9dc5396bc0ff81b1339",
+    "send_cross.sh": "61c731075a34d58163ff36c0b213c9090c54c7aba95512795c9b3c321153bc98",
+    "cross.json": "1027bdbd973741f726df4eb9303b8e6407a4643d35630aca895f3fa5931391ed"
+  },
+  "checkpoints": {
+    "joint_123464": {
+      "sha256": "9f692fc0672e5d078c3d24952641442fbd8d246c68b0314b1e33ed859368bcb3",
+      "generation": "1797898140789568"
+    },
+    "joint_123465": {
+      "sha256": "4a3961b1711299c9cb5c1c02eb663c0802ba82a5c530dfbad6133d59f36f13a6",
+      "generation": "1797898734007825"
+    },
+    "joint_123466": {
+      "sha256": "ae6c45fd9b7ba7095f22235ab2de0bea248f6e5a91150d0fa54ae04b1ead122a",
+      "generation": "1797899325455501"
+    },
+    "response_123464": {
+      "sha256": "f9028c9b170cc44a4576d03fea092ae31745562af7f38bc0696d7ec1a1ad128c",
+      "generation": "1797898127703066"
+    },
+    "response_123465": {
+      "sha256": "95ba65a0d36805e17d56b60f477c304372486fd841233c2bee607e259c1f1325",
+      "generation": "1797898720816236"
+    },
+    "response_123466": {
+      "sha256": "7ba82228d06ed480340fb82953cf9fe1ec936e2f8cc8139f9f90ee499626db04",
+      "generation": "1797899312697045"
+    },
+    "zero_123464": {
+      "sha256": "d0945a7c34ed765535dd33bb90d19a1a674993c32d28c7981dbb057d702b654e",
+      "generation": "1797898113505102"
+    },
+    "zero_123465": {
+      "sha256": "c3811e68759b982bdfe156a0409aca94a8fea7d023c66424b35eef3b1737eba6",
+      "generation": "1797898706840071"
+    },
+    "zero_123466": {
+      "sha256": "0aa5e1187f0e82da34c840cd00e2f22ec7152ed1f56582a098ad9a98aa9880ca",
+      "generation": "1797899299181387"
+    }
+  }
+}
