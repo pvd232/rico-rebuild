@@ -127,6 +127,7 @@ One Spot RTX PRO 6000 Blackwell in Taiwan ran all nine fits and six frozen repla
 | joint_spot_1221 | Training source archive, contract and launch | [01MADGM02JWWFR0M80P4ATHRCB](receipts/joint_spot_1221.receipt) |
 | cross_spot_1221 | Diagnostic replay source archive, contract and launch | [01MADGVJ7T74C61DCWBCYFGD2C](receipts/cross_spot_1221.receipt) |
 | benchmark_joint_1221 | summary.json, paired.csv and benchmark.json | [01MADJJ5FPZRS3W4FXNJ4PTAA8](receipts/benchmark_joint_1221.receipt) |
+| scores_joint_1221 | Checkpoint pointers, predictions from frozen replays, diagnostic tables, logs and validation reports | [01MADJTJH8XG57Z5GE2C7TNJ1T](receipts/scores_joint_1221.receipt) |
 
 [Training dispatch](https://github.com/pvd232/rico-rebuild/blob/455df0c9c5cabf0c8f0cfd4de306fe9402ff5af4/controller.py) and [replay dispatch](https://github.com/pvd232/rico-rebuild/blob/09b1ad7b86f268a88c35bb45eac7a71e12f08fe9/controller.py) seal the files and start checked jobs on the worker. The [benchmark](https://github.com/pvd232/rico-rebuild/blob/a3f12282717b37d3e60e976d8c426ad872b9d59b/benchmark.py) validates dispatch provenance and executes the paired scorer on authenticated prediction archives. The [evidence manifest](evidence.json) records the separate exploratory diagnostics. The archive contains the checkpoint object names, generations and hashes. Each checkpoint was read back from that generation and verified before release.
 
