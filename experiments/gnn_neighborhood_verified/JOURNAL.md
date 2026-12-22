@@ -42,3 +42,7 @@ The controller runs [certify-pilot.sh](certify-pilot.sh) in seed order. Each new
 ## B feasibility
 
 The worker passed the first five epochs with zero pre-graph vetoes in the 14 eligible epoch-five batches. The [independent Lean replay](evidence/B-pilot.json) read the [first 70 steps](evidence/B-pilot.sha), matched them to U and returned the same suppression count and pause decision. This is a pilot diagnostic. The full-run gate receipt and the performance comparison are separate checks.
+
+## C feasibility · seed 123464
+
+The new paired run started C at 23:17:27 ET on December 21 and paused at epoch five. [The saved 70-step prefix](evidence/C-pilot.json) matched the separately collected worker output byte for byte. Lean matched the paired schedule to U and counted 12 of 14 suppressed post-graph terms. The pause threshold is eight. The occupancy encoder triggered a conflict in eight batches, the region and cis encoders in five each, and the second graph layer in one. Counts overlap. D did not start. C has no epoch-16 score. The pause concerns the gradient rule and does not establish a performance ranking.
