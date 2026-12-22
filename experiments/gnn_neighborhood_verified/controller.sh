@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 export RUN_SEED=$1
-[[ "$RUN_SEED" =~ ^(12346[56]|H12346[456])$ ]]
+[[ "$RUN_SEED" =~ ^(12346[56]|[UGH]12346[456])$ ]]
 d=experiments/gnn_neighborhood_verified
 j=inputs/gnn_replicate/$RUN_SEED
 read -r vm id zone < <(.venv/bin/python - "$j/worker.json" <<'PY'
@@ -24,8 +24,8 @@ verify_worker(){
 }
 verify_worker
 bash "$d/submit.sh" >"$j/submit.log" 2>&1
-if [[ $RUN_SEED = H* ]]; then
-  echo "Staged Family64"
+if [[ $RUN_SEED = [UGH]* ]]; then
+  bash "$d/single-collect.sh" "$RUN_SEED"
   exit 0
 fi
 bash "$d/watch.sh" >"$j/watch.log" 2>&1 &

@@ -1,10 +1,11 @@
 #!/bin/bash
-# One job per Family64 seed. Check the matching U trace before release.
+# Recover a single arm and verify against the corresponding U trace.
 set -euo pipefail
 umask 077
-seed=$1
-[[ $seed =~ ^12346[456]$ ]]
-export RUN_SEED=H$seed
+export RUN_SEED=$1
+[[ $RUN_SEED =~ ^[UGH]12346[456]$ ]]
+seed=${1:1}
+arm=${1:0:1}
 d=experiments/gnn_neighborhood_verified
 job=inputs/gnn_replicate/$RUN_SEED
 read -r vm id < <(.venv/bin/python - "$job/worker.json" <<'PY'
@@ -24,11 +25,7 @@ verify_worker
   while kill -0 $(cat pilot.pid) 2>/dev/null && ! grep -qx "Training complete" pilot.log; do sleep 7; done
   cat pilot.log' >"$job/pilot.log"
 grep -qx 'Training complete' "$job/pilot.log"
-for ((i=0;i<120;i++));do
-  if test -s "$job/fit_U/b_$seed/epochs.jsonl"; then break;fi
-  sleep 5
-done
-bash "$d/collect.sh" H "$seed" > "$job/H.collection" 2>&1
+bash "$d/collect.sh" "$arm" "$seed" > "$job/$arm.collection" 2>&1
 verify_worker
 vp release "$vm" >"$job/release.log" 2>&1
-echo "H complete"
+echo "$arm complete"

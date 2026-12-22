@@ -31,4 +31,14 @@ fi
 "${remote[@]}" "set -e; cd gnn_retrieval/$rel; sha256sum -c receipt.sha >/dev/null; tar cf - receipt.sha *.json *.jsonl *.pt *.npz" |
    tar xf - -C "$dst"
 (cd "$dst"; shasum -a 256 -c receipt.sha)
+if [[ $arm != U ]]; then
+  reference="$job/fit_U/b_$seed"
+  for ((i=0;i<180;i++)); do
+    if [[ -s "$reference/epochs.jsonl" && -s "$reference/steps.jsonl" ]] &&
+       [[ $(wc -l < "$reference/steps.jsonl") -eq 224 ]];then
+      break
+    fi
+    sleep 5
+  done
+fi
 (cd "$job"; PYTHONPATH=../../.. ../../../.venv/bin/python -m experiments.gnn_neighborhood_verified.placement.monitor "$arm" "$seed" 16)

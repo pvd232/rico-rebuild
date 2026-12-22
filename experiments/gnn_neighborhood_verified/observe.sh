@@ -33,12 +33,13 @@ if not read("evidence/sentinel.json")["training_restored_exact"]:raise ValueErro
 if read("evidence/parity.json")["tune_max_abs"]!=0:raise ValueError("reference")
 PY
 touch inputs.checked
-if [[ "$RUN_SEED" =~ ^H12346[456]$ ]];then
-  seed=${RUN_SEED#H}
-  echo "Starting H $seed $(date -u)"
+if [[ "$RUN_SEED" =~ ^[UGH]12346[456]$ ]];then
+  seed=${RUN_SEED:1}
+  arm=${RUN_SEED:0:1}
+  echo "Starting $arm $seed $(date -u)"
   sha256sum -c source.sha >/dev/null
-  bash fit.sh H "$seed" > "H_$seed.log" 2>&1
-  (cd "fit_H/b_$seed";sha256sum -c receipt.sha >/dev/null)
+  bash fit.sh "$arm" "$seed" > "${arm}_$seed.log" 2>&1
+  (cd "fit_$arm/b_$seed";sha256sum -c receipt.sha >/dev/null)
   echo "Training complete"
   exit 0
 fi
