@@ -1,0 +1,39 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- mean_pearson
+outputs:
+  receipt:
+    kind: file
+    path: experiments/gnn_verified_r_123464/runs/adjusted/01MADYM3C3MHZBBHD54XK749ZC/artifacts/score_tune/receipt/receipt.json
+    relative_path: receipt.json
+    loader: null
+    data_role: tune
+implementation:
+  path: experiments/gnn_neighborhood_verified/witness.py
+  symbol: score_tune
+  sha256: 3da352e6b140e7c2d90fa8b9cbf0c9b31d3bd352521b068de662c098c54fb9ca
+  bytes: 1938
+  dependencies:
+  - sha256: 1265686eb794dcb25bb3add061f7331c6cae0e9a4842f58b46c0b22fecdc60fa
+    bytes: 3099
+    path: experiments/gnn_neighborhood_verified/measures.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  vectors:
+    kind: external
+    source: inputs/gnn_fresh/R/R.bin
+    data_role: tune
+input_roots: any
+config:
+  schema_version: 2

@@ -26,3 +26,9 @@ The reference, a pilot and any engineering pause cannot rank placements. No thre
 The controller submitted [pilot.sh](pilot.sh) and started [watch.sh](watch.sh). The worker verifies the U and A outputs, then attempts B, C and D in order under the same worker lease. A failed gate or insufficient remaining time stops dispatch. Each completed fit has a separate digest receipt. A partial fit cannot enter model selection. The [collector](collect.sh) retains the prefix for gate review.
 
 The first reference score attempt 01MADY9TXFQF4Q3EYJ9VRG09T0 failed at stage import. Both affected modules passed the isolated VIPER loader after switching their stage imports to absolute package paths. The retry reads the same verified prediction file.
+
+## Certified reference score
+
+VIPER run [01MADYM3C3MHZBBHD54XK749ZC](../gnn_verified_r_123464/runs/adjusted/01MADYM3C3MHZBBHD54XK749ZC/resolved.yaml) passed preflight and produced a [certified metric](../gnn_verified_r_123464/runs/adjusted/01MADYM3C3MHZBBHD54XK749ZC/attempts/1/measurements/score_tune.mean_pearson.jsonl). The [receipt](evidence/R.json) binds the prediction payload, aligned vectors, Lean checker and metric. The adjusted TUNE mean is 0.667903714360 for the first reference seed. All 82 integer witnesses passed Lean replay and a separate float64 cross-check. The rational result is exact for the truncated witnesses.
+
+[Trace.lean](lean/Trace.lean) reads raw step logs, checks batch sizes, branch activation, hidden retrieval mass and pairing against U, and recomputes the strict suppression decision. Run it from the Lean directory with `lake env lean --run Trace.lean B <U-steps> <B-steps>`. A valid prefix establishes only a pilot decision. Full comparisons require a complete trial.
