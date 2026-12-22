@@ -6,13 +6,13 @@ import json
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Self, cast
 
 import numpy as np
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from viper.config import BuildConfig, DiagnosticConfig
 from viper.stages import StageContext, build, diagnostic
 
-from rico.domain.control_state import PerturbationSplitOrder
 from rico.files import FileSource, open_binary
 from rico.identifiers import GeneCatalog, load_gene_catalog
 from rico.priors.process_prior_audit import (
@@ -37,6 +37,45 @@ from rico.priors.process_prior_audit import (
     source_coverage_summary,
     verify_source_files,
 )
+
+
+class AuditPerturbationSplitOrder(BaseModel):
+    """Validate only the frozen partition surface needed by this CPU audit."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    source_surface_npz: str | None = Field(default=None, min_length=1)
+    fit: tuple[str, ...] = Field(min_length=1)
+    tune: tuple[str, ...] = Field(min_length=1)
+    hold: tuple[str, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_partition(self) -> Self:
+        """Require nonempty, unique, disjoint and unpadded split labels."""
+        split_values = {
+            "fit": self.fit,
+            "tune": self.tune,
+            "hold": self.hold,
+        }
+        for name, values in split_values.items():
+            if len(set(values)) != len(values):
+                raise ValueError(f"{name} perturbations must be unique")
+            if any(not value or value != value.strip() for value in values):
+                raise ValueError(
+                    f"{name} perturbations must be non-empty and unpadded"
+                )
+        for left, right in (
+            ("fit", "tune"),
+            ("fit", "hold"),
+            ("tune", "hold"),
+        ):
+            overlap = set(split_values[left]).intersection(split_values[right])
+            if overlap:
+                raise ValueError(
+                    f"{left} and {right} perturbations overlap: "
+                    f"{sorted(overlap)[:8]}"
+                )
+        return self
 
 
 def _load_json(source: FileSource) -> dict[str, Any]:
@@ -358,7 +397,7 @@ def _mapping_row_counters(
 
 
 def _partition_hgnc_axis(
-    partitions: PerturbationSplitOrder, catalog: GeneCatalog
+    partitions: AuditPerturbationSplitOrder, catalog: GeneCatalog
 ) -> tuple[str, ...]:
     by_label = {
         label.casefold(): gene.hgnc_id
@@ -376,7 +415,7 @@ def _partition_hgnc_ids(
     source: FileSource, catalog: GeneCatalog
 ) -> set[str]:
     with open_binary(source) as stream:
-        partitions = PerturbationSplitOrder.model_validate_json(stream.read())
+        partitions = AuditPerturbationSplitOrder.model_validate_json(stream.read())
     return set(_partition_hgnc_axis(partitions, catalog))
 
 
@@ -501,7 +540,7 @@ def _read_assertions(source: FileSource) -> tuple[AssertionOccurrence, ...]:
 def _partition_axis(
     graph: Mapping[str, np.ndarray],
     catalog: GeneCatalog,
-    partitions: PerturbationSplitOrder,
+    partitions: AuditPerturbationSplitOrder,
 ) -> tuple[dict[str, int], list[str]]:
     expected = list(_partition_hgnc_axis(partitions, catalog))
     observed = graph["hgnc_ids"].astype(str).tolist()
@@ -576,7 +615,7 @@ def audit_process_coverage(context: StageContext[BuildConfig]) -> None:
     """Compare candidate priors with the pinned current comparison graph."""
     manifest = _load_json(context.input_file("source_manifest"))
     assertions = _read_assertions(context.input_file("assertions"))
-    partitions = PerturbationSplitOrder.model_validate_json(
+    partitions = AuditPerturbationSplitOrder.model_validate_json(
         context.input_file("partitions").read_bytes()
     )
     graph_input = context.input_file("current_comparison_graph")

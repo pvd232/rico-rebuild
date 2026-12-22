@@ -5,6 +5,9 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from io import BytesIO
@@ -12,8 +15,8 @@ from pathlib import Path
 from typing import BinaryIO, cast
 
 import numpy as np
+import pytest
 
-from rico.domain.control_state import PerturbationSplitOrder
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.process_prior_audit import (
     AssertionContext,
@@ -547,7 +550,7 @@ def test_depmap_uses_association_polarity_without_causal_sign(
 
 def test_partition_axis_resolves_reviewed_catalog_aliases() -> None:
     """Resolve legacy perturbation labels only through catalog-owned aliases."""
-    partitions = PerturbationSplitOrder(
+    partitions = audit_stages.AuditPerturbationSplitOrder(
         fit=("OLD_A",),
         tune=("B",),
         hold=("C",),
@@ -686,3 +689,59 @@ def test_decision_ledger_persists_historical_evidence_fields() -> None:
 
     depmap = audit_stages._decision("depmap", True)
     assert depmap["decision"] == "retain_separate_functional_prior"
+
+
+def test_audit_stage_import_does_not_set_cublas_workspace_config() -> None:
+    """Keep the CPU-only NumPy audit free of production Torch import effects."""
+    environment = os.environ.copy()
+    environment.pop("CUBLAS_WORKSPACE_CONFIG", None)
+    root = Path(__file__).resolve().parents[1]
+    environment["PYTHONPATH"] = os.pathsep.join(
+        value
+        for value in (str(root / "src"), environment.get("PYTHONPATH", ""))
+        if value
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import os; "
+                "import rico.stages.priors.process_prior_audit; "
+                "print(os.environ.get('CUBLAS_WORKSPACE_CONFIG', 'ABSENT'))"
+            ),
+        ],
+        cwd=root,
+        env=environment,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.stdout.strip() == "ABSENT"
+
+
+@pytest.mark.parametrize(
+    ("values", "message"),
+    (
+        (
+            {"fit": ("A", "A"), "tune": ("B",), "hold": ("C",)},
+            "fit perturbations must be unique",
+        ),
+        (
+            {"fit": ("A",), "tune": ("A",), "hold": ("C",)},
+            "fit and tune perturbations overlap",
+        ),
+        (
+            {"fit": (" A",), "tune": ("B",), "hold": ("C",)},
+            "fit perturbations must be non-empty and unpadded",
+        ),
+    ),
+)
+def test_audit_partition_schema_preserves_frozen_split_invariants(
+    values: dict[str, tuple[str, ...]],
+    message: str,
+) -> None:
+    """Mirror partition validation without importing production control state."""
+    with pytest.raises(ValueError, match=message):
+        audit_stages.AuditPerturbationSplitOrder.model_validate(values)
