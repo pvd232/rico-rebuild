@@ -73,7 +73,7 @@ def _recovery_stage(root: Path) -> StageDraft:
     selected_names = {
         "catalog": "catalog",
         "partitions": "partitions",
-        "baseline_graph": "process",
+        "current_comparison_graph": "process",
     }
     with httpx.Client(
         headers={"Authorization": f"Bearer {token}"},
@@ -129,7 +129,9 @@ def execute_process_prior_audit(
         {
             "catalog": outputs["catalog"],
             "partitions": outputs["partitions"],
-            "baseline_graph": outputs["baseline_graph"],
+            "current_comparison_graph": outputs[
+                "current_comparison_graph"
+            ],
             "complex_portal": outputs["complex_portal"],
             "depmap_relation": outputs["depmap_relation"],
         },

@@ -56,7 +56,9 @@ class SourceVerification(AuditRecord):
     status: Literal["verified", "unavailable", "size_mismatch", "digest_mismatch"]
 
 
-MappingStatus = Literal["unique", "ambiguous", "unmapped", "rejected"]
+MappingStatus = Literal[
+    "unique", "ambiguous", "unmapped", "outside_partition", "rejected"
+]
 IdentifierNamespace = Literal["hgnc", "ensembl", "entrez", "uniprot", "symbol"]
 ResolutionRoute = Literal[
     "hgnc_id",
@@ -95,6 +97,16 @@ class AssertionWitness(AuditRecord):
     archive_member: str | None = None
     record_locator: str = Field(min_length=1)
     record_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    evidence_layer: Literal[
+        "raw_source", "historical_compiled_witness", "derived_relation"
+    ] = "raw_source"
+    raw_source_input: str | None = None
+    raw_source_sha256: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$"
+    )
+    raw_payload_verified: bool | None = None
+    derived_from_inputs: tuple[str, ...] = ()
+    derivation_note: str | None = None
 
 
 class AssertionParticipant(AuditRecord):
@@ -253,6 +265,16 @@ class IdentifierResolver:
             key.upper(): tuple(sorted(set(values) & self._hgnc.keys()))
             for key, values in (uniprot_to_hgnc or {}).items()
         }
+        self._records: list[MappingRecord] = []
+
+    @property
+    def records(self) -> tuple[MappingRecord, ...]:
+        """Return every inspected endpoint, including unsuccessful resolutions."""
+        return tuple(self._records)
+
+    def _remember(self, record: MappingRecord) -> MappingRecord:
+        self._records.append(record)
+        return record
 
     def _candidates(
         self,
@@ -301,7 +323,7 @@ class IdentifierResolver:
             ("strip_surrounding_whitespace",) if raw != raw_identifier else ()
         )
         if not raw:
-            return MappingRecord(
+            return self._remember(MappingRecord(
                 mapping_id=mapping_id,
                 source_id=source_id,
                 source_release=source_release,
@@ -314,7 +336,7 @@ class IdentifierResolver:
                 status="rejected",
                 resolution_route="none",
                 reason="identifier is blank after declared normalization",
-            )
+            ))
         normalized, candidates, route, namespace_steps = self._candidates(
             declared_namespace, raw
         )
@@ -330,7 +352,7 @@ class IdentifierResolver:
             status = "unmapped"
             reason = "no catalog owner in the declared namespace"
             route = "none"
-        return MappingRecord(
+        return self._remember(MappingRecord(
             mapping_id=mapping_id,
             source_id=source_id,
             source_release=source_release,
@@ -344,7 +366,7 @@ class IdentifierResolver:
             status=status,
             resolution_route=route,
             reason=reason,
-        )
+        ))
 
 
 def _participant_key(
@@ -487,9 +509,13 @@ def _read_gzip_jsonl(source: FileSource) -> Iterable[tuple[int, dict[str, Any]]]
 
 
 def read_eclip_assertions(
-    path: FileSource, *, source_release: str, source_sha256: str
+    path: FileSource,
+    *,
+    source_release: str,
+    source_sha256: str,
+    raw_source_sha256: str | None = None,
 ) -> tuple[AssertionOccurrence, ...]:
-    """Read historical eCLIP witnesses as unsigned genomic binding."""
+    """Read a historical compiled witness, never re-derive raw eCLIP."""
     assertions = []
     for line_number, row in _read_gzip_jsonl(path):
         raw = canonical_json_bytes(row)
@@ -515,6 +541,15 @@ def read_eclip_assertions(
                     archive_member=str(witness.get("file", "unknown")),
                     record_locator=f"jsonl:{line_number}",
                     record_sha256=sha256_bytes(raw),
+                    evidence_layer="historical_compiled_witness",
+                    raw_source_input="eclip_archive",
+                    raw_source_sha256=raw_source_sha256,
+                    raw_payload_verified=raw_source_sha256 is not None,
+                    derived_from_inputs=("eclip_archive", "gencode_v29"),
+                    derivation_note=(
+                        "Historical compiled overlap witness; no fresh BED/GTF "
+                        "re-derivation was performed by this audit."
+                    ),
                 ),
                 relation_class="genomic_binding",
                 participants=participants,
@@ -531,9 +566,13 @@ def read_eclip_assertions(
 
 
 def read_gocam_assertions(
-    path: FileSource, *, source_release: str, source_sha256: str
+    path: FileSource,
+    *,
+    source_release: str,
+    source_sha256: str,
+    raw_source_sha256: str | None = None,
 ) -> tuple[AssertionOccurrence, ...]:
-    """Read GO-CAM causal witnesses without inventing gene mappings."""
+    """Read a historical compiled witness, never re-derive raw GO-CAM."""
     assertions = []
     for line_number, row in _read_gzip_jsonl(path):
         raw = canonical_json_bytes(row)
@@ -564,6 +603,18 @@ def read_gocam_assertions(
                     archive_member=row.get("model"),
                     record_locator=f"jsonl:{line_number}",
                     record_sha256=sha256_bytes(raw),
+                    evidence_layer="historical_compiled_witness",
+                    raw_source_input="gocam_archive",
+                    raw_source_sha256=raw_source_sha256,
+                    raw_payload_verified=raw_source_sha256 is not None,
+                    derived_from_inputs=(
+                        "gocam_archive",
+                        "historical_mechanism_graph",
+                    ),
+                    derivation_note=(
+                        "Historical compiled activity witness; no fresh RDF "
+                        "re-derivation was performed by this audit."
+                    ),
                 ),
                 relation_class="molecular_activity",
                 participants=participants,
@@ -1022,6 +1073,11 @@ def read_depmap_assertions(
                     archive_member="relation_depmap",
                     record_locator=f"npz:{left}:{right}",
                     record_sha256=sha256_bytes(record),
+                    evidence_layer="derived_relation",
+                    derivation_note=(
+                        "Pinned DepMap 24Q4 derived coessentiality relation; "
+                        "association polarity is not causal sign."
+                    ),
                 ),
                 relation_class="coessentiality",
                 participants=participants,
@@ -1043,13 +1099,13 @@ def _coverage_record(identifiers: Iterable[str]) -> dict[str, object]:
     return {"count": len(values), "hgnc_ids": values}
 
 
-def baseline_process_coverage(
+def current_comparison_graph_coverage(
     graph: Mapping[str, np.ndarray],
     split_sizes: Mapping[str, int],
     *,
     minimum_fit_peers: int = 3,
 ) -> dict[str, object]:
-    """Separate direct, supported, pooled-fallback and strict peer coverage."""
+    """Audit the pinned current comparison graph using explicit peer semantics."""
     hgnc_ids = np.asarray(graph["hgnc_ids"]).astype(str)
     query = np.asarray(graph["seed_query"], dtype=np.int64)
     node = np.asarray(graph["seed_node"], dtype=np.int64)
@@ -1110,26 +1166,37 @@ def baseline_process_coverage(
         }
         offset += size
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "minimum_fit_peers": minimum_fit_peers,
+        "strict_peer_definition": {
+            "query_self_excluded": True,
+            "peer_split": "fit",
+            "minimum_distinct_fit_peers": minimum_fit_peers,
+            "requires_nonzero_direct_seed": True,
+            "definition": (
+                "A query is supported when at least one directly linked process has "
+                "the minimum number of distinct nonzero FIT-linked query genes after "
+                "removing the query itself when it is in FIT."
+            ),
+        },
         "splits": splits,
     }
 
 
 def source_coverage_summary(
     source_genes: Mapping[str, Iterable[str]],
-    baseline_genes: Iterable[str],
+    comparison_graph_genes: Iterable[str],
     split_genes: Mapping[str, Iterable[str]],
 ) -> dict[str, object]:
-    """Report marginal, exclusive, union and pairwise coverage by split."""
+    """Report identifier appearance and increments over the current graph."""
     sources = {name: set(values) for name, values in source_genes.items()}
-    baseline = set(baseline_genes)
+    comparison_graph = set(comparison_graph_genes)
     names = sorted(sources)
     result: dict[str, object] = {}
     for split, values in split_genes.items():
         axis = set(values)
         local = {name: sources[name] & axis for name in names}
-        local_baseline = baseline & axis
+        local_comparison = comparison_graph & axis
         union = set().union(*local.values()) if local else set()
         summaries = {}
         for name in names:
@@ -1138,9 +1205,11 @@ def source_coverage_summary(
             )
             summaries[name] = {
                 "identifier_appearance": _coverage_record(local[name]),
-                "raw_increment": _coverage_record(local[name] - local_baseline),
-                "exclusive_increment": _coverage_record(
-                    local[name] - local_baseline - others
+                "current_graph_increment": _coverage_record(
+                    local[name] - local_comparison
+                ),
+                "exclusive_current_graph_increment": _coverage_record(
+                    local[name] - local_comparison - others
                 ),
             }
         overlaps = {}
@@ -1155,7 +1224,112 @@ def source_coverage_summary(
         result[split] = {
             "denominator": len(axis),
             "sources": summaries,
-            "union_increment": _coverage_record(union - local_baseline),
+            "identifier_appearance_union": _coverage_record(union),
+            "current_graph_increment_union": _coverage_record(
+                union - local_comparison
+            ),
             "pairwise_gene_overlap": overlaps,
         }
-    return {"schema_version": 1, "splits": result}
+    return {"schema_version": 2, "splits": result}
+
+
+def _assertion_stratum(assertion: AssertionOccurrence) -> str:
+    if assertion.source_id == "goa_human":
+        qualifier = "negated" if assertion.negated else "positive"
+        return f"{assertion.relation_class}:{qualifier}"
+    return assertion.relation_class
+
+
+def complete_assertion_coverage_summary(
+    assertions: Sequence[AssertionOccurrence],
+    split_genes: Mapping[str, Iterable[str]],
+) -> dict[str, object]:
+    """Stratify complete witnessed claims by relation class and split."""
+    complete = [
+        assertion
+        for assertion in assertions
+        if assertion.mapping_status == "unique"
+    ]
+    strata = sorted({_assertion_stratum(assertion) for assertion in complete})
+    result: dict[str, object] = {}
+    for split, split_values in split_genes.items():
+        axis = set(split_values)
+        split_strata: dict[str, object] = {}
+        for stratum in strata:
+            selected = [
+                assertion
+                for assertion in complete
+                if _assertion_stratum(assertion) == stratum
+                and any(
+                    participant.hgnc_id in axis
+                    for participant in assertion.participants
+                )
+            ]
+            source_names = sorted({item.source_id for item in selected})
+            source_claims = {
+                source: {
+                    item.claim_fingerprint
+                    for item in selected
+                    if item.source_id == source
+                }
+                for source in source_names
+            }
+            source_identifiers = {
+                source: {
+                    participant.hgnc_id
+                    for item in selected
+                    if item.source_id == source
+                    for participant in item.participants
+                    if participant.hgnc_id in axis
+                    and participant.hgnc_id is not None
+                }
+                for source in source_names
+            }
+            overlaps: dict[str, object] = {}
+            for left_index, left in enumerate(source_names):
+                for right in source_names[left_index + 1 :]:
+                    shared = source_claims[left] & source_claims[right]
+                    either = source_claims[left] | source_claims[right]
+                    overlaps[f"{left}|{right}"] = {
+                        "shared_complete_claim_count": len(shared),
+                        "claim_jaccard": len(shared) / len(either) if either else 0.0,
+                    }
+            split_strata[stratum] = {
+                "complete_occurrence_count": len(selected),
+                "complete_claim_count": len(
+                    {item.claim_fingerprint for item in selected}
+                ),
+                "identifier_appearance_union": _coverage_record(
+                    participant.hgnc_id
+                    for item in selected
+                    for participant in item.participants
+                    if participant.hgnc_id in axis
+                    and participant.hgnc_id is not None
+                ),
+                "sources": {
+                    source: {
+                        "complete_occurrence_count": sum(
+                            item.source_id == source for item in selected
+                        ),
+                        "complete_claim_count": len(source_claims[source]),
+                        "identifier_appearance": _coverage_record(
+                            source_identifiers[source]
+                        ),
+                    }
+                    for source in source_names
+                },
+                "pairwise_complete_claim_overlap": overlaps,
+            }
+        result[split] = {
+            "denominator": len(axis),
+            "relation_strata": split_strata,
+        }
+    return {
+        "schema_version": 1,
+        "complete_definition": (
+            "Every assertion participant has exactly one resolved HGNC identity; "
+            "split membership requires at least one participant in that split."
+        ),
+        "goa_negation_separated": True,
+        "splits": result,
+    }

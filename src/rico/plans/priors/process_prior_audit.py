@@ -42,6 +42,9 @@ def local_source_inputs() -> dict[str, StageInputDraft]:
     )
     paths = {
         "source_manifest": f"{EXPERIMENT_ROOT}/sources.json",
+        "current_comparison_graph_provenance": (
+            "configs/inputs/control_comparison_mil.json"
+        ),
         "gocam_archive": f"{mechanism}/pathway_like_go_cams.ttl.tar.gz",
         "eclip_archive": f"{mechanism}/eclip_sources.tar.gz",
         "gocam_witnesses": f"{mechanism}/gocam_witnesses.jsonl.gz",
@@ -93,7 +96,7 @@ def declare_process_prior_audit_experiment(
     required = {
         "catalog",
         "partitions",
-        "baseline_graph",
+        "current_comparison_graph",
         "complex_portal",
         "depmap_relation",
     }
@@ -160,7 +163,12 @@ def declare_process_prior_audit_experiment(
             "source_manifest": local["source_manifest"],
             "assertions": semantics.outputs["assertions"],
             "partitions": model_inputs["partitions"],
-            "baseline_graph": model_inputs["baseline_graph"],
+            "current_comparison_graph": model_inputs[
+                "current_comparison_graph"
+            ],
+            "current_comparison_graph_provenance": local[
+                "current_comparison_graph_provenance"
+            ],
             "catalog": model_inputs["catalog"],
         },
         outputs={

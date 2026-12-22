@@ -22,16 +22,18 @@ from rico.priors.process_prior_audit import (
     MappingRecord,
     SourceFileExpectation,
     SourceVerification,
-    baseline_process_coverage,
     build_assertion,
     canonical_json_bytes,
+    complete_assertion_coverage_summary,
     contradiction_groups,
+    current_comparison_graph_coverage,
     read_complex_portal_assertions,
     read_depmap_assertions,
     read_eclip_assertions,
     read_epifactors_assertions,
     read_goa_assertions,
     read_gocam_assertions,
+    sha256_file,
     source_coverage_summary,
     verify_source_files,
 )
@@ -156,7 +158,7 @@ def _collect_assertions(
     sources: Mapping[str, FileSource],
     catalog: GeneCatalog,
     eligible_hgnc_ids: set[str],
-) -> tuple[AssertionOccurrence, ...]:
+) -> tuple[tuple[AssertionOccurrence, ...], tuple[MappingRecord, ...]]:
     expected = _expected_by_input(sources["source_manifest"])
     resolver = IdentifierResolver(catalog)
     result: list[AssertionOccurrence] = []
@@ -166,6 +168,7 @@ def _collect_assertions(
                 sources["gocam_witnesses"],
                 source_release=expected["gocam_witnesses"].source_release,
                 source_sha256=expected["gocam_witnesses"].expected_sha256,
+                raw_source_sha256=expected["gocam_archive"].expected_sha256,
             ),
             _gocam_translation(sources["historical_mechanism_graph"]),
         )
@@ -175,6 +178,7 @@ def _collect_assertions(
             sources["eclip_witnesses"],
             source_release=expected["eclip_witnesses"].source_release,
             source_sha256=expected["eclip_witnesses"].expected_sha256,
+            raw_source_sha256=expected["eclip_archive"].expected_sha256,
         )
     )
     result.extend(
@@ -213,8 +217,14 @@ def _collect_assertions(
             source_sha256=expected["depmap_relation"].expected_sha256,
         )
     )
+    direct_records = _mapping_records(result, catalog)
+    records = {item.mapping_id: item for item in resolver.records}
+    for record in direct_records:
+        records.setdefault(record.mapping_id, record)
+    scoped = _scope_mapping_records(tuple(records.values()), eligible_hgnc_ids)
     restricted = _restrict_to_catalog(result, catalog)
-    return tuple(sorted(restricted, key=lambda item: item.occurrence_id))
+    assertions = tuple(sorted(restricted, key=lambda item: item.occurrence_id))
+    return assertions, scoped
 
 
 def _restrict_to_catalog(
@@ -257,15 +267,25 @@ def _restrict_to_catalog(
 def _mapping_records(
     assertions: Sequence[AssertionOccurrence], catalog: GeneCatalog
 ) -> tuple[MappingRecord, ...]:
+    """Record direct compiled endpoints before catalog/partition restriction."""
     known = {gene.hgnc_id for gene in catalog.genes}
     records: dict[str, MappingRecord] = {}
     for assertion in assertions:
         for participant in assertion.participants:
             hgnc_id = participant.hgnc_id
-            if hgnc_id is not None and hgnc_id not in known:
-                raise ValueError(f"Mapping lies outside catalog: {hgnc_id}")
-            unique = hgnc_id is not None
             direct = participant.raw_identifier == hgnc_id
+            if hgnc_id is None:
+                status = "unmapped"
+                route = "none"
+                reason = "historical compiled witness has no resolved HGNC endpoint"
+            elif hgnc_id not in known:
+                status = "rejected"
+                route = "none"
+                reason = "compiled HGNC endpoint is outside the pinned gene catalog"
+            else:
+                status = "unique"
+                route = "hgnc_id" if direct else "reviewed_override"
+                reason = "historical compiled endpoint has one pinned catalog identity"
             record = MappingRecord(
                 mapping_id=participant.mapping_id,
                 source_id=assertion.source_id,
@@ -276,20 +296,65 @@ def _mapping_records(
                 declared_namespace="hgnc" if direct else "source_declared",
                 normalized_identifier=participant.raw_identifier.strip(),
                 candidate_hgnc_ids=(hgnc_id,) if hgnc_id else (),
-                status="unique" if unique else "unmapped",
-                resolution_route=(
-                    "hgnc_id" if direct else "reviewed_override" if unique else "none"
-                ),
-                reason=(
-                    "source parser resolved one reviewed catalog identity"
-                    if unique
-                    else "source parser produced no unique catalog identity"
-                ),
+                status=status,
+                resolution_route=route,
+                reason=reason,
             )
             previous = records.setdefault(record.mapping_id, record)
             if previous != record:
                 raise ValueError(f"Inconsistent mapping identifier: {record.mapping_id}")
     return tuple(records[key] for key in sorted(records))
+
+
+def _scope_mapping_records(
+    records: Sequence[MappingRecord],
+    eligible_hgnc_ids: set[str],
+) -> tuple[MappingRecord, ...]:
+    scoped = []
+    for record in records:
+        if (
+            record.status == "unique"
+            and record.candidate_hgnc_ids[0] not in eligible_hgnc_ids
+        ):
+            record = record.model_copy(
+                update={
+                    "status": "outside_partition",
+                    "reason": (
+                        "unique pinned-catalog identity is outside the audited "
+                        "perturbation partition"
+                    ),
+                }
+            )
+        scoped.append(record)
+    return tuple(sorted(scoped, key=lambda item: item.mapping_id))
+
+
+def _mapping_row_counters(
+    records: Sequence[MappingRecord],
+    assertions: Sequence[AssertionOccurrence],
+) -> dict[str, dict[str, int]]:
+    sources = sorted(
+        {item.source_id for item in records}
+        | {item.source_id for item in assertions}
+    )
+    return {
+        source: {
+            "inspected_row_count": len(
+                {
+                    item.witness_id
+                    for item in records
+                    if item.source_id == source
+                }
+            ),
+            "inspected_endpoint_count": sum(
+                item.source_id == source for item in records
+            ),
+            "asserted_occurrence_count": sum(
+                item.source_id == source for item in assertions
+            ),
+        }
+        for source in sources
+    }
 
 
 def _partition_hgnc_axis(
@@ -342,6 +407,7 @@ def recover_prior_sources(context: StageContext[BuildConfig]) -> None:
 def audit_source_identifiers(context: StageContext[BuildConfig]) -> None:
     """Resolve every asserted endpoint and retain each mapping decision."""
     required = {
+        "gocam_archive", "eclip_archive", "gencode_v29",
         "gocam_witnesses", "eclip_witnesses", "historical_mechanism_graph",
         "goa_human", "epifactors_main_csv", "epifactors_complexes_csv",
         "epifactors_histones_csv", "epifactors_lncrnas_csv",
@@ -352,24 +418,32 @@ def audit_source_identifiers(context: StageContext[BuildConfig]) -> None:
     eligible_hgnc_ids = _partition_hgnc_ids(
         context.input_file("partitions"), catalog
     )
-    assertions = _collect_assertions(
+    assertions, records = _collect_assertions(
         _sources(context), catalog, eligible_hgnc_ids
     )
-    records = _mapping_records(assertions, catalog)
     _write_json(
         context.outputs["audit"],
         {
-            "schema_version": 1,
+            "schema_version": 2,
             "mapping_count": len(records),
             "unique_hgnc_count": len({
                 item.candidate_hgnc_ids[0]
-                for item in records if item.status == "unique"
+                for item in records
+                if item.status in {"unique", "outside_partition"}
             }),
             "by_source": dict(sorted(Counter(item.source_id for item in records).items())),
             "by_status": dict(sorted(Counter(item.status for item in records).items())),
             "by_resolution_route": dict(sorted(
                 Counter(item.resolution_route for item in records).items()
             )),
+            "row_counters_by_source": _mapping_row_counters(
+                records, assertions
+            ),
+            "ledger_definition": (
+                "Every inspected endpoint is retained before assertion filtering; "
+                "outside-partition and rejected records are not reconstructed from "
+                "surviving participants."
+            ),
         },
     )
     _write_jsonl(context.outputs["records"], records)
@@ -403,6 +477,14 @@ def audit_assertion_semantics(context: StageContext[BuildConfig]) -> None:
         "by_mapping_status": dict(sorted(
             Counter(item.mapping_status for item in assertions).items()
         )),
+        "by_evidence_layer": dict(sorted(
+            Counter(item.witness.evidence_layer for item in assertions).items()
+        )),
+        "historical_compiled_witness_policy": (
+            "GO-CAM and eCLIP assertions are audited historical compiled "
+            "witnesses linked to separately verified raw payloads; this run "
+            "does not freshly re-derive either source."
+        ),
     }
     _write_jsonl(context.outputs["assertions"], assertions)
     _write_json(context.outputs["summary"], summary)
@@ -452,11 +534,11 @@ def _source_genes(
 
 
 def _coverage_rows(
-    baseline: Mapping[str, Any],
+    current_graph: Mapping[str, Any],
     candidates: Mapping[str, Any],
 ) -> list[str]:
     rows = ["scope\tsplit\tsource\tmetric\tcount\tdenominator"]
-    for split, record in baseline["splits"].items():
+    for split, record in current_graph["splits"].items():
         for metric in (
             "direct_any",
             "direct_fit_supported",
@@ -464,52 +546,62 @@ def _coverage_rows(
             "strict_self_excluded_fit_peer_support",
         ):
             rows.append(
-                f"baseline\t{split}\tcurrent_process_graph\t{metric}\t"
+                f"current_graph\t{split}\tcurrent_comparison_graph\t{metric}\t"
                 f"{record[metric]['count']}\t{record['denominator']}"
             )
     for split, record in candidates["splits"].items():
         for source, values in record["sources"].items():
             for metric in (
                 "identifier_appearance",
-                "raw_increment",
-                "exclusive_increment",
+                "current_graph_increment",
+                "exclusive_current_graph_increment",
             ):
                 rows.append(
                     f"candidate\t{split}\t{source}\t{metric}\t"
                     f"{values[metric]['count']}\t{record['denominator']}"
                 )
-        rows.append(
-            f"candidate\t{split}\tall_candidates\tunion_increment\t"
-            f"{record['union_increment']['count']}\t{record['denominator']}"
-        )
+        for metric in (
+            "identifier_appearance_union",
+            "current_graph_increment_union",
+        ):
+            rows.append(
+                f"candidate\t{split}\tall_candidates\t{metric}\t"
+                f"{record[metric]['count']}\t{record['denominator']}"
+            )
     return rows
 
 
 @build(config=BuildConfig)
 def audit_process_coverage(context: StageContext[BuildConfig]) -> None:
-    """Measure baseline, source, marginal, and strict FIT-supported coverage."""
+    """Compare candidate priors with the pinned current comparison graph."""
     manifest = _load_json(context.input_file("source_manifest"))
     assertions = _read_assertions(context.input_file("assertions"))
     partitions = PerturbationSplitOrder.model_validate_json(
         context.input_file("partitions").read_bytes()
     )
-    graph = _npz(context.input_file("baseline_graph"))
+    graph_input = context.input_file("current_comparison_graph")
+    graph = _npz(graph_input)
+    graph_provenance = _load_json(
+        context.input_file("current_comparison_graph_provenance")
+    )["process"]
     catalog = load_gene_catalog(context.input_file("catalog"))
     sizes, axis = _partition_axis(graph, catalog, partitions)
-    baseline = cast(dict[str, Any], baseline_process_coverage(graph, sizes))
+    current_graph = cast(
+        dict[str, Any], current_comparison_graph_coverage(graph, sizes)
+    )
     observed = {
-        name: baseline["splits"][name]["direct_any"]["count"]
+        name: current_graph["splits"][name]["direct_any"]["count"]
         for name in sizes
     }
     if observed != manifest["expected_current_direct_any"]:
         raise ValueError(
-            f"Current baseline direct-any counts drifted: {observed} != "
+            f"Current comparison graph direct-any counts drifted: {observed} != "
             f"{manifest['expected_current_direct_any']}"
         )
     source_genes, complete = _source_genes(assertions)
-    baseline_genes = {
+    current_graph_genes = {
         hgnc_id
-        for record in baseline["splits"].values()
+        for record in current_graph["splits"].values()
         for hgnc_id in record["direct_any"]["hgnc_ids"]
     }
     boundaries = np.cumsum([0, *sizes.values()]).tolist()
@@ -519,42 +611,141 @@ def audit_process_coverage(context: StageContext[BuildConfig]) -> None:
     }
     candidates = cast(
         dict[str, Any],
-        source_coverage_summary(source_genes, baseline_genes, split_genes),
+        source_coverage_summary(source_genes, current_graph_genes, split_genes),
+    )
+    relation_coverage = complete_assertion_coverage_summary(
+        assertions, split_genes
     )
     coverage = {
-        "schema_version": 1,
-        "baseline": baseline,
-        "documented_direct_any": manifest["documented_baseline_direct_any"],
-        "current_direct_any": observed,
+        "schema_version": 2,
+        "current_comparison_graph": {
+            "sha256": sha256_file(graph_input),
+            "resolved_run": graph_provenance["run"],
+            "storage_provenance": graph_provenance,
+            "coverage": current_graph,
+            "direct_any": observed,
+        },
+        "historical_documented_comparator": {
+            "direct_any": manifest["historical_documented_comparator_direct_any"],
+            "role": (
+                "Historical 1,404/77/243 report only; not the graph audited "
+                "for candidate increments."
+            ),
+        },
         "source_coverage": candidates,
         "complete_assertions_by_source": dict(sorted(complete.items())),
+        "relation_class_complete_assertion_coverage": relation_coverage,
     }
     _write_json(context.outputs["coverage"], coverage)
     context.outputs["table"].write_text(
-        "\n".join(_coverage_rows(baseline, candidates)) + "\n"
+        "\n".join(_coverage_rows(current_graph, candidates)) + "\n"
     )
 
 
+_HISTORICAL_DECISIONS: dict[str, dict[str, str]] = {
+    "go_cam": {
+        "historical_disposition": "terminal mechanism route removed; source retained",
+        "experiment": "September mechanism experiment and fresh 224-update comparison",
+        "observed_result": (
+            "Real-minus-shuffled HOLD was -0.000050 in the original comparison; "
+            "the paired interval included zero, and saved-checkpoint GO-CAM removal "
+            "changed HOLD prediction RMS by 1.32e-7."
+        ),
+        "scope_limit": (
+            "One activity-to-expression implementation on historical development "
+            "splits; not an independently matched GO-CAM source ablation."
+        ),
+        "conclusion": "revisit only as a separate typed channel in an isolated ablation",
+    },
+    "encode_eclip_k562": {
+        "historical_disposition": "direct terminal channel removed; raw source retained",
+        "experiment": "saved-checkpoint channel audit after 28 updates",
+        "observed_result": (
+            "Removing direct eCLIP terminal activity raised HOLD by 0.000132; "
+            "the isolated channel also trailed its shuffled control."
+        ),
+        "scope_limit": (
+            "Saved-checkpoint diagnostic of one terminal mapping, not a retrained "
+            "source-level ablation."
+        ),
+        "conclusion": "binding evidence was not rejected; revisit representation only",
+    },
+    "goa_human": {
+        "historical_disposition": "current annotation compiler retains GO annotations",
+        "experiment": "October direct GO removal and September modern GO addition",
+        "observed_result": (
+            "One-seed removal was +0.001054 TUNE and -0.000511 HOLD with intervals "
+            "spanning zero; a separate three-seed addition improved mean HOLD by "
+            "0.001251978."
+        ),
+        "scope_limit": (
+            "HOLD-guided development across different architectures and estimands; "
+            "not independent validation."
+        ),
+        "conclusion": "retain current annotation use; test new integration separately",
+    },
+    "complex_portal": {
+        "historical_disposition": "retained after PPI deduplication",
+        "experiment": "MANTRA v1604 import and later PPI112 deduplication",
+        "observed_result": "174 perturbation rows and 59 within-2,057 pairs were covered.",
+        "scope_limit": "Coverage and parser history, not a predictive source ablation.",
+        "conclusion": "retain n-ary source truth; pair flattening is representational",
+    },
+    "epifactors": {
+        "historical_disposition": "acquired and used only within a bundled consumer",
+        "experiment": "MANTRA v870 acquisition and v871 bundled-source comparison",
+        "observed_result": (
+            "Bundled HOLD was 0.609574 versus 0.612757 for the graph comparison "
+            "(-0.003183) despite full query/module coverage."
+        ),
+        "scope_limit": "Bundled conditioning result; not EpiFactors-specific ablation.",
+        "conclusion": "no independent rejection; isolate before any integration",
+    },
+    "depmap": {
+        "historical_disposition": "retained as a distinct functional prior",
+        "experiment": "DepMap 24Q4 raw and derived source receipts",
+        "observed_result": "Pinned derived coessentiality relation remains recoverable.",
+        "scope_limit": "Association evidence is not a causal regulatory mechanism.",
+        "conclusion": "retain separately; never coerce association polarity to causal sign",
+    },
+    "gencode": {
+        "historical_disposition": "retained as supporting eCLIP derivation lineage",
+        "experiment": "historical eCLIP overlap compiler",
+        "observed_result": "GENCODE v29 was required by the historical overlap derivation.",
+        "scope_limit": "Annotation support, not independent biological evidence.",
+        "conclusion": "retain verified lineage; no fresh re-derivation in this audit",
+    },
+    "historical_mechanism_graph": {
+        "historical_disposition": "retained as historical translation lineage",
+        "experiment": "September compiled mechanism graph",
+        "observed_result": "Provides reviewed GO-CAM activity-to-HGNC translation.",
+        "scope_limit": "Derived translation artifact, not an independent source.",
+        "conclusion": "retain only as linkage for historical compiled witnesses",
+    },
+}
+
+
+_VERIFIED_DECISIONS = {
+    "complex_portal": "retain_existing_source",
+    "depmap": "retain_separate_functional_prior",
+    "gencode": "retain_as_supporting_lineage",
+    "goa_human": "retain_existing_annotation_source",
+    "historical_mechanism_graph": "retain_as_supporting_lineage",
+}
+
+
 def _decision(source: str, verified: bool) -> dict[str, str]:
-    if not verified:
-        return {"source": source, "decision": "blocked", "basis": "source unavailable"}
-    if source == "depmap":
-        return {
-            "source": source,
-            "decision": "retain_separate_functional_prior",
-            "basis": "coessentiality is association evidence, not a regulatory edge",
-        }
-    if source in {"historical_mechanism_graph", "gencode"}:
-        return {
-            "source": source,
-            "decision": "retain_as_supporting_lineage",
-            "basis": "mapping or annotation support rather than independent evidence",
-        }
-    return {
+    record = {
         "source": source,
-        "decision": "revisit_in_isolated_ablation",
-        "basis": "verified evidence with measurable coverage; prediction is untested",
+        **_HISTORICAL_DECISIONS[source],
     }
+    record["decision"] = (
+        _VERIFIED_DECISIONS.get(source, "revisit_in_isolated_ablation")
+        if verified
+        else "source_not_recovered"
+    )
+    record["availability"] = "verified" if verified else "unavailable_or_mismatched"
+    return record
 
 
 @diagnostic(config=DiagnosticConfig)
@@ -569,7 +760,7 @@ def review_and_publish_audit(context: StageContext[DiagnosticConfig]) -> None:
         source = item["source_id"]
         verified[source] = verified.get(source, True) and item["status"] == "verified"
     decisions = {
-        "schema_version": 1,
+        "schema_version": 2,
         "decisions": [
             _decision(source, verified[source]) for source in sorted(verified)
         ],
@@ -581,7 +772,9 @@ def review_and_publish_audit(context: StageContext[DiagnosticConfig]) -> None:
     lines = [
         "# Process-prior source audit", "",
         "This audit verifies historical bytes, preserves occurrence-level claims, "
-        "and measures coverage without changing the production process graph.", "",
+        "and measures coverage without changing the production process graph. "
+        "GO-CAM and eCLIP are historical compiled witnesses linked to verified raw "
+        "payloads, not fresh raw re-derivations.", "",
         "## Source integrity", "", "| Status | Files |", "|---|---:|",
     ]
     for status, count in sorted(inventory["status_counts"].items()):
@@ -594,22 +787,47 @@ def review_and_publish_audit(context: StageContext[DiagnosticConfig]) -> None:
         f"- Unique claims: {assertions['unique_claim_count']:,}",
         f"- Cross-source claims: {assertions['cross_source_claim_count']:,}",
         f"- Contradiction groups: {assertions['contradiction_group_count']:,}", "",
-        "## Baseline coverage", "",
-        "The historical 1,404/77/243 figures are direct-any activity, not "
-        "FIT-supported coverage. This audit keeps those concepts separate.",
-        f"The pinned current artifact is {coverage['current_direct_any']['fit']}/"
-        f"{coverage['current_direct_any']['tune']}/"
-        f"{coverage['current_direct_any']['hold']}; the one-gene FIT drift is retained "
-        "as an audit finding.", "",
+        "## Current comparison graph coverage", "",
+        "The historical 1,404/77/243 figures are a documented comparator only, "
+        "not the graph used to calculate candidate increments.",
+        f"The pinned current comparison graph is "
+        f"{coverage['current_comparison_graph']['direct_any']['fit']}/"
+        f"{coverage['current_comparison_graph']['direct_any']['tune']}/"
+        f"{coverage['current_comparison_graph']['direct_any']['hold']}; "
+        f"SHA-256 {coverage['current_comparison_graph']['sha256']}.",
+        "Resolved-run provenance: "
+        f"`{json.dumps(coverage['current_comparison_graph']['resolved_run'], sort_keys=True)}`",
+        "Storage provenance: "
+        f"`{json.dumps(coverage['current_comparison_graph']['storage_provenance'], sort_keys=True)}`",
+        "",
         "| Split | Direct any | FIT-supported | Fallback only | Strict peers |",
         "|---|---:|---:|---:|---:|",
     ])
-    for split, record in coverage["baseline"]["splits"].items():
+    for split, record in coverage["current_comparison_graph"]["coverage"]["splits"].items():
         lines.append(
             f"| {split} | {record['direct_any']['count']} | "
             f"{record['direct_fit_supported']['count']} | "
             f"{record['direct_fallback_only']['count']} | "
             f"{record['strict_self_excluded_fit_peer_support']['count']} |"
+        )
+    strict_definition = coverage["current_comparison_graph"]["coverage"][
+        "strict_peer_definition"
+    ]["definition"]
+    lines.extend([
+        "",
+        f"Strict peers: {strict_definition}",
+        "",
+        "## Historical decision record",
+        "",
+        "| Source | Historical disposition | Experiment | Observed result | "
+        "Scope limit | Conclusion |",
+        "|---|---|---|---|---|---|",
+    ])
+    for decision in decisions["decisions"]:
+        lines.append(
+            f"| {decision['source']} | {decision['historical_disposition']} | "
+            f"{decision['experiment']} | {decision['observed_result']} | "
+            f"{decision['scope_limit']} | {decision['conclusion']} |"
         )
     lines.extend([
         "", "## Interpretation", "",

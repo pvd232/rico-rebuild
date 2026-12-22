@@ -32,7 +32,7 @@ def _model_inputs():
         for name in (
             "catalog",
             "partitions",
-            "baseline_graph",
+            "current_comparison_graph",
             "complex_portal",
             "depmap_relation",
         )
@@ -69,7 +69,7 @@ def test_plan_is_five_isolated_audit_stages_with_one_terminal_diagnostic() -> No
 def test_plan_rejects_missing_or_extra_model_inputs() -> None:
     """Prevent accidental substitution of the reviewed model surfaces."""
     missing = _model_inputs()
-    del missing["baseline_graph"]
+    del missing["current_comparison_graph"]
     with pytest.raises(ValueError, match="model inputs differ"):
         declare_process_prior_audit_experiment(missing)
 

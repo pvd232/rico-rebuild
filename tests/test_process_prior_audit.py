@@ -25,10 +25,11 @@ from rico.priors.process_prior_audit import (
     IdentifierResolver,
     MappingRecord,
     SourceFileExpectation,
-    baseline_process_coverage,
     build_assertion,
     canonical_json_bytes,
+    complete_assertion_coverage_summary,
     contradiction_groups,
+    current_comparison_graph_coverage,
     read_complex_portal_assertions,
     read_depmap_assertions,
     read_eclip_assertions,
@@ -304,7 +305,7 @@ def test_nary_complex_membership_is_not_flattened() -> None:
     assert len(assertion.participants) == 3
 
 
-def test_baseline_coverage_separates_supported_and_fallback() -> None:
+def test_current_comparison_coverage_separates_supported_and_fallback() -> None:
     """Distinguish direct activity from compiler grouping and strict FIT peers."""
     graph = {
         "hgnc_ids": np.asarray([f"HGNC:{i}" for i in range(1, 7)]),
@@ -314,7 +315,7 @@ def test_baseline_coverage_separates_supported_and_fallback() -> None:
         "process_group": np.asarray([0, -1]),
     }
 
-    coverage = baseline_process_coverage(
+    coverage = current_comparison_graph_coverage(
         graph,
         {"fit": 4, "tune": 1, "hold": 1},
         minimum_fit_peers=3,
@@ -329,6 +330,9 @@ def test_baseline_coverage_separates_supported_and_fallback() -> None:
     assert _dict(tune["direct_fit_supported"])["hgnc_ids"] == ["HGNC:5"]
     assert _dict(hold["direct_fallback_only"])["hgnc_ids"] == ["HGNC:6"]
     assert _dict(hold["strict_self_excluded_fit_peer_support"])["count"] == 0
+    definition = _dict(coverage["strict_peer_definition"])
+    assert definition["query_self_excluded"] is True
+    assert definition["minimum_distinct_fit_peers"] == 3
 
 
 def test_source_increment_and_overlap_arithmetic_does_not_double_count() -> None:
@@ -344,10 +348,15 @@ def test_source_increment_and_overlap_arithmetic_does_not_double_count() -> None
     s2 = _dict(sources["s2"])
     overlap = _dict(_dict(fit["pairwise_gene_overlap"])["s1|s2"])
 
-    assert _dict(s1["raw_increment"])["count"] == 2
-    assert _dict(s1["exclusive_increment"])["hgnc_ids"] == ["HGNC:2"]
-    assert _dict(s2["exclusive_increment"])["hgnc_ids"] == ["HGNC:4"]
-    assert _dict(fit["union_increment"])["count"] == 3
+    assert _dict(s1["current_graph_increment"])["count"] == 2
+    assert _dict(s1["exclusive_current_graph_increment"])["hgnc_ids"] == [
+        "HGNC:2"
+    ]
+    assert _dict(s2["exclusive_current_graph_increment"])["hgnc_ids"] == [
+        "HGNC:4"
+    ]
+    assert _dict(fit["identifier_appearance_union"])["count"] == 3
+    assert _dict(fit["current_graph_increment_union"])["count"] == 3
     assert _dict(overlap["intersection"])["hgnc_ids"] == ["HGNC:3"]
     assert overlap["jaccard"] == 1 / 3
 
@@ -385,10 +394,16 @@ def test_historical_jsonl_parsers_keep_sign_discipline(
         )
 
     eclip = read_eclip_assertions(
-        eclip_path, source_release="2026", source_sha256="a" * 64
+        eclip_path,
+        source_release="2026",
+        source_sha256="a" * 64,
+        raw_source_sha256="c" * 64,
     )
     gocam = read_gocam_assertions(
-        gocam_path, source_release="2026", source_sha256="b" * 64
+        gocam_path,
+        source_release="2026",
+        source_sha256="b" * 64,
+        raw_source_sha256="d" * 64,
     )
 
     assert eclip[0].relation_class == "genomic_binding"
@@ -397,6 +412,10 @@ def test_historical_jsonl_parsers_keep_sign_discipline(
     assert gocam[0].relation_class == "molecular_activity"
     assert gocam[0].causal_sign == "inhibition"
     assert gocam[0].mapping_status == "unmapped"
+    assert eclip[0].witness.evidence_layer == "historical_compiled_witness"
+    assert eclip[0].witness.raw_source_input == "eclip_archive"
+    assert eclip[0].witness.raw_payload_verified is True
+    assert gocam[0].witness.raw_source_input == "gocam_archive"
 
 
 def test_goa_preserves_not_qualifier_and_evidence(tmp_path: Path) -> None:
@@ -575,3 +594,95 @@ def test_canonical_serialization_is_order_independent_for_mappings() -> None:
     right = {"a": {"c": 3, "d": 4}, "b": [2, 1]}
 
     assert canonical_json_bytes(left) == canonical_json_bytes(right)
+
+
+def test_mapping_ledger_keeps_all_inspected_statuses_and_row_counters() -> None:
+    """Do not reconstruct the ledger only from surviving assertion participants."""
+    resolver = IdentifierResolver(
+        _catalog(),
+        uniprot_to_hgnc={"AMB": {"HGNC:1", "HGNC:2"}},
+    )
+    unique = _resolve(resolver, "unique", "A", "symbol")
+    _resolve(resolver, "ambiguous", "AMB", "uniprot")
+    _resolve(resolver, "unmapped", "missing", "symbol")
+    resolver.resolve(
+        mapping_id="rejected",
+        source_id="source",
+        source_release="v1",
+        witness_id="row:2",
+        endpoint_role="gene",
+        raw_identifier=" ",
+        declared_namespace="symbol",
+    )
+
+    scoped = audit_stages._scope_mapping_records(
+        resolver.records, {"HGNC:2"}
+    )
+    statuses = {item.mapping_id: item.status for item in scoped}
+
+    assert unique.status == "unique"
+    assert statuses == {
+        "ambiguous": "ambiguous",
+        "rejected": "rejected",
+        "unique": "outside_partition",
+        "unmapped": "unmapped",
+    }
+    counters = audit_stages._mapping_row_counters(scoped, ())
+    assert counters["source"] == {
+        "inspected_row_count": 2,
+        "inspected_endpoint_count": 4,
+        "asserted_occurrence_count": 0,
+    }
+
+
+def test_complete_assertion_coverage_separates_negated_goa() -> None:
+    """Keep negative GOA annotations out of the positive relation stratum."""
+    assertions = tuple(
+        build_assertion(
+            source_id="goa_human",
+            source_release="v1",
+            witness=_witness(f"gaf:{index}", f"row:{index}".encode()),
+            relation_class="annotation_membership",
+            participants=(
+                AssertionParticipant(
+                    role="annotated_gene",
+                    raw_identifier="A",
+                    mapping_id=f"goa:{index}",
+                    hgnc_id="HGNC:1",
+                ),
+            ),
+            container_id=f"GO:{index}",
+            direction="not_applicable",
+            causal_sign="not_applicable",
+            negated=negated,
+        )
+        for index, negated in enumerate((False, True), 1)
+    )
+
+    summary = complete_assertion_coverage_summary(
+        assertions, {"fit": {"HGNC:1"}}
+    )
+    strata = _dict(_dict(_dict(summary["splits"])["fit"])["relation_strata"])
+
+    assert _dict(strata["annotation_membership:positive"])[
+        "complete_occurrence_count"
+    ] == 1
+    assert _dict(strata["annotation_membership:negated"])[
+        "complete_occurrence_count"
+    ] == 1
+    assert summary["goa_negation_separated"] is True
+
+
+def test_decision_ledger_persists_historical_evidence_fields() -> None:
+    """Carry PLAN evidence and limitations into each source decision."""
+    decision = audit_stages._decision("encode_eclip_k562", True)
+
+    assert decision["decision"] == "revisit_in_isolated_ablation"
+    assert decision["historical_disposition"]
+    assert decision["experiment"]
+    assert "0.000132" in decision["observed_result"]
+    assert "not a retrained" in decision["scope_limit"]
+    assert "not rejected" in decision["conclusion"]
+
+    depmap = audit_stages._decision("depmap", True)
+    assert depmap["decision"] == "retain_separate_functional_prior"
