@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 d=experiments/gnn_neighborhood_verified
-j=inputs/gnn_retrieval
+j=inputs/gnn_uncapped
 read -r vm id zone < <(.venv/bin/python - "$j/worker.json" <<'PY'
 import sys,json
 w=json.load(open(sys.argv[1]))
@@ -29,4 +29,4 @@ wait "$watcher"
 grep -qx 'Training complete' "$j/pilot.log"
 verify_worker
 vp release "$vm" >"$j/release.log" 2>&1
-echo "E complete"
+echo "F complete"

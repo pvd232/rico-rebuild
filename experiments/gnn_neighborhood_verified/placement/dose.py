@@ -11,7 +11,11 @@ from .neighbors import block
 
 @torch.no_grad()
 def dose(
-    stats: dict[str, Any], branches: dict[str, Any], grads: dict[str, Any]
+    stats: dict[str, Any],
+    branches: dict[str, Any],
+    grads: dict[str, Any],
+    *,
+    uncapped: bool = False,
 ) -> dict[str, Any]:
     rows = {}
     for name, d in stats.items():
@@ -30,12 +34,15 @@ def dose(
         net = float(torch.stack(parts).sum().sqrt()) if parts else 0.0
         ref = d.get("ref", 0.0)
         gross = sum(norms.values())
-        if net > gross * 1.00001 + 1e-12 or gross > 0.250001 * ref:
+        if net > gross * 1.00001 + 1e-12 or (not uncapped and gross > 0.250001 * ref):
             raise ArithmeticError(name)
         rows[name] = dict(
             reference=ref, net=net, gross=gross, weighted=norms, undefined=ref == 0
         )
     for tag, h in branches.items():
+        if uncapped:
+            h["limiting"] = "fixed"
+            continue
         limits = {
             name: d.get("ref", 0.0) / (4 * (d[tag] + 1e-12))
             for name, d in stats.items()

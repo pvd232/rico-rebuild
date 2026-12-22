@@ -120,7 +120,9 @@ def audit(names: list[str], grads: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def budget(stats: dict[str, Any], tag: str, share: float, step: int) -> dict[str, Any]:
+def budget(
+    stats: dict[str, Any], tag: str, share: float, step: int, *, uncapped: bool = False
+) -> dict[str, Any]:
     import math
 
     limit = share
@@ -140,7 +142,12 @@ def budget(stats: dict[str, Any], tag: str, share: float, step: int) -> dict[str
         seen = True
         if min(a, r) > 1e-12 and d["ref_" + tag] < -0.5:
             conflicts.append(name)
-        limit = min(limit, 0.25 * share * r / (a + 1e-12))
+        if not uncapped:
+            limit = min(limit, 0.25 * share * r / (a + 1e-12))
+    if uncapped:
+        assert tag == "retrieval" and share == 1.0
+        # Fixed scale from E's FIT gradient norms, independent of batch conflicts.
+        limit = 0.01
     if not seen:
         raise RuntimeError("no gradient for " + tag)
     before = limit * min(1.0, max(0.0, (step - 44) / 14))

@@ -2,7 +2,7 @@
 # Collect sealed evidence as soon as each arm finishes. Keep failures visible.
 set -euo pipefail
 umask 077
-job=inputs/gnn_retrieval
+job=inputs/gnn_uncapped
 d=experiments/gnn_neighborhood_verified
 read -r vm id < <(.venv/bin/python - "$job/worker.json" <<'PY'
 import json,sys
@@ -16,7 +16,7 @@ test -S "$sock"
 remote=(ssh -S "$sock" -o ForwardAgent=no -o BatchMode=yes gpu)
 test "$("${remote[@]}" 'hostname -s')" = "$vm"
 test "$("${remote[@]}" 'curl -fsS -H Metadata-Flavor:Google http://metadata.google.internal/computeMetadata/v1/instance/id')" = "$id"
-for arm in E; do
+for arm in F; do
   prefix="fit_$arm/b_123464"
   echo "Waiting for $arm $(date -u)"
   state=$("${remote[@]}" "cd gnn_retrieval || exit 7

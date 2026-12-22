@@ -4,8 +4,8 @@ set -euo pipefail
 umask 077
 arm=$1
 seed=$2
-[[ "$arm" =~ ^[UBCDE]$ && "$seed" =~ ^12346[456]$ ]]
-job=inputs/gnn_retrieval
+[[ "$arm" =~ ^[UBCDEF]$ && "$seed" =~ ^12346[456]$ ]]
+job=inputs/gnn_uncapped
 read -r vm id < <(.venv/bin/python - "$job/worker.json" <<'PY'
 import json,sys
 w=json.load(open(sys.argv[1]))

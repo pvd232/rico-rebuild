@@ -32,7 +32,7 @@ from .trace import trace
 
 out = Path(os.environ["V2_OUT"])
 arm = os.environ["V2_ARM"]
-assert arm in ("U", "B", "C", "D", "E")
+assert arm in ("U", "B", "C", "D", "E", "F")
 record: dict[str, Any] = {}
 target: tuple[Tensor, Tensor, int]
 probes: list[Tensor] = []
@@ -185,7 +185,7 @@ def losses(
         z = post(model, env, hidden)
         terms["post"] = objective(z, rows, target)[0]
         measure("masked_post")
-    if arm == "E":
+    if arm in ("E", "F"):
         terms["retrieval"] = retrieval_ce(model, env, rows, hidden)
         measure("masked_retrieval")
     return terms
@@ -244,7 +244,7 @@ def augment(
         else 0,
     )
     for tag, value in objectives.items():
-        decision = budget(stats, tag, 1 / len(objectives), step)
+        decision = budget(stats, tag, 1 / len(objectives), step, uncapped=arm == "F")
         record["branches"][tag] = decision
         c = decision["weight"]
         record["losses"][tag] = float(value.detach())
@@ -258,9 +258,10 @@ def augment(
             d.get(tag, 0) * decision["weight"]
             for tag, decision in record["branches"].items()
         )
-        assert used <= 0.250001 * d.get("ref", 0), b
+        if arm != "F":
+            assert used <= 0.250001 * d.get("ref", 0), b
     if objectives:
-        record["dose"] = dose(stats, record["branches"], grads)
+        record["dose"] = dose(stats, record["branches"], grads, uncapped=arm == "F")
         if step in (58, 224):
             record["_shadow"] = shadow(base, params, opt)
     record.update(

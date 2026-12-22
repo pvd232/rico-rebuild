@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 d=experiments/gnn_neighborhood_verified
-job=inputs/gnn_retrieval
+job=inputs/gnn_uncapped
 read -r vm id zone < <(.venv/bin/python - "$job/worker.json" <<'PY'
 import json,sys
 w=json.load(open(sys.argv[1]))

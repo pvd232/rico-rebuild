@@ -10,6 +10,16 @@ def lines(d: Path, name: str) -> list[dict[str, Any]]:
     return [json.loads(v) for v in (d / name).read_text().splitlines()]
 
 
+def check_coefficients(arm: str, rows: list[dict[str, Any]]) -> None:
+    for row in rows:
+        if arm == "F" and row["step"] >= 45:
+            branch = row["branches"]["retrieval"]
+            assert branch["weight"] == 0.01 * min(1.0, (row["step"] - 44) / 14)
+            assert branch["limiting"] == "fixed"
+        if any(v["weight"] != v["before"] for v in row["branches"].values()):
+            raise ValueError("coefficient changed")
+
+
 def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
     folder = Path("fit_" + arm) / f"b_{seed}"
     u = Path("fit_U") / f"b_{seed}"
@@ -45,12 +55,14 @@ def check(arm: str, seed: int, epochs: int) -> dict[str, Any]:
         k: sum(bool(x["branches"][k]["conflicts"]) for x in rows[56:70])
         for k in rows[56]["branches"]
     }
-    for row in rows:
-        if any(v["weight"] != v["before"] for v in row["branches"].values()):
-            raise ValueError("coefficient changed")
+    check_coefficients(arm, rows)
     assert all(
         len(r["branches"])
-        == ({"U": 0, "B": 1, "C": 1, "D": 2, "E": 1}[arm] if r["step"] >= 45 else 0)
+        == (
+            {"U": 0, "B": 1, "C": 1, "D": 2, "E": 1, "F": 1}[arm]
+            if r["step"] >= 45
+            else 0
+        )
         for r in rows
     )
     return dict(
