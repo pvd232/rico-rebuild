@@ -38,3 +38,7 @@ VIPER run [01MADYM3C3MHZBBHD54XK749ZC](../gnn_verified_r_123464/runs/adjusted/01
 U completed all 16 epochs. Its [224-row Lean replay](evidence/U-trace.json) checked the fixed batch schedule, branch inactivity and zero hidden retrieval mass. The 180-step continuation then completed from U, changing only step_weight. [The manifest](evidence/U.sha) binds both predictions, training checkpoints and diagnostic arrays. The controller verified every listed SHA-256 after copying the files. B began at 23:08:39 New York time.
 
 The controller runs [certify-pilot.sh](certify-pilot.sh) in seed order. Each new evidence file is accepted only after the matching successful VIPER run has a certified observation for every claimed metric. Paired arm gates also require agreement with the independent Lean step-log replay. The source tree, VM lease and training schedule stay fixed. Accepted receipts are in [evidence](evidence). The presence of training data alone cannot admit a result.
+
+## B feasibility
+
+The worker passed the first five epochs with zero pre-graph vetoes in the 14 eligible epoch-five batches. The [independent Lean replay](evidence/B-pilot.json) read the [first 70 steps](evidence/B-pilot.sha), matched them to U and returned the same suppression count and pause decision. This is a pilot diagnostic. The full-run gate receipt and the performance comparison are separate checks.
