@@ -292,17 +292,27 @@ def _mapping_records(
     return tuple(records[key] for key in sorted(records))
 
 
+def _partition_hgnc_axis(
+    partitions: PerturbationSplitOrder, catalog: GeneCatalog
+) -> tuple[str, ...]:
+    by_label = {
+        label.casefold(): gene.hgnc_id
+        for gene in catalog.genes
+        for label in (gene.symbol, *gene.aliases)
+    }
+    symbols = partitions.fit + partitions.tune + partitions.hold
+    missing = sorted(symbol for symbol in symbols if symbol.casefold() not in by_label)
+    if missing:
+        raise ValueError(f"Partition labels are absent from catalog: {missing[:8]}")
+    return tuple(by_label[symbol.casefold()] for symbol in symbols)
+
+
 def _partition_hgnc_ids(
     source: FileSource, catalog: GeneCatalog
 ) -> set[str]:
     with open_binary(source) as stream:
         partitions = PerturbationSplitOrder.model_validate_json(stream.read())
-    by_symbol = {gene.symbol: gene.hgnc_id for gene in catalog.genes}
-    symbols = partitions.fit + partitions.tune + partitions.hold
-    missing = sorted(set(symbols) - set(by_symbol))
-    if missing:
-        raise ValueError(f"Partition symbols are absent from catalog: {missing[:8]}")
-    return {by_symbol[symbol] for symbol in symbols}
+    return set(_partition_hgnc_axis(partitions, catalog))
 
 
 @build(config=BuildConfig)
@@ -411,12 +421,7 @@ def _partition_axis(
     catalog: GeneCatalog,
     partitions: PerturbationSplitOrder,
 ) -> tuple[dict[str, int], list[str]]:
-    hgnc_by_symbol = {gene.symbol: gene.hgnc_id for gene in catalog.genes}
-    symbols = partitions.fit + partitions.tune + partitions.hold
-    missing = sorted(set(symbols) - set(hgnc_by_symbol))
-    if missing:
-        raise ValueError(f"Partition symbols are absent from the catalog: {missing[:8]}")
-    expected = [hgnc_by_symbol[symbol] for symbol in symbols]
+    expected = list(_partition_hgnc_axis(partitions, catalog))
     observed = graph["hgnc_ids"].astype(str).tolist()
     if observed != expected:
         raise ValueError("Process graph HGNC axis differs from partition catalog order")

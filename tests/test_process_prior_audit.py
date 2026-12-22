@@ -13,6 +13,7 @@ from typing import BinaryIO, cast
 
 import numpy as np
 
+from rico.domain.control_state import PerturbationSplitOrder
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.process_prior_audit import (
     AssertionContext,
@@ -523,6 +524,21 @@ def test_depmap_uses_association_polarity_without_causal_sign(
     assert assertions[0].association_polarity == "positive"
     assert assertions[0].causal_sign == "not_applicable"
     assert contradiction_groups(assertions) == ()
+
+
+def test_partition_axis_resolves_reviewed_catalog_aliases() -> None:
+    """Resolve legacy perturbation labels only through catalog-owned aliases."""
+    partitions = PerturbationSplitOrder(
+        fit=("OLD_A",),
+        tune=("B",),
+        hold=("C",),
+    )
+
+    assert audit_stages._partition_hgnc_axis(partitions, _catalog()) == (
+        "HGNC:1",
+        "HGNC:2",
+        "HGNC:3",
+    )
 
 
 def test_out_of_catalog_identity_remains_raw_and_unresolved() -> None:
