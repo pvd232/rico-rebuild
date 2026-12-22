@@ -1,0 +1,55 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  audit:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/review_and_publish_audit/audit/AUDIT.md
+    relative_path: AUDIT.md
+    loader: null
+    data_role: benchmark
+  decisions:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/review_and_publish_audit/decisions/decision_ledger.json
+    relative_path: decision_ledger.json
+    loader: null
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/priors/process_prior_audit.py
+  symbol: review_and_publish_audit
+  sha256: ff3b4587c282f5736d6dc1804fa9ec9bbc3c3cfda0f72ce588c21713efb11469
+  bytes: 35887
+  dependencies:
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 4186f3677678b0fad5ef143fd7c07101a55bb98b6b5b474d3100b0274f954318
+    bytes: 49507
+    path: src/rico/priors/process_prior_audit.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  inventory:
+    stage_id: recover_prior_sources
+    artifact_name: inventory
+  mapping_audit:
+    stage_id: audit_source_identifiers
+    artifact_name: audit
+  assertion_summary:
+    stage_id: audit_assertion_semantics
+    artifact_name: summary
+  coverage:
+    stage_id: audit_process_coverage
+    artifact_name: coverage
+input_roots: any
+config:
+  schema_version: 2

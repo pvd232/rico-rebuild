@@ -1,0 +1,137 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  catalog:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/recover_current_audit_inputs/catalog/gene_catalog.json
+    relative_path: gene_catalog.json
+    loader: null
+    data_role: train
+  partitions:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/recover_current_audit_inputs/partitions/splits/perturbations.json
+    relative_path: splits/perturbations.json
+    loader: null
+    data_role: train
+  current_comparison_graph:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/recover_current_audit_inputs/current_comparison_graph/priors/process_exposures.npz
+    relative_path: priors/process_exposures.npz
+    loader: null
+    data_role: train
+  complex_portal:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/recover_current_audit_inputs/complex_portal/complex_portal/complex_portal_9606.tsv
+    relative_path: complex_portal/complex_portal_9606.tsv
+    loader: null
+    data_role: benchmark
+  depmap_relation:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/recover_current_audit_inputs/depmap_relation/depmap/depmap_relation.npz
+    relative_path: depmap/depmap_relation.npz
+    loader: null
+    data_role: benchmark
+inputs:
+  catalog:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/f1295e4c787c9a47a30d76c62b2b8e91832f810f9abec57606cd0e3e380d8f31/experiments/k562_gene_catalog_build/runs/canonical/01M2VYA3R0BXCTYKS54WQGAA75/artifacts/build_k562_gene_catalog/gene_catalog/gene_catalog.json
+    headers: {}
+    version: 4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c/b93b3091fd556bebac2bdf34cc37776cfd6c3c70f836762e6c3776e2ab4d19f3/7cf8fe348dd0b5bf2372a4d23a2dd9a40a93045c2fe50445ab091939bea0dfc0/build_k562_gene_catalog/gene_catalog
+    expected_body_sha256: 5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2
+    expected_body_bytes: 436464
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  partitions:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/0eaf43ad5cdcf5b618d1f88e827a5c3cb2f8f1e67ab06b4acda57909f1225938/experiments/model_response_source_rebuild_1500/runs/canonical/01M46BEF65VCJXB5P0W8XJR39Q/artifacts/build_perturbation_splits/perturbation_splits/splits/perturbations.json
+    headers: {}
+    version: 6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2/dcae1c122caf6862ae5b3ff9ab4b4796cdc46b1f0444966978af81508711fdba/137877a5918dbfe6693d4e872caf26c8e4908d747e09ac74b91014c9934c88a5/build_perturbation_splits/perturbation_splits
+    expected_body_sha256: da1f0f29b1fd9e9f35494f31b71309d7e861de8480b8e1ab5e69acb63b351022
+    expected_body_bytes: 27144
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  current_comparison_graph:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/e2a4725868df0e6d744b486d825baf9777974c364b0e450a99037bfb15104c21/experiments/model_mil_process_source_rebuild/runs/canonical/01M46RZ2E7HA3R6TXT7CQHFFSM/artifacts/build_mil_process_exposures/graph/priors/process_exposures.npz
+    headers: {}
+    version: 7edd501e4253d8aef106d44564200566e1035b79b983f8609c9c24b8c2fa7f59/4fde3bfe5ca88d6431f7f7161db4ab1949faf41fd3e3e7816a5228a28ad08aa7/0ec3f6a40a4584cdaf821521befe171a9185b38e6a1c7149155ab6510ae782d5/build_mil_process_exposures/graph
+    expected_body_sha256: 5a070f4c2b57382b920c7c625e240985b710ea93720750dfdccc10c947b3ec5e
+    expected_body_bytes: 203319
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  complex_portal:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/a65527a74d6c910d20f0047b20d9ff08d246c3faaa21e4402a61fc5ab304145d/experiments/prior_source_complex_portal/runs/canonical/01M2QJDR31A03W6867RZQ51H6C/artifacts/download_complex_portal_human_complexes/source/complex_portal/complex_portal_9606.tsv
+    headers: {}
+    version: historical_current_2026_07_17
+    expected_body_sha256: 29d3aeec7ede35e8686de3cf73620b5871c3e68d7ca069385153a9b28e80012a
+    expected_body_bytes: 5292514
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  depmap_relation:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/2915d95e38db8f8606f0349b3fe5378b51b0a319cca9ecaddba841202c03d727/experiments/depmap_24q4_external_relation/derived/depmap_relation.npz
+    headers: {}
+    version: DepMap_24Q4_derived_relation
+    expected_body_sha256: 233492bdb9ea5652456c46c442c6189946e726d590be9e3ef44c428e9a79f348
+    expected_body_bytes: 150721
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - storage.googleapis.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 0
+  max_body_bytes: 5292514
+  timeout_seconds: 3600.0
+  inactivity_timeout_seconds: 60
