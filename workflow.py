@@ -17,7 +17,26 @@ from verify_panel import recompute
 from verified_metrics import exact_mean,paired_gain
 from precheck import check_workspace
 
+import torch._dynamo
+import worker
 from loaders import read_json,read_bytes
+
+from contextlib import contextmanager
+
+@contextmanager
+def scratch():
+    # dir_fd-relative cleanup reports ambiguous filenames to the stage observer.
+    # Walk the private stage tree with absolute paths and never follow links.
+    root=Path(tempfile.mkdtemp()).resolve()
+    try:
+        yield root
+    finally:
+        for path in sorted(root.rglob('*'),reverse=True):
+            if path.is_symlink() or not path.is_dir():
+                path.unlink()
+            else:
+                path.rmdir()
+        root.rmdir()
 
 def stage_file(value, path):
     with value.open() as src, path.open('xb') as dst:
@@ -52,7 +71,7 @@ def train_batch(context:StageContext[BuildConfig])->None:
     pin=read_json(context.input_file('contract'))
     key=pin['key']
     require(key in P['checkpoints'] and pin['protocol']==PROTOCOL,'wrong batch')
-    with tempfile.TemporaryDirectory() as folder:
+    with scratch() as folder:
         root=Path(folder)/'fit'
         packet=stage_file(context.input_file('fit_package'),Path(folder)/'fit.zip')
         require(sha(packet)==pin['fit_sha256'],'unreviewed input package')
@@ -65,11 +84,11 @@ def train_batch(context:StageContext[BuildConfig])->None:
                  J=str(root),WEIGHT_ARM=key.split('_')[0],MIL_ARM='mask256',
                  MPLCONFIGDIR=str(root/'common/mpl'),BAMI_FACTOR='a' if key.startswith('both_') else 'b')
         require(os.environ.get('CUBLAS_WORKSPACE_CONFIG') in (':4096:8',':16:8'),'cuBLAS config')
-        require(not any(n in sys.modules for n in ['rico','arm','worker']),'trainer already loaded')
+        require(not any(n in sys.modules for n in ['rico','arm']),'trainer already loaded')
         paths=list(map(str,[root/key/'lib',root,root/'common',root/'common/src']))
-        with patch.dict(os.environ,env),patch.object(sys,'path',[*sys.path,*paths]):
+        with patch.dict(os.environ,env),patch.object(sys,'path',[*paths,*sys.path]):
             # The archived RICO library is specific to this key. Each stage has a new interpreter.
-            from worker import run
+            run=worker.run
             import rico,arm
             for lib in (rico,arm):
                 require(all(Path(x).resolve().is_relative_to(root) for x in lib.__path__),'foreign trainer')
@@ -80,7 +99,7 @@ def train_batch(context:StageContext[BuildConfig])->None:
 @build(config=BuildConfig)
 def seal(context:StageContext[BuildConfig])->None:
     check_design(context)
-    with tempfile.TemporaryDirectory() as d:
+    with scratch() as d:
         root=Path(d)/'results'
         for key in P['checkpoints']:
             path=stage_file(context.input_file(key),Path(d)/'batch.zip')
@@ -93,7 +112,7 @@ def seal(context:StageContext[BuildConfig])->None:
 @diagnostic(config=DiagnosticConfig)
 def score(context:StageContext[DiagnosticConfig])->None:
     check_design(context)
-    with tempfile.TemporaryDirectory() as d:
+    with scratch() as d:
         tmp=Path(d);root=tmp/'locked'
         archive=stage_file(context.input_file('sealed'),tmp/'sealed.zip')
         unpack(archive,root)
@@ -159,7 +178,7 @@ def evaluate(sealed,truth,dest):
     record=json.loads(run.output.read_text())
     # The declared-file stage cannot spawn Lean. The independent verifier reopens
     # the original artifacts after the stage and blocks release on any mismatch.
-    with tempfile.TemporaryDirectory() as d:
+    with scratch() as d:
         tmp=Path(d); root=tmp/'locked'
         archive=stage_file(sealed,tmp/'sealed.zip')
         unpack(archive,root)

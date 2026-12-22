@@ -5,23 +5,24 @@ from projection import sha,features
 from plan import P,PROTOCOL
 from fit import target,continue_fit
 from gates import preflight
-from rico.domain.mil import inference as inf
-from rico.domain.mil.inputs import load_response_data,read_manifest,proxy_geometry
-from rico.domain.mil.config import ModelConfig
-from rico.domain.mil.model import construct_model
-from rico.domain.mil.serialization import seed_all
-from arm import raw_fit
-from arm.trial.off_basis import recover
 from unittest.mock import patch
 
 @torch.no_grad()
 def run(group,arms,base_dir):
+ from rico.domain.mil import inference as inf
+ from rico.domain.mil.inputs import load_response_data,read_manifest,proxy_geometry
+ from rico.domain.mil.config import ModelConfig
+ from rico.domain.mil.model import construct_model
+ from rico.domain.mil.serialization import seed_all
+ from arm import raw_fit
+ from arm.trial.off_basis import recover
  keys=group.split(',')
  name=keys[0].split('_')[0]
  assert name in P['static'] and all(k.split('_')[0]==name for k in keys)
  root=base_dir/'new'
  src=root/'sensitivity/independent'
  assert inf.TEMPERATURE_MULTIPLIER==.975
+ torch.cuda.init()
  seed_all(123464)
  assert sha(src/'manifest.json')==P['manifest_sha256']
  assert sha(src/'response_data.pt')==json.loads((src/'manifest.json').read_text())['files']['response_data']['sha256']
