@@ -501,10 +501,10 @@ def audit_process_coverage(context: StageContext[BuildConfig]) -> None:
         name: baseline["splits"][name]["direct_any"]["count"]
         for name in sizes
     }
-    if observed != manifest["baseline_direct_any"]:
+    if observed != manifest["expected_current_direct_any"]:
         raise ValueError(
-            f"Baseline direct-any counts drifted: {observed} != "
-            f"{manifest['baseline_direct_any']}"
+            f"Current baseline direct-any counts drifted: {observed} != "
+            f"{manifest['expected_current_direct_any']}"
         )
     source_genes, complete = _source_genes(assertions)
     baseline_genes = {
@@ -524,7 +524,8 @@ def audit_process_coverage(context: StageContext[BuildConfig]) -> None:
     coverage = {
         "schema_version": 1,
         "baseline": baseline,
-        "documented_direct_any": manifest["baseline_direct_any"],
+        "documented_direct_any": manifest["documented_baseline_direct_any"],
+        "current_direct_any": observed,
         "source_coverage": candidates,
         "complete_assertions_by_source": dict(sorted(complete.items())),
     }
@@ -595,7 +596,11 @@ def review_and_publish_audit(context: StageContext[DiagnosticConfig]) -> None:
         f"- Contradiction groups: {assertions['contradiction_group_count']:,}", "",
         "## Baseline coverage", "",
         "The historical 1,404/77/243 figures are direct-any activity, not "
-        "FIT-supported coverage. This audit keeps those concepts separate.", "",
+        "FIT-supported coverage. This audit keeps those concepts separate.",
+        f"The pinned current artifact is {coverage['current_direct_any']['fit']}/"
+        f"{coverage['current_direct_any']['tune']}/"
+        f"{coverage['current_direct_any']['hold']}; the one-gene FIT drift is retained "
+        "as an audit finding.", "",
         "| Split | Direct any | FIT-supported | Fallback only | Strict peers |",
         "|---|---:|---:|---:|---:|",
     ])
