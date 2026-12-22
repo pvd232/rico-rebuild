@@ -20,3 +20,9 @@ The GPU fixture passed dense versus gathered cross-entropy, candidate gradients,
 ## Limits
 
 The reference, a pilot and any engineering pause cannot rank placements. No three-seed selection, relation-specific attribution or HOLD inference about performance is established. The active checks do not certify arbitrary CUDA behavior. See the [verification boundary](README.md#what-the-checks-establish) and [static reports](evidence/static).
+
+## Pilot dispatch
+
+The controller submitted [pilot.sh](pilot.sh) and started [watch.sh](watch.sh). The worker verifies the U and A outputs, then attempts B, C and D in order under the same worker lease. A failed gate or insufficient remaining time stops dispatch. Each completed fit has a separate digest receipt. A partial fit cannot enter model selection. The [collector](collect.sh) retains the prefix for gate review.
+
+The first reference score attempt 01MADY9TXFQF4Q3EYJ9VRG09T0 failed at stage import. Both affected modules passed the isolated VIPER loader after switching their stage imports to absolute package paths. The retry reads the same verified prediction file.
