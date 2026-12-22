@@ -1,5 +1,7 @@
 # Where should the shared encoder learn response neighborhoods?
 
+**[Pilot results](PILOT.md)** · Post-graph training paused at the epoch-5 conflict threshold. HOLD remains sealed.
+
 This experiment keeps the existing two-layer heterogeneous graph, disables static interaction messages and retains the direct STRING112 coordinates. It asks whether supervision on the student query improves prediction compared with supervision on the projection that feeds the graph. The [protocol](protocol.md) fixes the hypotheses, exclusions, training schedule and decision rules.
 
 ## What the replay established
