@@ -9,7 +9,7 @@ def paired (treated control count : Rat) : Option Rat :=
   if count = 0 then none else some ((treated - control) / count)
 
 theorem self_zero (t n : Rat) (hn : n ≠ 0) : paired t t n = some 0 := by
-  simp [paired, hn, Rat.sub_self, Rat.zero_div]
+  simp [paired, hn, Rat.sub_self, Rat.div_def, Rat.zero_mul]
 
 theorem constant_mean (t n : Rat) (hn : n ≠ 0) : average (t * n) n = some t := by
   simp [average, hn, Rat.div_def, Rat.mul_assoc, Rat.mul_inv_cancel]
