@@ -120,6 +120,7 @@ def declare_process_prior_audit_experiment(
             **recover_inputs,
             "inventory": recovery.outputs["inventory"],
             "catalog": model_inputs["catalog"],
+            "partitions": model_inputs["partitions"],
         },
         outputs={
             "audit": benchmark_output("mapping_audit.json"),

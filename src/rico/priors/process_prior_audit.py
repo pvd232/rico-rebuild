@@ -9,7 +9,7 @@ import io
 import json
 import re
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Any, Literal
 
 import numpy as np
@@ -602,6 +602,7 @@ def read_goa_assertions(
     *,
     source_release: str,
     source_sha256: str,
+    eligible_hgnc_ids: Collection[str] | None = None,
 ) -> tuple[AssertionOccurrence, ...]:
     """Read human GOA rows while preserving NOT and evidence qualifiers."""
     assertions: list[AssertionOccurrence] = []
@@ -623,6 +624,16 @@ def read_goa_assertions(
                         raw_identifier=columns[2],
                         declared_namespace="symbol",
                     )
+                    mapped_hgnc_id = (
+                        mapping.candidate_hgnc_ids[0]
+                        if mapping.status == "unique"
+                        else None
+                    )
+                    if (
+                        eligible_hgnc_ids is not None
+                        and mapped_hgnc_id not in eligible_hgnc_ids
+                    ):
+                        continue
                     qualifiers = tuple(
                         sorted(value for value in columns[3].split("|") if value)
                     )

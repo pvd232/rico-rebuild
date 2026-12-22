@@ -153,7 +153,9 @@ def _sources(context: StageContext[BuildConfig]) -> dict[str, FileSource]:
 
 
 def _collect_assertions(
-    sources: Mapping[str, FileSource], catalog: GeneCatalog
+    sources: Mapping[str, FileSource],
+    catalog: GeneCatalog,
+    eligible_hgnc_ids: set[str],
 ) -> tuple[AssertionOccurrence, ...]:
     expected = _expected_by_input(sources["source_manifest"])
     resolver = IdentifierResolver(catalog)
@@ -181,6 +183,7 @@ def _collect_assertions(
             resolver,
             source_release=expected["goa_human"].source_release,
             source_sha256=expected["goa_human"].expected_sha256,
+            eligible_hgnc_ids=eligible_hgnc_ids,
         )
     )
     tables = ("main", "complexes", "histones", "lncrnas")
@@ -289,6 +292,19 @@ def _mapping_records(
     return tuple(records[key] for key in sorted(records))
 
 
+def _partition_hgnc_ids(
+    source: FileSource, catalog: GeneCatalog
+) -> set[str]:
+    with open_binary(source) as stream:
+        partitions = PerturbationSplitOrder.model_validate_json(stream.read())
+    by_symbol = {gene.symbol: gene.hgnc_id for gene in catalog.genes}
+    symbols = partitions.fit + partitions.tune + partitions.hold
+    missing = sorted(set(symbols) - set(by_symbol))
+    if missing:
+        raise ValueError(f"Partition symbols are absent from catalog: {missing[:8]}")
+    return {by_symbol[symbol] for symbol in symbols}
+
+
 @build(config=BuildConfig)
 def recover_prior_sources(context: StageContext[BuildConfig]) -> None:
     """Verify exact payload bytes and publish their source inventory."""
@@ -323,7 +339,12 @@ def audit_source_identifiers(context: StageContext[BuildConfig]) -> None:
     }
     _require_verified(_verifications(context.input_file("inventory")), required)
     catalog = load_gene_catalog(context.input_file("catalog"))
-    assertions = _collect_assertions(_sources(context), catalog)
+    eligible_hgnc_ids = _partition_hgnc_ids(
+        context.input_file("partitions"), catalog
+    )
+    assertions = _collect_assertions(
+        _sources(context), catalog, eligible_hgnc_ids
+    )
     records = _mapping_records(assertions, catalog)
     _write_json(
         context.outputs["audit"],

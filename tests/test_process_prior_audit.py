@@ -436,6 +436,13 @@ def test_goa_preserves_not_qualifier_and_evidence(tmp_path: Path) -> None:
     assert assertions[0].container_id == "GO:0001"
     assert assertions[0].evidence_codes == ("IDA", "NOT", "contributes_to")
     assert assertions[0].participants[0].hgnc_id == "HGNC:1"
+    assert read_goa_assertions(
+        source,
+        IdentifierResolver(_catalog()),
+        source_release="2026-12-21",
+        source_sha256="a" * 64,
+        eligible_hgnc_ids={"HGNC:2"},
+    ) == ()
 
 
 def test_epifactors_uses_csv_once_and_keeps_complex_membership() -> None:
