@@ -17,7 +17,7 @@ def mean_graph_contribution(
     return hits / total
     @dataclass(frozen=True)
 
-    
+@dataclass(frozen=True)
 class GraphDiagnostics:
     """Paired graph contributions for one trained G checkpoint."""
 
