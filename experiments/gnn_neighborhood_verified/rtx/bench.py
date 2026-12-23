@@ -120,10 +120,11 @@ def verify(job: Path, trial: dict[str, Any]) -> dict[str, Any]:
             }
     for e, r in enumerate(tr["history"], 1):
         for name, v in r["losses"].items():
-            mean = (
-                sum(t["n"] * t["weighted"][name] for t in steps[(e - 1) * 14 : e * 14])
-                / 1703
-            )
+            # The trainer uses ordered +=. Python 3.12+ sum can round differently.
+            total = 0.0
+            for step in steps[(e - 1) * 14 : e * 14]:
+                total += step["n"] * step["weighted"][name]
+            mean = total / 1703
             require(v == mean, ("epoch loss", e, name, v, mean))
     pred = {}
     for e in range(1, stop + 1):
@@ -231,6 +232,7 @@ def run(
             m.terminate()
             m.wait()
     stats = list(csv.reader((job / "gpu.csv").read_text().splitlines()))
+    save(job / "timing.json", dict(wall_s=wall))
     result = verify(job, trial)
     save(job / "observed.json", result)
     if label != ref:
