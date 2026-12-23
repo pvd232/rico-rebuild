@@ -13,6 +13,33 @@ REFERENCES = {
 }
 
 
+@torch.no_grad()
+def residual_bank(responses: Tensor, basis: Tensor) -> Tensor:
+    """Remove the pinned decoder span using a CUDA solve with CUDA status."""
+    if (
+        responses.device.type != "cuda"
+        or responses.device != basis.device
+        or responses.ndim != 2
+        or basis.ndim != 2
+        or responses.shape[-1] != basis.shape[0]
+    ):
+        raise ValueError("FIT responses and decoder basis must share the CUDA gene axis")
+    columns = basis.double()
+    norms = columns.norm(dim=0, keepdim=True)
+    torch.ops.aten._assert_async.msg(
+        (norms.isfinite() & (norms > 0)).all(), "Degenerate decoder basis",
+    )
+    columns = columns / norms
+    y = responses.double()
+    coordinates, info = torch.linalg.solve_ex(
+        columns.T @ columns, (y @ columns).T, check_errors=False,
+    )
+    residual = y - coordinates.T @ columns.T
+    valid = (info == 0) & (((residual @ columns).abs() <= 1e-8).all())
+    torch.ops.aten._assert_async.msg(valid, "Invalid off-basis residual bank")
+    return residual.to(basis.dtype)
+
+
 def reliability_weights(weights: Tensor, reliability: Tensor) -> Tensor:
     """Rescale FIT donor weights for the off-basis residual, preserving exclusions."""
     if (

@@ -13,6 +13,7 @@ import numpy as np
 import torch
 from torch import Tensor, nn
 
+from resident_decoder import spectral_clip
 from resident_graph import (
     EdgeTable,
     encode_padded,
@@ -21,7 +22,7 @@ from resident_graph import (
     padded_topology,
 )
 from resident_predictor import student_pass
-from resident_score import export_scalars, score_frozen
+from resident_score import export_scalars, residual_bank, score_frozen
 from resident_teacher import all_cell_bank, train_farthest192
 
 
@@ -177,6 +178,21 @@ def update_probe(device: torch.device) -> None:
     torch.ops.aten._assert_async.msg(gain.isfinite().all(), "Nonfinite student update")
 
 
+def projection_probe(device: torch.device) -> None:
+    columns = torch.eye(64, 32, device=device, dtype=torch.float64)
+    responses = torch.ones((8, 64), device=device, dtype=torch.float64)
+    residual = residual_bank(responses, columns)
+    torch.ops.aten._assert_async.msg(
+        ((residual[:, :32] == 0).all() & (residual[:, 32:] == 1).all()),
+        "FIT response projection differs",
+    )
+    projected, original_norm = spectral_clip(2 * columns)
+    torch.ops.aten._assert_async.msg(
+        ((projected == 1.5 * columns).all() & (original_norm == 2)),
+        "Tall process projection differs",
+    )
+
+
 def main() -> None:
     device = torch.device("cuda:0")
     device_name = torch.cuda.get_device_name(device)
@@ -188,6 +204,7 @@ def main() -> None:
     ) as trace:
         graph_probe(device)
         update_probe(device)
+        projection_probe(device)
         scores = replay(device)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "trace.json"

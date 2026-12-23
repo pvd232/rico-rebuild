@@ -16,6 +16,7 @@ from viper.roles import DataRole
 from viper.stages import StageContext, build
 
 FILES = {
+    "resident_decoder": "resident_decoder.py",
     "resident_graph": "resident_graph.py",
     "resident_predictor": "resident_predictor.py",
     "resident_score": "resident_score.py",
@@ -59,6 +60,9 @@ echo '{digest}  inputs.tar' | sha256sum --check --quiet
 tar xf inputs.tar
 export VIRTUAL_ENV="$HOME/p8/g/env" PATH="$HOME/p8/g/env/bin:$PATH"
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 CUDA_VISIBLE_DEVICES=0
+headers="$HOME/p8/resident-toolchain/Python-3.13.15"
+export CPATH="$headers/Include:$headers"
+export TRITON_CACHE_DIR="$HOME/p8/resident-toolchain/triton-cache"
 test "$(command -v python)" = "$VIRTUAL_ENV/bin/python"
 python resident_replay.py > result.json
 cat result.json

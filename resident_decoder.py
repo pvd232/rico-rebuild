@@ -69,8 +69,8 @@ def _jacobi(
 
 def _spectrum(weight: Tensor, done: Tensor | None) -> tuple[Tensor, Tensor]:
     size = weight.shape[0]
-    if weight.device.type != "cuda" or weight.dtype != torch.float64 or size not in (1, 64):
-        raise ValueError("Expected a CUDA float64 decoder matrix with one or 64 rows")
+    if weight.device.type != "cuda" or weight.dtype != torch.float64 or size not in (1, 32, 64):
+        raise ValueError("Expected a CUDA float64 matrix with 1, 32, or 64 rows")
     gram = (weight @ weight.T).contiguous()
     if size == 1:
         return gram.new_ones((1, 1)), gram.flatten().clamp_min(0).sqrt()
@@ -90,10 +90,13 @@ def spectral_clip(
     weight: Tensor, maximum: float = 1.5, *, done: Tensor | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Return the Frobenius projection and original spectral norm on CUDA."""
-    vectors, values = _spectrum(weight, done)
+    transposed = weight.shape[0] > weight.shape[1]
+    matrix = weight.T if transposed else weight
+    vectors, values = _spectrum(matrix, done)
     attenuation = (values - maximum).clamp_min(0) / values.clamp_min(1e-30)
-    excess = (vectors * attenuation[None]) @ (vectors.T @ weight)
-    return weight - excess, values.amax()
+    excess = (vectors * attenuation[None]) @ (vectors.T @ matrix)
+    projected = matrix - excess
+    return projected.T if transposed else projected, values.amax()
 
 
 def constrain_decoder(
