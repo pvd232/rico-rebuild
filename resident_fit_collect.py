@@ -16,6 +16,11 @@ from viper.stages import StageContext, build
 
 ARMS = ("p7", "cross", "dropout", "cross_dropout")
 SPLITS = ("tune", "hold")
+ARCHIVED_P7 = {
+    123464: (0.6715053300127352, 0.6326693943727352),
+    123465: (0.6782580602437623, 0.6345082581535721),
+    123466: (0.6730831778073706, 0.6338091685472849),
+}
 
 
 def check_score(result: dict[str, object], seed: int) -> None:
@@ -78,6 +83,11 @@ cat result.json
     report = json.loads(result.stdout)
     check_score(report, job["seed"])
     report.update(instance=vm, instance_id=instance, request_sha256=job["request_sha256"])
+    archived = dict(zip(SPLITS, ARCHIVED_P7[job["seed"]], strict=True))
+    report["archived_p7"] = archived
+    report["p7_minus_archived"] = {
+        split: report["scores"][f"p7/{split}"] - score for split, score in archived.items()
+    }
     context.outputs["scores"].write_text(json.dumps(report, allow_nan=False, indent=2))
 
 
