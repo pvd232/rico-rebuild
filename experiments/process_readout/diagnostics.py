@@ -1,3 +1,4 @@
+import io
 import json, hashlib, sys
 from pathlib import Path
 import numpy as np
@@ -12,7 +13,7 @@ from viper.stages import StageContext, diagnostic
 @diagnostic(config=DiagnosticConfig)
 def paired(context: StageContext[DiagnosticConfig]) -> None:
     path = context.input_file("evidence")
-    with np.load(path, allow_pickle=False) as d:
+    with np.load(io.BytesIO(path.read_bytes()), allow_pickle=False) as d:
         info = json.loads(str(d["metadata"]))
         values = []
         for key in ("target", "baseline", "candidate"):
