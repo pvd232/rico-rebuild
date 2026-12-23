@@ -121,6 +121,14 @@ def evaluate(context: StageContext[BuildConfig]) -> None:
     context.outputs["scores"].write_bytes(arrays)
 
 
+def check_replay(folder: Path, expected: str) -> None:
+    replay = (folder / "replay.json").read_bytes()
+    if hashlib.sha256(replay).hexdigest() != expected:
+        raise ValueError(f"Replay digest mismatch: {folder}")
+    if json.loads(replay)["unadjusted_tune_reproduced"] is not True:
+        raise ValueError(folder)
+
+
 def main() -> None:
     root = Path.cwd().parents[1]
     files = {
@@ -138,16 +146,15 @@ def main() -> None:
                 ).read_bytes()
             )
             for name, row in data["fits"].items():
+                if row["condition"][4:-2] not in {
+                    a + m for a in ARMS for m in ("mean", "original")
+                }:
+                    continue
                 key = f"{row['condition']}_{row['seed']}"
                 if key in ledger:
                     raise ValueError(key)
                 folder = Path("../artifacts") / name
-                replay = (folder / "replay.json").read_bytes()
-                if (
-                    hashlib.sha256(replay).hexdigest() != row["files"]["replay.json"]
-                    or json.loads(replay)["unadjusted_tune_reproduced"] is not True
-                ):
-                    raise ValueError(key)
+                check_replay(folder, row["files"]["replay.json"])
                 ledger[key] = dict(row, parent_run=path.stem)
                 z.writestr(
                     zipfile.ZipInfo(key + ".npz"),
