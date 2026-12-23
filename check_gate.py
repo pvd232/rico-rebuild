@@ -3,6 +3,7 @@
 import hashlib
 import json
 import runpy
+import sys
 import tempfile
 from pathlib import Path
 from typing import Protocol
@@ -150,14 +151,20 @@ def check_decoder(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
     return error, gain_error
 
 
-def frozen_decoder(device: torch.device) -> FrozenDecoder:
+def frozen_decoder(device: torch.device, seed: int) -> FrozenDecoder:
     """Load the original P7 decoder and install the resident constraint in isolation."""
-    root = Path.home() / "p8/replica_123466_p7/b_123466"
+    digests = {
+        123464: "0623daa3aa43ebf39b638375f9817988031b087df4ff36386d91b0cc04a4ca6a",
+        123465: "0deabc3eca518dd14d83897ea44ca6dd7a23fd3cd10a99cc626e091e8fc48794",
+        123466: "66d8d3fd9829e1d84c3b02eb34fa04221c455beae957bd5173b884f4386e3d8c",
+    }
+    trial = "trial_p7" if seed == 123465 else f"replica_{seed}_p7"
+    root = Path.home() / "p8" / trial / f"b_{seed}"
     source = root / "lib/rico/domain/mil/decoder.py"
     checkpoint = root / "initial.pt"
     expected = {
         source: "69488bea1ff45f7c105f1315aad103f51a781fe7cf6299b4b18849f74aadf5b8",
-        checkpoint: "66d8d3fd9829e1d84c3b02eb34fa04221c455beae957bd5173b884f4386e3d8c",
+        checkpoint: digests[seed],
     }
     for path, digest in expected.items():
         with path.open("rb") as handle:
@@ -192,14 +199,14 @@ def check_frozen_decoder(decoder: FrozenDecoder) -> tuple[torch.Tensor, torch.Te
     return error, norm
 
 
-def main() -> None:
+def main(seed: int) -> None:
     device = torch.device("cuda:0")
     gpu = torch.cuda.get_device_properties(device)
     if "RTX PRO 6000" not in gpu.name:
         raise RuntimeError(gpu.name)
     torch.use_deterministic_algorithms(True)
     torch.cuda.init()
-    decoder = frozen_decoder(device)
+    decoder = frozen_decoder(device, seed)
     with torch.profiler.profile(
         activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
     ) as trace:
@@ -221,6 +228,7 @@ def main() -> None:
         raise RuntimeError(f"Incomplete or nonresident trace: {kernels=}, {d2h=}")
     print(json.dumps({
         "gpu": gpu.name,
+        "seed": seed,
         "cuda_kernels": kernels,
         "device_to_host_copies_before_scalar_export": len(d2h),
         "field_forward_max_abs_error": max_error.item(),
@@ -236,4 +244,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]))

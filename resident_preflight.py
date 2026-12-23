@@ -5,6 +5,7 @@ import hashlib
 import json
 import shlex
 import subprocess
+import sys
 
 from viper import api, execution
 from viper.authoring import input, plan, stage
@@ -13,24 +14,29 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 
-VM = "vp-gpu-1798031864-110730403115743"
-ZONE = "europe-west4-a"
+WORKERS = {
+    123464: ("vp-gpu-1798031865-85640134656390", "asia-east1-a"),
+    123465: ("vp-gpu-1798031864-240990970670297", "us-central1-b"),
+    123466: ("vp-gpu-1798031864-110730403115743", "europe-west4-a"),
+}
 
 
 @build(config=BuildConfig)
 def preflight(context: StageContext[BuildConfig]) -> None:
+    seed = int(context.input_file("seed").read_text())
+    vm, zone = WORKERS[seed]
     sources = {
         f"{name}.py": context.input_file(name).read_bytes()
         for name in ("resident_gate", "resident_teacher", "resident_decoder", "check_gate")
     }
-    request = hashlib.sha256(b"".join(sources.values())).hexdigest()
+    request = hashlib.sha256(str(seed).encode() + b"".join(sources.values())).hexdigest()
     deploy = "\n".join(
         f"printf %s {base64.b64encode(raw).decode()} | base64 -d > {name}"
         for name, raw in sources.items()
     )
     command = f"""set -euo pipefail
 umask 077
-test "$(hostname -s)" = {VM}
+test "$(hostname -s)" = {vm}
 test "$(id -un)" = machina
 test "$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/email)" = vp-worker@jep-casanare-03.iam.gserviceaccount.com
 cd ~/p8
@@ -47,13 +53,13 @@ test -f "$headers/pyconfig.h"
 export CPATH="$headers/Include:$headers"
 export TRITON_CACHE_DIR="$HOME/p8/resident-toolchain/triton-cache"
 test "$(command -v python)" = "$VIRTUAL_ENV/bin/python"
-python check_gate.py > result.json
+python check_gate.py {seed} > result.json
 cat result.json
 """
     result = subprocess.run(
         [
-            "gcloud", "compute", "ssh", "machina@" + VM,
-            "--zone=" + ZONE, "--project=jep-casanare-03",
+            "gcloud", "compute", "ssh", "machina@" + vm,
+            "--zone=" + zone, "--project=jep-casanare-03",
             "--account=pvd2112@columbia.edu", "--tunnel-through-iap",
             "--command=bash -c " + shlex.quote(command),
         ],
@@ -62,24 +68,28 @@ cat result.json
     if result.returncode:
         raise RuntimeError(result.stderr[-4000:])
     payload = json.loads(result.stdout)
-    payload.update(instance=VM, zone=ZONE, request_sha256=request)
+    if payload["seed"] != seed:
+        raise ValueError("Returned seed differs from the request")
+    payload.update(instance=vm, zone=zone, request_sha256=request)
     context.outputs["result"].write_text(json.dumps(payload, indent=2))
 
 
-def main() -> None:
+def main(seed: int) -> None:
+    if seed not in WORKERS:
+        raise ValueError("Expected a registered P7 seed")
     job = stage(
         preflight, stage_id="p8_resident_gate_preflight",
-        inputs=tuple(
+        inputs=(input("seed", path=f"resident_seed_{seed}.txt", data_role=DataRole.TRAIN), *(
             input(name, path=f"{name}.py", data_role=DataRole.TRAIN)
             for name in ("resident_gate", "resident_teacher", "resident_decoder", "check_gate")
-        ),
+        )),
         outputs={"result": output(relative_path="result.json", data_role=DataRole.BENCHMARK)},
     )
-    run = execution.run(plan(stage=job, framework="numpy", seed=123466))
+    run = execution.run(plan(stage=job, framework="numpy", seed=seed))
     verified = api.verify_run(run=run.path)
     print(verified.run_id)
     print(run.outputs["result"].read_text())
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]))
