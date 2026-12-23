@@ -39,7 +39,7 @@ def main() -> None:
         .read_text()
         .replace(
             'commit=os.environ["G_COMMIT"],',
-            'commit=os.environ.get("G_TEACHER_ORIGIN",os.environ["G_COMMIT"]),',
+            'commit=os.environ.get("G_TEACHER_ORIGIN", os.environ["G_COMMIT"]),',
         )
         == (CODE / "fastpath.py").read_text(),
         "teacher source",
