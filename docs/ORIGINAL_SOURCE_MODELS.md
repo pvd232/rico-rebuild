@@ -1,4 +1,6 @@
-# MIL and Hopfield from original sources
+# October MIL and Hopfield from original sources
+
+This report describes the October benchmark. See [G](G_RELEASE.md) for current MIL inference.
 
 Both models use all original FIT and TUNE treated cells for optimal-transport
 (OT) anchoring against **10,576 QC-selected controls**. The added control-state
@@ -56,8 +58,8 @@ remains **0.075**.
 
 ## Saved results and storage
 
-The [benchmark index](../benchmarks/current.json),
-[MIL pointer](../models/direct_mil.json) and
+The [October benchmark index](../benchmarks/string112_20261007.json),
+[MIL pointer](../models/archive/direct_mil_string112_20261007.json) and
 [Hopfield pointer](../models/asymmetric_hopfield.json) bind these results to
 checkpoint hashes and saved selections. Checkpoints and TUNE/HOLD predictions
 have local copies under the experiment's `artifacts/` directory. Small training
@@ -84,8 +86,8 @@ Hopfield seeds using the same prepared inputs. STRING112 is the
 frozen MIL choice. Its native Viper counterpart passed
 independent full-pipeline confirmation: TUNE **0.6628920543**, HOLD
 **0.6245667841**, with exact model and HOLD-prediction agreement between native
-executions. The independently confirmed native checkpoint is the current MIL
-model. The earlier direct checkpoint is
+executions. The independently confirmed native checkpoint was the October MIL
+release. The earlier direct checkpoint is
 [archived](../models/archive/direct_mil_string112_direct_20261006.json); exact
 reproduction of that earlier checkpoint has not been established.
 The [benchmark summary](STRING112_CERTIFICATION.md) links the official result

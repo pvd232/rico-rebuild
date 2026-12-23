@@ -3,6 +3,13 @@
 VIPER reconstructs both datasets in one plan. RICO records the trained
 checkpoint and the inputs required to predict each held-out perturbation.
 
+## Production G
+
+`predict` defaults to the registered G checkpoint. Use the [G release guide](G_RELEASE.md)
+for its pinned inputs, independent replay checks and rollback. `predict --run`
+selects an explicit confirmed inference index. The `run` command below reproduces
+the paper study and uses its own training configuration.
+
 ## Historical checkpoint checks
 
 The integration was tested with small fixtures and the current saved checkpoints
@@ -18,7 +25,7 @@ HOLD result. See the [Hopfield results](../experiments/hopfield_training_2026100
 Those fresh checks reused the original-source representation fits. A subsequent
 native Viper run independently confirmed all three Hopfield seeds and reproduced
 the fresh checks' prediction arrays exactly. These confirmed checkpoints are now
-current. MIL retains its previously confirmed native checkpoint; fresh MIL
+current. The October MIL release used its confirmed native checkpoint; fresh MIL
 training reproduced its checkpoint bytes exactly. See the
 [Hopfield certification](HOPFIELD_CERTIFICATION.md) and
 [MIL certification](STRING112_CERTIFICATION.md).
@@ -213,7 +220,7 @@ Training is explicit:
 
 This fits fresh weights using the saved control bank. MIL uses seeds 123464–123466.
 Hopfield uses `123457`, `123458`, and `123459`. Training settings are read from
-the current model records' configuration files. Existing publishers select on
+the paper study's configuration files. Existing publishers select on
 TUNE and retain HOLD predictions and benchmark results. The pipeline saves each candidate before independent confirmation. VIPER
 must reproduce the benchmark before RICO writes the inference index. A
 verified result establishes reproducibility. It makes no performance claim

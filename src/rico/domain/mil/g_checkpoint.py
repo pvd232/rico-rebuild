@@ -118,12 +118,19 @@ def restore(
 
 @torch.no_grad()
 def predict_g(
-    files: Mapping[str, FileSource], split: str, *, device: str = "cuda"
+    files: Mapping[str, FileSource],
+    split: str,
+    *,
+    seed: int,
+    epoch: int,
+    device: str = "cuda",
 ) -> dict[str, np.ndarray]:
     """Predict an ordered evaluation split using only the locked model and FIT assets."""
     if split not in ("tune", "hold"):
         raise ValueError("Select tune or hold")
     ck = load_tensor_file(files["checkpoint"], device=device)
+    if ck["epoch"] != epoch or ck["seed"] != seed:
+        raise ValueError("Checkpoint seed or epoch differs from the registered G model")
     if ck["schema_version"] != 3 or ck["input_manifest_sha256"] != file_sha256(
         files["manifest"]
     ):

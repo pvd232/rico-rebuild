@@ -1,0 +1,109 @@
+{
+  "status": "verified",
+  "scope": "native_inference",
+  "model_id": "mil_g_response256_epoch12_20261223",
+  "comparison": "Exact adjusted prediction values and ordered perturbation IDs for both splits.",
+  "worker": {
+    "instance": "vp-gpu-1798030856-264606809874056",
+    "zone": "europe-west10-b",
+    "job": "epoch12-replay/cli-source"
+  },
+  "runtime": {
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "python": "3.13.15",
+    "torch": "2.14.0+cu130",
+    "numpy": "2.5.3",
+    "viper_source_commit": "42a552133f6925797b0cd275e8b7ed798ae0ff71"
+  },
+  "commands": [
+    "python -m rico.commands.model_pipeline fetch --reference",
+    "python -m rico.commands.model_pipeline smoke --model mil --output ../smoke.json",
+    "python -m rico.commands.model_pipeline predict --split hold --output ../default-hold.npz",
+    "python -m rico.commands.model_pipeline predict --seed 123469 --split tune --output ../replica-tune.npz"
+  ],
+  "exit_code": 0,
+  "catalogue_sha256": "e0f1a99f2c4141e217c265549ae138ff4564478a24523c43d0edd6f976824427",
+  "native_source_manifest_sha256": "ffc9187194fd7fc83c27c5a956a2475348cf5365d1063270bff7086dba80b460",
+  "models": {
+    "mil": [
+      {
+        "seed": 123467,
+        "epoch": 12,
+        "checkpoint_sha256": "22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
+        "reference_sha256": "3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+        "exact_tune": true,
+        "exact_hold": true,
+        "splits": {
+          "tune": {
+            "shape": [
+              82,
+              5000
+            ],
+            "exact": true,
+            "max_abs_error": 0.0
+          },
+          "hold": {
+            "shape": [
+              272,
+              5000
+            ],
+            "exact": true,
+            "max_abs_error": 0.0
+          }
+        }
+      },
+      {
+        "seed": 123468,
+        "epoch": 12,
+        "checkpoint_sha256": "bd52289f4550efd0f5c579ace7ce4a83f6029415f7a13a8774ce027c5ee69910",
+        "reference_sha256": "0a7a3aaa96b7c3729a197a3f1831fff26b3ec6991b8131871b4937c44457be65",
+        "exact_tune": true,
+        "exact_hold": true,
+        "splits": {
+          "tune": {
+            "shape": [
+              82,
+              5000
+            ],
+            "exact": true,
+            "max_abs_error": 0.0
+          },
+          "hold": {
+            "shape": [
+              272,
+              5000
+            ],
+            "exact": true,
+            "max_abs_error": 0.0
+          }
+        }
+      },
+      {
+        "seed": 123469,
+        "epoch": 12,
+        "checkpoint_sha256": "1390d4858fd8ba2daa02b947f5b19d6c89cabacc2bdc825ed228deeecc990f92",
+        "reference_sha256": "a7626286ddf9e0821e8f13073a8e1d14b1256066c4ebcce4d01430e654c7a709",
+        "exact_tune": true,
+        "exact_hold": true,
+        "splits": {
+          "tune": {
+            "shape": [
+              82,
+              5000
+            ],
+            "exact": true,
+            "max_abs_error": 0.0
+          },
+          "hold": {
+            "shape": [
+              272,
+              5000
+            ],
+            "exact": true,
+            "max_abs_error": 0.0
+          }
+        }
+      }
+    ]
+  }
+}

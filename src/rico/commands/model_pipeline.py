@@ -317,7 +317,11 @@ def main() -> None:
         "predict",
         help="Predict with production G or an explicit confirmed inference index",
     )
-    inference.add_argument(
+    selection = inference.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--seed", type=int, help="Registered G seed (default: release canonical seed)"
+    )
+    selection.add_argument(
         "--run",
         type=Path,
         help="Generated <model>_<seed>_inference.json (default: registered G)",
@@ -359,7 +363,11 @@ def main() -> None:
         registered_mil.fetch_release(args.root, reference=args.reference)
     elif args.command == "predict":
         if args.run is None:
-            print(registered_mil.predict_registered(args.root, args.output, args.split))
+            print(
+                registered_mil.predict_registered(
+                    args.root, args.output, args.split, args.seed
+                )
+            )
         else:
             print(predict(args.run, args.output, args.split, root=args.root))
     elif args.command == "evaluate":

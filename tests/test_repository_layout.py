@@ -32,7 +32,14 @@ def test_retired_root_directories_have_no_aliases() -> None:
         assert not (ROOT / name).is_symlink(), name
 
 
-@pytest.mark.parametrize("filename", ["direct_mil.json", "asymmetric_hopfield.json"])
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "direct_mil.json",
+        "archive/direct_mil_string112_20261007.json",
+        "asymmetric_hopfield.json",
+    ],
+)
 def test_current_model_pointers_resolve_local_records(
     filename: str,
 ) -> None:
@@ -43,21 +50,24 @@ def test_current_model_pointers_resolve_local_records(
         "model_inputs",
         "methods",
         "measurement",
-        "runtime",
         "artifact_index",
-        "input_comparison",
+        "native_candidate",
+        "verification",
     ]
     assert model["independently_verified"] is True
     assert model["status"] == "FROZEN"
-    fields.extend(["native_candidate", "native_confirmation", "verification"])
+    if model.get("trial") != "G":
+        fields.extend(["runtime", "input_comparison", "native_confirmation"])
     assert "checkpoint_replay" not in model
     for field in fields:
         assert (ROOT / model[field]).is_file(), (filename, field, model[field])
 
 
-def test_current_mil_checkpoint_matches_independent_native_confirmation() -> None:
+def test_string112_checkpoint_matches_independent_native_confirmation() -> None:
     """Bind the selected MIL checkpoint and scores to its exact native confirmation."""
-    model = json.loads((ROOT / "models/direct_mil.json").read_text())
+    model = json.loads(
+        (ROOT / "models/archive/direct_mil_string112_20261007.json").read_text()
+    )
     native = yaml.safe_load((ROOT / model["native_confirmation"]).read_text())
     verification = json.loads((ROOT / model["verification"]).read_text())
     publication = json.loads(
@@ -220,14 +230,26 @@ def test_current_cloud_records_bind_confirmed_checkpoints(filename: str) -> None
 
 @pytest.mark.parametrize(
     "family,filename",
-    [("mil", "direct_mil.json"), ("hopfield", "asymmetric_hopfield.json")],
+    [
+        ("mil", "archive/direct_mil_string112_20261007.json"),
+        ("hopfield", "asymmetric_hopfield.json"),
+    ],
 )
 def test_frozen_all_treated_models_bind_saved_measurements(
     family: str, filename: str
 ) -> None:
     """Use the completed all-treated scores, checkpoints and TUNE-selected policies."""
     model = json.loads((ROOT / "models" / filename).read_text())
-    index = json.loads((ROOT / "benchmarks/current.json").read_text())
+    index = json.loads(
+        (
+            ROOT
+            / (
+                "benchmarks/string112_20261007.json"
+                if family == "mil"
+                else "benchmarks/current.json"
+            )
+        ).read_text()
+    )
     rows = json.loads((ROOT / model["measurement"]).read_text())
     artifacts = json.loads((ROOT / model["artifact_index"]).read_text())
     inputs = json.loads((ROOT / model["model_inputs"]).read_text())

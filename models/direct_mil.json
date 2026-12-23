@@ -1,11 +1,11 @@
 {
   "schema": "rico.model-pointer.v2",
-  "status": "CANDIDATE",
-  "model_id": "mil_g_response256_20261222",
+  "status": "FROZEN",
+  "model_id": "mil_g_response256_epoch12_20261223",
   "trial": "G",
-  "canonical_seed": 123464,
-  "selected_pass": 16,
-  "completed_passes": 16,
+  "canonical_seed": 123467,
+  "selected_pass": 12,
+  "completed_passes": 12,
   "termination_reason": "matched_epoch",
   "split": {
     "fit": 1703,
@@ -15,40 +15,142 @@
     "response_genes": 5000
   },
   "source_repository": "https://github.com/pvd232/rico-rebuild.git",
-  "source_commit": "f49f4b813439f8d76fb6b54caff2df4c19483e4d",
-  "configuration": "experiments/mil_g_20261223/spec.json",
+  "source_commit": "54a37d99241558c3beb19869721750679e2e3921",
+  "configuration": "experiments/mil_g_20261223/123467-spec.json",
   "configuration_key": "config",
   "paper_configuration": "experiments/string_interactions_20261006/sources.json",
   "model_inputs": "configs/inputs/mil_g.json",
   "selected_checkpoint": {
-    "path": "inputs/g/model.pt",
-    "sha256": "4b386d8e47c23c055b30f51daf16e0e89e94b601cccefa4644d96172d98b37bc",
+    "path": "inputs/g/epoch12/123467/model.pt",
+    "sha256": "22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
     "bytes": 77736133,
-    "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-20261222/4b386d8e47c23c055b30f51daf16e0e89e94b601cccefa4644d96172d98b37bc",
+    "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
     "stored_at": {
       "kind": "gcs",
       "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
-      "path": "rico-rebuild/production/g-20261222/4b386d8e47c23c055b30f51daf16e0e89e94b601cccefa4644d96172d98b37bc"
+      "path": "rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d"
     }
   },
   "reference_predictions": {
-    "path": "inputs/g/predictions.npz",
-    "sha256": "83a79b3e8d3c366b2dc6c02aca0f655c32afd114eb9a3173f49b3521b347ab2d",
-    "bytes": 7092006,
-    "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-20261222/83a79b3e8d3c366b2dc6c02aca0f655c32afd114eb9a3173f49b3521b347ab2d",
+    "path": "inputs/g/epoch12/123467/predictions.npz",
+    "sha256": "3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+    "bytes": 14172502,
+    "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
     "stored_at": {
       "kind": "gcs",
       "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
-      "path": "rico-rebuild/production/g-20261222/83a79b3e8d3c366b2dc6c02aca0f655c32afd114eb9a3173f49b3521b347ab2d"
+      "path": "rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00"
     }
   },
-  "training_record": "experiments/mil_g_20261223/training.json",
-  "selection": "experiments/gnn_neighborhood_verified/replication/lock.json",
+  "training_record": "experiments/mil_g_20261223/123467-training.json",
+  "selection": "experiments/mil_g_20261223/epoch12-selection.json",
   "previous_checkpoint": "models/archive/direct_mil_string112_20261007.json",
-  "methods": "experiments/gnn_neighborhood_verified/replication/METHODS.md",
+  "methods": "docs/G_RELEASE.md",
   "development_limitation": "HOLD has informed model development; these scores are development results.",
   "control_correction": "zero",
-  "canonical_TUNE_PD": 0.6711767815843735,
-  "canonical_HOLD_PD": 0.6321284872030115,
-  "independently_verified": false
+  "canonical_TUNE_PD": 0.6726125513095705,
+  "canonical_HOLD_PD": 0.6347575581199751,
+  "independently_verified": true,
+  "mean_TUNE_PD": 0.673264116470916,
+  "mean_HOLD_PD": 0.6340712059710977,
+  "measurement": "experiments/mil_g_20261223/epoch12-results.json",
+  "artifact_index": "experiments/mil_g_20261223/publication.json",
+  "native_candidate": "experiments/fresh_123467_d2_r1000/runs/locked/01MAHASXAJFQ04H850J42JP2MM/resolved.yaml",
+  "verification": "experiments/mil_g_20261223/epoch12-replay.json",
+  "seeds": [
+    {
+      "canonical_seed": 123467,
+      "selected_checkpoint": {
+        "path": "inputs/g/epoch12/123467/model.pt",
+        "sha256": "22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
+        "bytes": 77736133,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d"
+        }
+      },
+      "reference_predictions": {
+        "path": "inputs/g/epoch12/123467/predictions.npz",
+        "sha256": "3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+        "bytes": 14172502,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00"
+        }
+      },
+      "configuration": "experiments/mil_g_20261223/123467-spec.json",
+      "training_record": "experiments/mil_g_20261223/123467-training.json",
+      "training_receipt": "experiments/mil_g_20261223/123467-receipt.sha",
+      "native_candidate": "experiments/fresh_123467_d2_r1000/runs/locked/01MAHASXAJFQ04H850J42JP2MM/resolved.yaml",
+      "canonical_TUNE_PD": 0.6726125513095705,
+      "canonical_HOLD_PD": 0.6347575581199751
+    },
+    {
+      "canonical_seed": 123468,
+      "selected_checkpoint": {
+        "path": "inputs/g/epoch12/123468/model.pt",
+        "sha256": "bd52289f4550efd0f5c579ace7ce4a83f6029415f7a13a8774ce027c5ee69910",
+        "bytes": 77736133,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/bd52289f4550efd0f5c579ace7ce4a83f6029415f7a13a8774ce027c5ee69910",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/bd52289f4550efd0f5c579ace7ce4a83f6029415f7a13a8774ce027c5ee69910"
+        }
+      },
+      "reference_predictions": {
+        "path": "inputs/g/epoch12/123468/predictions.npz",
+        "sha256": "0a7a3aaa96b7c3729a197a3f1831fff26b3ec6991b8131871b4937c44457be65",
+        "bytes": 14172502,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/0a7a3aaa96b7c3729a197a3f1831fff26b3ec6991b8131871b4937c44457be65",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/0a7a3aaa96b7c3729a197a3f1831fff26b3ec6991b8131871b4937c44457be65"
+        }
+      },
+      "configuration": "experiments/mil_g_20261223/123468-spec.json",
+      "training_record": "experiments/mil_g_20261223/123468-training.json",
+      "training_receipt": "experiments/mil_g_20261223/123468-receipt.sha",
+      "native_candidate": "experiments/fresh_123468_d2_r1000/runs/locked/01MAHAVCK5GSCYRNG8D2JC4S2Z/resolved.yaml",
+      "canonical_TUNE_PD": 0.6737902914005218,
+      "canonical_HOLD_PD": 0.6335860685349537
+    },
+    {
+      "canonical_seed": 123469,
+      "selected_checkpoint": {
+        "path": "inputs/g/epoch12/123469/model.pt",
+        "sha256": "1390d4858fd8ba2daa02b947f5b19d6c89cabacc2bdc825ed228deeecc990f92",
+        "bytes": 77736133,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/1390d4858fd8ba2daa02b947f5b19d6c89cabacc2bdc825ed228deeecc990f92",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/1390d4858fd8ba2daa02b947f5b19d6c89cabacc2bdc825ed228deeecc990f92"
+        }
+      },
+      "reference_predictions": {
+        "path": "inputs/g/epoch12/123469/predictions.npz",
+        "sha256": "a7626286ddf9e0821e8f13073a8e1d14b1256066c4ebcce4d01430e654c7a709",
+        "bytes": 14172502,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/a7626286ddf9e0821e8f13073a8e1d14b1256066c4ebcce4d01430e654c7a709",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/a7626286ddf9e0821e8f13073a8e1d14b1256066c4ebcce4d01430e654c7a709"
+        }
+      },
+      "configuration": "experiments/mil_g_20261223/123469-spec.json",
+      "training_record": "experiments/mil_g_20261223/123469-training.json",
+      "training_receipt": "experiments/mil_g_20261223/123469-receipt.sha",
+      "native_candidate": "experiments/fresh_123469_d2_r1000/runs/locked/01MAHAVCK5M3PRRNREFV64KD4X/resolved.yaml",
+      "canonical_TUNE_PD": 0.6733895067026556,
+      "canonical_HOLD_PD": 0.6338699912583641
+    }
+  ],
+  "verification_scope": "native_inference"
 }

@@ -173,7 +173,9 @@ def smoke(root: Path, models: tuple[str, ...]) -> dict[str, Any]:
         if model == "mil" and record.get("trial") == "G":
             from rico.commands.registered_mil import smoke_registered
 
-            report[model] = [smoke_registered(root)]
+            report[model] = [
+                smoke_registered(root, r["canonical_seed"]) for r in record["seeds"]
+            ]
             continue
         entries = [record] if model == "mil" else record["seeds"]
         measurements = []
