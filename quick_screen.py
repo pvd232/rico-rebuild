@@ -170,7 +170,7 @@ def execute(name: str, files: dict[str, str], role: DataRole) -> str:
 def main() -> None:
     if len(sys.argv) == 4:
         Path("inputs/worker.json").write_text(json.dumps(sys.argv[1:]))
-        with tarfile.open("../rtx-live-src.tgz") as archive:
+        with tarfile.open("../../rtx-live-src.tgz") as archive:
             for key in ("setup", "env"):
                 member = archive.extractfile(key + ".sh")
                 if member is None:
