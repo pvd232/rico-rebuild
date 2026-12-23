@@ -1,11 +1,12 @@
 """Run the P7 regulatory query encoder on fixed-capacity CUDA packs."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import cast
 
 import torch
 from torch import Tensor
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
 
 from resident_graph import EdgeTable, donor_proxy, encode_padded, padded_topology
 from rico.domain.mil.graph_encoder import (
@@ -24,12 +25,22 @@ class ResidentQuery:
     core: RegulatoryGraphEncoder
     episodes: RegulatoryNeighborhoods
     capacities: tuple[int, int, int, int]
+    relation_mask: Tensor = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        mask = torch.tensor(self.core.active, device=self.episodes.values.device, dtype=torch.bool)
+        object.__setattr__(self, "relation_mask", mask)
 
     def run(
-        self, features: Tensor, roots: Tensor, similarity: Tensor, hidden: Tensor,
+        self, features: Tensor, roots: Tensor, similarity: Tensor, hidden: Tensor | None = None,
     ) -> Tensor:
         ep = self.episodes
         encoded, gates = self.core.all_evidence()
+        if hidden is None:
+            hidden = torch.zeros(similarity.shape[1], dtype=torch.bool, device=similarity.device)
+        torch.ops.aten._assert_async.msg(
+            roots.sort().values.diff().ne(0).all(), "Resident query roots must be distinct",
+        )
         top = similarity.masked_fill(hidden[None, :], -torch.inf).topk(17, dim=1)
 
         def table(layer: int) -> EdgeTable:
@@ -41,8 +52,6 @@ class ResidentQuery:
             )
 
         layers = (table(0), table(1))
-        active = None if all(self.core.active) else self.core.active
-
         def attention(
             layer: int,
             source: Tensor,
@@ -50,13 +59,14 @@ class ResidentQuery:
             edge: dict[str, Tensor | int | tuple[bool, ...]],
             gene_target: Tensor,
         ) -> Tensor:
+            packed = cast(PackedEdges, edge.copy())
+            packed["present"] = packed["present"] & self.relation_mask[None]
             return apply_relation_attention(
                 cast(TypedRegulatoryLayer, self.core.layers[layer]),
-                source, target, cast(PackedEdges, edge), gates, self.core.eta, gene_target, active,
+                source, target, packed, gates, self.core.eta, gene_target, None,
             )
 
-        responses = []
-        for block in roots.split(64):
+        def encode(block: Tensor) -> Tensor:
             packed = padded_topology(
                 block, *ep.node_table, *ep.first_table, ep.root_table, layers,
                 self.capacities[0], self.capacities[1],
@@ -74,7 +84,15 @@ class ResidentQuery:
             observed = (row >= 0) & (row != own) & ~hidden[row.clamp_min(0)]
             text = ep.text[loc] * (genes & ~observed)[:, None]
             seed = seed + self.core.text_projection(text)
-            responses.append(encode_padded(packed, seed, encoded, ep.gene_count, attention))
+            return encode_padded(packed, seed, encoded, ep.gene_count, attention)
+
+        if torch.is_grad_enabled():
+            responses = [
+                checkpoint(encode, block, use_reentrant=False, preserve_rng_state=False)
+                for block in roots.split(64)
+            ]
+        else:
+            responses = [encode(block) for block in roots.split(64)]
         body = self.core.student.body
         hidden_state = body[0](features) + self.core.graph_input(torch.cat(responses))
         for layer in body[1:]:

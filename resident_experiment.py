@@ -89,14 +89,20 @@ def run_paired(
     scores = {}
     with NoCudaDownload():
         for name in ARMS:
-            fit = make_arm(name, seed)
-            fit.run(seed)
+            print(f"FIT {seed} {name} epoch budget {EPOCH}", flush=True)
+            with torch.profiler.record_function(f"p8_fit/{name}"):
+                fit = make_arm(name, seed)
+                fit.run(seed)
+                torch.cuda.synchronize()
             fits[name] = fit
+            print(f"FIT {seed} {name} complete", flush=True)
         for split in ("tune", "hold"):
-            with torch.no_grad():
+            with torch.profiler.record_function(f"p8_score/{split}"), torch.no_grad():
                 predictions = torch.stack([fits[name].predict_adjusted(split) for name in ARMS])
                 values = score_frozen(split, references[split], predictions, perturbations[split], genes)
-            scores.update({f"{name}/{split}": value for name, value in zip(ARMS, values, strict=True)})
-            scores[f"combined_minus_cross/{split}"] = values[3] - values[1]
-            scores[f"interaction/{split}"] = values[3] - values[1] - values[2] + values[0]
-    return export_scalars(scores)
+                scores.update({f"{name}/{split}": value for name, value in zip(ARMS, values, strict=True)})
+                scores[f"combined_minus_cross/{split}"] = values[3] - values[1]
+                scores[f"interaction/{split}"] = values[3] - values[1] - values[2] + values[0]
+                torch.cuda.synchronize()
+    with torch.profiler.record_function("p8_scalar_export"):
+        return export_scalars(scores)

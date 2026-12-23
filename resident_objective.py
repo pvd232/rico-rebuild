@@ -6,10 +6,12 @@ from typing import Protocol
 
 import torch
 from torch import Tensor
+from torch.nn import functional as F
 
 from resident_gate import gate
 from resident_score import reliability_weights
-from rico.loss.mil.objective import ObjectiveInputs, compute_objective
+from rico.loss.mil.objective import ObjectiveInputs
+from rico.metrics.correlation import mil_row_correlation
 
 
 class P7Readout(Protocol):
@@ -50,7 +52,7 @@ def resident_objective(
     hidden: Tensor,
 ) -> Tensor:
     """Keep the existing loss weights and its masked graph reconstruction on CUDA."""
-    objective = compute_objective(inputs).total
+    objective = p7_base_loss(inputs)
     reconstruction = (
         inputs.full_queries @ reconstruction_head - inputs.reconstruction_target
     ).square().mean()
@@ -62,6 +64,28 @@ def resident_objective(
     estimated = ((logits / 0.18).softmax(-1)[..., None] * observations[donors]).sum(1)
     proxy = (estimated - observations[rows]).square().mean() / observations.square().mean().clamp_min(1e-12)
     return objective + 0.1 * reconstruction + 0.1 * proxy
+
+
+def p7_base_loss(batch: ObjectiveInputs) -> Tensor:
+    """Preserve the generated P7 objective's zero VarPro term and sum order."""
+    coefficients = batch.coefficients
+    residual = coefficients @ batch.response_basis.T - batch.matched_response
+    coefficient = 0.1 * (
+        batch.reliability * residual.square().mean(1) * batch.gene_mse_scale
+    ).mean()
+    placeholder = coefficients.sum() * 0.0
+    matrix = batch.retrieval_matrix
+    eye = torch.eye(matrix.shape[0], device=matrix.device, dtype=matrix.dtype)
+    metric = 0.1 * (matrix.T @ matrix - eye).square().sum() / matrix.shape[0]
+    alignment = (
+        batch.reliability * (1 - F.cosine_similarity(batch.query, batch.teacher_keys.detach(), dim=1))
+    ).mean()
+    reconstruction = batch.full_queries.sum() * 0.0
+    total = sum((coefficient, placeholder, metric, alignment, reconstruction))
+    gene = 0.2 * (
+        batch.reliability * (1 - mil_row_correlation(batch.gene_prediction, batch.gene_target))
+    ).mean()
+    return total - placeholder + gene
 
 
 def recover_response(

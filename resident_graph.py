@@ -89,16 +89,21 @@ def pack_layer(
     target_count: int,
 ) -> dict[str, Tensor | int | tuple[bool, ...]]:
     """Prepare a packed attention layer with a dedicated final dummy node."""
-    rows = pack_rows(table.pointer, roots, table.capacity)
-    src, dst = fixed_edge_slots(
-        rows, table.source, table.target, source_offsets, target_offsets,
-        source_count - 1, target_count - 1,
-    )
-    relation = table.relation[rows.indices].masked_fill(~rows.valid, 0)
-    prior = table.prior[rows.indices].masked_fill(~rows.valid, 1)
-    pair = table.pair[rows.indices].masked_fill(~rows.valid, 0)
     present = torch.zeros(12 * target_count, dtype=torch.bool, device=roots.device)
-    present[relation * target_count + dst] = True
+    if table.source.numel() == 0:
+        src, dst, relation, prior, pair = (
+            table.source, table.target, table.relation, table.prior, table.pair,
+        )
+    else:
+        rows = pack_rows(table.pointer, roots, table.capacity)
+        src, dst = fixed_edge_slots(
+            rows, table.source, table.target, source_offsets, target_offsets,
+            source_count - 1, target_count - 1,
+        )
+        relation = table.relation[rows.indices].masked_fill(~rows.valid, 0)
+        prior = table.prior[rows.indices].masked_fill(~rows.valid, 1)
+        pair = table.pair[rows.indices].masked_fill(~rows.valid, 0)
+        present[relation * target_count + dst] = True
     return {
         "src": src, "dst": dst, "prior": prior, "log_prior": prior.log(),
         "pair": pair, "relation": relation, "present": present.reshape(12, target_count).T,
@@ -195,6 +200,12 @@ def donor_proxy(
     selected = slots.topk(16, largest=False).indices
     donors = candidates.gather(-1, selected)
     logits = scores[locate].gather(-1, selected)
+    missing = valid & ~observed
+    eligible = logits.isfinite() & (donors != query[:, None]) & ~hidden[donors]
+    torch.ops.aten._assert_async.msg(
+        (eligible | ~missing[:, None]).all(), "Insufficient eligible FIT graph donors",
+    )
+    logits = logits.masked_fill(~missing[:, None], 0)
     proxy = ((logits / 0.18).softmax(-1)[..., None] * values[donors]).sum(-2)
     return torch.where(observed[:, None], values[row.clamp_min(0)], proxy).masked_fill(
         ~valid[:, None], 0

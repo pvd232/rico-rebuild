@@ -21,9 +21,11 @@ def symmetric_eigen(matrix: Tensor, *, vectors: bool) -> tuple[Tensor, Tensor | 
         matrix.device.type != "cuda"
         or matrix.dtype != torch.float64
         or matrix.ndim != 2
+        or matrix.shape[0] == 0
         or matrix.shape[0] != matrix.shape[1]
     ):
         raise ValueError("A symmetric CUDA float64 matrix is required")
+    original = matrix
     original_size = len(matrix)
     size = original_size + original_size % 2
     matrix = F.pad(matrix, (0, size - original_size, 0, size - original_size))
@@ -61,8 +63,16 @@ def symmetric_eigen(matrix: Tensor, *, vectors: bool) -> tuple[Tensor, Tensor | 
         residual <= 1e-10 * diagonal.abs().amax().clamp_min(1),
         "FIT initial eigensolver did not reach its error bound",
     )
-    diagonal, order = diagonal.sort(descending=True)
-    return diagonal, None if basis is None else basis[:original_size, order]
+    diagonal, order = diagonal[:original_size].sort(descending=True)
+    if basis is None:
+        return diagonal, None
+    axes = basis[:original_size, :original_size].index_select(1, order)
+    eigen_error = (original @ axes - axes * diagonal).abs().amax()
+    torch.ops.aten._assert_async.msg(
+        eigen_error <= 1e-10 * diagonal.abs().amax().clamp_min(1),
+        "Returned FIT eigenpairs differ from the input Gram matrix",
+    )
+    return diagonal, axes
 
 
 def _normalize(projected: Tensor) -> Tensor:
@@ -73,8 +83,13 @@ def _normalize(projected: Tensor) -> Tensor:
 @torch.no_grad()
 def prepare_annotations(annotations: Tensor, fit_truth: Tensor) -> tuple[Tensor, Tensor, Tensor]:
     """Return the FIT-scaled design, fixed teacher identity, and initial G weights."""
-    if annotations.shape != (2057, 6766) or fit_truth.shape != (FIT, 5000):
-        raise ValueError("The P7 annotation and FIT response axes differ")
+    if (
+        annotations.device.type != "cuda"
+        or annotations.device != fit_truth.device
+        or annotations.shape != (2057, 6766)
+        or fit_truth.shape != (FIT, 5000)
+    ):
+        raise ValueError("The pinned P7 annotation and FIT response axes must share one CUDA device")
     raw = annotations.double()
     fit = raw[:FIT]
     sd = fit.std(0, unbiased=False)
@@ -113,5 +128,13 @@ def prepare_annotations(annotations: Tensor, fit_truth: Tensor) -> tuple[Tensor,
     rate = spectral[0].reciprocal()
     initial = rate * (gx.T @ scores)
     initial = initial + rate * (gx.T @ (scores - gx @ initial))
-    initial = initial / (gx @ initial).std(0, unbiased=False)
-    return design, teacher_identity, initial.float()
+    scales = (gx @ initial).std(0, unbiased=False)
+    torch.ops.aten._assert_async.msg(
+        (scales.isfinite() & (scales > 0)).all(), "Invalid FIT response projection scale",
+    )
+    initial = (initial / scales).float()
+    deviation = (gx @ initial.double()).std(0, unbiased=False)
+    torch.ops.aten._assert_async.msg(
+        ((deviation - 1).abs() <= 2e-5).all(), "Initial G projection lost unit FIT scale",
+    )
+    return design, teacher_identity, initial

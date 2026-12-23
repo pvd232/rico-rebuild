@@ -15,7 +15,7 @@ REFERENCES = {
 
 @torch.no_grad()
 def residual_bank(responses: Tensor, basis: Tensor) -> Tensor:
-    """Remove the pinned decoder span using a CUDA solve with CUDA status."""
+    """Remove the decoder span against a reorthogonalized CUDA basis."""
     if (
         responses.device.type != "cuda"
         or responses.device != basis.device
@@ -30,12 +30,21 @@ def residual_bank(responses: Tensor, basis: Tensor) -> Tensor:
         (norms.isfinite() & (norms > 0)).all(), "Degenerate decoder basis",
     )
     columns = columns / norms
+    axes = torch.empty_like(columns)
+    rank_floor = torch.finfo(columns.dtype).eps * max(columns.shape)
+    for index, vector in enumerate(columns.unbind(1)):
+        if index:
+            preceding = axes[:, :index]
+            vector = vector - preceding @ (preceding.T @ vector)
+            vector = vector - preceding @ (preceding.T @ vector)
+        norm = vector.norm()
+        torch.ops.aten._assert_async.msg(
+            norm.isfinite() & (norm > rank_floor), "Rank-deficient decoder basis",
+        )
+        axes[:, index] = vector / norm
     y = responses.double()
-    coordinates, info = torch.linalg.solve_ex(
-        columns.T @ columns, (y @ columns).T, check_errors=False,
-    )
-    residual = y - coordinates.T @ columns.T
-    valid = (info == 0) & (((residual @ columns).abs() <= 1e-8).all())
+    residual = y - (y @ axes) @ axes.T
+    valid = ((residual @ axes).abs() <= 1e-8).all()
     torch.ops.aten._assert_async.msg(valid, "Invalid off-basis residual bank")
     return residual.to(basis.dtype)
 
@@ -51,7 +60,8 @@ def reliability_weights(weights: Tensor, reliability: Tensor) -> Tensor:
         raise ValueError("Donor weights and reliability must share the CUDA FIT axis")
     adjusted = weights * reliability
     total = adjusted.sum(dim=-1, keepdim=True)
-    torch.ops.aten._assert_async.msg((total > 0).all(), "Missing adjusted donor mass")
+    valid = (adjusted.isfinite() & (adjusted >= 0)).all() & (total.isfinite() & (total > 0)).all()
+    torch.ops.aten._assert_async.msg(valid, "Invalid adjusted donor mass")
     return adjusted / total
 
 
