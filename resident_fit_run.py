@@ -17,6 +17,14 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 
+WORKER_SOURCE = (
+    "resident_calibration.py", "resident_decoder.py", "resident_experiment.py",
+    "resident_gate.py", "resident_graph.py", "resident_initialization.py",
+    "resident_inputs.py", "resident_objective.py", "resident_p7_fit.py",
+    "resident_predictor.py", "resident_query.py", "resident_score.py",
+    "resident_teacher.py", "resident_worker.py",
+)
+
 
 @build(config=BuildConfig)
 def submit(context: StageContext[BuildConfig]) -> None:
@@ -114,6 +122,10 @@ cat pid
 
 
 def main(seed: int) -> None:
+    subprocess.run(
+        ["git", "archive", "--format=tar", "-o", "inputs/resident-fit/code.tar", "HEAD", *WORKER_SOURCE],
+        check=True,
+    )
     stage_spec = stage(
         submit, stage_id="p8_resident_actual_fit",
         inputs=(

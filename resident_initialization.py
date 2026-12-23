@@ -39,7 +39,9 @@ def symmetric_eigen(matrix: Tensor, *, vectors: bool) -> tuple[Tensor, Tensor | 
         ),
     ).unbind()
     basis = torch.eye(size, device=matrix.device, dtype=matrix.dtype) if vectors else None
-    for _ in range(14):
+    # The pinned FIT Gram reaches the off-diagonal bound after 18 sweeps.
+    # Leave headroom for the response and smaller program Gram matrices.
+    for _ in range(24):
         for partners in schedule:
             diagonal = matrix.diagonal()
             pivot = (matrix[index, partners] + matrix[partners, index]) * 0.5

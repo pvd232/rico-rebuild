@@ -25,6 +25,24 @@ from resident_predictor import student_pass
 from resident_score import export_scalars, residual_bank, score_frozen
 from resident_teacher import all_cell_bank, train_farthest192
 
+FROZEN_PREDICTIONS = {
+    "123464": (
+        "01MAHJ0M0RYE8T5JTNZNRGJJR0",
+        "794715881ee41b2772c19e53adcc8564e867bbb8edfad53b8355166b60c95f92",
+        "7f4a502f67a01aa3b1c75b31eb3260cc3769066d107f9e4e8c36d57113caf811",
+    ),
+    "123465": (
+        "01MAHGYPZBMJBKE9RQK8R3QGHR",
+        "dc5b6946cedf2f2eb731503cea410193e2bbc6d6bf154574cc3f4ceff74c5343",
+        "3e7de61d6cf8c3b33b4434b184fae8490f9613c2f996a7835a00eb787b5714d3",
+    ),
+    "123466": (
+        "01MAHJ0M0R0CHCDZQ8TXBVYVAJ",
+        "433fa61b56759197624ad34ccc0ee9a256ee62720e99244916e2a795790610a3",
+        "8ebefd21ee4b2ed9d74fe72dde0575bf93c0dcf580236271e5616a7105df184c",
+    ),
+}
+
 
 def member(archive: tarfile.TarFile, name: str) -> bytes:
     handle = archive.extractfile(name)
@@ -34,7 +52,7 @@ def member(archive: tarfile.TarFile, name: str) -> bytes:
         return handle.read()
 
 
-def prediction_bytes(packet: bytes) -> bytes:
+def prediction_bytes(packet: bytes, expected_digest: str) -> bytes:
     with tarfile.open(fileobj=io.BytesIO(packet)) as archive:
         evidence = member(archive, "evidence.tgz")
     with tarfile.open(fileobj=io.BytesIO(evidence)) as archive:
@@ -43,7 +61,7 @@ def prediction_bytes(packet: bytes) -> bytes:
             for digest, path in map(str.split, member(archive, "receipt.sha").decode().splitlines())
         }
         raw = member(archive, "predictions.npz")
-    if hashlib.sha256(raw).hexdigest() != manifest["predictions.npz"]:
+    if hashlib.sha256(raw).hexdigest() != expected_digest or manifest["predictions.npz"] != expected_digest:
         raise ValueError("Archived P8 prediction digest differs")
     return raw
 
@@ -55,15 +73,17 @@ def replay(device: torch.device) -> dict[str, torch.Tensor]:
         genes = tuple(ref["genes"].astype(str))
     with zipfile.ZipFile("replicas.zip") as archive:
         jobs = json.loads(archive.read("jobs.json"))
-        for seed in ("123464", "123465", "123466"):
-            for arm in ("p7", "dropout"):
+        for seed, (dispatch, p7, dropout) in FROZEN_PREDICTIONS.items():
+            if jobs[seed]["run"] != dispatch:
+                raise ValueError("Dispatch differs from the verified P8 run")
+            for arm, digest in (("p7", p7), ("dropout", dropout)):
                 prefix = f"{seed}/{arm}"
                 trial = json.loads(archive.read(f"{prefix}/trial.json"))
                 if trial["router"] != arm or trial["seed"] != int(seed) or trial["stop"] != 16:
                     raise ValueError("Unexpected archived P8 arm, seed, or epoch")
                 if arm not in jobs[seed]["arms"]:
                     raise ValueError("Arm is absent from the frozen dispatch")
-                raw = prediction_bytes(archive.read(f"{prefix}/packet.tar"))
+                raw = prediction_bytes(archive.read(f"{prefix}/packet.tar"), digest)
                 with np.load(io.BytesIO(raw), allow_pickle=False) as result:
                     for split in ("tune", "hold"):
                         score = score_frozen(

@@ -107,7 +107,7 @@ def score_frozen(
         stream.seek(0)
         with np.load(stream, allow_pickle=False) as archive:
             names = archive["perts"].astype(str).tolist()
-            if len(set(names)) != count or not set(names).issubset(rows):
+            if len(names) != count or len(set(names)) != count or set(names) != rows.keys():
                 raise ValueError(f"{split} reference perturbation axis differs")
             if "genes" in archive.files and archive["genes"].astype(str).tolist() != list(genes):
                 raise ValueError(f"{split} reference gene axis differs")

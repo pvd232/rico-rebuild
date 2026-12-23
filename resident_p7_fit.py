@@ -18,7 +18,7 @@ from resident_calibration import (
     install_constraint,
 )
 from resident_decoder import spectral_clip
-from resident_experiment import ArmFit, NoCudaDownload, run_paired
+from resident_experiment import ArmFit, NoCudaDownload, SplitPrediction, run_paired
 from resident_initialization import prepare_annotations
 from resident_inputs import P7Inputs
 from resident_objective import P7Readout, Routing, recover_response, resident_objective
@@ -175,7 +175,7 @@ class P7Arm:
         )
 
     @torch.no_grad()
-    def predict(self, split: str) -> Tensor:
+    def predict(self, split: str) -> SplitPrediction:
         data = self.inputs.data
         features, projection = self.features()
         fit_rows = data.split_rows["fit"]
@@ -193,7 +193,8 @@ class P7Arm:
             rows = data.split_rows[split]
             base = self.routing.predict(coefficients, rows, query, None)
             result = base + self.inputs.state["shift"][split]
-            return recover_response(result, weights, self.residuals, self.inputs.reliability)
+            values = recover_response(result, weights, self.residuals, self.inputs.reliability)
+            return SplitPrediction(values, tuple(data.perturbations[split]), tuple(data.gene_ids))
         finally:
             self.model.log_temperature.copy_(log_temperature)
 
@@ -215,7 +216,7 @@ def teacher_epoch(
 
     def loss(key: Tensor, response: Tensor, rows: Tensor) -> Tensor:
         parts = teacher_terms(key, response, fit, bank, rows, inputs.state["anchors"], epoch)
-        return torch.stack(tuple(parts.values())).sum()
+        return cast(Tensor, sum(parts.values()))
 
     train_farthest192(
         fit["identity"], inputs.cells, inputs.offsets, inputs.farthest,

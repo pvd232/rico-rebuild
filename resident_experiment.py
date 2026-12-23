@@ -48,6 +48,15 @@ class NoCudaDownload(TorchDispatchMode):
 
 
 @dataclass
+class SplitPrediction:
+    """One live arm's CUDA prediction with its producer's ordered axes."""
+
+    values: Tensor
+    perturbations: tuple[str, ...]
+    genes: tuple[str, ...]
+
+
+@dataclass
 class ArmFit:
     """Live student, teacher callbacks, and split prediction in one CUDA process."""
 
@@ -60,7 +69,7 @@ class ArmFit:
     update_teacher: Callable[[int], None]
     objective: Callable[[Tensor, Tensor, int], Tensor]
     constrain: Callable[[], None]
-    predict_adjusted: Callable[[str], Tensor]
+    predict_adjusted: Callable[[str], SplitPrediction]
     set_learning_rates: Callable[[int], None]
 
     def run(self, seed: int) -> None:
@@ -98,7 +107,11 @@ def run_paired(
             print(f"FIT {seed} {name} complete", flush=True)
         for split in ("tune", "hold"):
             with torch.profiler.record_function(f"p8_score/{split}"), torch.no_grad():
-                predictions = torch.stack([fits[name].predict_adjusted(split) for name in ARMS])
+                outputs = [fits[name].predict_adjusted(split) for name in ARMS]
+                for output in outputs:
+                    if output.perturbations != perturbations[split] or output.genes != genes:
+                        raise ValueError(f"An arm emitted a different {split} prediction axis")
+                predictions = torch.stack([output.values for output in outputs])
                 values = score_frozen(split, references[split], predictions, perturbations[split], genes)
                 scores.update({f"{name}/{split}": value for name, value in zip(ARMS, values, strict=True)})
                 scores[f"combined_minus_cross/{split}"] = values[3] - values[1]

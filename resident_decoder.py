@@ -5,6 +5,7 @@ from typing import Protocol
 
 import torch
 from torch import Tensor, nn
+from torch.nn import functional as F
 
 triton = import_module("triton")
 tl = import_module("triton.language")
@@ -69,21 +70,24 @@ def _jacobi(
 
 def _spectrum(weight: Tensor, done: Tensor | None) -> tuple[Tensor, Tensor]:
     size = weight.shape[0]
-    if weight.device.type != "cuda" or weight.dtype != torch.float64 or size not in (1, 32, 64):
-        raise ValueError("Expected a CUDA float64 matrix with 1, 32, or 64 rows")
+    if weight.device.type != "cuda" or weight.dtype != torch.float64 or not 1 <= size <= 64:
+        raise ValueError("Expected a CUDA float64 matrix with at most 64 rows")
     gram = (weight @ weight.T).contiguous()
     if size == 1:
         return gram.new_ones((1, 1)), gram.flatten().clamp_min(0).sqrt()
+    padded = triton.next_power_of_2(size)
+    if padded != size:
+        gram = F.pad(gram, (0, padded - size, 0, padded - size))
     vectors = torch.empty_like(gram)
-    values = gram.new_empty(size)
+    values = gram.new_empty(padded)
     residual = gram.new_empty(())
     _jacobi[(1,)](
         gram, vectors, values, residual, residual if done is None else done,
-        size, 12, done is not None, num_warps=8,
+        padded, 12, done is not None, num_warps=8,
     )
     bound = values.abs().amax().clamp_min(1) * 1e-10
     torch.ops.aten._assert_async.msg(residual <= bound, "Decoder eigensolver failed to converge")
-    return vectors, values.clamp_min(0).sqrt()
+    return vectors[:size], values.clamp_min(0).sqrt()
 
 
 def spectral_clip(
