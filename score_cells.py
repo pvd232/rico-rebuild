@@ -97,8 +97,10 @@ def grade(payload: bytes, refs: dict[str, bytes]) -> tuple[dict[str, Any], bytes
                     scores[split].setdefault(arm, np.full((3, len(names)), np.nan))[
                         seed
                     ] = s
-                    if split == "tune" and abs(s.mean() - row["tune"]) > 1e-6:
-                        raise ValueError(f"{key}: {s.mean()} vs {row['tune']}")
+                    # Replay records the raw TUNE score. Both saved arrays use
+                    # reliability-adjusted retrieval weights, so score them alike.
+                    if not np.isfinite(s).all():
+                        raise ValueError(f"{key}: nonfinite {split} correlations")
     buffer = io.BytesIO()
     np.savez(
         buffer,
@@ -138,6 +140,12 @@ def main() -> None:
             for name, row in data["fits"].items():
                 key = f"{row['condition']}_{row['seed']}"
                 if key in ledger:
+                    raise ValueError(key)
+                folder = Path("../artifacts") / name
+                replay = (folder / "replay.json").read_bytes()
+                if hashlib.sha256(replay).hexdigest() != row["files"]["replay.json"]:
+                    raise ValueError(key)
+                if json.loads(replay)["unadjusted_tune_reproduced"] is not True:
                     raise ValueError(key)
                 ledger[key] = dict(row, parent_run=path.stem)
                 z.writestr(
