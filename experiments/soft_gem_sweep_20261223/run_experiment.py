@@ -43,6 +43,12 @@ RECO_GCS = (
 )
 SEEDS = (123464, 123465, 123466)
 PENALTIES = (0.0, 0.125, 0.25, 0.5)
+# Existing idle workers verified from the interrupted allocation.
+PREALLOCATED = {
+    0.0: {"name": "vp-gpu-1798069705-256541636142770", "id": "1282491591411491646", "zone": "asia-northeast1-b"},
+    0.125: {"name": "vp-gpu-1798069725-181463451164393", "id": "4696740319692186383", "zone": "asia-east1-a"},
+    0.25: {"name": "vp-gpu-1798069744-94998114728739", "id": "1679618582725649180", "zone": "asia-northeast3-a"},
+}
 SWEEP_DIR = Path("experiments/soft_gem_sweep_20261223")
 REGIONS = ("asia-northeast1", "asia-east1", "asia-northeast3")
 
@@ -170,10 +176,10 @@ def _build_remote_bundle(ot_variants_bytes: bytes, frozen_zip_bytes: bytes) -> b
 def run_penalty(penalty: float, bundle: bytes, results_path: Path, receipt_path: Path) -> None:
     """Build one OT bank and fit all three matched seeds on one RTX worker."""
 
-    vm_info = _allocate_l4_vm()
+    vm_info = PREALLOCATED.get(penalty) or _allocate_l4_vm()
     vm, instance_id, zone = vm_info["name"], vm_info["id"], vm_info["zone"]
-    print(f"Allocated L4 Spot VM: {vm} ({instance_id}) in {zone}", flush=True)
     try:
+        print(f"Allocated RTX Spot VM: {vm} ({instance_id}) in {zone}; penalty={penalty}", flush=True)
         setup_and_run = f"""set -euo pipefail
 umask 077
 test "$(hostname -s)" = {vm}
