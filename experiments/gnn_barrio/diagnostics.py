@@ -5,6 +5,7 @@ from fractions import Fraction
 from viper.metrics import metric
 
 from experiments.gnn_neighborhood_verified.measures import RATE
+from experiments.gnn_neighborhood_verified.witness import RATE
 
 
 @metric(specification=RATE)
