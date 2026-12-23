@@ -1,15 +1,29 @@
 """Check the resident readout against the old field loop on one RTX."""
 
+import hashlib
 import json
+import runpy
 import tempfile
 from pathlib import Path
+from typing import Protocol
 
 import torch
 from torch.nn import functional as F
 
-from resident_decoder import constrain_decoder, spectral_clip
+from resident_decoder import (
+    CalibratedDecoder,
+    constrain_decoder,
+    constrain_resident,
+    spectral_clip,
+)
 from resident_gate import field_indices, fields, gate
 from resident_teacher import gather_cells, hidden_donors
+
+
+class FrozenDecoder(CalibratedDecoder, Protocol):
+    def constrain(self) -> None: ...
+
+    def effective_weight(self) -> torch.Tensor: ...
 
 
 def check(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
@@ -136,6 +150,48 @@ def check_decoder(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
     return error, gain_error
 
 
+def frozen_decoder(device: torch.device) -> FrozenDecoder:
+    """Load the original P7 decoder and install the resident constraint in isolation."""
+    root = Path.home() / "p8/replica_123466_p7/b_123466"
+    source = root / "lib/rico/domain/mil/decoder.py"
+    checkpoint = root / "initial.pt"
+    expected = {
+        source: "69488bea1ff45f7c105f1315aad103f51a781fe7cf6299b4b18849f74aadf5b8",
+        checkpoint: "66d8d3fd9829e1d84c3b02eb34fa04221c455beae957bd5173b884f4386e3d8c",
+    }
+    for path, digest in expected.items():
+        with path.open("rb") as handle:
+            if hashlib.file_digest(handle, "sha256").hexdigest() != digest:
+                raise ValueError(f"Unexpected P7 input: {path.name}")
+    classes = runpy.run_path(str(source))
+    classes["CalibratedResponseDecoder"].constrain = constrain_resident
+    state = torch.load(checkpoint, mmap=True, map_location=device, weights_only=True)
+    decoder_state = {
+        key.removeprefix("shared_decoder."): value
+        for key, value in state.items()
+        if key.startswith("shared_decoder.")
+    }
+    decoder = classes["FixedBasisDecoder"](decoder_state["basis"], 6)
+    decoder.load_state_dict(decoder_state, strict=True)
+    return decoder
+
+
+@torch.no_grad()
+def check_frozen_decoder(decoder: FrozenDecoder) -> tuple[torch.Tensor, torch.Tensor]:
+    """Run the real FixedBasisDecoder constraint on its frozen P7 weights."""
+    rank = decoder.basis.shape[1]
+    decoder.input.weight[:, :rank].mul_(1.002)
+    decoder.constrain()
+    input_weight = decoder.effective_weight().double()
+    odd = 0.5 * (decoder.output.weight[:, :64] - decoder.output.weight[:, 64:]).double()
+    factor_gain = (odd @ input_weight[:, :rank]) * decoder.factor_scale * decoder.output_scale
+    error = (factor_gain - 1).abs().amax()
+    _, norm = spectral_clip(input_weight)
+    torch.ops.aten._assert_async.msg(error < 2e-5, "Frozen P7 decoder gain differs")
+    torch.ops.aten._assert_async.msg(norm < 1.50001, "Frozen P7 decoder norm differs")
+    return error, norm
+
+
 def main() -> None:
     device = torch.device("cuda:0")
     gpu = torch.cuda.get_device_properties(device)
@@ -143,12 +199,14 @@ def main() -> None:
         raise RuntimeError(gpu.name)
     torch.use_deterministic_algorithms(True)
     torch.cuda.init()
+    decoder = frozen_decoder(device)
     with torch.profiler.profile(
         activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
     ) as trace:
         max_error, grad = check(device)
         check_indices(device)
         decoder_error, decoder_gain_error = check_decoder(device)
+        frozen_gain_error, frozen_norm = check_frozen_decoder(decoder)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "trace.json"
         trace.export_chrome_trace(str(path))
@@ -171,6 +229,8 @@ def main() -> None:
         "withheld_donor_draw_matches_reference": True,
         "decoder_projection_max_abs_error": decoder_error.item(),
         "decoder_gain_max_abs_error": decoder_gain_error.item(),
+        "frozen_p7_gain_max_abs_error": frozen_gain_error.item(),
+        "frozen_p7_input_spectral_norm": frozen_norm.item(),
         **benchmark(device),
     }))
 

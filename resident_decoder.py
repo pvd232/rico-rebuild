@@ -1,12 +1,21 @@
 """CUDA-only spectral projection for the P7 response decoder."""
 
 from importlib import import_module
+from typing import Protocol
 
 import torch
-from torch import Tensor
+from torch import Tensor, nn
 
 triton = import_module("triton")
 tl = import_module("triton.language")
+
+
+class CalibratedDecoder(Protocol):
+    basis: Tensor
+    factor_scale: Tensor
+    output_scale: Tensor
+    input: nn.Linear
+    output: nn.Linear
 
 
 @triton.jit
@@ -100,3 +109,17 @@ def constrain_decoder(
         converged = converged | within_bound
     torch.ops.aten._assert_async.msg(converged, "Decoder spectral and gain constraints failed")
     return weight.to(input_weight.dtype), clipped_output
+
+
+@torch.no_grad()
+def constrain_resident(decoder: CalibratedDecoder) -> None:
+    """Replace the calibrated projection while preserving the caller's field gain logic."""
+    response_rank = decoder.basis.shape[1]
+    target = torch.ones(response_rank, device=decoder.basis.device, dtype=torch.float64) / (
+        decoder.factor_scale.double() * decoder.output_scale.double()
+    )
+    weight, output = constrain_decoder(
+        decoder.input.weight, decoder.output.weight, target, response_rank,
+    )
+    decoder.input.weight.copy_(weight)
+    decoder.output.weight.copy_(output)

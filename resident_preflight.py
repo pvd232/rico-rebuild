@@ -42,6 +42,10 @@ cd resident-preflight-{request}
 {deploy}
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 CUDA_VISIBLE_DEVICES=0
 export VIRTUAL_ENV="$HOME/p8/g/env" PATH="$HOME/p8/g/env/bin:$PATH"
+headers="$HOME/p8/resident-toolchain/Python-3.13.15"
+test -f "$headers/pyconfig.h"
+export CPATH="$headers/Include:$headers"
+export TRITON_CACHE_DIR="$HOME/p8/resident-toolchain/triton-cache"
 test "$(command -v python)" = "$VIRTUAL_ENV/bin/python"
 python check_gate.py > result.json
 cat result.json
