@@ -115,14 +115,14 @@ def paired_checks(
 
 def gate_metrics(raw: bytes, arm: str) -> dict[str, Any]:
     with np.load(io.BytesIO(raw)) as a:
-        g = a["gate"]
+        g = a["gate"].astype(np.float64)
         support = a["support"].astype(bool)
         n = support.sum(1)
         active = n > 0
         mass = g * support
         p = mass / mass.sum(1, keepdims=True).clip(1e-12)
         return dict(
-            tune=a["score"].mean(),
+            tune=float(a["score"].mean()),
             mean_gate=g[support].mean(),
             gain=a["gain"].tolist(),
             entropy=-(p * np.log(p.clip(1e-12))).sum(1)[active].mean(),
@@ -200,10 +200,15 @@ def collect() -> dict[str, Any]:
             jobs[arm] = dict(spec, run=rid)
     if set(jobs) != set(ARMS):
         raise ValueError("Invalid arm set")
-    subprocess.run(
-        [*GC, "rsync", "--recursive", BUCKET + "/p8/", str(ROOT / "packets")],
-        check=True,
-    )
+    if any(
+        not (ROOT / "packets" / job["key"] / arm / name).is_file()
+        for arm, job in jobs.items()
+        for name in ("trial.json", "packet.tar")
+    ):
+        subprocess.run(
+            [*GC, "rsync", "--recursive", BUCKET + "/p8/", str(ROOT / "packets")],
+            check=True,
+        )
     return jobs
 
 
