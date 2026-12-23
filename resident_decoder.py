@@ -20,7 +20,7 @@ class CalibratedDecoder(Protocol):
 
 @triton.jit
 def _jacobi(
-    gram_ptr: Tensor, vectors_ptr: Tensor, values_ptr: Tensor, residual_ptr: Tensor,
+    gram_ptr: tl.tensor, vectors_ptr: tl.tensor, values_ptr: tl.tensor, residual_ptr: tl.tensor,
     N: tl.constexpr, SWEEPS: tl.constexpr,
 ) -> None:
     """Apply disjoint Jacobi rotations in a round-robin schedule."""
