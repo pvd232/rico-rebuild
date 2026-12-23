@@ -34,8 +34,11 @@ def fit(k: str) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
             p / ("arms" if k in ["P1", "P2"] else "fields") if k.startswith("P") else p
         )
         folder = root / "scores" / k
-    if (Path("..") / "recovered" / k).exists():
+    if (Path("..") / "recovered" / k / "complete").exists():
         folder = Path("..") / "recovered" / k
+    transfer = Path("../small") / ("channels" if k.startswith("P") else "") / k
+    if (transfer / "trial.json").exists():
+        folder = transfer
     spec = json.loads((folder / "trial.json").read_text())
     b = folder / ("b_" + str(spec["seed"]))
     for row in (b / "receipt.sha").read_text().splitlines():
@@ -51,6 +54,15 @@ def fit(k: str) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
         np.load(p / "g/corrected/work/M/tune_truth.npz")["perts"],
     )
     return b, spec, logs
+
+
+def checkpoint_hash(b: Path) -> str:
+    expected = {
+        row.split()[1]: row.split()[0]
+        for row in (b / "receipt.sha").read_text().splitlines()
+    }
+    assert sha(b / "predictions.npz") == expected["predictions.npz"]
+    return expected["model-16.pt"]
 
 
 def collect(k: str) -> None:
@@ -70,7 +82,7 @@ def collect(k: str) -> None:
         seed=seed,
         logged=logs[-1]["adjusted"],
         trial=spec,
-        model=sha(b / "model-16.pt"),
+        model=checkpoint_hash(b),
         baseline=sha(base),
         receipt=sha(b / "receipt.sha"),
     )
@@ -79,7 +91,7 @@ def collect(k: str) -> None:
         metadata=json.dumps(meta),
         target=np.load(p / "g/corrected/work/M/tune_truth.npz")["historical"],
         baseline=np.load(base)["adjusted"],
-        candidate=np.load(b / "epoch16.npz")["adjusted"],
+        candidate=np.load(b / "predictions.npz")["tune"],
     )
     run(k)
 

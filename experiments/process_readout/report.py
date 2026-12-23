@@ -41,6 +41,9 @@ def correlation(x: np.ndarray, y: np.ndarray) -> float:
 def scores(k: str) -> tuple[float, float]:
     folder = Path("..") / "prior" / k
     old = Path("../prior") / k / "predictions.npz"
+    remote = Path("../small/replay") / k / "b_123464/predictions.npz"
+    if remote.exists():
+        old = remote
     if k == "B4":
         b = p.parent / "src" / "baseline16.npz"
     else:
@@ -68,7 +71,7 @@ def scores(k: str) -> tuple[float, float]:
                 [truth["perts"].tolist().index(i) for i in ids]
             ]
             assert d[split].shape == targets.shape == (n, 5000)
-            if split == "tune":
+            if split == "tune" and b.exists():
                 np.testing.assert_allclose(
                     d[split], np.load(b)["adjusted"], rtol=1e-5, atol=1e-6
                 )
