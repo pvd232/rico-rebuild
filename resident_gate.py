@@ -27,6 +27,19 @@ def fields(
     return torch.bmm(torch.bmm(design, loadings), decoded).permute(1, 2, 0)
 
 
+def training_fields(
+    pooled: Tensor, weights: Tensor, basis: Tensor, sizes: tuple[int, ...],
+) -> Tensor:
+    """Use fixed field-wise CUDA GEMMs without padding the training gradients."""
+    blocks = zip(
+        pooled.split(sizes, 1), weights.split(sizes, 0), basis.chunk(len(sizes), 1),
+        strict=True,
+    )
+    return torch.stack(
+        [(F.normalize(x, dim=1, eps=1e-8) @ w) @ b.T for x, w, b in blocks], dim=-1,
+    )
+
+
 def gate(logits: Tensor, activity: Tensor, *, cross: bool, dropout_step: int | None) -> Tensor:
     """Apply the cross gate, then optionally mask it with the original dropout draw."""
     if not cross and dropout_step is None:

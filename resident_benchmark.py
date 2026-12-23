@@ -8,10 +8,9 @@ from pathlib import Path
 
 import torch
 from torch import Tensor
-from torch.nn import functional as F
 
 from resident_decoder import constrain_decoder, spectral_clip
-from resident_gate import field_indices, fields, gate
+from resident_gate import field_indices, fields, gate, training_fields
 
 SIZES = (2623, 309, 51, 1422, 25, 72)
 
@@ -49,22 +48,16 @@ def readout(device: torch.device, batch: int) -> dict[str, float]:
         return activity * value[:, None, :]
 
     def old() -> Tensor:
-        raw = torch.stack(
-            [
-                ((F.normalize(x, dim=1, eps=1e-8) @ w) @ b.T)
-                for x, w, b in zip(
-                    features.split(SIZES, 1), weights.split(SIZES, 0),
-                    basis.chunk(6, 1), strict=True,
-                )
-            ], dim=-1,
-        )
-        return apply(raw, combined=False)
+        return apply(training_fields(features, weights, basis, SIZES), combined=False)
 
     def new() -> Tensor:
         return apply(fields(features, weights, basis, index, valid), combined=False)
 
     def cross_dropout() -> Tensor:
         return apply(fields(features, weights, basis, index, valid), combined=True)
+
+    def unpadded_cross_dropout() -> Tensor:
+        return apply(training_fields(features, weights, basis, SIZES), combined=True)
 
     def with_grad(operation: Callable[[], Tensor]) -> Callable[[], tuple[Tensor, ...]]:
         def step() -> tuple[Tensor, ...]:
@@ -73,7 +66,12 @@ def readout(device: torch.device, batch: int) -> dict[str, float]:
             )
         return step
 
-    functions = {"old_p7": old, "new_p7": new, "new_cross_dropout": cross_dropout}
+    functions = {
+        "old_p7": old,
+        "padded_p7": new,
+        "padded_cross_dropout": cross_dropout,
+        "unpadded_cross_dropout": unpadded_cross_dropout,
+    }
     samples = {name: [] for name in functions}
     for function in functions.values():
         with_grad(function)()
