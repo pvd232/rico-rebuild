@@ -170,7 +170,6 @@ def project_existing() -> None:
         )
         inputs.append(input(
             f"receipt_{index}", source=artifact(path, "scores", stage="same_gem_cuda_scores"),
-            data_role=DataRole.BENCHMARK,
         ))
     job = stage(
         project_historical_scores,
