@@ -170,6 +170,7 @@ def project_existing() -> None:
         )
         inputs.append(input(
             f"receipt_{index}", source=artifact(path, "scores", stage="same_gem_cuda_scores"),
+            path=f"inputs/receipt_{index}/scores.json",
         ))
     job = stage(
         project_historical_scores,
