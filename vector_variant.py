@@ -30,8 +30,8 @@ def gather_cells(
     if not hasattr(pool, "_capped_table"):
         offsets = pool.offsets
         counts = np.diff(offsets)
-        if counts.min() < 1 or counts.max() > 16:
-            raise ValueError("This specialization requires a 1–16 cell pool")
+        if counts.min() < 1 or counts.max() > 32:
+            raise ValueError("This specialization requires a 1–32 cell pool")
         columns = np.arange(counts.max(), dtype=np.int64)
         pool._capped_table = np.where(
             columns < counts[:, None], offsets[:-1, None] + columns, -1
@@ -51,7 +51,7 @@ def validate() -> None:
     sys.path.insert(0, str(ref))
     teacher = importlib.import_module("rico.domain.mil.teacher")
     payload = torch.load(
-        "P_16_1223/work/sensitivity/independent/cell_pool.pt",
+        Path(os.environ["SOURCE"]) / "work/sensitivity/independent/cell_pool.pt",
         weights_only=True,
         map_location="cpu",
     )
@@ -100,6 +100,30 @@ def validate() -> None:
     )
 
 
+def marginals(pool: Pool, values: torch.Tensor) -> torch.Tensor:
+    """Keep each projected channel's mean and variance with independent Gaussian residuals."""
+    rows = pool._capped_table
+    mask = (rows >= 0)[:, :, None]
+    count = mask.sum(axis=1, keepdims=True)
+    x = values.detach().cpu().numpy()[rows.clip(0)].astype(np.float64)
+    mean = (x * mask).sum(axis=1, keepdims=True) / count
+    energy = np.square((x - mean) * mask).sum(axis=1, keepdims=True)
+    z = np.random.default_rng(int(os.environ["DRAW"])).standard_normal(x.shape)
+    z = (z - (z * mask).sum(axis=1, keepdims=True) / count) * mask
+    norm = np.square(z).sum(axis=1, keepdims=True)
+    y = mean + z * np.sqrt(energy / np.where(norm > 0, norm, 1.0))
+    np.testing.assert_allclose(
+        (y * mask).sum(axis=1, keepdims=True) / count, mean, atol=1e-6, rtol=1e-6
+    )
+    np.testing.assert_allclose(
+        np.square((y - mean) * mask).sum(axis=1, keepdims=True),
+        energy,
+        atol=1e-6,
+        rtol=1e-6,
+    )
+    return torch.as_tensor(y[rows >= 0], dtype=values.dtype, device=values.device)
+
+
 def install() -> None:
     integrate = importlib.import_module("placement.integrate")
 
@@ -119,11 +143,20 @@ def install() -> None:
         )
         end = text.index("        from placement import hooks as v2", first)
         path.write_text(
-            text[:first] + "        from vector_variant import gather_cells\n"
+            text[:first] + "        from redraw_variant import gather_cells\n"
             "        gather = gather_cells(self, idx, mode, track)\n" + text[end:]
         )
+        if os.environ["BAG"].endswith("_gauss"):
+            integrate.edit(
+                path,
+                "        value = self.values[self.tensor(gather.clip(0))]",
+                """        if not hasattr(self, "_marginals"):
+            from redraw_variant import marginals
+            self._marginals = marginals(self, self.values)
+        value = self._marginals[self.tensor(gather.clip(0))]""",
+            )
         hashes["teacher"] = integrate.digest(path)
-        hashes["vector_variant"] = integrate.digest(Path(__file__))
+        hashes["redraw_variant"] = integrate.digest(Path(__file__))
 
     setattr(integrate, "install", instrument)
     runpy.run_module("variant", run_name="__main__")

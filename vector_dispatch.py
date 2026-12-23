@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -22,27 +23,30 @@ WORKERS = {
 
 @build(config=BuildConfig)
 def dispatch(context: StageContext[BuildConfig]) -> None:
-    seed = int(context.input_file("seed").read_bytes())
-    vm, zone, reference = WORKERS[seed]
+    config = context.input_file("seed").read_bytes()
+    seed, vm, zone, queue = json.loads(config)
+    if not re.fullmatch(r"vp-gpu-\d+-\d+", vm) or not re.fullmatch(r"[a-z0-9-]+", zone):
+        raise ValueError("Invalid worker")
+    if not re.fullmatch(r"(?:122[345]:12346[456]:(?:pair|gauss) ?)+", queue):
+        raise ValueError("Invalid queue")
     code = context.input_file("vector").read_bytes()
     script = context.input_file("runner").read_bytes()
-    key = hashlib.sha256(code + script + str(seed).encode()).hexdigest()
+    key = hashlib.sha256(code + script + config).hexdigest()
     cmd = f"""set -eu
 cd ~/gnn_retrieval
 test "$(hostname -s)" = {vm}
 test -f obs.ready
-grep -q QUEUE_COMPLETE job.log
-if test -s vector.pid; then
-    grep -qx {key} vector.key
+if test -s redraw.pid; then
+    grep -qx {key} redraw.key
 else
     umask 077
-    echo {key} >vector.key
-    echo {base64.b64encode(code).decode()} | base64 -d >vector_variant.py
-    echo {base64.b64encode(script).decode()} | base64 -d >vector_fit.sh
-    nohup bash vector_fit.sh {reference} {seed} {vm} >vector.log 2>&1 </dev/null &
-    echo $! >vector.pid
+    echo {key} >redraw.key
+    echo {base64.b64encode(code).decode()} | base64 -d >redraw_variant.py
+    echo {base64.b64encode(script).decode()} | base64 -d >redraw_fit.sh
+    nohup bash redraw_fit.sh {vm} {queue} >redraw.log 2>&1 </dev/null &
+    echo $! >redraw.pid
 fi
-cat vector.pid"""
+cat redraw.pid"""
     result = subprocess.run(
         [
             "gcloud",
@@ -68,26 +72,26 @@ cat vector.pid"""
                 vm=vm,
                 zone=zone,
                 pid=int(result.stdout.strip()),
-                seed=seed,
+                slot=seed,
                 key=key,
-                source="P_16_1223",
-                modes=["original", "mean"],
+                source="P_32",
+                queue=queue,
                 status="submitted",
             )
         )
     )
 
 
-def main(seed: int) -> None:
+def main(seed: int, vm: str, zone: str, queue: str) -> None:
     paths = {
         "vector": "vector_variant.py",
         "runner": "vector_fit.sh",
-        "seed": f"inputs/seed{seed}.txt",
+        "seed": f"inputs/redraw{seed}.json",
     }
-    Path(paths["seed"]).write_text(str(seed))
+    Path(paths["seed"]).write_text(json.dumps([seed, vm, zone, queue]))
     job = stage(
         dispatch,
-        stage_id=f"dispatch_cell16_{seed}",
+        stage_id=f"dispatch_redraw_{seed}",
         inputs=tuple(
             input(k, path=v, data_role=DataRole.TRAIN) for k, v in paths.items()
         ),
@@ -110,4 +114,4 @@ def main(seed: int) -> None:
 if __name__ == "__main__":
     import sys
 
-    main(int(sys.argv[1]))
+    main(int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4])
