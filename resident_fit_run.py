@@ -124,7 +124,7 @@ def main(seed: int) -> None:
             input("tune", path="inputs/resident-fit/tune.npz", data_role=DataRole.BENCHMARK),
             input("hold", path="inputs/resident-fit/hold.npz", data_role=DataRole.BENCHMARK),
         ),
-        outputs={"submission": output(relative_path="submission.json", data_role=DataRole.TRAIN)},
+        outputs={"submission": output(relative_path="submission.json", data_role=DataRole.BENCHMARK)},
         reuse="never",
     )
     run = execution.run(plan(stage=stage_spec, framework="numpy", seed=seed))

@@ -101,6 +101,29 @@ class P7Inputs:
     reliability: Tensor
 
 
+def graph_limits(payload: PreparedResponsePayload) -> tuple[int, int, int, int]:
+    """Validate static prepared graph axes and bound a pack of distinct roots."""
+    if payload["schema_version"] != 2:
+        raise ValueError("Expected P7 prepared response schema 2")
+    episode = payload["data"]["episodes"]
+    rows = len(episode["root_table"])
+    for table in (episode["node_table"], episode["first_table"]):
+        cpu_offsets(table[1], len(table[0]), rows, nonempty=True)
+    for arrays, pointer in episode["edge_tables"]:
+        if len({len(array) for array in arrays}) != 1:
+            raise ValueError("P7 edge table arrays differ in length")
+        cpu_offsets(pointer, len(arrays[0]), rows, nonempty=False)
+    roots = torch.cat(tuple(episode["roots"].values()))
+    if len(roots.unique()) != len(roots) or not ((0 <= roots) & (roots < rows)).all():
+        raise ValueError("Prepared perturbation roots must be distinct and in range")
+    return (
+        capacity(episode["node_table"][1]),
+        capacity(episode["first_table"][1]),
+        capacity(episode["edge_tables"][0][1]),
+        capacity(episode["edge_tables"][1][1]),
+    )
+
+
 def load_p7(
     work: Path, process_path: Path, reliability_path: Path, device: torch.device,
 ) -> P7Inputs:
@@ -125,26 +148,8 @@ def load_p7(
     payload = cast(
         PreparedResponsePayload, torch.load(response, mmap=True, map_location="cpu", weights_only=True),
     )
-    if payload["schema_version"] != 2:
-        raise ValueError("Expected P7 prepared response schema 2")
+    limits = graph_limits(payload)
     fields = payload["data"]
-    episode = fields["episodes"]
-    rows = len(episode["root_table"])
-    for table in (episode["node_table"], episode["first_table"]):
-        cpu_offsets(table[1], len(table[0]), rows, nonempty=True)
-    for arrays, pointer in episode["edge_tables"]:
-        if len({len(array) for array in arrays}) != 1:
-            raise ValueError("P7 edge table arrays differ in length")
-        cpu_offsets(pointer, len(arrays[0]), rows, nonempty=False)
-    roots = torch.cat(tuple(episode["roots"].values()))
-    if len(roots.unique()) != len(roots) or not ((0 <= roots) & (roots < rows)).all():
-        raise ValueError("Prepared perturbation roots must be distinct and in range")
-    limits = (
-        capacity(episode["node_table"][1]),
-        capacity(episode["first_table"][1]),
-        capacity(episode["edge_tables"][0][1]),
-        capacity(episode["edge_tables"][1][1]),
-    )
     with process_path.open("rb") as handle:
         if hashlib.file_digest(handle, "sha256").hexdigest() != PROCESS_DIGEST:
             raise ValueError("P7 process graph digest differs")
