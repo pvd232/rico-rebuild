@@ -2,13 +2,15 @@
 
 import json
 import statistics
+import tempfile
 from collections.abc import Callable
+from pathlib import Path
 
 import torch
 from torch import Tensor
 from torch.nn import functional as F
 
-from resident_decoder import constrain_decoder
+from resident_decoder import constrain_decoder, spectral_clip
 from resident_gate import field_indices, fields, gate
 
 SIZES = (2623, 309, 51, 1422, 25, 72)
@@ -82,7 +84,7 @@ def readout(device: torch.device, batch: int) -> dict[str, float]:
     return {name: statistics.median(values) for name, values in samples.items()}
 
 
-def decoder(device: torch.device) -> float:
+def decoder(device: torch.device) -> dict[str, float | int]:
     """Time the resident decoder constraint with a decoder-shaped CUDA input."""
     weight = torch.zeros(64, 134, device=device, dtype=torch.float64)
     row = torch.arange(64, device=device)
@@ -96,7 +98,31 @@ def decoder(device: torch.device) -> float:
         return constrain_decoder(weight, output, target, 128)
 
     constrain()
-    return statistics.median(timing(constrain, 3) for _ in range(3))
+    with torch.profiler.profile(
+        activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
+    ) as trace:
+        projected, projected_output = constrain()
+        odd = 0.5 * (projected_output[:, :64] - projected_output[:, 64:])
+        error = (odd @ projected[:, :128] - target).abs().amax()
+        _, norm = spectral_clip(projected)
+        torch.ops.aten._assert_async.msg((error < 1e-10) & (norm <= 1.500002), "Decoder constraint failed")
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "trace.json"
+        trace.export_chrome_trace(str(path))
+        events = json.loads(path.read_text())["traceEvents"]
+    kernels = sum(event.get("cat") == "kernel" for event in events)
+    host_copies = sum(
+        "dtoh" in event.get("name", "").lower()
+        or "device to host" in event.get("name", "").lower()
+        for event in events
+    )
+    if not kernels or host_copies:
+        raise RuntimeError(f"Nonresident decoder trace: {kernels=}, {host_copies=}")
+    return {
+        "constraint_ms": statistics.median(timing(constrain, 3) for _ in range(3)),
+        "device_to_host_copies": host_copies,
+        "gain_max_abs_error": error.item(),
+    }
 
 
 def main() -> None:
@@ -113,7 +139,7 @@ def main() -> None:
             "batch32": readout(device, 32),
             "batch128": readout(device, 128),
         },
-        "resident_decoder_constraint_ms": decoder(device),
+        "resident_decoder": decoder(device),
     }))
 
 
