@@ -204,7 +204,7 @@ python -u ../extra/ot_variants.py S
 for mode in R S; do
     label="${{mode}}_0_1223"
     python -u ../extra/otrebuild.py "$label" "$mode" 0 0
-    J="$PWD/run_${{label}}_G"
+    export J="$PWD/run_${{label}}_G"
     mkdir -p "$J"
     cp -a string/arm "$J/arm"
     cp -a ../extra/placement "$J/placement"
