@@ -8,6 +8,7 @@ import torch
 from torch.nn import functional as F
 
 from resident_gate import field_indices, fields, gate
+from resident_svd import ResidentSVD
 from resident_teacher import gather_cells, hidden_donors
 
 
@@ -110,6 +111,20 @@ def benchmark(device: torch.device) -> dict[str, float]:
     }
 
 
+def check_svd(device: torch.device, svd: ResidentSVD) -> torch.Tensor:
+    """Project a decoder-sized matrix with analytically known singular values."""
+    gain = torch.linspace(0.3, 3.3, 64, device=device, dtype=torch.float64)
+    row = torch.arange(64, device=device)
+    weight = torch.zeros((64, 134), device=device, dtype=torch.float64)
+    weight[row, row] = weight[row, row + 64] = gain / 2**0.5
+    u, s, vh = svd(weight)
+    actual = weight - (u * (s - 1.5).clamp_min(0)[None]) @ vh
+    expected = weight * (1.5 / gain).clamp_max(1)[:, None]
+    error = (actual - expected).abs().amax()
+    torch.ops.aten._assert_async.msg(error < 1e-10, "Decoder projection differs")
+    return error
+
+
 def main() -> None:
     device = torch.device("cuda:0")
     gpu = torch.cuda.get_device_properties(device)
@@ -117,11 +132,13 @@ def main() -> None:
         raise RuntimeError(gpu.name)
     torch.use_deterministic_algorithms(True)
     torch.cuda.init()
-    with torch.profiler.profile(
-        activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
-    ) as trace:
-        max_error, grad = check(device)
-        check_indices(device)
+    with ResidentSVD() as svd:
+        with torch.profiler.profile(
+            activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
+        ) as trace:
+            max_error, grad = check(device)
+            check_indices(device)
+            decoder_error = check_svd(device, svd)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "trace.json"
         trace.export_chrome_trace(str(path))
@@ -142,6 +159,7 @@ def main() -> None:
         "combined_gate_gradient_max_abs_value": grad.item(),
         "teacher_cell_gather_matches_reference": True,
         "withheld_donor_draw_matches_reference": True,
+        "decoder_projection_max_abs_error": decoder_error.item(),
         **benchmark(device),
     }))
 
