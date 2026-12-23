@@ -54,10 +54,12 @@ def grid() -> dict[str, dict[str, float]]:
 
 
 def trial(key: str, revision: str) -> dict[str, Any]:
+    from .refine import recipes
+
     return dict(
         commit=revision,
         seed=SEED,
-        recipe=grid()[key],
+        recipe=resolve(recipes()[key]) if key.startswith("x") else grid()[key],
         level=0 if key == CONTROL else 5,
         stop=32,
     )

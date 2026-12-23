@@ -47,11 +47,17 @@ DEFAULT = dict(
 )
 CHECKPOINTS = (8, 12, 16, 20, 24, 28, 32)
 SEEDS = tuple(range(123464, 123470))
+REFINE_DEPTHS = (1, 2, 3, 4)
+REFINE_RATES = (2000, 4500, 6000, 9000, 13500, 20250)
+ALLOWED = LEVELS | {
+    "init_steps": (*LEVELS["init_steps"], 3),
+    "projection_lr": (*LEVELS["projection_lr"], *(v / 1e6 for v in REFINE_RATES)),
+}
 
 
 def resolve(changes: Mapping[str, int | float]) -> dict[str, int | float]:
     for k, v in changes.items():
-        if k not in LEVELS or type(v) not in (int, float) or v not in LEVELS[k]:
+        if k not in ALLOWED or type(v) not in (int, float) or v not in ALLOWED[k]:
             raise ValueError((k, v))
         if k in ("init_steps", "neighbors") and type(v) is not int:
             raise ValueError(k)

@@ -49,9 +49,11 @@ def evidence(key: str) -> dict[str, str]:
     return {name: (folder / name).read_text() for name in names}
 
 
-def verify(key: str, files: dict[str, str]) -> list[dict[str, Any]]:
+def verify(
+    key: str, files: dict[str, str], revision: str = REV
+) -> list[dict[str, Any]]:
     """Bind all seven TUNE checkpoints to the fit specification and receipt."""
-    spec = p.trial(key, REV)
+    spec = p.trial(key, revision)
     status = json.loads(files["pass.json"])
     p.ensure(status["trial"] == json.loads(files["trial.json"]) == spec, key)
     data = {name: files[p.DATA + "/" + name] for name in META}
@@ -77,6 +79,8 @@ def verify(key: str, files: dict[str, str]) -> list[dict[str, Any]]:
 def remote(key: str, request: dict[str, Any]) -> dict[str, str]:
     """Submit once to a hydrated worker and collect its retained evidence."""
     vm, zone = request["vm"], request["zone"]
+    revision = request["trial"]["commit"]
+    p.ensure(bool(re.fullmatch("[0-9a-f]{40}", revision)), key)
     p.ensure(
         bool(re.fullmatch(r"vp-gpu-\d+-\d+", vm) and re.fullmatch("[a-z0-9-]+", zone)),
         vm,
@@ -93,7 +97,7 @@ def remote(key: str, request: dict[str, Any]) -> dict[str, str]:
         "--quiet",
         "--ssh-flag=-T",
         "--command",
-        f"test $(hostname -s) = {vm} && cd gnn_retrieval && bash -s -- {key} {REV}",
+        f"test $(hostname -s) = {vm} && cd gnn_retrieval && bash -s -- {key} {revision}",
     ]
     script = Path(__file__).with_name("phase1_remote.sh").read_bytes()
     p.ensure(hashlib.sha256(script).hexdigest() == request["script"], key)
@@ -113,29 +117,54 @@ def screen(context: StageContext[DiagnosticConfig]) -> None:
     """Import evidence or run the pinned remote fit, then certify its TUNE log."""
     request = json.loads(context.input_file("request").read_bytes())
     key = request["key"]
-    p.ensure(
-        request["trial"] == p.trial(key, REV) and request["payload"] == PAYLOAD, key
-    )
+    revision = request["trial"]["commit"] if key.startswith("x") else REV
+    p.ensure(request["trial"] == p.trial(key, revision), key)
+    if key.startswith("x"):
+        p.ensure(
+            set(request["parents"]) == set(p.grid()) and "archive" not in request, key
+        )
+    else:
+        p.ensure(request["payload"] == PAYLOAD, key)
     files = request["archive"] if "archive" in request else remote(key, request)
-    scores = verify(key, files)
+    scores = verify(key, files, revision)
     report = dict(request=request, scores=scores, evidence=files)
     context.outputs["receipt"].write_text(json.dumps(report, allow_nan=False))
 
 
 def run(key: str) -> None:
     """Verify the VIPER run before publishing its local lookup receipt."""
-    path = Path("inputs/rtx_phase1") / f"{key}.json"
+    refined = key.startswith("x")
+    phase = "rtx_phase2" if refined else "rtx_phase1"
+    revision = (
+        subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        if refined
+        else REV
+    )
+    root = p.HOME / "phase2" / revision if refined else ROOT
+    store = root / "viper"
+    path = Path("inputs") / phase / f"{key}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    STORE.mkdir(exist_ok=True)
-    target = STORE / f"{key}.json"
+    store.mkdir(exist_ok=True)
+    target = store / f"{key}.json"
     if target.exists():
         print("Registered", key, p.read(target)["run"], flush=True)
         return
-    request = dict(key=key, trial=p.trial(key, REV), payload=PAYLOAD)
-    if (ROOT / key).exists():
+    request: dict[str, Any] = dict(
+        key=key, trial=p.trial(key, revision), payload=PAYLOAD
+    )
+    if refined:
+        request.update(
+            parents=p.read(root / "parents.json"), payload=p.sha(root / "stage.tgz")
+        )
+        p.ensure(
+            request["trial"] == p.read(root / "manifest.json")[key]
+            and request["payload"] == (root / "stage.sha").read_text(),
+            key,
+        )
+    if not refined and (ROOT / key).exists():
         request.update(archive=evidence(key))
     else:
-        worker = p.read(STORE / key / "worker.json")
+        worker = p.read(store / key / "worker.json")
         request.update(
             vm=worker["name"],
             zone=worker["zone"],
@@ -152,7 +181,7 @@ def run(key: str) -> None:
         reuse="never",
     )
     study = experiment(
-        experiment_id="rtx_phase1_" + key.replace("-", "_"),
+        experiment_id=phase + "_" + key.replace("-", "_"),
         variants=(variant("screen", stages=(job,), estimator=job.outputs["receipt"]),),
         replicates=(replicate(seed=p.SEED),),
     )

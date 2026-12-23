@@ -22,7 +22,9 @@ data=b_123464
 (cd "$data" && sha256sum --quiet -c receipt.sha)
 tar cf retained.tar trial.json pass.json fit.log gpu.csv "$data"/{model-{8,12,16,20,24,28,32}.pt,epoch{8,12,16,20,24,28,32}.npz,receipt.sha,training.json,spec.json,epochs.jsonl,steps.jsonl,init.json,replay.json}
 hash=$(sha256sum retained.tar | cut -d' ' -f1)
-uri="gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/rtx_phase1/$rev/$key/$hash.tar"
+phase=rtx_phase1
+if [[ $key == x* ]]; then phase=rtx_phase2; fi
+uri="gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/$phase/$rev/$key/$hash.tar"
 gc(){ gcloud --quiet --account=vp-worker@jep-casanare-03.iam.gserviceaccount.com --project=jep-casanare-03 storage "$@"; }
 gc cp --no-clobber retained.tar "$uri"
 test "$(gc cat "$uri" | sha256sum | cut -d' ' -f1)" = "$hash"
