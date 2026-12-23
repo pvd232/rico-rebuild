@@ -5,6 +5,18 @@ This map follows the two current K562 model pointers: **G MIL, epoch 12** and
 with the release's prepared inputs. The preparation files below explain
 where those inputs come from.
 
+## Run records
+
+| Run | Start here | Checkpoints, predictions, and traces |
+|---|---|---|
+| G MIL release, epoch 12 | [Selection and VIPER IDs](../experiments/mil_g_20261223/epoch12-selection.json) · [All three seeds' scores](../experiments/mil_g_20261223/epoch12-results.json) | [Release object paths and digests](../configs/inputs/mil_g.json) |
+| G MIL fresh replay, seed `123467` | [Replay receipt](../experiments/mil_g_20261223/model-file-map-replay.json) | Mac: `~/Library/Application Support/RICO/model-file-map-1223/`, files `g-packet.tar` and `g-trace.tgz` |
+| Same-GEM mean vs. unrestricted OT, epoch 16 | [Full-precision scores, VIPER IDs, and prediction digests](../experiments/mil_g_20261223/same-gem-epoch16-scores.json) · [Protocol and results](https://github.com/pvd232/rico-rebuild/blob/68f7c1803d1f2dd3a08838b0828865681b33831a/experiments/rico_information/external/README.md#same-gem-control-refit) | Mac: `~/Library/Application Support/RICO/info-1223/gem/`, files `same-gem-{us,eu}.json` and `same-gem-{us,eu}-scores.json`. VIPER manifests: `~/Developer/rico-publish-plans/experiments/same_gem_cuda_*`. |
+| Asymmetric Hopfield release | [Certification and archive index](HOPFIELD_CERTIFICATION.md) · [December 20 replay scores](../experiments/paper_replay_20261220/results.json) | [Model pointer and artifact references](../models/asymmetric_hopfield.json) |
+| Asymmetric Hopfield fresh fit, seed `123457` | [Fit receipt](../experiments/hopfield_training_20261007/model-file-map-fresh-20261223.json) | Mac: `~/Library/Application Support/RICO/hopfield-fresh-1223/hopfield-result.tar.gz` |
+| Earlier G recipe sweeps | [Paired TUNE scores](../experiments/gnn_neighborhood_verified/rtx/paired_scores.csv) · [Fresh-seed scores](../experiments/gnn_neighborhood_verified/rtx/fresh_scores.csv) · [Held-checkpoint scores](../experiments/gnn_neighborhood_verified/rtx/held_scores.csv) | The score tables identify the runs; see the [sweep results guide](../experiments/gnn_neighborhood_verified/rtx/RESULTS.md). |
+| MIL original vs. repeated-mean bags, Hopfield breadth, CPU pilot, and transfer | [Study results and verified exports](https://github.com/pvd232/rico-rebuild/blob/68f7c1803d1f2dd3a08838b0828865681b33831a/experiments/rico_information/external/README.md) | The study page links the VIPER exports and the input and prediction hashes. |
+
 ## Shared response construction
 
 | Step | File | What it produces |
