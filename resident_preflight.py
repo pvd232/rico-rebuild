@@ -5,7 +5,6 @@ import hashlib
 import json
 import shlex
 import subprocess
-from pathlib import Path
 
 from viper import api, execution
 from viper.authoring import input, plan, stage
@@ -22,7 +21,7 @@ ZONE = "europe-west4-a"
 def preflight(context: StageContext[BuildConfig]) -> None:
     sources = {
         f"{name}.py": context.input_file(name).read_bytes()
-        for name in ("resident_gate", "check_gate")
+        for name in ("resident_gate", "resident_teacher", "check_gate")
     }
     request = hashlib.sha256(b"".join(sources.values())).hexdigest()
     deploy = "\n".join(
@@ -62,12 +61,11 @@ cat result.json
 
 
 def main() -> None:
-    paths = Path("inputs/p8_resident_preflight")
     job = stage(
         preflight, stage_id="p8_resident_gate_preflight",
         inputs=tuple(
-            input(name, path=str(paths / f"{name}.py"), data_role=DataRole.TRAIN)
-            for name in ("resident_gate", "check_gate")
+            input(name, path=f"{name}.py", data_role=DataRole.TRAIN)
+            for name in ("resident_gate", "resident_teacher", "check_gate")
         ),
         outputs={"result": output(relative_path="result.json", data_role=DataRole.BENCHMARK)},
     )

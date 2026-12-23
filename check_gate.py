@@ -1,0 +1,104 @@
+"""Check the resident readout against the old field loop on one RTX."""
+
+import json
+import tempfile
+from pathlib import Path
+
+import torch
+from torch.nn import functional as F
+
+from resident_gate import field_indices, fields, gate
+from resident_teacher import gather_cells, hidden_donors
+
+
+def check(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+    rng = torch.Generator(device=device).manual_seed(123466)
+    sizes = (7, 3, 9, 18, 4, 5)
+    idx, valid = field_indices(sizes, device)
+    pooled = torch.randn(128, sum(sizes), device=device, generator=rng)
+    weights = torch.randn(sum(sizes), 32, device=device, generator=rng)
+    basis = torch.randn(5000, len(sizes) * 32, device=device, generator=rng)
+    expected = torch.stack(
+        [
+            ((F.normalize(x, dim=1, eps=1e-8) @ w) @ b.T)
+            for x, w, b in zip(
+                pooled.split(sizes, 1), weights.split(sizes, 0), basis.chunk(len(sizes), 1),
+                strict=True,
+            )
+        ],
+        dim=-1,
+    )
+    batched = fields(pooled, weights, basis, idx, valid)
+    logits = torch.randn(128, len(sizes), device=device, generator=rng, requires_grad=True)
+    prediction = gate(logits, batched, cross=True, dropout_step=224)
+    prediction.square().mean().backward()
+    grad = logits.grad
+    if grad is None:
+        raise RuntimeError("Missing router gradient")
+    max_error = (batched - expected).abs().amax()
+    torch.ops.aten._assert_async.msg(max_error <= 3e-5, "Batched readout differs")
+    torch.ops.aten._assert_async.msg(grad.isfinite().all(), "Nonfinite gate gradient")
+    return max_error, grad.abs().amax()
+
+
+def check_indices(device: torch.device) -> None:
+    starts = torch.tensor([0, 2, 7, 8], device=device)
+    values = torch.arange(8, device=device, dtype=torch.float32)[:, None]
+    rows = torch.tensor([2, 1, 0], device=device)
+    farthest = torch.tensor([[0, 1, 0], [6, 3, 4], [7, 0, 0]], device=device)
+    bags, mask = gather_cells(values, starts, rows, torch.arange(3, device=device), farthest)
+    expected = torch.tensor([[7, 0, 0], [6, 3, 4], [0, 1, 0]], device=device)
+    valid = torch.tensor(
+        [[True, False, False], [True, True, True], [True, True, False]], device=device
+    )
+    torch.ops.aten._assert_async.msg((bags[..., 0] == expected).all(), "FIT cell gather differs")
+    torch.ops.aten._assert_async.msg((mask == valid).all(), "FIT cell padding differs")
+
+    generator = torch.Generator(device=device).manual_seed(123466)
+    selected = torch.tensor([7, 2, 8], device=device)
+    hidden = hidden_donors(selected, 10, 5, generator)
+    candidate = torch.tensor([0, 1, 3, 4, 5, 6, 9], device=device)
+    generator.manual_seed(123466)
+    extra = candidate[torch.randperm(7, device=device, generator=generator)[:2]]
+    expected_hidden = torch.zeros_like(hidden)
+    expected_hidden[torch.cat((selected, extra))] = True
+    torch.ops.aten._assert_async.msg((hidden == expected_hidden).all(), "Donor draw differs")
+
+
+def main() -> None:
+    device = torch.device("cuda:0")
+    gpu = torch.cuda.get_device_properties(device)
+    if "RTX PRO 6000" not in gpu.name:
+        raise RuntimeError(gpu.name)
+    torch.use_deterministic_algorithms(True)
+    torch.cuda.init()
+    with torch.profiler.profile(
+        activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
+    ) as trace:
+        max_error, grad = check(device)
+        check_indices(device)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "trace.json"
+        trace.export_chrome_trace(str(path))
+        events = json.loads(path.read_text())["traceEvents"]
+    kernels = sum(event.get("cat") == "kernel" for event in events)
+    d2h = [
+        event["name"] for event in events
+        if "dtoh" in event.get("name", "").lower()
+        or "device to host" in event.get("name", "").lower()
+    ]
+    if not kernels or d2h:
+        raise RuntimeError(f"Incomplete or nonresident trace: {kernels=}, {d2h=}")
+    print(json.dumps({
+        "gpu": gpu.name,
+        "cuda_kernels": kernels,
+        "device_to_host_copies_before_scalar_export": len(d2h),
+        "field_forward_max_abs_error": max_error.item(),
+        "combined_gate_gradient_max_abs_value": grad.item(),
+        "teacher_cell_gather_matches_reference": True,
+        "withheld_donor_draw_matches_reference": True,
+    }))
+
+
+if __name__ == "__main__":
+    main()
