@@ -49,17 +49,23 @@ encoder fit uses prepared donor keys and a fixed teacher similarity target.
 | Find the release | [Model pointer](../models/asymmetric_hopfield.json) and [certification](HOPFIELD_CERTIFICATION.md) | The pointer identifies the checkpoint, TUNE-selected retrieval policy and confirmed benchmark for each seed. |
 
 The [December 20 prepared-input replay](../experiments/paper_replay_20261220/README.md#repeating-the-comparison)
-gives the pinned environment and exact `--prepared --candidate-only`
-command. Use a new experiment ID and seed `123457` for a single fresh fit.
+gives the exact `--prepared --candidate-only` command for reproducing the
+release checkpoint. For a fresh fit from available data, the
+[development training script](../tools/check_prepared_models.py) accepts
+prepared FIT tensors and split targets. Both paths call the same encoder
+trainer.
 
 ## Training verification
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta | Evidence |
 |---|---:|---:|---:|---|
 | G MIL | 123467 | 0.6726125513 | 0.6347575581 | [Fresh Blackwell replay and file-open trace](../experiments/mil_g_20261223/model-file-map-replay.json). The teacher and predictor started fresh, and the epoch-12 checkpoint and prediction archive matched the release byte for byte. |
+| Asymmetric Hopfield · rebuilt inputs | 123457 | 0.6535324385 | 0.6063599120 | [Fresh Blackwell fit and file-open trace](../experiments/hopfield_training_20261007/model-file-map-fresh-20261223.json). The encoder completed 180 epochs; TUNE selected epoch 30. |
 | Asymmetric Hopfield | 123457 | 0.6510025397 | 0.6029312756 | [December 20 L4 replay `01MAAZ7KS6K0HFP23V48QAG6J7`](../experiments/paper_replay_20261220/results.json) reproduced the selected checkpoint and both prediction digests. |
 
-The new Hopfield replay is blocked: the pinned input bundle and restore archive
-return HTTP 403 because the storage owner's billing account is disabled.
-The retained checkpoint and both prediction files match the December 20 replay
-digests; CPU rescoring reproduces the scores above.
+The fresh Hopfield fit took cached K562 matched-response means and annotation
+memberships, rebuilt the response dictionary and Family64, and refit keys,
+teacher similarities, and loss calibration. The [training helper](../tools/run_txpert_split.py)
+fit the encoder and scored the TUNE-selected checkpoint on HOLD. This run
+verifies the training path with rebuilt inputs; the December 20 result verifies
+exact reproduction of the release.
