@@ -16,7 +16,9 @@ root=$PWD
 trap 'echo $? > "$root/$job/status"' EXIT
 export G_ROOT="$root/g" G_COMMIT=$(cat g/rtx/revision) G_TEACHERS="$root/cache"
 base=$G_ROOT
+cd "$base"
 source "$base/env.sh"
+cd "$root"
 python - "$seed" "$dose" "$job" <<'PY'
 import json,sys,hashlib
 from pathlib import Path
