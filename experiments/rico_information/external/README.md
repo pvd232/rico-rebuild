@@ -45,3 +45,29 @@ The Hopfield breadth sweep refits a ridge Family64 prior, 128-dimensional FIT re
 | 1,703 | 3 | .654977 | .609723 |
 
 The ZIP contains the score script and prediction hashes. Large archives are in the private worker recovery prefix recorded in objects.json. The OT and depth drivers in this snapshot document work in progress. Only rows in the CSV are scored results. Lost placements and partial downloads were retried. GPU 01 records external work at a snapshot in time.
+
+## Same-GEM control refit
+
+G was refit at epoch 16 for seeds 123464–123466 using the same-GEM control mean
+(B) in place of unrestricted transport (O). The B refits used all 239,844 FIT
+treated cells, the same 10,462 eligible controls, and the original cell bags.
+The scorer used the same global-control TUNE and HOLD targets for both arms.
+Values are reliability-adjusted Pearson delta.
+
+| Seed | B TUNE | O TUNE | B HOLD | O HOLD | B − O HOLD |
+|---|---:|---:|---:|---:|---:|
+| 123464 | 0.670504 | 0.671177 | 0.627055 | 0.632128 | −0.005074 |
+| 123465 | 0.666510 | 0.677545 | 0.626688 | 0.633875 | −0.007187 |
+| 123466 | 0.670586 | 0.673092 | 0.627367 | 0.633602 | −0.006235 |
+| Mean | 0.669200 | 0.673938 | 0.627036 | 0.633202 | −0.006165 |
+
+Same-GEM averaging scored lower on both splits for every seed. This comparison
+establishes a difference between B and O on this target. It leaves the source
+of the OT gain open; the [lane-mass-preserving control](../../../docs/publish/README.md#five-training-references)
+would isolate a different contrast.
+
+VIPER fit dispatches: `01MAHWEAR87VZ7P1VZTGRRW9JC` and
+`01MAHWEAR8E0Y18DE94582BAV1`. CUDA scoring runs: `01MAHWNJSYNTJNP7WMFXXGKF51`
+and `01MAHWWB4W8SZ5B356D2PBX1B4`. The B driver computes its FIT response
+initialization on CUDA; the archived O predictions come from the original
+fitter. Checkpoint and prediction writes cross the host file boundary.
