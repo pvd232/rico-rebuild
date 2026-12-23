@@ -1,6 +1,8 @@
 """Pack variable-size P7 neighborhoods into fixed-capacity CUDA batches."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TypedDict
 
 import torch
 from torch import Tensor
@@ -26,6 +28,15 @@ class PackedRows:
     owners: Tensor
     offsets: Tensor
     valid: Tensor
+
+
+class PackedTopology(TypedDict):
+    nodes: Tensor
+    owners: Tensor
+    valid: Tensor
+    first: Tensor
+    root_first: Tensor
+    packed_edges: list[dict[str, Tensor | int | tuple[bool, ...]]]
 
 
 def pack_rows(pointer: Tensor, roots: Tensor, capacity: int) -> PackedRows:
@@ -110,7 +121,7 @@ def padded_topology(
     layers: tuple[EdgeTable, EdgeTable],
     node_capacity: int,
     first_capacity: int,
-) -> dict[str, Tensor | list[dict[str, Tensor | int | tuple[bool, ...]]]]:
+) -> PackedTopology:
     """Pack two layers and one root per query in fixed-size CUDA tensors."""
     node_rows = pack_rows(node_pointer, roots, node_capacity)
     first_rows = pack_rows(first_pointer, roots, first_capacity)
@@ -136,6 +147,30 @@ def padded_topology(
             ),
         ],
     }
+
+
+def encode_padded(
+    topology: PackedTopology,
+    seed: Tensor,
+    region_encoding: Tensor,
+    gene_count: int,
+    attention: Callable[
+        [int, Tensor, Tensor, dict[str, Tensor | int | tuple[bool, ...]], Tensor], Tensor
+    ],
+) -> Tensor:
+    """Apply both attention layers while keeping padded messages off real targets."""
+    nodes = topology["nodes"]
+    is_region = topology["valid"] & (nodes >= gene_count)
+    index = (nodes - gene_count).clamp(0, len(region_encoding) - 1)
+    initial = seed + region_encoding[index] * is_region[:, None]
+    first = topology["first"]
+    edges = topology["packed_edges"]
+    first_output = attention(
+        0, initial, initial[first], edges[0], nodes[first] < gene_count,
+    )
+    roots = topology["root_first"]
+    root_kind = torch.ones(roots.shape, dtype=torch.bool, device=roots.device)
+    return attention(1, first_output, first_output[roots], edges[1], root_kind)[:-1]
 
 
 def donor_proxy(

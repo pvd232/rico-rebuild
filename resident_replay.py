@@ -7,12 +7,22 @@ import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
+from typing import cast, override
 
 import numpy as np
 import torch
+from torch import Tensor, nn
 
-from resident_graph import EdgeTable, fixed_edge_slots, pack_rows, padded_topology
+from resident_graph import (
+    EdgeTable,
+    encode_padded,
+    fixed_edge_slots,
+    pack_rows,
+    padded_topology,
+)
+from resident_predictor import student_pass
 from resident_score import export_scalars, score_frozen
+from resident_teacher import all_cell_bank, train_farthest192
 
 
 def member(archive: tarfile.TarFile, name: str) -> bytes:
@@ -96,22 +106,75 @@ def graph_probe(device: torch.device) -> None:
         roots[:2], positions, pointer, local, pointer,
         torch.tensor([1, 0, 1, 0], device=device), (first, second), 7, 7,
     )
-    root_first, layers = top["root_first"], top["packed_edges"]
-    if not isinstance(root_first, torch.Tensor) or not isinstance(layers, list):
-        raise TypeError("Expected a resident graph pack")
     torch.ops.aten._assert_async.msg(
-        (root_first == torch.tensor([1, 4, 7], device=device)).all(), "Graph roots differ"
+        (top["root_first"] == torch.tensor([1, 4, 7], device=device)).all(), "Graph roots differ"
     )
     for layer, expected_destinations in zip(
-        layers, ([0, 1, 2, 3, 4, 7, 7], [0, 0, 0, 1, 1, 2, 2]), strict=True
+        top["packed_edges"], ([0, 1, 2, 3, 4, 7, 7], [0, 0, 0, 1, 1, 2, 2]), strict=True
     ):
-        dest = layer["dst"]
-        if not isinstance(dest, torch.Tensor):
-            raise TypeError("Expected a CUDA destination tensor")
+        dest = cast(Tensor, layer["dst"])
         torch.ops.aten._assert_async.msg(
             (dest == torch.tensor(expected_destinations, device=device)).all(),
             "Padded layer destinations differ",
         )
+
+    def sum_attention(
+        layer: int, source: Tensor, target: Tensor,
+        edges: dict[str, Tensor | int | tuple[bool, ...]], gene_kind: Tensor,
+    ) -> Tensor:
+        source_rows, destination = cast(Tensor, edges["src"]), cast(Tensor, edges["dst"])
+        return target.index_add(0, destination, source[source_rows])
+
+    seeds = torch.arange(8, device=device, dtype=torch.float32)[:, None]
+    output = encode_padded(top, seeds, torch.zeros((1, 1), device=device), 6, sum_attention)
+    torch.ops.aten._assert_async.msg(
+        (output[:, 0] == torch.tensor([8, 22], device=device)).all(),
+        "Dummy graph nodes affected real roots",
+    )
+
+
+class TeacherProbe(nn.Module):
+    def __init__(self, device: torch.device) -> None:
+        super().__init__()
+        self.projection = nn.Linear(4, 2, device=device)
+
+    @override
+    def forward(self, identity: Tensor, bag: Tensor, mask: Tensor) -> tuple[Tensor, Tensor]:
+        mean = (bag * mask[..., None]).sum(1) / mask.sum(1)[:, None]
+        output = self.projection(identity + mean)
+        return output, output
+
+
+def update_probe(device: torch.device) -> None:
+    """Exercise CUDA teacher and student updates without per-step exports."""
+    rng = torch.Generator(device=device).manual_seed(123466)
+    identity = torch.randn(129, 4, device=device, generator=rng)
+    cells = torch.randn(258, 4, device=device, generator=rng)
+    offsets = torch.arange(130, device=device) * 2
+    farthest = torch.zeros((129, 192), device=device, dtype=torch.long)
+    teacher = TeacherProbe(device)
+    optimizer = torch.optim.AdamW(teacher.parameters(), fused=True)
+    train_farthest192(
+        identity, cells, offsets, farthest, teacher, optimizer,
+        lambda key, coeff, rows: (key + coeff - identity[rows, :2]).square().mean(),
+        123466, 26,
+    )
+    keys = all_cell_bank(identity, cells, offsets, teacher, ((129, 2),))
+    student = nn.ModuleDict({"predictor": nn.Linear(4, 2, device=device)})
+    gain = nn.Parameter(torch.ones(2, device=device))
+    student.register_parameter("gain", gain)
+    student_opt = torch.optim.AdamW(student["predictor"].parameters(), fused=True)
+    gain_opt = torch.optim.Adam([gain], fused=True)
+
+    def loss(rows: Tensor, hidden: Tensor, step: int) -> Tensor:
+        torch.ops.aten._assert_async.msg(hidden[rows].all(), "The student donor mask leaked")
+        expected_step = 29 <= step <= 30
+        if not expected_step:
+            raise ValueError("Unexpected training dropout step")
+        return (student["predictor"](identity[rows]) * gain - keys[rows]).square().mean()
+
+    student_pass(student, student_opt, gain_opt, gain, loss, lambda: None, 129, 123466, 15)
+    torch.ops.aten._assert_async.msg(gain.isfinite().all(), "Nonfinite student update")
 
 
 def main() -> None:
@@ -124,6 +187,7 @@ def main() -> None:
         activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
     ) as trace:
         graph_probe(device)
+        update_probe(device)
         scores = replay(device)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "trace.json"
@@ -137,6 +201,7 @@ def main() -> None:
         "gpu": device_name,
         "cuda_kernels": kernels,
         "device_to_host_copies_before_export": transfers,
+        "synthetic_teacher_student_updates": "completed",
         "archived_scores": export_scalars(scores),
     }))
 

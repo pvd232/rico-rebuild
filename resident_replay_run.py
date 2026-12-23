@@ -17,7 +17,9 @@ from viper.stages import StageContext, build
 
 FILES = {
     "resident_graph": "resident_graph.py",
+    "resident_predictor": "resident_predictor.py",
     "resident_score": "resident_score.py",
+    "resident_teacher": "resident_teacher.py",
     "resident_replay": "resident_replay.py",
     "replicas": "replicas.zip",
     "tune": "tune.npz",
