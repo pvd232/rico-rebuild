@@ -33,7 +33,7 @@ def test_named_observation_preserves_all_seeds_and_splits():
     assert values["seed_123466_tune_unrestricted_ot"] == 0.67
     metric = measure(reported_pearson_delta)
     assert metric.implementation.__viper_metric__.metric_id == "pearson_delta"
-    observed = execute_bound(prepare(reported_pearson_delta, (values,), {}))
+    observed = execute_bound(prepare(reported_pearson_delta, (tuple(values.items()),), {}))
     assert dict(observed.fields) == values
     assert observed.evidence.status == "native"
 

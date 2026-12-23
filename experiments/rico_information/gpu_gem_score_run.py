@@ -52,13 +52,13 @@ def score_fields(rows: list[dict], seeds: tuple[int, ...]) -> dict[str, float]:
 
 
 @metric(metric_id="pearson_delta")
-def reported_pearson_delta(scores: dict[str, float]) -> dict[str, float]:
+def reported_pearson_delta(scores: tuple[tuple[str, float], ...]) -> dict[str, float]:
     """Record named scores computed by the declared remote Pearson scorer.
 
     This is a native observation of returned scores, not an independent
     recomputation of the predictions or a certified benchmark.
     """
-    return scores
+    return dict(scores)
 
 
 @build(config=BuildConfig)
@@ -117,7 +117,7 @@ done
         raise RuntimeError(result.stderr.decode(errors="replace")[-6000:])
     rows = json.loads(result.stdout)
     values = score_fields(rows, seeds)
-    context.evaluate(reported_pearson_delta, values, epoch=16)
+    context.evaluate(reported_pearson_delta, tuple(values.items()), epoch=16)
     context.outputs["scores"].write_text(json.dumps(rows, indent=2, allow_nan=False))
 
 
@@ -156,7 +156,7 @@ def project_historical_scores(context: StageContext[BuildConfig]) -> None:
         raw = context.input_file(f"receipt_{index}").read_bytes()
         rows.extend(identify_historical_scores(raw, digest, seeds))
     values = score_fields(rows, (123464, 123465, 123466))
-    context.evaluate(reported_pearson_delta, values, epoch=16)
+    context.evaluate(reported_pearson_delta, tuple(values.items()), epoch=16)
     context.outputs["scores"].write_text(json.dumps(rows, indent=2, allow_nan=False))
 
 
