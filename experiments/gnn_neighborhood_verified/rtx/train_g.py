@@ -17,7 +17,7 @@ def validate(job: Path) -> tuple[int, int, int, dict[str, float]]:
         (
             seed in SEEDS,
             level in range(6),
-            stop in (4, 8, 12, 16, 20, 24, 28, 32),
+            stop in (1, 4, 8, 12, 16, 20, 24, 28, 32),
             os.environ["V2_ARM"] == "G",
             os.environ["BAMI_FACTOR"] == "b",
             trial["commit"] == os.environ["G_COMMIT"],

@@ -120,7 +120,7 @@ def cached_teacher(
     spec = json.loads((out / "spec.json").read_text())
     # Teacher sees the fixed SVD inputs, before the G projection is installed.
     key = dict(
-        commit=os.environ["G_COMMIT"],
+        commit=os.environ.get("G_TEACHER_ORIGIN", os.environ["G_COMMIT"]),
         seed=recipe.seed,
         manifest=sha(files["manifest"]),
         prior=spec["prior"],
