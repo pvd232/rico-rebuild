@@ -69,7 +69,7 @@ def check_packet(
     ):
         raise ValueError("Driver or split")
     if (
-        train["seed"] != 123465
+        train["seed"] != job["parent"]["seed"]
         or train["selected_epoch"] != 16
         or train["completed_passes"] != 16
     ):

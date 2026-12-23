@@ -33,6 +33,9 @@ WORKERS = {
     ),
 }
 ROOT = Path("../p8")
+WORKERS[4] = (*WORKERS[2][:2], ["p7", "dropout"])
+WORKERS[6] = (*WORKERS[3][:2], ["dropout", "p7"])
+SEEDS = {4: 123464, 6: 123466}
 
 
 @build(config=BuildConfig)
@@ -42,6 +45,8 @@ def dispatch(context: StageContext[BuildConfig]) -> None:
     router = context.input_file("router").read_bytes()
     worker = context.input_file("worker").read_bytes()
     parent = context.input_file("parent").read_bytes()
+    seed = SEEDS.get(slot, 123465)
+    prefix = f"replica_{seed}" if slot in SEEDS else "queue"
     key = hashlib.sha256(router + worker + parent + str(slot).encode()).hexdigest()
     command = f"""set -eu
 cd ~/p8
@@ -49,18 +54,18 @@ test "$(hostname -s)" = {vm}
 test -f g/inputs.checked
 echo '{hashlib.sha256(parent).hexdigest()}  scores/P75/trial.json' | sha256sum --check --quiet
 umask 077
-if test -s queue.pid; then
-    grep -qx {key} queue.key
+if test -s {prefix}.pid; then
+    grep -qx {key} {prefix}.key
 else
-    echo {key} >queue.key
+    echo {key} >{prefix}.key
     echo {base64.b64encode(router).decode()} | base64 -d >p8_router.py
     echo {base64.b64encode(worker).decode()} | base64 -d >p8_fit.sh
     bash -n p8_fit.sh
-    export P8_KEY={key}
-    nohup bash p8_fit.sh {vm} {" ".join(arms)} >queue.log 2>&1 </dev/null &
-    echo $! >queue.pid
+    export P8_KEY={key} P8_SEED={seed}
+    nohup bash p8_fit.sh {vm} {" ".join(arms)} >{prefix}.log 2>&1 </dev/null &
+    echo $! >{prefix}.pid
 fi
-cat queue.pid"""
+cat {prefix}.pid"""
     proc = subprocess.run(
         [
             "gcloud",
@@ -88,9 +93,9 @@ cat queue.pid"""
                 arms=arms,
                 key=key,
                 pid=int(proc.stdout),
-                parent=json.loads(parent),
+                parent=dict(json.loads(parent), seed=seed),
                 router=hashlib.sha256(router).hexdigest(),
-                primary="null minus competitive",
+                primary="dropout minus p7" if slot in SEEDS else "null minus competitive",
                 metric="paired adjusted Pearson, epoch 16",
                 status="submitted",
             )
@@ -120,7 +125,7 @@ def main(slot: int) -> None:
         reuse="never",
     )
     run = execution.run(
-        plan(stage=job, seed=123465, output="receipt", framework="numpy")
+        plan(stage=job, seed=SEEDS.get(slot, 123465), output="receipt", framework="numpy")
     )
     record = json.loads(run.outputs["receipt"].read_bytes())
     record["run"] = str(api.verify_run(run=run.path).run_id)
