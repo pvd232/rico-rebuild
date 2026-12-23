@@ -1,0 +1,39 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  record:
+    kind: file
+    path: experiments/capture_01mah33gswrkbkaeerhh0ftafs/runs/baseline/01MAH33GSWRKBKAEERHH0FTAFS/artifacts/capture/record/record.zip
+    relative_path: record.zip
+    loader:
+      path: capture.py
+      symbol: read_bytes
+      sha256: d00d51dc24ba40865a1513649e1436fd0cc95c65a373c44336719df79c860407
+      bytes: 1161
+    data_role: benchmark
+implementation:
+  path: capture.py
+  symbol: capture
+  sha256: d00d51dc24ba40865a1513649e1436fd0cc95c65a373c44336719df79c860407
+  bytes: 1161
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  external_evidence:
+    kind: external
+    source: pilot.zip
+    data_role: benchmark
+input_roots: any
+config:
+  schema_version: 2

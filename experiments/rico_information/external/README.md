@@ -1,0 +1,23 @@
+# External evidence for RICO
+
+The [reviewed journal](../JOURNAL.md) defines the comparisons. Each VIPER run here captures an externally produced record. Verification checks the archived bytes and execution of the capture stage. It does not attest to the underlying training, scoring or statistical claims.
+
+## CPU pilot and transfer study
+
+Run `01MAH33GSWRKBKAEERHH0FTAFS` imports the Stage 1 report, receipt, paired scores and journal alongside the transfer study and its two paired score tables at RICO revision `9535f63f`. [Stage specification](pilot.yaml) · [VIPER export](pilot.tgz) · [Capture source history](capture.bundle)
+
+Unpack the export and call `viper.bundles.verify(Path("pilot"), expected_manifest_sha256="7fc356a78e677a981fa9751bd6db95b6fbb1965a81dd88a4ebfbd15c22404ec1")`. The isolated capture repository is preserved as a Git bundle at commit `9e6771c3ce8aa2807a20188df63d6f7f0dd5eda4`. Fetch HEAD from the bundle to inspect that source.
+
+## K562 GPU work
+
+Full native G retraining pairs original bags with repeated selected means at seeds 123464, 123465 and 123466. The replacement happens after membership selection. Each arm starts with fresh weights. The recipe uses 25 teacher epochs followed by 16 student epochs. HOLD outcomes remain outside the training workers.
+
+The rebuilt FIT extract contains 239,844 treated cells and 10,462 eligible controls across 48 GEM groups. The worker verifies the float32 matrix and barcode index before use.
+
+| Input | SHA-256 |
+|---|---|
+| Slim atlas | 33c19fad7d9348260cebb1c852c0a5e28cb050e63a82b2230157198e3324b680 |
+| FIT plus control matrix | 4fb2ef871196224576a7a5be7b4644bc4727f829f4d36582dab17e7e12e5026c |
+| Axes | d8e359e7b43660f9938e376b5bb57af15988e420dae7745a6055424e355680b4 |
+
+The first depth series uses pooled controls and nested caps. At one cell the within-bag variance is undefined, so the off-basis readout has uniform reliability. Treat this series as conditional on the archived architecture, fixed covariates and loss scaling. A fully refitted OT acquisition curve requires separate matching and preprocessing. A GEM difference alone cannot attribute an improvement to transport.
