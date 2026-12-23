@@ -65,6 +65,51 @@ def check_indices(device: torch.device) -> None:
     torch.ops.aten._assert_async.msg((hidden == expected_hidden).all(), "Donor draw differs")
 
 
+def benchmark(device: torch.device) -> dict[str, float]:
+    """Time the existing and batched field readouts with the real P7 dimensions."""
+    sizes = (2623, 309, 51, 1422, 25, 72)
+    idx, valid = field_indices(sizes, device)
+    rng = torch.Generator(device=device).manual_seed(123466)
+    pooled = torch.randn(128, sum(sizes), device=device, generator=rng)
+    weights = torch.randn(sum(sizes), 32, device=device, generator=rng)
+    basis = torch.randn(5000, len(sizes) * 32, device=device, generator=rng)
+
+    def original() -> torch.Tensor:
+        return torch.stack(
+            [
+                ((F.normalize(x, dim=1, eps=1e-8) @ w) @ b.T)
+                for x, w, b in zip(
+                    pooled.split(sizes, 1), weights.split(sizes, 0),
+                    basis.chunk(len(sizes), 1), strict=True,
+                )
+            ],
+            dim=-1,
+        )
+
+    def vectorized() -> torch.Tensor:
+        return fields(pooled, weights, basis, idx, valid)
+
+    for _ in range(8):
+        original()
+        vectorized()
+    start = torch.cuda.Event(enable_timing=True)
+    middle = torch.cuda.Event(enable_timing=True)
+    end = torch.cuda.Event(enable_timing=True)
+    repeats = 80
+    start.record()
+    for _ in range(repeats):
+        original()
+    middle.record()
+    for _ in range(repeats):
+        vectorized()
+    end.record()
+    end.synchronize()
+    return {
+        "reference_readout_ms": start.elapsed_time(middle) / repeats,
+        "vectorized_readout_ms": middle.elapsed_time(end) / repeats,
+    }
+
+
 def main() -> None:
     device = torch.device("cuda:0")
     gpu = torch.cuda.get_device_properties(device)
@@ -97,6 +142,7 @@ def main() -> None:
         "combined_gate_gradient_max_abs_value": grad.item(),
         "teacher_cell_gather_matches_reference": True,
         "withheld_donor_draw_matches_reference": True,
+        **benchmark(device),
     }))
 
 
