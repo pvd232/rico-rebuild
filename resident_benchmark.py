@@ -27,6 +27,18 @@ def timing(operation: Callable[[], object], repeats: int) -> float:
     return first.elapsed_time(last) / repeats
 
 
+def median_timings(functions: dict[str, Callable[[], object]]) -> dict[str, float]:
+    """Alternate timing order to limit warmup and clock bias."""
+    samples: dict[str, list[float]] = {name: [] for name in functions}
+    for function in functions.values():
+        function()
+    for reverse in (False, True, False, True, False):
+        ordered = reversed(tuple(functions)) if reverse else iter(functions)
+        for name in ordered:
+            samples[name].append(timing(functions[name], 25))
+    return {name: statistics.median(values) for name, values in samples.items()}
+
+
 def readout(device: torch.device, batch: int) -> dict[str, float]:
     """Time the P7 readout before and after batching, and the combined gate."""
     rng = torch.Generator(device=device).manual_seed(123466)
@@ -72,14 +84,7 @@ def readout(device: torch.device, batch: int) -> dict[str, float]:
         "padded_cross_dropout": cross_dropout,
         "unpadded_cross_dropout": unpadded_cross_dropout,
     }
-    samples = {name: [] for name in functions}
-    for function in functions.values():
-        with_grad(function)()
-    for reverse in (False, True, False, True, False):
-        ordered = reversed(tuple(functions)) if reverse else iter(functions)
-        for name in ordered:
-            samples[name].append(timing(with_grad(functions[name]), 25))
-    return {name: statistics.median(values) for name, values in samples.items()}
+    return median_timings({name: with_grad(function) for name, function in functions.items()})
 
 
 def decoder(device: torch.device) -> dict[str, float | int]:
