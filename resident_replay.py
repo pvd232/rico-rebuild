@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from resident_graph import fixed_edge_slots, pack_rows
+from resident_graph import EdgeTable, fixed_edge_slots, pack_rows, padded_topology
 from resident_score import export_scalars, score_frozen
 
 
@@ -86,6 +86,32 @@ def graph_probe(device: torch.device) -> None:
     torch.ops.aten._assert_async.msg(
         ((src == expected) & (dst == expected)).all(), "Padding escaped the dummy graph output"
     )
+
+    local = torch.tensor([0, 1, 0, 1, 2, 0], device=device)
+    zero = torch.zeros_like(local)
+    prior = torch.ones(6, device=device)
+    first = EdgeTable(pointer, local, local, prior, zero, zero, 7, (True,) * 12)
+    second = EdgeTable(pointer, local, zero, prior, zero, zero, 7, (True,) * 12)
+    top = padded_topology(
+        roots[:2], positions, pointer, local, pointer,
+        torch.tensor([1, 0, 1, 0], device=device), (first, second), 7, 7,
+    )
+    root_first, layers = top["root_first"], top["packed_edges"]
+    if not isinstance(root_first, torch.Tensor) or not isinstance(layers, list):
+        raise TypeError("Expected a resident graph pack")
+    torch.ops.aten._assert_async.msg(
+        (root_first == torch.tensor([1, 4, 7], device=device)).all(), "Graph roots differ"
+    )
+    for layer, expected_destinations in zip(
+        layers, ([0, 1, 2, 3, 4, 7, 7], [0, 0, 0, 1, 1, 2, 2]), strict=True
+    ):
+        dest = layer["dst"]
+        if not isinstance(dest, torch.Tensor):
+            raise TypeError("Expected a CUDA destination tensor")
+        torch.ops.aten._assert_async.msg(
+            (dest == torch.tensor(expected_destinations, device=device)).all(),
+            "Padded layer destinations differ",
+        )
 
 
 def main() -> None:

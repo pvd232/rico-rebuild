@@ -7,6 +7,18 @@ from torch import Tensor
 
 
 @dataclass(frozen=True)
+class EdgeTable:
+    pointer: Tensor
+    source: Tensor
+    target: Tensor
+    prior: Tensor
+    pair: Tensor
+    relation: Tensor
+    capacity: int
+    active: tuple[bool, ...]
+
+
+@dataclass(frozen=True)
 class PackedRows:
     """A CSR gather with the valid rows left in their original compact order."""
 
@@ -55,6 +67,75 @@ def fixed_edge_slots(
         src.masked_fill(~rows.valid, dummy_source),
         dst.masked_fill(~rows.valid, dummy_target),
     )
+
+
+def pack_layer(
+    table: EdgeTable,
+    roots: Tensor,
+    source_offsets: Tensor,
+    target_offsets: Tensor,
+    source_count: int,
+    target_count: int,
+) -> dict[str, Tensor | int | tuple[bool, ...]]:
+    """Prepare a packed attention layer with a dedicated final dummy node."""
+    rows = pack_rows(table.pointer, roots, table.capacity)
+    src, dst = fixed_edge_slots(
+        rows, table.source, table.target, source_offsets, target_offsets,
+        source_count - 1, target_count - 1,
+    )
+    relation = table.relation[rows.indices].masked_fill(~rows.valid, 0)
+    prior = table.prior[rows.indices].masked_fill(~rows.valid, 1)
+    pair = table.pair[rows.indices].masked_fill(~rows.valid, 0)
+    present = torch.zeros(12 * target_count, dtype=torch.bool, device=roots.device)
+    present[relation * target_count + dst] = True
+    return {
+        "src": src, "dst": dst, "prior": prior, "log_prior": prior.log(),
+        "pair": pair, "relation": relation, "present": present.reshape(12, target_count).T,
+        "source_count": source_count, "target_count": target_count, "active": table.active,
+    }
+
+
+def append_dummy(value: Tensor, dummy: int = 0) -> Tensor:
+    """Reserve one position for padding traffic, separate from every real node."""
+    return torch.cat((value, value.new_full((1,), dummy)))
+
+
+def padded_topology(
+    roots: Tensor,
+    node_ids: Tensor,
+    node_pointer: Tensor,
+    first_ids: Tensor,
+    first_pointer: Tensor,
+    root_to_first: Tensor,
+    layers: tuple[EdgeTable, EdgeTable],
+    node_capacity: int,
+    first_capacity: int,
+) -> dict[str, Tensor | list[dict[str, Tensor | int | tuple[bool, ...]]]]:
+    """Pack two layers and one root per query in fixed-size CUDA tensors."""
+    node_rows = pack_rows(node_pointer, roots, node_capacity)
+    first_rows = pack_rows(first_pointer, roots, first_capacity)
+    nodes = node_ids[node_rows.indices].masked_fill(~node_rows.valid, -1)
+    first = first_ids[first_rows.indices] + node_rows.offsets[first_rows.owners]
+    first = first.masked_fill(~first_rows.valid, node_capacity)
+    root_first = root_to_first[roots] + first_rows.offsets
+    query_offsets = torch.arange(roots.numel(), device=roots.device)
+    return {
+        "nodes": append_dummy(nodes, -1),
+        "owners": append_dummy(node_rows.owners),
+        "valid": append_dummy(node_rows.valid),
+        "first": append_dummy(first, node_capacity),
+        "root_first": append_dummy(root_first, first_capacity),
+        "packed_edges": [
+            pack_layer(
+                layers[0], roots, node_rows.offsets, first_rows.offsets,
+                node_capacity + 1, first_capacity + 1,
+            ),
+            pack_layer(
+                layers[1], roots, first_rows.offsets, query_offsets,
+                first_capacity + 1, roots.numel() + 1,
+            ),
+        ],
+    }
 
 
 def donor_proxy(
