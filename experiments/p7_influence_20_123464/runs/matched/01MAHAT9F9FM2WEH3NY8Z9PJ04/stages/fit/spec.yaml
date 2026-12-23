@@ -1,0 +1,41 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  receipt:
+    kind: file
+    path: experiments/p7_influence_20_123464/runs/matched/01MAHAT9F9FM2WEH3NY8Z9PJ04/artifacts/fit/receipt/receipt.json
+    relative_path: receipt.json
+    loader: null
+    data_role: tune
+  packet:
+    kind: file
+    path: experiments/p7_influence_20_123464/runs/matched/01MAHAT9F9FM2WEH3NY8Z9PJ04/artifacts/fit/packet/packet.tar
+    relative_path: packet.tar
+    loader: null
+    data_role: test
+implementation:
+  path: experiments/p7_influence/run.py
+  symbol: fit
+  sha256: e3d7777dd9d8d8de5bf3d4c37efebb10ada986f80c79ec5b14cbd73fc06f1c15
+  bytes: 6975
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: unrestricted
+inputs:
+  request:
+    kind: external
+    source: inputs/p7_influence_20_123464.json
+    data_role: tune
+input_roots: any
+config:
+  schema_version: 2
