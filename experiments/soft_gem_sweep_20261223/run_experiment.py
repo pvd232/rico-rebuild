@@ -351,7 +351,7 @@ def main() -> None:
             viper_input("hold", path=str(HOLD_NPZ), data_role=DataRole.TEST)),
         outputs={"summary": output(relative_path="summary.json", data_role=DataRole.TEST)},
         computations=(measure(pearson_delta_metric),), reuse="verified")
-    study = experiment(experiment_id="soft_gem_sweep_20261223",
+    study = experiment(experiment_id="soft_gem_sweep_retry_20261223",
         variants=(variant("four_penalties", stages=(gpu, score), estimator=score.outputs["summary"]),),
         replicates=(replicate(seed=SEEDS[0]),))
     run = execution.run(plan(experiment=study, framework="torch"))
