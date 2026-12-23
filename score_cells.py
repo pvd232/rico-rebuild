@@ -143,9 +143,10 @@ def main() -> None:
                     raise ValueError(key)
                 folder = Path("../artifacts") / name
                 replay = (folder / "replay.json").read_bytes()
-                if hashlib.sha256(replay).hexdigest() != row["files"]["replay.json"]:
-                    raise ValueError(key)
-                if json.loads(replay)["unadjusted_tune_reproduced"] is not True:
+                if (
+                    hashlib.sha256(replay).hexdigest() != row["files"]["replay.json"]
+                    or json.loads(replay)["unadjusted_tune_reproduced"] is not True
+                ):
                     raise ValueError(key)
                 ledger[key] = dict(row, parent_run=path.stem)
                 z.writestr(
