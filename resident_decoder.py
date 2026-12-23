@@ -1,0 +1,102 @@
+"""CUDA-only spectral projection for the P7 response decoder."""
+
+from importlib import import_module
+
+import torch
+from torch import Tensor
+
+triton = import_module("triton")
+tl = import_module("triton.language")
+
+
+@triton.jit
+def _jacobi(
+    gram_ptr: Tensor, vectors_ptr: Tensor, values_ptr: Tensor, residual_ptr: Tensor,
+    N: tl.constexpr, SWEEPS: tl.constexpr,
+) -> None:
+    """Apply disjoint Jacobi rotations in a round-robin schedule."""
+    i = tl.arange(0, N)
+    row = i[:, None]
+    col = i[None, :]
+    offsets = row * N + col
+    diagonal = row == col
+    gram = tl.load(gram_ptr + offsets)
+    vectors = diagonal.to(tl.float64)
+    for _ in tl.range(SWEEPS):
+        for round_id in tl.range(N - 1):
+            other = tl.where(
+                i == N - 1, round_id,
+                tl.where(i == round_id, N - 1, (2 * round_id - i + N - 1) % (N - 1)),
+            )
+            columns = tl.broadcast_to(other[None, :], (N, N))
+            rows = tl.broadcast_to(other[:, None], (N, N))
+            d = tl.sum(tl.where(diagonal, gram, 0.0), axis=0)
+            b = tl.sum(tl.where(row == other[None, :], gram, 0.0), axis=0)
+            b = (b + tl.gather(b, other, 0)) * 0.5
+            delta = tl.gather(d, other, 0) - d
+            sign = tl.where((delta > 0) | ((delta == 0) & (i < other)), 1.0, -1.0)
+            denom = tl.abs(delta) + tl.sqrt(delta * delta + 4.0 * b * b)
+            tangent = 2.0 * b * sign / tl.maximum(denom, 1e-100)
+            cosine = tl.rsqrt(1.0 + tangent * tangent)
+            sine = cosine * tangent
+            gram = gram * cosine[None, :] - tl.gather(gram, columns, 1) * sine[None, :]
+            gram = gram * cosine[:, None] - tl.gather(gram, rows, 0) * sine[:, None]
+            vectors = (
+                vectors * cosine[None, :] - tl.gather(vectors, columns, 1) * sine[None, :]
+            )
+    values = tl.sum(tl.where(diagonal, gram, 0.0), axis=0)
+    residual = tl.max(tl.max(tl.where(diagonal, 0.0, tl.abs(gram)), axis=0), axis=0)
+    tl.store(vectors_ptr + offsets, vectors)
+    tl.store(values_ptr + i, values)
+    tl.store(residual_ptr, residual)
+
+
+def _spectrum(weight: Tensor) -> tuple[Tensor, Tensor]:
+    size = weight.shape[0]
+    if weight.device.type != "cuda" or weight.dtype != torch.float64 or size not in (1, 64):
+        raise ValueError("Expected a CUDA float64 decoder matrix with one or 64 rows")
+    gram = (weight @ weight.T).contiguous()
+    if size == 1:
+        return gram.new_ones((1, 1)), gram.flatten().clamp_min(0).sqrt()
+    vectors = torch.empty_like(gram)
+    values = gram.new_empty(size)
+    residual = gram.new_empty(())
+    _jacobi[(1,)](gram, vectors, values, residual, size, 9, num_warps=8)
+    bound = values.abs().amax().clamp_min(1) * 1e-10
+    torch.ops.aten._assert_async.msg(residual <= bound, "Decoder eigensolver failed to converge")
+    return vectors, values.clamp_min(0).sqrt()
+
+
+def spectral_clip(weight: Tensor, maximum: float = 1.5) -> tuple[Tensor, Tensor]:
+    """Return the Frobenius projection and original spectral norm on CUDA."""
+    vectors, values = _spectrum(weight)
+    attenuation = (values - maximum).clamp_min(0) / values.clamp_min(1e-30)
+    excess = (vectors * attenuation[None]) @ (vectors.T @ weight)
+    return weight - excess, values.amax()
+
+
+def constrain_decoder(
+    input_weight: Tensor, output_weight: Tensor, target: Tensor, response_rank: int,
+) -> tuple[Tensor, Tensor]:
+    """Enforce the same spectral and unit-gain constraints as the P7 decoder."""
+    raw_input, raw_output = input_weight.double(), output_weight.double()
+    clipped_input, _ = spectral_clip(raw_input)
+    clipped_output, _ = spectral_clip(raw_output)
+    weight = (input_weight - (raw_input - clipped_input).to(input_weight.dtype)).double()
+    clipped_output = (output_weight - (raw_output - clipped_output).to(output_weight.dtype))
+    clipped_output_fp64 = clipped_output.double()
+    odd = (0.5 * (clipped_output_fp64[:, :64] - clipped_output_fp64[:, 64:])).flatten()
+    squared = odd.square().sum()
+    torch.ops.aten._assert_async.msg(squared >= 1e-12, "Degenerate odd output map")
+    converged = torch.zeros((), dtype=torch.bool, device=weight.device)
+    for _ in range(32):
+        factors = weight[:, :response_rank]
+        discrepancy = target - odd @ factors
+        corrected = factors + odd[:, None] * discrepancy[None] / squared
+        candidate = torch.cat((corrected, weight[:, response_rank:]), dim=1)
+        clipped, norm = spectral_clip(candidate)
+        within_bound = norm <= 1.500002
+        weight = torch.where(converged, weight, torch.where(within_bound, candidate, clipped))
+        converged = converged | within_bound
+    torch.ops.aten._assert_async.msg(converged, "Decoder spectral and gain constraints failed")
+    return weight.to(input_weight.dtype), clipped_output

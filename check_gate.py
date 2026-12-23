@@ -7,8 +7,8 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
+from resident_decoder import constrain_decoder, spectral_clip
 from resident_gate import field_indices, fields, gate
-from resident_svd import ResidentSVD
 from resident_teacher import gather_cells, hidden_donors
 
 
@@ -111,18 +111,29 @@ def benchmark(device: torch.device) -> dict[str, float]:
     }
 
 
-def check_svd(device: torch.device, svd: ResidentSVD) -> torch.Tensor:
-    """Project a decoder-sized matrix with analytically known singular values."""
+def check_decoder(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+    """Project a dense decoder-sized matrix with analytically known singular values."""
     gain = torch.linspace(0.3, 3.3, 64, device=device, dtype=torch.float64)
     row = torch.arange(64, device=device)
-    weight = torch.zeros((64, 134), device=device, dtype=torch.float64)
-    weight[row, row] = weight[row, row + 64] = gain / 2**0.5
-    u, s, vh = svd(weight)
-    actual = weight - (u * (s - 1.5).clamp_min(0)[None]) @ vh
-    expected = weight * (1.5 / gain).clamp_max(1)[:, None]
+    diagonal = torch.zeros((64, 134), device=device, dtype=torch.float64)
+    diagonal[row, row] = diagonal[row, row + 64] = gain / 2**0.5
+    bits = ((row[:, None] >> torch.arange(6, device=device)) & 1).double()
+    orthogonal = (1 - 2 * ((bits @ bits.T).long() % 2)) / 8.0
+    weight = orthogonal.double() @ diagonal
+    actual, _ = spectral_clip(weight)
+    expected = orthogonal.double() @ (diagonal * (1.5 / gain).clamp_max(1)[:, None])
     error = (actual - expected).abs().amax()
     torch.ops.aten._assert_async.msg(error < 1e-10, "Decoder projection differs")
-    return error
+    output = torch.zeros((1, 128), device=device, dtype=torch.float64)
+    output[:, 0], output[:, 64] = 1, -1
+    target = torch.full((128,), 0.02, device=device, dtype=torch.float64)
+    projected, projected_out = constrain_decoder(weight, output, target, 128)
+    odd = 0.5 * (projected_out[:, :64] - projected_out[:, 64:])
+    gain_error = (odd @ projected[:, :128] - target).abs().amax()
+    _, norm = spectral_clip(projected)
+    torch.ops.aten._assert_async.msg(gain_error < 1e-10, "Decoder gain differs")
+    torch.ops.aten._assert_async.msg(norm <= 1.500002, "Decoder spectral norm differs")
+    return error, gain_error
 
 
 def main() -> None:
@@ -132,13 +143,12 @@ def main() -> None:
         raise RuntimeError(gpu.name)
     torch.use_deterministic_algorithms(True)
     torch.cuda.init()
-    with ResidentSVD() as svd:
-        with torch.profiler.profile(
-            activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
-        ) as trace:
-            max_error, grad = check(device)
-            check_indices(device)
-            decoder_error = check_svd(device, svd)
+    with torch.profiler.profile(
+        activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]
+    ) as trace:
+        max_error, grad = check(device)
+        check_indices(device)
+        decoder_error, decoder_gain_error = check_decoder(device)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "trace.json"
         trace.export_chrome_trace(str(path))
@@ -160,6 +170,7 @@ def main() -> None:
         "teacher_cell_gather_matches_reference": True,
         "withheld_donor_draw_matches_reference": True,
         "decoder_projection_max_abs_error": decoder_error.item(),
+        "decoder_gain_max_abs_error": decoder_gain_error.item(),
         **benchmark(device),
     }))
 

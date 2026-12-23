@@ -21,7 +21,7 @@ ZONE = "europe-west4-a"
 def preflight(context: StageContext[BuildConfig]) -> None:
     sources = {
         f"{name}.py": context.input_file(name).read_bytes()
-        for name in ("resident_gate", "resident_teacher", "resident_svd", "check_gate")
+        for name in ("resident_gate", "resident_teacher", "resident_decoder", "check_gate")
     }
     request = hashlib.sha256(b"".join(sources.values())).hexdigest()
     deploy = "\n".join(
@@ -53,8 +53,10 @@ cat result.json
             "--account=pvd2112@columbia.edu", "--tunnel-through-iap",
             "--command=bash -c " + shlex.quote(command),
         ],
-        check=True, stdout=subprocess.PIPE, text=True, timeout=100,
+        capture_output=True, text=True, timeout=100, check=False,
     )
+    if result.returncode:
+        raise RuntimeError(result.stderr[-4000:])
     payload = json.loads(result.stdout)
     payload.update(instance=VM, zone=ZONE, request_sha256=request)
     context.outputs["result"].write_text(json.dumps(payload, indent=2))
@@ -65,7 +67,7 @@ def main() -> None:
         preflight, stage_id="p8_resident_gate_preflight",
         inputs=tuple(
             input(name, path=f"{name}.py", data_role=DataRole.TRAIN)
-            for name in ("resident_gate", "resident_teacher", "resident_svd", "check_gate")
+            for name in ("resident_gate", "resident_teacher", "resident_decoder", "check_gate")
         ),
         outputs={"result": output(relative_path="result.json", data_role=DataRole.BENCHMARK)},
     )
