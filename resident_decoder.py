@@ -8,6 +8,7 @@ from torch import Tensor, nn
 
 triton = import_module("triton")
 tl = import_module("triton.language")
+libdevice = import_module("triton.language.extra.cuda.libdevice")
 
 
 class CalibratedDecoder(Protocol):
@@ -44,17 +45,18 @@ def _jacobi(
             b = (b + tl.gather(b, other, 0)) * 0.5
             delta = tl.gather(d, other, 0) - d
             sign = tl.where((delta > 0) | ((delta == 0) & (i < other)), 1.0, -1.0)
-            denom = tl.abs(delta) + tl.sqrt(delta * delta + 4.0 * b * b)
+            denom = tl.abs(delta) + libdevice.sqrt(delta * delta + 4.0 * b * b)
             tangent = 2.0 * b * sign / tl.where(denom == 0, 1.0, denom)
-            cosine = tl.rsqrt(1.0 + tangent * tangent)
+            cosine = 1.0 / libdevice.sqrt(1.0 + tangent * tangent)
             sine = cosine * tangent
             gram = gram * cosine[None, :] - tl.gather(gram, columns, 1) * sine[None, :]
             gram = gram * cosine[:, None] - tl.gather(gram, rows, 0) * sine[:, None]
+            gram = tl.where(row == other[None, :], 0.0, gram)
             vectors = (
                 vectors * cosine[None, :] - tl.gather(vectors, columns, 1) * sine[None, :]
             )
     values = tl.sum(tl.where(diagonal, gram, 0.0), axis=0)
-    residual = tl.max(tl.max(tl.where(diagonal, 0.0, tl.abs(gram)), axis=0), axis=0)
+    residual = tl.max(tl.sum(tl.where(diagonal, 0.0, tl.abs(gram)), axis=0), axis=0)
     tl.store(vectors_ptr + offsets, vectors)
     tl.store(values_ptr + i, values)
     tl.store(residual_ptr, residual)
@@ -70,7 +72,7 @@ def _spectrum(weight: Tensor) -> tuple[Tensor, Tensor]:
     vectors = torch.empty_like(gram)
     values = gram.new_empty(size)
     residual = gram.new_empty(())
-    _jacobi[(1,)](gram, vectors, values, residual, size, 9, num_warps=8)
+    _jacobi[(1,)](gram, vectors, values, residual, size, 12, num_warps=8)
     bound = values.abs().amax().clamp_min(1) * 1e-10
     torch.ops.aten._assert_async.msg(residual <= bound, "Decoder eigensolver failed to converge")
     return vectors, values.clamp_min(0).sqrt()
