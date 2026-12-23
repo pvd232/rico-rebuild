@@ -84,7 +84,7 @@ def score(seed: int, gem: Path, inputs: Path) -> dict[str, object]:
             means = scores.mean(1)
             delta = (scores[0] - scores[1]).mean()
             summary[split] = dict(same_gem=means[0].item(), unrestricted_ot=means[1].item(), difference=delta.item())
-    return dict(seed=seed, epoch=16, results=summary, gem_prediction_sha256=gem_hash, ot_prediction_sha256=OT[seed])
+    return dict(metric_id="pearson_delta", seed=seed, epoch=16, results=summary, gem_prediction_sha256=gem_hash, ot_prediction_sha256=OT[seed])
 
 
 def main() -> None:

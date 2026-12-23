@@ -14,6 +14,7 @@ from pathlib import Path
 from viper import api, artifact, execution
 from viper.authoring import input, plan, stage
 from viper.config import BuildConfig
+from viper.metrics import measure, metric
 from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
@@ -24,6 +25,40 @@ OT_SOURCE = (
     "gs://vp-7abedf2190d7f262fa7880e6b27ab921/vp/recovery/7abedf2190d7f262fa7880e6b27ab921/"
     "rico-info-1223/vp-gpu-1798016981-210799135731690/run_original_G"
 )
+
+
+def score_fields(rows: list[dict], seeds: tuple[int, ...]) -> dict[str, float]:
+    """Validate one remote Pearson-delta receipt and name every observation."""
+    if tuple(row["seed"] for row in rows) != seeds:
+        raise ValueError("The RTX returned an unexpected seed set")
+    values = {}
+    for row in rows:
+        if (
+            row.get("metric_id") != "pearson_delta"
+            or row["epoch"] != 16
+            or set(row["results"]) != {"tune", "hold"}
+        ):
+            raise ValueError("Unexpected same-GEM Pearson-delta scoring endpoint")
+        for split in ("tune", "hold"):
+            scores = row["results"][split]
+            if set(scores) != {"same_gem", "unrestricted_ot", "difference"} or any(
+                type(value) is not float or not math.isfinite(value)
+                for value in scores.values()
+            ):
+                raise ValueError("Expected finite aggregate metrics")
+            for method in ("same_gem", "unrestricted_ot", "difference"):
+                values[f"seed_{row['seed']}_{split}_{method}"] = scores[method]
+    return values
+
+
+@metric(metric_id="pearson_delta")
+def reported_pearson_delta(scores: dict[str, float]) -> dict[str, float]:
+    """Record named scores computed by the declared remote Pearson scorer.
+
+    This is a native observation of returned scores, not an independent
+    recomputation of the predictions or a certified benchmark.
+    """
+    return scores
 
 
 @build(config=BuildConfig)
@@ -81,17 +116,71 @@ done
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors="replace")[-6000:])
     rows = json.loads(result.stdout)
-    if tuple(row["seed"] for row in rows) != seeds:
-        raise ValueError("The RTX returned an unexpected seed set")
-    for row in rows:
-        if row["epoch"] != 16 or set(row["results"]) != {"tune", "hold"}:
-            raise ValueError("Unexpected same-GEM scoring endpoint")
-        for split in row["results"].values():
-            if set(split) != {"same_gem", "unrestricted_ot", "difference"} or any(
-                type(value) is not float or not math.isfinite(value) for value in split.values()
-            ):
-                raise ValueError("Expected finite aggregate metrics")
+    values = score_fields(rows, seeds)
+    context.evaluate(reported_pearson_delta, values, epoch=16)
     context.outputs["scores"].write_text(json.dumps(rows, indent=2, allow_nan=False))
+
+
+# Both frozen score artifacts were produced by gpu_gem_score.py at
+# a27299e07b737cd8de789d6dcd6e2284501c5690: row-centering, normalized
+# inner products, then the equal-weight mean across perturbations.
+HISTORICAL_SCORES = {
+    "01MAHWNJSYNTJNP7WMFXXGKF51": (
+        "ccfee34177d08f05cecab4d512ecdc45e9397bac0c874e3b0ee19cbf17400f66",
+        (123464,),
+    ),
+    "01MAHWWB4W8SZ5B356D2PBX1B4": (
+        "ff8adb95fd050c12e0b3de09dce8e30d48c9a783146da991995ac66c2bdce94a",
+        (123465, 123466),
+    ),
+}
+
+
+def identify_historical_scores(raw: bytes, expected: str, seeds: tuple[int, ...]) -> list[dict]:
+    """Identify only the pinned legacy receipts; never change their original bytes."""
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError("Historical score receipt differs from the reviewed source")
+    rows = json.loads(raw)
+    if any("metric_id" in row for row in rows):
+        raise ValueError("Expected the anonymous historical score receipt")
+    named = [dict(row, metric_id="pearson_delta") for row in rows]
+    score_fields(named, seeds)
+    return named
+
+
+@build(config=BuildConfig)
+def project_historical_scores(context: StageContext[BuildConfig]) -> None:
+    """Publish a new observation sourced from the two immutable score artifacts."""
+    rows = []
+    for index, (digest, seeds) in enumerate(HISTORICAL_SCORES.values()):
+        raw = context.input_file(f"receipt_{index}").read_bytes()
+        rows.extend(identify_historical_scores(raw, digest, seeds))
+    values = score_fields(rows, (123464, 123465, 123466))
+    context.evaluate(reported_pearson_delta, values, epoch=16)
+    context.outputs["scores"].write_text(json.dumps(rows, indent=2, allow_nan=False))
+
+
+def project_existing() -> None:
+    """Record the declared metrics locally without training or scoring again."""
+    inputs = []
+    for index, run_id in enumerate(HISTORICAL_SCORES):
+        path = (
+            Path("experiments") / f"same_gem_cuda_scores_{run_id.lower()}"
+            / "runs" / "baseline" / run_id / "resolved.yaml"
+        )
+        inputs.append(input(
+            f"receipt_{index}", source=artifact(path, "scores", stage="same_gem_cuda_scores"),
+            data_role=DataRole.BENCHMARK,
+        ))
+    job = stage(
+        project_historical_scores,
+        stage_id="same_gem_observed_scores",
+        inputs=tuple(inputs),
+        outputs={"scores": output(relative_path="scores.json", data_role=DataRole.BENCHMARK)},
+        computations=(measure(reported_pearson_delta),),
+    )
+    run = execution.run(plan(stage=job, framework="numpy", seed=123464))
+    print("Derived observation run:", api.verify_run(run=run.path).run_id)
 
 
 def main(worker: str) -> None:
@@ -105,6 +194,7 @@ def main(worker: str) -> None:
             input("hold", path="inputs/gem-control/hold.npz", data_role=DataRole.BENCHMARK),
         ),
         outputs={"scores": output(relative_path="scores.json", data_role=DataRole.BENCHMARK)},
+        computations=(measure(reported_pearson_delta),),
     )
     run = execution.run(plan(stage=job, framework="numpy", seed=receipt["seeds"][0]))
     result = dict(run=str(api.verify_run(run=run.path).run_id), fit=receipt["run"],
@@ -114,4 +204,7 @@ def main(worker: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "project-existing":
+        project_existing()
+    else:
+        main(sys.argv[1])
