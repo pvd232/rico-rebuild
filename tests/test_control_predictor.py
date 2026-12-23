@@ -1,5 +1,6 @@
 """Observe FIT-only response shifts and reject reordered control coordinates."""
 
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -11,10 +12,13 @@ from rico.domain.control_predictor import (
     build_control_shift_baselines,
 )
 from rico.domain.control_state import PerturbationSplitOrder
+from tests.stage_inputs import LocalInput
 
 
+@pytest.mark.parametrize("clusters", [3, 64])
 def test_control_shift_ignores_tune_truth_and_checks_family_order(
     tmp_path: Path,
+    clusters: int,
 ) -> None:
     """Changing withheld response means cannot change a fitted response shift."""
     partitions = PerturbationSplitOrder(fit=("A", "B"), tune=("T",), hold=("H",))
@@ -23,13 +27,13 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         "perts_fit": np.array(partitions.fit),
         "perts_tune": np.array(partitions.tune),
         "perts_hold": np.array(partitions.hold),
-        "family64_fit": np.ones((2, 64), np.float32),
-        "family64_tune": np.ones((1, 64), np.float32),
-        "family64_hold_proxy": np.ones((1, 64), np.float32),
+        "family_fit": np.ones((2, 64), np.float32),
+        "family_tune": np.ones((1, 64), np.float32),
+        "family_hold_proxy": np.ones((1, 64), np.float32),
     }
     np.savez(family, **family_rows)
     distribution = tmp_path / "distribution.npz"
-    probabilities = np.eye(64, dtype=np.float32)[:2]
+    probabilities = np.eye(clusters, dtype=np.float32)[:2]
     observed = 2 * np.eye(2, dtype=np.float32)
     np.savez(
         distribution,
@@ -39,35 +43,36 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         cluster_probability_fit=probabilities,
         cluster_probability_tune=probabilities[:1],
         cluster_probability_hold=probabilities[1:],
-        ctrl19_fit=observed,
-        cluster_decoder=np.eye(64, 2, dtype=np.float32),
+        control_fit=observed,
+        cluster_decoder=np.eye(clusters, 2, dtype=np.float32),
         **{"mlp.layers.0.weight": np.ones((2, 64), np.float32)},
     )
     populations = tmp_path / "populations.npz"
     truth = np.arange(9, dtype=np.float32).reshape(3, 3)
     residuals = np.ones_like(truth)
 
-    def fit() -> dict[str, object]:
-        """Write one controlled response fixture and fit its frozen components."""
-        np.savez(
-            populations,
-            perturbation_labels=np.array(partitions.fit + partitions.tune),
-            global_control_truth=truth,
-            residuals=residuals,
-        )
-        return build_control_components(
-            family=family,
-            distribution=distribution,
-            populations=populations,
-            partitions=partitions,
-            device="cpu",
-        )
+    write_population = partial(
+        np.savez,
+        populations,
+        perturbation_labels=np.array(partitions.fit + partitions.tune),
+        global_control_truth=truth,
+        residuals=residuals,
+    )
+    fit = partial(
+        build_control_components,
+        family=LocalInput(family),
+        distribution=LocalInput(distribution),
+        populations=LocalInput(populations),
+        partitions=partitions,
+        device="cpu",
+    )
 
+    write_population()
     first = fit()
     components = tmp_path / "components.pt"
     torch.save(first, components)
     baselines = build_control_shift_baselines(
-        components=components,
+        components=LocalInput(components),
         family=family,
         populations=populations,
         partitions=partitions,
@@ -87,7 +92,7 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
         for value in zero_values.values():
             assert torch.count_nonzero(value) == 0
     direct_design = np.column_stack(
-        (family_rows["family64_fit"].astype(np.float64), np.ones(2))
+        (family_rows["family_fit"].astype(np.float64), np.ones(2))
     )
     direct_penalty = np.diag([100.0] * 64 + [0.0])
     direct_expected = np.linalg.solve(
@@ -122,9 +127,10 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     )
     assert first["perturbations"] == {"fit": ["A", "B"], "tune": ["T"], "hold": ["H"]}
     truth[2] += 10000
+    write_population()
     second = fit()
     second_baselines = build_control_shift_baselines(
-        components=components,
+        components=LocalInput(components),
         family=family,
         populations=populations,
         partitions=partitions,
@@ -138,5 +144,5 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     assert torch.equal(beta, second_beta)
     family_rows["perts_fit"] = np.array(["B", "A"])
     np.savez(family, **family_rows)
-    with pytest.raises(ValueError, match="Family64 perturbation order"):
+    with pytest.raises(ValueError, match="Family perturbation order"):
         fit()

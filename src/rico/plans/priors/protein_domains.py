@@ -4,21 +4,27 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from viper.authoring import ExperimentDraft, experiment, replicate, stage, variant
-from viper.benchmark import RunArtifactDraft
-from viper.outputs import StageOutputs, output
+from viper.authoring import (
+    ExperimentDraft,
+    StageInputDraft,
+    experiment,
+    replicate,
+    stage,
+    variant,
+)
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_path
 from rico.config import ProteinDomainConfig
 from rico.stages.priors.protein_domains import protein_domains
 
 
 def declare_protein_domain_experiment(
     *,
-    gene_catalog: RunArtifactDraft,
-    request_manifest: RunArtifactDraft,
-    source_index: RunArtifactDraft,
-    response_chunks: Mapping[str, RunArtifactDraft],
+    gene_catalog: StageInputDraft,
+    request_manifest: StageInputDraft,
+    source_index: StageInputDraft,
+    response_chunks: Mapping[str, StageInputDraft],
 ) -> ExperimentDraft:
     """Declare one canonical protein-domain matrix build."""
     build_stage = stage(
@@ -34,20 +40,16 @@ def declare_protein_domain_experiment(
                 for request_id, artifact in sorted(response_chunks.items())
             },
         },
-        outputs=StageOutputs.model_validate(
-            {
-                "protein_domains": output(
-                    path="protein_domains/protein_domains.npz",
-                    loader=load_path,
-                    data_role="training",
-                ),
-                "metadata": output(
-                    path="protein_domains/protein_domains.json",
-                    loader=load_path,
-                    data_role="training",
-                ),
-            }
-        ),
+        outputs={
+            "protein_domains": output(
+                relative_path="protein_domains/protein_domains.npz",
+                data_role=DataRole.TRAIN,
+            ),
+            "metadata": output(
+                relative_path="protein_domains/protein_domains.json",
+                data_role=DataRole.TRAIN,
+            ),
+        },
         input_roots="download",
     )
     return experiment(

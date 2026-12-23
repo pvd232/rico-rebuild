@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal
 
+from viper.artifact_values import Artifact
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,
@@ -14,14 +15,14 @@ from viper.authoring import (
     stage,
     variant,
 )
-from viper.benchmark import BenchmarkDraft, RunArtifactDraft, benchmark
+from viper.benchmark import BenchmarkDraft, benchmark
 from viper.metrics import FloatComparator, MetricDependency, max, measure, min
-from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, output
+from viper.outputs import OutputDraft, output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_file
 from rico.artifact_loaders.resume_state import load as load_resume
 from rico.metrics.mil.measurements import mil_objective
-from rico.metrics.pearson_delta import pearson_delta
+from rico.metrics.pearson_delta import pearson_delta, saved_pearson_delta
 from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil import (
     ResponseEvalConfig,
@@ -37,20 +38,17 @@ from rico.stages.mil.response import response_coordinates
 from rico.stages.mil.teacher import initialize_cell_teacher
 
 
-class MILTrainingOutputs(TrainOutputs[OutputDraft]):
-    training_snapshot: OutputDraft
-    training_record: OutputDraft
-    selection_predictions: OutputDraft
-
-
-class CellTeacherOutputs(TrainOutputs[OutputDraft]):
-    predictions: OutputDraft
-
-
 def artifact(
     path: str, role: Literal["training", "validation", "eval", "benchmark"] = "training"
 ) -> OutputDraft:
-    return output(path=path, loader=load_file, data_role=role)
+    """Assign a scientific role to a saved output of the shared training pipeline."""
+    roles = {
+        "training": DataRole.TRAIN,
+        "validation": DataRole.TUNE,
+        "eval": DataRole.TEST,
+        "benchmark": DataRole.BENCHMARK,
+    }
+    return output(relative_path=path, data_role=roles[role])
 
 
 def declare_training_pipeline(
@@ -65,9 +63,9 @@ def declare_training_pipeline(
         response_coordinates,
         stage_id="response_coordinates",
         inputs=component_inputs,
-        outputs=StageOutputs(
-            response_components=artifact("response_components.pt", "validation")
-        ),
+        outputs={
+            "response_components": artifact("response_components.pt", "validation")
+        },
         file_access="declared",
         input_roots="download",
         reuse="verified",
@@ -76,15 +74,11 @@ def declare_training_pipeline(
         predict_control_state,
         stage_id="predict_control_state",
         inputs=component_inputs,
-        outputs=StageOutputs(
-            control_components=artifact("control_components.pt", "validation")
-        ),
+        outputs={"control_components": artifact("control_components.pt", "validation")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
     )
-    if config.teacher_initial_epochs != 25:
-        raise ValueError("The selected recipe requires 25 initial teacher epochs")
     stages = [response, controls]
     inputs = {
         **inputs,
@@ -104,24 +98,20 @@ def declare_training_pipeline(
             )
             if k in inputs
         },
-        outputs=StageOutputs(geometry=artifact("proxy_geometry.pt", "validation")),
+        outputs={"geometry": artifact("proxy_geometry.pt", "validation")},
         file_access="declared",
         input_roots="download",
         reuse="verified",
     )
-    teacher_metric = measure(
-        reconstruction_mse,
-        dependencies=(
-            MetricDependency(
-                source="artifact", name="predictions", data_role="validation"
-            ),
-        ),
-        comparator=FloatComparator(mode="exact"),
-    )
+    teacher_metric = measure(reconstruction_mse)
     teacher = stage(
         initialize_cell_teacher,
         stage_id="initialize_cell_teacher",
-        config=CellTeacherConfig(seed=config.seed),
+        config=CellTeacherConfig(
+            seed=config.seed,
+            epochs=config.teacher_initial_epochs,
+            teacher=config.teacher,
+        ),
         inputs={
             k: inputs[k]
             for k in (
@@ -133,14 +123,16 @@ def declare_training_pipeline(
                 "control_components",
             )
         },
-        outputs=CellTeacherOutputs(
-            model=artifact("teacher.pt", "validation"),
-            resume_state=output(
-                path="teacher_resume.pt", loader=load_resume, data_role="validation"
+        outputs={
+            "model": artifact("teacher.pt", "validation"),
+            "resume_state": output(
+                relative_path="teacher_resume.pt",
+                loader=load_resume,
+                data_role=DataRole.TUNE,
             ),
-            predictions=artifact("teacher_reconstruction.npz", "validation"),
-        ),
-        metrics=(teacher_metric,),
+            "predictions": artifact("teacher_reconstruction.npz", "validation"),
+        },
+        computations=(teacher_metric,),
         objective=min(teacher_metric),
         file_access="declared",
         input_roots="download",
@@ -153,24 +145,27 @@ def declare_training_pipeline(
         "proxy_geometry": geometry.outputs["geometry"],
     }
     loss = measure(mil_objective)
+    selection = measure(pearson_delta)
     training = stage(
         train_mil,
         stage_id="train_shared_program",
         config=config,
         inputs=inputs,
-        outputs=MILTrainingOutputs(
-            model=artifact("training/model.pt", "validation"),
-            resume_state=output(
-                path="training/resume.pt", loader=load_resume, data_role="validation"
+        outputs={
+            "model": artifact("training/model.pt", "validation"),
+            "resume_state": output(
+                relative_path="training/resume.pt",
+                loader=load_resume,
+                data_role=DataRole.TUNE,
             ),
-            training_snapshot=artifact("training/snapshot.pt", "validation"),
-            training_record=artifact("training/training.json", "validation"),
-            selection_predictions=artifact(
+            "training_snapshot": artifact("training/snapshot.pt", "validation"),
+            "training_record": artifact("training/training.json", "validation"),
+            "selection_predictions": artifact(
                 "training/tune_predictions.npz", "validation"
             ),
-        ),
-        metrics=(loss,),
-        objective=min(loss),
+        },
+        computations=(loss, selection),
+        objective=max(selection),
         file_access="declared",
         input_roots="download",
         reuse="never",
@@ -182,16 +177,16 @@ def declare_training_pipeline(
 def declare_mil(
     experiment_id: str,
     inputs: Mapping[str, StageInputDraft],
-    test: RunArtifactDraft,
-    truth: RunArtifactDraft,
+    test: Artifact,
+    truth: Artifact,
     config: MILTrainConfig,
 ) -> tuple[ExperimentDraft, BenchmarkDraft]:
     stages, training, prepared = declare_training_pipeline(inputs, config)
     metric = measure(
-        pearson_delta,
+        saved_pearson_delta,
         dependencies=(
             MetricDependency(
-                source="artifact", name="predictions", data_role="benchmark"
+                source="artifact", name="predictions", data_role=DataRole.BENCHMARK
             ),
         ),
         comparator=FloatComparator(mode="exact"),
@@ -208,10 +203,8 @@ def declare_mil(
             "scoring_truth": truth,
         },
         split_inputs=("scoring_truth",),
-        outputs=EvalOutputs[OutputDraft](
-            predictions=artifact("evaluation/predictions.npz", "benchmark")
-        ),
-        metrics=(metric,),
+        outputs={"predictions": artifact("evaluation/predictions.npz", "benchmark")},
+        computations=(metric,),
         objective=max(metric),
         file_access="declared",
         input_roots="download",

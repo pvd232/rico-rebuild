@@ -7,7 +7,7 @@ import signal
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import BinaryIO, cast
 
 import h5py
 import numpy as np
@@ -31,9 +31,9 @@ class SelectedH5ADData:
 class FastH5ADLoader:
     """Read H5AD axes, dense matrices, and CSR matrices through HDF5."""
 
-    def __init__(self, h5_path: str | Path) -> None:
-        """Store the H5AD path and initialize lazy HDF5 caches."""
-        self.h5_path = Path(h5_path)
+    def __init__(self, h5_path: str | Path | BinaryIO) -> None:
+        """Accept a path or a binary stream that stays open until the loader closes."""
+        self.h5_path = Path(h5_path) if isinstance(h5_path, (str, Path)) else h5_path
         self.file: h5py.File | None = None
         self._shape: tuple[int, int] | None = None
         self._obs_names: np.ndarray | None = None

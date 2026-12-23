@@ -20,8 +20,8 @@ from rico.serialization import pretty_canonical_json_bytes
 def curated_regulation(context: StageContext[BuildConfig]) -> None:
     """Retain source support and consensus signs without adding perturbation labels."""
     selected = select_curated_regulatory_edges(
-        parse_dorothea(context.inputs["dorothea"].read_text(encoding="utf-8")),
-        parse_collectri(context.inputs["collectri"].read_bytes()),
+        parse_dorothea(context.input_file("dorothea").read_text(encoding="utf-8")),
+        parse_collectri(context.input_file("collectri").read_bytes()),
     )
     for name, edges in (
         ("unsigned_edges", selected.unsigned_edges),

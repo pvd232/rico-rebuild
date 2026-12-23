@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from viper.authoring import ExperimentDraft, experiment, replicate, stage, variant
-from viper.outputs import StageOutputs, output
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_path
 from rico.config import GzipDecompressionConfig
 from rico.plans.priors.sources import declare_http_source_file
 from rico.priors.sources import load_prior_source_catalog
@@ -20,7 +20,11 @@ JOUNG_H5AD_BYTES = 4_940_814_498
 def declare_joung_tfatlas_experiment(catalog_path: Path) -> ExperimentDraft:
     """Acquire both published files and reproduce the historical H5AD bytes."""
     catalog = load_prior_source_catalog(catalog_path)
-    source = next(item for item in catalog.sources if item.source_id == "joung_tfatlas")
+    source = next(
+        (item for item in catalog.sources if item.source_id == "joung_tfatlas"), None
+    )
+    if source is None:
+        raise ValueError("The selected catalog has no joung_tfatlas source")
     files = {item.file_id: item for item in source.files}
     atlas_download = declare_http_source_file(source, files["differentiated_h5ad_gzip"])
     supplement_download = declare_http_source_file(source, files["chip_targets"])
@@ -32,15 +36,12 @@ def declare_joung_tfatlas_experiment(catalog_path: Path) -> ExperimentDraft:
             expected_bytes=JOUNG_H5AD_BYTES,
         ),
         inputs={"compressed_source": atlas_download.outputs["source"]},
-        outputs=StageOutputs.model_validate(
-            {
-                "decompressed_source": output(
-                    path="joung_tfatlas/GSE217460_210322_TFAtlas_differentiated.h5ad",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "decompressed_source": output(
+                relative_path="joung_tfatlas/GSE217460_210322_TFAtlas_differentiated.h5ad",
+                data_role=DataRole.TRAIN,
+            )
+        },
     )
     return experiment(
         experiment_id="prior_source_joung_tfatlas",

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import time
 from pathlib import Path
 
@@ -15,7 +14,7 @@ from rico.domain.mil.serialization import save_tensor_file
 from rico.priors.mil_identity import fit_interaction_identity
 from rico.priors.string import string_matrix
 from rico.stages.mil.config import MILTrainConfig
-from tools.run_txpert_split import mil_inputs, train_mil, write_json
+from tools.run_txpert_split import link_mil_priors, mil_inputs, train_mil, write_json
 
 
 def main() -> None:
@@ -41,7 +40,8 @@ def main() -> None:
         args.downloads / "9606.protein.links.v12.0.txt.gz",
         shared["catalog"],
         partitions,
-        args.output / "graph",
+        args.output / "graph" / "string.npz",
+        args.output / "graph" / "string.json",
     )
     results_path = args.output / "results.json"
     results = json.loads(results_path.read_text()) if results_path.exists() else []
@@ -67,11 +67,8 @@ def main() -> None:
             continue
         directory = args.output / "artifacts" / name
         directory.mkdir(parents=True, exist_ok=True)
-        for reused in ("genept.pt", "process.npz", "regulatory.npz"):
-            destination = directory / reused
-            if not destination.exists():
-                os.link(args.baseline / "artifacts/mil" / reused, destination)
-        identity = directory / "ppi112.pt"
+        link_mil_priors(args.baseline, directory, include_interactions=False)
+        identity = directory / "interaction_features.pt"
         if not identity.exists():
             save_tensor_file(
                 identity,

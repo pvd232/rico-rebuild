@@ -18,7 +18,7 @@ from rico.serialization import model_json_bytes
 def select_cells(context: StageContext[CellQcConfig]) -> None:
     """Persist the only cell set accepted by the declared quality-control policy."""
     record = calculate_cell_qc(
-        context.inputs["raw_atlas"],
+        context.input_file("raw_atlas"),
         median_absolute_deviations=context.config.median_absolute_deviations,
         chunk_size=context.config.chunk_size,
     )
@@ -28,9 +28,11 @@ def select_cells(context: StageContext[CellQcConfig]) -> None:
 @build(config=SlimAtlasConfig)
 def slim_atlas(context: StageContext[SlimAtlasConfig]) -> None:
     """Write CP10K-log1p expression and the minimal retained annotations."""
-    qc_record = CellQcRecord.model_validate_json(context.inputs["cell_qc"].read_text())
+    qc_record = CellQcRecord.model_validate_json(
+        context.input_file("cell_qc").read_text()
+    )
     build_slim_atlas(
-        context.inputs["raw_atlas"],
+        context.input_file("raw_atlas"),
         qc_record,
         context.outputs["slim_atlas"],
         context.config,

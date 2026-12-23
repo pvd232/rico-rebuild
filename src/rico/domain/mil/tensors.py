@@ -63,7 +63,16 @@ class ProxyGeometry(TypedDict):
     graph_values_sha256: str
 
 
+class ProxySettings(TypedDict):
+    """Graph prediction rule saved alongside the FIT response values."""
+
+    neighbors: int
+    temperature: float
+    hidden_fraction: float
+
+
 class DependencyState(TypedDict):
+    proxy_settings: NotRequired[ProxySettings]
     basis: Tensor
     encoder: Tensor
     family_frame: dict[str, Tensor]
@@ -125,6 +134,7 @@ class TeacherCheckpoint(TypedDict):
     initial_sha256: str
     seed: int
     epochs: int
+    settings: dict[str, object]
     input_sha256: NotRequired[dict[str, str]]
 
 
@@ -141,6 +151,8 @@ class PredictorEpoch(TypedDict):
 class TrainingSnapshot(TypedDict):
     schema_version: int
     completed_epoch: int
+    completed_teacher_epochs: int
+    gene_temperature_multiplier: float
     model: dict[str, Tensor]
     optimizer: dict[str, object]
     gain_optimizer: dict[str, object]

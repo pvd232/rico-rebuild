@@ -1,0 +1,12 @@
+{
+ "experiment":"rtx-fusion-1221",
+ "vm_id":"3396944462709263546", "hardware":"Spot NVIDIA RTX PRO 6000 Blackwell",
+ "materials_run":"01MAD08YDYMKN3CQ15WWCRGCE3",
+ "reference_run":"01MADA2M1MNANJXDT1RC1P3G09",
+ "arms":["dual","gate"],"seeds":[123464,123465,123466],"epoch":16,
+ "hypothesis":"Per-gene rescaling improves held-out prediction versus global dual scaling on identical masked graphs.",
+ "primary":"Paired mean delta in per-perturbation Pearson correlation over 5000 genes, TUNE and exploratory HOLD, seed-average before query bootstrap.",
+ "secondary":"Missing STRING, covered STRING, eight historical losses. Compare archived masked and unmasked inputs descriptively.",
+ "change":"522 zero-initialized gate weights on the direct student inputs. Teacher and graph construction fixed. Same 256 annotations, 112 STRING, 112 physical, 0.1 masked loss and residual reliability.",
+ "outcome_policy":"FIT trains, TUNE validates replay, HOLD labels stay on Mac. HOLD informed prior development."
+}

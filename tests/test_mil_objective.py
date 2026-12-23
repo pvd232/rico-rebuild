@@ -6,12 +6,11 @@ from typing import cast
 import pytest
 import torch
 from torch.nn import functional as F
-from viper.config import MetricConfig
-from viper.metrics import MetricContext
 
+from rico.domain.mil.settings import PredictorLoss
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.metrics.correlation import mil_row_correlation
-from rico.metrics.mil.measurements import mil_objective
+from rico.metrics.mil.measurements import mil_objective, recompute_mil_objective
 
 
 def fixed_target_varpro(
@@ -127,9 +126,7 @@ def test_metric_recomputes_without_changing_inputs_gradients_or_rng():
     before = {f.name: getattr(x, f.name).detach().clone() for f in fields(x)}
     state = torch.get_rng_state().clone()
     total = compute_objective(x).total
-    assert mil_objective(MetricContext(config=MetricConfig()), x) == float(
-        total.detach()
-    )
+    assert mil_objective(**vars(x)) == float(total.detach())
     assert torch.equal(state, torch.get_rng_state())
     for f in fields(x):
         value = getattr(x, f.name)
@@ -145,23 +142,21 @@ def test_metric_recomputes_without_changing_inputs_gradients_or_rng():
 )
 def test_metric_responds_to_each_loss_path(field: str) -> None:
     x = inputs(torch.float64)
-    baseline = mil_objective(MetricContext(config=MetricConfig()), x)
+    baseline = mil_objective(**vars(x))
     perturbation = torch.zeros_like(getattr(x, field))
     perturbation.reshape(-1)[0] = 0.17
     changed = replace(x, **{field: getattr(x, field) + perturbation})
-    assert mil_objective(MetricContext(config=MetricConfig()), changed) != baseline
+    assert mil_objective(**vars(changed)) != baseline
 
 
 def test_rejects_scalar_terms_nonfinite_values_and_broadcasting_errors():
     with pytest.raises(TypeError, match="tensor-level"):
-        mil_objective(
-            MetricContext(config=MetricConfig()),
+        recompute_mil_objective(
             cast(ObjectiveInputs, {"coefficient": 0.1}),
         )
     x = inputs(torch.float32)
     with pytest.raises(ValueError, match="Nonfinite"):
-        mil_objective(
-            MetricContext(config=MetricConfig()),
+        recompute_mil_objective(
             replace(x, gene_prediction=x.gene_prediction * float("nan")),
         )
     with pytest.raises(ValueError, match="reliability"):
@@ -173,17 +168,30 @@ def test_metric_tensor_mapping_crosses_isolated_module_boundary():
     x = inputs(torch.float32)
     payload = {field.name: getattr(x, field.name).detach() for field in fields(x)}
     before = {name: value.clone() for name, value in payload.items()}
-    assert mil_objective(MetricContext(config=MetricConfig()), payload) == float(
+    assert recompute_mil_objective(payload) == float(
         compute_objective(x).total.detach()
     )
     for name, value in payload.items():
         assert torch.equal(value, before[name]) and value.grad is None
+    empty: dict[str, torch.Tensor] = {}
     for bad in (
-        {},
+        empty,
         dict(payload, extra=torch.tensor(0.0)),
         dict(payload, coefficients=0.1),
     ):
         with pytest.raises(TypeError, match="tensor-level"):
-            mil_objective(
-                MetricContext(config=MetricConfig()), cast(ObjectiveInputs, bad)
-            )
+            recompute_mil_objective(cast(ObjectiveInputs, bad))
+
+
+def test_custom_loss_weights_and_ridge_apply_to_metric_recomputation() -> None:
+    batch = inputs(torch.float64)
+    settings = PredictorLoss(coefficient=0.0, reconstruction_ridge=0.3)
+    result = compute_objective(batch, settings)
+    assert result.terms["coefficient"].item() == 0.0
+    assert (
+        result.terms["reconstruction"].item()
+        != compute_objective(batch).terms["reconstruction"].item()
+    )
+    assert mil_objective(**vars(batch), settings=settings) == float(
+        result.total.detach()
+    )

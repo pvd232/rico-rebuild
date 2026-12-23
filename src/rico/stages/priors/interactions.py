@@ -45,14 +45,17 @@ def _write_npz(
 
 @build(config=PpiUnionConfig)
 def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
-    """Build the union directly from the pinned primitive source artifacts."""
+    """Combine physical interactions and subcellular localization by HGNC identifier."""
     requests = UniProtFeatureRequestManifest.model_validate_json(
-        context.inputs["request_manifest"].read_bytes()
+        context.input_file("request_manifest").read_bytes()
     )
     result = build_ppi_union(
-        load_gene_catalog(context.inputs["gene_catalog"]),
+        load_gene_catalog(context.input_file("gene_catalog")),
         {record.hgnc_id: record.accessions for record in requests.gene_accessions},
-        context.inputs,
+        {
+            pin.input_name: context.input_file(pin.input_name)
+            for pin in context.config.sources
+        },
         context.config,
     )
     edges = result.edges
@@ -93,8 +96,11 @@ def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
 @build(config=CompressionConfig)
 def ppi_spectral(context: StageContext[CompressionConfig]) -> None:
     """Compress the accepted union matrix with deterministic centered SVD."""
-    with np.load(context.inputs["ppi_union"], allow_pickle=False) as payload:
-        metadata = json.loads(context.inputs["ppi_union_metadata"].read_text())
+    with (
+        context.input_file("ppi_union").open() as stream,
+        np.load(stream, allow_pickle=False) as payload,
+    ):
+        metadata = json.loads(context.input_file("ppi_union_metadata").read_bytes())
         union = UnionResult(
             np.asarray(payload["E"]),
             np.asarray(payload["mask"]),
@@ -115,18 +121,18 @@ def ppi_spectral(context: StageContext[CompressionConfig]) -> None:
 @build(config=CorumConfig)
 def corum(context: StageContext[CorumConfig]) -> None:
     """Build deterministic CORUM membership features on the accepted union axis."""
-    catalog = load_gene_catalog(context.inputs["gene_catalog"])
+    catalog = load_gene_catalog(context.input_file("gene_catalog"))
     requests = UniProtFeatureRequestManifest.model_validate_json(
-        context.inputs["request_manifest"].read_bytes()
+        context.input_file("request_manifest").read_bytes()
     )
     accessions = {
         record.hgnc_id: record.accessions for record in requests.gene_accessions
     }
-    union_metadata = json.loads(context.inputs["ppi_union_metadata"].read_text())
+    union_metadata = json.loads(context.input_file("ppi_union_metadata").read_bytes())
     result = build_corum(
         catalog,
         accessions,
-        context.inputs[context.config.source.input_name],
+        context.input_file(context.config.source.input_name),
         union_metadata,
         context.config,
     )

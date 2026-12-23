@@ -10,8 +10,6 @@ import torch
 from pydantic import ValidationError
 from torch import Tensor
 from torch.nn import functional as F
-from viper.config import MetricConfig
-from viper.metrics import MetricContext
 
 from rico.domain.hopfield.asymmetric.teacher import donor_reference
 from rico.domain.hopfield.asymmetric.training import (
@@ -148,13 +146,43 @@ def test_invalid_response_inputs_are_rejected(defect: str) -> None:
 
 
 @pytest.mark.parametrize("field", ["donor_kl", "matched_gene_mse"])
-@pytest.mark.parametrize("weight", [0, -1, math.inf, math.nan])
-def test_weights_require_both_positive_finite_terms(field: str, weight: float) -> None:
-    """Reject coefficients that disable a required term or invalidate the sum."""
+@pytest.mark.parametrize("weight", [-1, math.inf, math.nan])
+def test_weights_require_nonnegative_finite_terms(field: str, weight: float) -> None:
+    """Reject negative and nonfinite coefficients."""
     coefficients = {"donor_kl": 1.0, "matched_gene_mse": 0.2}
     coefficients[field] = weight
     with pytest.raises(ValidationError):
-        LossWeights(**coefficients)
+        LossWeights.model_validate(coefficients)
+
+
+def test_objective_ablation_weights_and_gradients() -> None:
+    """Check the update for each arm, including the unchanged default."""
+    norms = {"donor_kl": 2.0, "matched_gene_mse": 1.0}
+    for objective, kl, mse in (
+        ("calibrated", 1.0, 0.2),
+        ("kl_only", 1.0, 0.0),
+        ("mse_only", 0.0, 1.0),
+        ("equal_gradient", 1.0, 2.0),
+    ):
+        config = HopfieldTrainConfig.model_validate({"objective": objective})
+        weights = LossWeights.from_norms(
+            norms, config.mse_gradient_ratio, config.objective
+        )
+        sim, teacher, values, target = objective_inputs()
+        terms = loss_terms(sim, teacher, values, target, 0.075)
+        actual = weighted_loss(terms, weights)
+        expected = kl * terms["donor_kl"] + mse * terms["matched_gene_mse"]
+        torch.testing.assert_close(actual, expected)
+        torch.testing.assert_close(
+            torch.autograd.grad(actual, sim, retain_graph=True)[0],
+            torch.autograd.grad(expected, sim)[0],
+        )
+    assert LossWeights.from_norms(norms, 0.3, "equal_gradient").matched_gene_mse == 2.0
+    assert LossWeights.from_norms(norms, 0.3).matched_gene_mse == 0.6
+    with pytest.raises(ValidationError):
+        LossWeights(donor_kl=0.0, matched_gene_mse=0.0)
+    with pytest.raises(ValueError):
+        LossWeights.from_norms(dict(norms, matched_gene_mse=0.0), 0.1)
 
 
 def test_removed_loss_fields_are_rejected_and_schema_is_documented() -> None:
@@ -228,32 +256,27 @@ def test_calibration_and_training_use_only_fit_objective_inputs() -> None:
     manual_loss.backward()
     torch.nn.utils.clip_grad_norm_(expected.parameters(), 5.0)
     optimizer.step()
-    measurements = []
+    recomputed = hopfield_objective(
+        sim.detach(),
+        reference,
+        data["values"],
+        data["matched_fit"],
+        0.075,
+        weights.donor_kl,
+        weights.matched_gene_mse,
+    )
+    assert recomputed == float(manual_loss.detach())
+    measurements: list[tuple[int, float]] = []
+    selection_scores: list[float] = []
 
-    def measure_loss(
-        sim: Tensor,
-        ref: Tensor,
-        values: Tensor,
-        target: Tensor,
-        temperature: float,
-        coefficients: LossWeights,
-        epoch: int,
-    ) -> None:
-        """Run the registered metric with the exact training callback arguments."""
-        measurements.append(
-            (
-                epoch,
-                hopfield_objective(
-                    MetricContext(config=MetricConfig()),
-                    sim,
-                    ref,
-                    values,
-                    target,
-                    temperature,
-                    coefficients,
-                ),
-            )
-        )
+    def log_loss(value: Tensor | float, *, epoch: int, step: int) -> None:
+        assert isinstance(value, Tensor) and not value.requires_grad
+        assert epoch == step
+        measurements.append((epoch, float(value)))
+
+    def log_selection(value: Tensor | float, *, epoch: int, step: int) -> None:
+        assert epoch == step == 1
+        selection_scores.append(float(value))
 
     checkpoint, terminal, prediction, history = fit_encoder(
         data,
@@ -263,8 +286,10 @@ def test_calibration_and_training_use_only_fit_objective_inputs() -> None:
         queries,
         truth,
         HopfieldTrainConfig(epochs=1, hidden_dim=8, latent_dim=4),
-        measure_loss=measure_loss,
+        log_loss=log_loss,
+        log_selection=log_selection,
     )
+    assert selection_scores == [checkpoint["policy"]["tune_PD"]]
     assert [epoch for epoch, _ in measurements] == [0, 1]
     assert measurements[0][1] == float(manual_loss.detach())
     assert set(checkpoint["loss_weights"]) == {"donor_kl", "matched_gene_mse"}

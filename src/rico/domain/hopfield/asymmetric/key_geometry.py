@@ -1,4 +1,4 @@
-"""FIT-only observed-effect key geometry; never use matched-control coefficients."""
+"""Project the FIT perturbation responses for the selected control subtraction."""
 
 from __future__ import annotations
 
@@ -16,12 +16,14 @@ def build_key_geometry(
     decoder: np.ndarray,
     kind: KeyGeometry,
     dimensions: int = 64,
+    gain: float = 0.2,
 ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
     """Project observed coefficients in coefficient or decoded-gene geometry.
 
     For decoded geometry, A A.T = C (B_center.T B_center) C.T. SVD therefore
-    keeps the dominant decoded gene-response directions without a 5000-wide SVD.
-    Both normalization options match the average block energy, not each row norm.
+    keeps the dominant response directions without decomposing the full gene matrix.
+    SVD precedes centering. The white option divides each projected coordinate
+    by its FIT standard deviation. The RMS option uses one scale for the block.
     """
     c = np.asarray(coefficients, np.float32)
     b = np.asarray(decoder, np.float64)
@@ -61,7 +63,7 @@ def build_key_geometry(
     else:
         rms = float(np.sqrt(np.mean(centered_coordinates.astype(np.float64) ** 2)))
         scale = np.full((1, dimensions), max(rms, 1e-6), dtype=np.float32)
-    key = (0.25 * (0.8 * centered_coordinates / scale)).astype(np.float32)
+    key = (gain * centered_coordinates / scale).astype(np.float32)
     return key, {
         "metric_map": metric,
         "projection": projection,

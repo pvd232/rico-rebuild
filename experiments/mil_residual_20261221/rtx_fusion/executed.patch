@@ -1,0 +1,12 @@
+--- a/recover.py
++++ b/recover.py
+@@ -6 +6 @@
+-from typing import Any, override
++from typing import Any
+@@ -78 +77,0 @@
+-    @override
+@@ -229,3 +228 @@
+-    np.savez(
+-        "queries.npz", allow_pickle=False, **{k: v.numpy() for k, v in joined.items()}
+-    )
++    np.savez("queries.npz", **{k: v.numpy() for k, v in joined.items()})

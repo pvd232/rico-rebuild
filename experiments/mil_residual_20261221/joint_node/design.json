@@ -1,0 +1,10 @@
+{
+ "experiment":"joint-node-1221","protocol":"All query genes and other hidden donors are simultaneously removed from STRING rows and columns before message passing and projection. Only raw FIT STRING can enter training. Physical PPI and annotations remain available. The physical graph, teacher inputs and response basis are shared.",
+ "arms":{"zero":"visible donor block, hidden rows zero","response":"learn from response objectives without the link loss","joint":"same model plus 0.05 times listwise edge reconstruction cross entropy"},
+ "seeds":[123464,123465,123466],"epoch":16,
+ "primary":"Joint minus response-only on all 267 HOLD queries with known edges withheld, mean per-query Pearson across 5000 response genes. Companion joint minus zero. TUNE and HOLD locked, both previously used in development.",
+ "secondary":"All nodes including 2 TUNE and 5 HOLD natural isolates, 1-4 positive sparse subset, link ranking, observed, shuffled and zero query counterfactuals, within-split natural missing permutations. These are exploratory.",
+ "training":"Use identical 341 donor hiding masks including every minibatch query. Ground truth links are read separately for supervised loss only. Train student with physical graph, 256 annotation, 112 projected STRING and 112 physical dimensions, top-level gradients measured separately. Teacher gets a zero STRING block. Normalize visible and reconstructed partner profiles before shared projection. Candidate identity codes are fixed random Gaussian, seed 1221. Every arm retrains from scratch.",
+ "materials":"01MAD08YDYMKN3CQ15WWCRGCE3",
+ "prior_recovery":"01MADFGPWY52EXQS5HWF5SY6VX"
+}

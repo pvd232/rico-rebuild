@@ -5,16 +5,18 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal, cast, overload
 
 import numpy as np
 import torch
 from torch.nn import functional as F
 
+from rico.domain.mil.config import ResponseProxy
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
+from rico.domain.regulatory_response_graph import proxy_responses
+from rico.files import FileSource, open_binary
 
-from .serialization import file_sha256, tensor_sha256
+from .serialization import load_tensor_file, tensor_sha256
 from .tensors import (
     CellPoolPayload,
     DependencyState,
@@ -58,7 +60,7 @@ def proxy_geometry(
         or not torch.isfinite(proxy_family).all()
     ):
         raise ValueError("Invalid proxy descriptor axis or values")
-    family = proxy_family.new_zeros(ep.gene_count, 64)
+    family = proxy_family.new_zeros(ep.gene_count, proxy_family.shape[1])
     for split in split_rows:
         family[ep.roots[split]] = proxy_family[split_rows[split]]
     support = family[ep.roots["fit"]]
@@ -86,22 +88,41 @@ class PreparedRegulatoryEpisodes(RegulatoryNeighborhoods):
             raise ValueError("Invalid prepared gene axis")
         if self.n != len(self.roots["fit"]) or self.values.shape != (self.n, 64):
             raise ValueError("Invalid FIT response observations")
-        self.ordinary_top = self.similarity.topk(17, dim=-1)
+        self.ordinary_top = self.similarity.topk(self.proxy.candidates, dim=-1)
         self.cache = {}
         self.fixed_descriptors = {}
 
     def hide(self, idx: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
         hidden = torch.zeros(self.n, dtype=torch.bool, device=idx.device)
         hidden[idx] = True
-        count = max(len(idx), math.ceil(0.2 * self.n))
+        count = max(len(idx), math.ceil(self.proxy.hidden_fraction * self.n))
         pool = torch.where(~hidden)[0]
         order = torch.randperm(len(pool), generator=generator, device=idx.device)
         hidden[pool[order[: count - len(idx)]]] = True
         return hidden
 
 
+@dataclass(frozen=True)
+class FeatureLayout:
+    """Each perturbation has Family coordinates followed by STRING interaction features."""
+
+    family: int
+    interaction: int
+
+    def __post_init__(self) -> None:
+        if self.family <= 0 or self.interaction <= 0:
+            raise ValueError(
+                "Family and STRING features must each have at least one column"
+            )
+
+    @property
+    def identity(self) -> int:
+        return self.family + self.interaction
+
+
 @dataclass
 class ResponseEnvironment:
+    layout: FeatureLayout
     context: ResponseContext
     fit: dict[str, torch.Tensor]
     episodes: PreparedRegulatoryEpisodes
@@ -164,12 +185,35 @@ class PreparedResponseData:
             raise ValueError("Output gene axis differs")
         return data
 
+    def feature_layout(self, state: DependencyState) -> FeatureLayout:
+        """Locate the STRING block before substituting any student-only features."""
+        family = state["family"]
+        if (
+            family.ndim != 2
+            or self.identity.ndim != 2
+            or len(family) != len(self.identity)
+        ):
+            raise ValueError(
+                "Family and identity matrices must share a perturbation axis"
+            )
+        layout = FeatureLayout(
+            family.shape[1], self.identity.shape[1] - family.shape[1]
+        )
+        if not torch.equal(self.identity[:, : layout.family], family):
+            raise ValueError("Identity must begin with the aligned Family coordinates")
+        return layout
+
     def fit_view(self, state: DependencyState) -> dict[str, torch.Tensor]:
         device = self.response_deltas.device
         rows = self.split_rows["fit"].to(device)
         family = state["family"][rows]
         identity = torch.cat(
-            (family, self.identity[rows, 64:], state["control"]["fit"]), 1
+            (
+                family,
+                self.identity[rows, self.feature_layout(state).family :],
+                state["control"]["fit"],
+            ),
+            1,
         )
         return dict(
             memory=state["memory"],
@@ -197,7 +241,16 @@ class PreparedResponseData:
         if geometry["graph_values_sha256"] != tensor_sha256(state["graph_values"]):
             raise ValueError("Compiled graph response observations differ")
         ep.similarity = geometry["similarity"]
-        ep.ordinary_top = ep.similarity.topk(17, dim=-1)
+        ep.proxy = (
+            ResponseProxy(
+                neighbors=state["proxy_settings"]["neighbors"],
+                temperature=state["proxy_settings"]["temperature"],
+                hidden_fraction=state["proxy_settings"]["hidden_fraction"],
+            )
+            if "proxy_settings" in state
+            else ResponseProxy()
+        )
+        ep.ordinary_top = ep.similarity.topk(ep.proxy.candidates, dim=-1)
         ep.values = state["graph_values"]
         ep.cache.clear()
         descriptors: dict[str, GraphDescriptor] = {}
@@ -217,24 +270,10 @@ class PreparedResponseData:
                 gp = torch.nonzero(nodes < ep.gene_count).flatten()
                 gn = nodes[gp]
                 qr = ep.row[roots][pack["owner"][gp]]
-                top = ep.ordinary_top
-                candidates, scores = top.indices[gn], top.values[gn]
-                valid = (candidates != qr[:, None]) | (qr[:, None] < 0)
-                position = torch.arange(17, device=nodes.device).expand_as(candidates)
-                select = (
-                    position.masked_fill(~valid, 18)
-                    .topk(16, largest=False, sorted=True)
-                    .indices
-                )
-                donors, logits = candidates.gather(1, select), scores.gather(1, select)
-                if bool(((donors == qr[:, None]) & (qr[:, None] >= 0)).any()):
-                    raise ValueError("Query response entered graph observations")
-                proxy = (
-                    (logits / 0.18).softmax(-1)[..., None] * ep.values[donors]
-                ).sum(1)
+                proxy = proxy_responses(ep.ordinary_top, gn, qr, ep.values, ep.proxy)
                 row = ep.row[gn]
                 observed = (row >= 0) & (row != qr)
-                seed = ep.values.new_zeros(len(nodes), 64)
+                seed = ep.values.new_zeros(len(nodes), ep.values.shape[1])
                 seed[gp] = torch.where(
                     observed[:, None], ep.values[row.clamp_min(0)], proxy
                 )
@@ -249,10 +288,15 @@ class PreparedResponseData:
         return descriptors
 
     def environment(self, state: DependencyState) -> ResponseEnvironment:
+        layout = self.feature_layout(state)
         family = state.get("student_family", state["family"])
         features = {
             s: torch.cat(
-                (family[self.split_rows[s]], self.identity[self.split_rows[s], 64:]), 1
+                (
+                    family[self.split_rows[s]],
+                    self.identity[self.split_rows[s], layout.family :],
+                ),
+                1,
             )
             for s in self.perturbations
         }
@@ -269,7 +313,7 @@ class PreparedResponseData:
                 family.shape != state["family"].shape
                 or not torch.isfinite(family).all()
             ):
-                raise ValueError("Invalid isolated student Family64 intervention")
+                raise ValueError("Invalid isolated student Family intervention")
             # Preserve the original noise distribution when ablating an input.
             context["student_family_noise_std"] = state["family"][
                 self.split_rows["fit"]
@@ -280,7 +324,16 @@ class PreparedResponseData:
         keys = state.get("keys")
         if keys is None:
             raise ValueError("The response environment requires trained teacher keys")
+        if (
+            keys.ndim != 2
+            or keys.shape[1] == 0
+            or len(keys) != len(self.split_rows["fit"])
+        ):
+            raise ValueError(
+                "Teacher keys must have one nonempty row per FIT perturbation"
+            )
         return ResponseEnvironment(
+            layout,
             context,
             self.fit_view(state),
             self.episodes,
@@ -292,8 +345,9 @@ class PreparedResponseData:
         )
 
 
-def read_manifest(path: str | Path) -> InputManifest:
-    manifest = json.loads(Path(path).read_text())
+def read_manifest(path: FileSource) -> InputManifest:
+    with open_binary(path) as stream:
+        manifest = json.load(stream)
     if manifest.get("schema_version") != 2:
         raise ValueError("Migrate the prepared inputs to schema 2 first")
     return cast(InputManifest, manifest)
@@ -302,7 +356,7 @@ def read_manifest(path: str | Path) -> InputManifest:
 @overload
 def load_tensor_input(
     name: Literal["dependency"],
-    path: str | Path,
+    path: FileSource,
     manifest: InputManifest,
     *,
     device: str = "cuda",
@@ -312,7 +366,7 @@ def load_tensor_input(
 @overload
 def load_tensor_input(
     name: Literal["response_data"],
-    path: str | Path,
+    path: FileSource,
     manifest: InputManifest,
     *,
     device: str = "cuda",
@@ -322,7 +376,7 @@ def load_tensor_input(
 @overload
 def load_tensor_input(
     name: Literal["cell_pool"],
-    path: str | Path,
+    path: FileSource,
     manifest: InputManifest,
     *,
     device: str = "cuda",
@@ -331,20 +385,20 @@ def load_tensor_input(
 
 @overload
 def load_tensor_input(
-    name: str, path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+    name: str, path: FileSource, manifest: InputManifest, *, device: str = "cuda"
 ) -> object: ...
 
 
 def load_tensor_input(
-    name: str, path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+    name: str, path: FileSource, manifest: InputManifest, *, device: str = "cuda"
 ) -> object:
-    if file_sha256(path) != manifest["files"][name]["sha256"]:
-        raise ValueError(f"Prepared input hash mismatch: {name}")
-    return torch.load(path, map_location=device, weights_only=True)
+    return load_tensor_file(
+        path, device=device, expected_sha256=manifest["files"][name]["sha256"]
+    )
 
 
 def load_response_data(
-    path: str | Path, manifest: InputManifest, *, device: str = "cuda"
+    path: FileSource, manifest: InputManifest, *, device: str = "cuda"
 ) -> PreparedResponseData:
     return PreparedResponseData.from_payload(
         load_tensor_input("response_data", path, manifest, device=device)

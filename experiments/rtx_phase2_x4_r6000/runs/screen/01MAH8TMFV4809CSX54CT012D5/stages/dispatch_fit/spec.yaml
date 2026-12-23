@@ -1,0 +1,44 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  receipt:
+    kind: file
+    path: experiments/rtx_phase2_x4_r6000/runs/screen/01MAH8TMFV4809CSX54CT012D5/artifacts/dispatch_fit/receipt/receipt.json
+    relative_path: receipt.json
+    loader: null
+    data_role: tune
+implementation:
+  path: experiments/gnn_neighborhood_verified/phase1_viper.py
+  symbol: screen
+  sha256: 700a3a8d8202b9d83e016e64c7c516b9d203fc5112a0cf8841fb1e253a63d8d5
+  bytes: 7592
+  dependencies:
+  - sha256: a961412297bd070da7e56b96c30476697e6aacafe7ebc1796de71b475be02bf7
+    bytes: 15598
+    path: experiments/gnn_neighborhood_verified/rtx/phase1.py
+  - sha256: 5e70d56e8f29ce8b9f4a6aa7e856f8585bceef7268e7f54fb0c960afe082dec8
+    bytes: 2832
+    path: experiments/gnn_neighborhood_verified/rtx/recipe.py
+  - sha256: 7392d6fb6930ea8ee86535b595d5fdd6aa4c7616523547207a3915c835d77bba
+    bytes: 10175
+    path: experiments/gnn_neighborhood_verified/rtx/render.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: unrestricted
+inputs:
+  request:
+    kind: external
+    source: inputs/rtx_phase2/x4-r6000.json
+    data_role: tune
+input_roots: any
+config:
+  schema_version: 2

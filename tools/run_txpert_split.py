@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import os
 import time
 from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -15,24 +17,27 @@ import numpy as np
 import torch
 
 from rico.config import ResponseProgramBankConfig
+from rico.domain.control import ControlPredictorConfig, build_control_prediction
 from rico.domain.control_predictor import build_control_components
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, build_ctrl19_holdout
 from rico.domain.hopfield.asymmetric.training import fit_encoder
-from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
     proxy_geometry,
     read_manifest,
 )
-from rico.domain.mil.serialization import file_sha256, save_tensor_file, seed_all
+from rico.domain.mil.serialization import (
+    file_sha256,
+    save_tensor_file,
+    save_tune_checkpoint,
+    seed_all,
+)
 from rico.domain.mil.source_inputs import assemble_mil_inputs
 from rico.domain.mil.teacher import ResidentCellPool
-from rico.domain.mil.training import TrainingRecipe, initialize_teacher, train
+from rico.domain.mil.training import initialize_teacher, train
 from rico.domain.response_geometry import build_response_geometry
-from rico.loss.hopfield.objective import LossWeights
 from rico.metrics.pearson import pearson_delta_torch
 from rico.priors.control import fit_control_family
 from rico.priors.genept import fit_genept_identity
@@ -44,7 +49,7 @@ from rico.stages.hopfield.config import (
     HopfieldEvalConfig,
     HopfieldTrainConfig,
 )
-from rico.stages.hopfield.family import FamilySelectionConfig, select_family64
+from rico.stages.hopfield.family import FamilySelectionConfig, select_family
 from rico.stages.hopfield.inference import (
     donor_memory,
     encode_queries,
@@ -57,8 +62,10 @@ from rico.stages.hopfield.preparation import (
     response_teacher,
 )
 from rico.stages.hopfield.sources import response_dictionary, source_dataset
+from rico.stages.hopfield.training import calibration_weights
 from rico.stages.mil.config import MILTrainConfig, ResponseEvalConfig
 from rico.stages.mil.evaluation import evaluate_response
+from rico.stages.mil.training import training_recipe
 from rico.stages.priors.family import fit_annotation_coordinates
 
 
@@ -79,7 +86,11 @@ def invoke(
         return
     for path in outputs.values():
         path.parent.mkdir(parents=True, exist_ok=True)
-    function(SimpleNamespace(inputs=inputs, outputs=outputs, config=config))
+    function(
+        SimpleNamespace(
+            inputs=inputs, input_file=inputs.__getitem__, outputs=outputs, config=config
+        )
+    )
 
 
 def query_partition(
@@ -201,11 +212,11 @@ def shared_inputs(
         write_json(output / "control_family.json", receipt)
     distribution_path = output / "control_distribution.npz"
     if not distribution_path.exists():
-        distribution = build_ctrl19_holdout(
+        distribution = build_control_prediction(
             control_state=control_state,
             perturbation_splits=partition_path,
-            family64=control_family,
-            config=Ctrl19HoldoutConfig(device="cuda", refit_scope="fit_only"),
+            family=control_family,
+            config=ControlPredictorConfig(device="cuda", refit_scope="fit_only"),
         )
         write_deterministic_npz(distribution_path, **distribution.arrays)
         write_json(
@@ -246,7 +257,11 @@ def shared_inputs(
     }
 
 
-def hopfield_inputs(shared: dict[str, Path], output: Path) -> dict[str, Path]:
+def hopfield_inputs(
+    shared: dict[str, Path],
+    output: Path,
+    config: HopfieldTrainConfig = HopfieldTrainConfig(),
+) -> dict[str, Path]:
     """Assemble response-only donors and Family64 queries using the existing stages."""
     files = {
         name: output / f"{name}.pt"
@@ -255,18 +270,30 @@ def hopfield_inputs(shared: dict[str, Path], output: Path) -> dict[str, Path]:
     files["split"] = output / "split.json"
     invoke(source_dataset, shared, files)
     selected = output / "selected_family.pt"
-    invoke(select_family64, files, {"family": selected}, FamilySelectionConfig())
+    invoke(select_family, files, {"family": selected}, FamilySelectionConfig())
     files["family"] = selected
     prepared = {"fit_data": output / "fit_data.pt", "queries": output / "queries.pt"}
     invoke(assemble_inputs, files, prepared)
     files.update(prepared)
-    for function, key, name in (
-        (donor_key_geometry, "keys", "keys.pt"),
-        (response_teacher, "teacher", "teacher.pt"),
-        (loss_calibration, "calibration", "calibration.json"),
+    return prepare_hopfield_training(files, output, config)
+
+
+def prepare_hopfield_training(
+    files: dict[str, Path], output: Path, config: HopfieldTrainConfig
+) -> dict[str, Path]:
+    """Fit response keys, the teacher distribution and loss calibration on FIT."""
+    for function, key, name, settings in (
+        (donor_key_geometry, "keys", "keys.pt", config.keys),
+        (response_teacher, "teacher", "teacher.pt", config.teacher),
+        (
+            loss_calibration,
+            "calibration",
+            "calibration.json",
+            HopfieldCalibrationConfig.from_training(config),
+        ),
     ):
         destination = output / name
-        invoke(function, files, {key: destination}, HopfieldCalibrationConfig())
+        invoke(function, files, {key: destination}, settings)
         files[key] = destination
     return files
 
@@ -291,7 +318,10 @@ def train_hopfield(
             files["teacher"], map_location="cuda", weights_only=True
         )["reference"]
         from_calibration = json.loads(files["calibration"].read_text())
-        weights = LossWeights(**from_calibration["weights"])
+        weights = calibration_weights(from_calibration, config)
+        for name, digest in from_calibration["input_sha256"].items():
+            if file_sha256(files[name]) != digest:
+                raise ValueError(f"Hopfield calibration belongs to different {name}")
         checkpoint, _, prediction, history = fit_encoder(
             data, key, reference, weights, queries, validation["truth"], config
         )
@@ -328,6 +358,23 @@ def train_hopfield(
     }
 
 
+def link_mil_priors(
+    baseline: Path, directory: Path, *, include_interactions: bool = True
+) -> None:
+    """Reuse fitted MIL features, leaving STRING trials to fit their own interaction graph."""
+    source = baseline / "artifacts/mil"
+    names = ["genept.pt", "process.npz", "regulatory.npz"]
+    if include_interactions:
+        names.append("interaction_features.pt")
+    for name in names:
+        prior = source / name
+        if name == "interaction_features.pt" and not prior.exists():
+            prior = source / "ppi112.pt"
+        destination = directory / name
+        if not destination.exists():
+            os.link(prior, destination)
+
+
 def mil_inputs(
     source: dict[str, Any], shared: dict[str, Path], output: Path
 ) -> dict[str, Path]:
@@ -338,7 +385,7 @@ def mil_inputs(
     inputs = shared.copy()
     for name, function, original in (
         ("genept", fit_genept_identity, "genept_archive"),
-        ("ppi112", fit_interaction_identity, "ppi_union"),
+        ("interaction_features", fit_interaction_identity, "ppi_union"),
     ):
         destination = output / f"{name}.pt"
         if not destination.exists():
@@ -385,6 +432,11 @@ def mil_inputs(
     return files
 
 
+def _report_mil_epoch(row: Mapping[str, object]) -> None:
+    """Print the predictor loss and TUNE score for the completed epoch."""
+    print("MIL", json.dumps(dict(row)), flush=True)
+
+
 def train_mil(
     files: dict[str, Path], output: Path, config: MILTrainConfig
 ) -> dict[str, object]:
@@ -394,83 +446,41 @@ def train_mil(
         manifest = read_manifest(files["manifest"])
         data = load_response_data(files["response_data"], manifest)
         state = load_tensor_input("dependency", files["dependency"], manifest)
-        pool = ResidentCellPool(
-            **load_tensor_input("cell_pool", files["cell_pool"], manifest)
+        cells = load_tensor_input("cell_pool", files["cell_pool"], manifest)
+        pool = ResidentCellPool.from_payload(cells)
+        config.proxy.check_batch(
+            len(data.split_rows["fit"]), config.predictor.batch_size
+        )
+        state["proxy_settings"] = dict(
+            neighbors=config.proxy.neighbors,
+            temperature=config.proxy.temperature,
+            hidden_fraction=config.proxy.hidden_fraction,
         )
         with np.load(files["tune_truth"]) as truth:
+            np.testing.assert_array_equal(
+                truth["perts"].astype(str), data.perturbations["tune"]
+            )
             data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
         data.prepared_proxy_geometry = proxy_geometry(
             data.episodes, data.split_rows, state
         )
-        architecture = ModelConfig(
-            **{
-                name: getattr(config, name)
-                for name in (
-                    "initialization",
-                    "program_fields",
-                    "process_fallback",
-                    "ag_context",
-                    "loading_conditioner",
-                    "program_enabled",
-                    "heterograph_enabled",
-                    "identity_encoder",
-                    "corum_annotation",
-                    "graph_annotation",
-                )
-            }
-        )
-        recipe = TrainingRecipe(
-            **{
-                name: getattr(config, name)
-                for name in (
-                    "seed",
-                    "predictor_passes",
-                    "teacher_initial_epochs",
-                    "program_rank",
-                    "propagation_depth",
-                    "minimum_passes",
-                    "plateau_patience",
-                    "negative_margin",
-                    "reference_curve",
-                )
-            },
-            architecture=architecture,
-        )
+        recipe = training_recipe(config)
         seed_all(config.seed)
         teacher = initialize_teacher(data, state, pool, recipe)
         save_tensor_file(output / "teacher.pt", teacher)
-        selected: dict[str, np.ndarray] = {}
-
-        def score(prediction: torch.Tensor, target: torch.Tensor, epoch: int) -> float:
-            """Keep the TUNE prediction belonging to the next checkpoint-selection decision."""
-            selected["prediction"] = prediction.cpu().numpy()
-            return pearson_delta_torch(selected["prediction"], target.cpu().numpy())
-
-        def accept(payload: dict[str, object]) -> None:
-            """Persist a better TUNE checkpoint immediately for later HOLD scoring."""
-            save_tensor_file(
-                model_path,
-                {**payload, "input_manifest_sha256": file_sha256(files["manifest"])},
-            )
-            assert data.tune_truth is not None
-            np.savez(
-                output / "tune_predictions.npz",
-                prediction=selected["prediction"],
-                target=data.tune_truth.cpu().numpy(),
-            )
-
-        def progress(row: Mapping[str, object]) -> None:
-            """Print each completed predictor pass from the training callback."""
-            print("MIL", json.dumps(dict(row)), flush=True)
-
+        save_selected = partial(
+            save_tune_checkpoint,
+            model_path=model_path,
+            predictions_path=output / "tune_predictions.npz",
+            manifest_sha256=file_sha256(files["manifest"]),
+        )
         report, snapshot = train(
             data,
             state,
             pool,
             recipe,
-            score=score,
-            accept=accept,
-            progress=progress,
+            accept=save_selected,
+            progress=_report_mil_epoch,
             teacher_checkpoint=teacher,
         )
         save_tensor_file(output / "training_snapshot.pt", snapshot)
@@ -525,7 +535,11 @@ def main() -> None:
     if args.model in ("all", "hopfield"):
         directory = args.output / "artifacts/hopfield"
         directory.mkdir(parents=True, exist_ok=True)
-        files = hopfield_inputs(shared, directory)
+        files = hopfield_inputs(
+            shared,
+            directory,
+            HopfieldTrainConfig.model_validate(source["hopfield_config"]),
+        )
         files.update(test=test, scoring_truth=truth)
         for seed in (123457, 123458, 123459):
             if any(

@@ -7,13 +7,10 @@ import json
 from pathlib import Path
 
 from viper import execution
-from viper.authoring import plan
-from viper.references import GitFileRef
-from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
+from rico.commands.compute import GPU, run_study
 from rico.plans.mil import declare_mil
 from rico.plans.model_inputs import load_model_inputs
-from rico.repository import git_source_environment, read_git_source
 from rico.stages.mil import (
     MILTrainConfig,
 )
@@ -33,16 +30,7 @@ def execute(
     train_config = train_config or MILTrainConfig(propagation_depth=propagation_depth)
     propagation_depth = train_config.propagation_depth
     root = root.resolve()
-    source = read_git_source(root)
-    environment = LocalEnvSpec(
-        compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
-        lockfile=GitFileRef(
-            repository=source.repository, commit=source.commit, path="pyproject.toml"
-        ),
-        python_env=observe_python_env(),
-    )
-
-    acquired = load_model_inputs(root / model_inputs, "mil")
+    acquired = load_model_inputs(root / model_inputs, "mil", root=root)
     inputs = {
         name: acquired[name]
         for name in (
@@ -60,25 +48,8 @@ def execute(
         acquired["benchmark_truth"],
         train_config,
     )
-    with git_source_environment(source):
-        candidate = execution.run(
-            plan(
-                experiment=study,
-                source=source,
-                env=environment,
-                benchmark=specification,
-            ),
-            repository_root=root,
-        )
-    assert candidate.status == "succeeded", candidate.status
-    with git_source_environment(source):
-        confirmation = (
-            execution.benchmark(
-                root, candidate.path, root / "benchmarks" / f"{experiment_id}.spec.yaml"
-            )
-            if confirm
-            else None
-        )
+    candidate = run_study(root, study, compute=GPU, benchmark=specification)
+    confirmation = execution.benchmark(candidate.path, root=root) if confirm else None
     result: dict[str, object] = dict(
         candidate=str(candidate.path.relative_to(root)),
         confirmation=str(confirmation.path.relative_to(root))

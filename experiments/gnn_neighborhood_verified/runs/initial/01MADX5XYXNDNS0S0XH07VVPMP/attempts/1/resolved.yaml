@@ -1,0 +1,58 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-22T03:37:11.021214Z'
+completed_at: '2026-12-22T03:38:41.435560Z'
+resolved_stages: []
+invocations:
+- sha256: 589e94caaad00175c205681b8ef739461252569af1cde3d616730e4fe817daed
+  bytes: 1245
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-neighborhood-verified
+      store: .viper/store
+      commit: f0acc0d104da66c621a8f6d7ac0733251b61212bd376895fa952758717ef9b52
+    path: experiments/gnn_neighborhood_verified/runs/initial/01MADX5XYXNDNS0S0XH07VVPMP/attempts/1/invocations/audit_fit.yaml
+  kind: stage_invocation
+journal:
+  sha256: e9ad8ac64cdcca47ac169d6ef0ccea3099646d7c75f214b3f3b0faca59be4e5d
+  bytes: 1165
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-neighborhood-verified
+      store: .viper/store
+      commit: 575c17e2f33d83a335d0f8b952d50b74ac90ec0cb6e76632f52997476927550e
+    path: experiments/gnn_neighborhood_verified/runs/initial/01MADX5XYXNDNS0S0XH07VVPMP/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-neighborhood-verified
+      store: .viper/store
+      commit: 575c17e2f33d83a335d0f8b952d50b74ac90ec0cb6e76632f52997476927550e
+    path: experiments/gnn_neighborhood_verified/runs/initial/01MADX5XYXNDNS0S0XH07VVPMP/attempts/1/logs/audit_fit.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-neighborhood-verified
+      store: .viper/store
+      commit: 575c17e2f33d83a335d0f8b952d50b74ac90ec0cb6e76632f52997476927550e
+    path: experiments/gnn_neighborhood_verified/runs/initial/01MADX5XYXNDNS0S0XH07VVPMP/attempts/1/logs/audit_fit.stdout.log
+failure:
+  code: execution_failed
+  stage_id: audit_fit
+  message: 'stage command exited with status 1: CalledProcessError: Command ''(''git'',
+    ''-C'', ''/Users/machina/Developer/rico-neighborhood-verified'', ''diff'', ''--quiet'',
+    ''7025434e01f286b519048747d1872682c6bd4ea5'', ''--'', ''*.py'')'' returned non-zero
+    exit status 1.'
+  occurred_at: '2026-12-22T03:38:41.406377Z'

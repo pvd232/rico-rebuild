@@ -23,9 +23,9 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
     Validate the transform at PyTorch's float32 tolerance, then preserve the
     prepared coordinates so certification does not change the training inputs.
     """
-    manifest = read_manifest(context.inputs["manifest"])
-    data = load_response_data(context.inputs["response_data"], manifest)
-    state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
+    manifest = read_manifest(context.input_file("manifest"))
+    data = load_response_data(context.input_file("response_data"), manifest)
+    state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
     memory = data.response_deltas @ state["encoder"]
     family = (memory - state["family_frame"]["mean"]) @ state["family_frame"][
         "projection"
@@ -38,6 +38,10 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
     anchor = (standardized - state["anchor_frame"]["mean"]) @ state["anchor_frame"][
         "projection"
     ]
+    anchor_padding = state["anchors"].shape[1] - anchor.shape[1]
+    graph_padding = state["graph_values"].shape[1] - response.shape[1]
+    if min(anchor_padding, graph_padding) < 0:
+        raise ValueError("Frozen coordinates would truncate a fitted projection")
     components = dict(
         memory=memory,
         memory_mean=mean,
@@ -45,11 +49,11 @@ def response_coordinates(context: StageContext[EmbedConfig]) -> None:
         family_target=family,
         response_target=response,
         anchor_target=anchor,
-        anchors=F.normalize(F.pad(anchor, (0, 128 - anchor.shape[1])), dim=1),
+        anchors=F.normalize(F.pad(anchor, (0, anchor_padding)), dim=1),
         graph_values=F.pad(
             (response - response.mean(0))
             / response.std(0, unbiased=False).clamp_min(1e-6),
-            (0, 64 - response.shape[1]),
+            (0, graph_padding),
         ),
     )
     expected = dict(

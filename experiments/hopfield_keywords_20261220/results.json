@@ -1,0 +1,281 @@
+{
+  "refit": {
+    "added": [
+      "KW:3D-structure",
+      "KW:Acetylation",
+      "KW:Alternative splicing",
+      "KW:Cytoplasm",
+      "KW:Nucleus",
+      "KW:Phosphoprotein",
+      "KW:Proteomics identification",
+      "KW:Reference proteome",
+      "KW:Ubl conjugation"
+    ],
+    "baseline_exact": true,
+    "distinct_before": 2023,
+    "distinct_after": 2041,
+    "distinct_hold": 272,
+    "fit_data_sha256": "fe8a6c6291e7f36b9bbd52f94d0c00c39948e4168e01d2e8083ada60743c6b3d",
+    "queries_sha256": "4ee8239972099ef278b815e42afb233ff0a46ea2d18014996a3b939329f25cfc",
+    "pop4_rpp14_family_l2": 0.06471557915210724,
+    "run_id": "01MAB5FFGQXBND80PB518J9GXN",
+    "manifest_sha256": "b403cdf58bc6eaf6e4d40cb23027d3cbeacb3c3eba5bcc8ff90846f40246507a"
+  },
+  "original_inputs": "experiments/hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json",
+  "original_inputs_sha256": "fe0ebac7886f6de8207616c663266fd9cbf9db93f7214d6119ea877dbb17d872",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "baseline": "calibrated",
+  "loss": "calibrated in both arms",
+  "paired_bootstrap": {
+    "seed": 123457,
+    "draws": 10000,
+    "unit": "HOLD perturbation",
+    "method": "percentile on seed-averaged differences"
+  },
+  "summary": {
+    "calibrated": {
+      "tune_mean": 0.6506861241190567,
+      "hold_mean": 0.6048336942166479,
+      "hold_difference": 0.0,
+      "by_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paired_bootstrap_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "all_keywords": {
+      "tune_mean": 0.6502695420593337,
+      "hold_mean": 0.6041740792032878,
+      "hold_difference": -0.0006596150133602703,
+      "by_seed": [
+        -0.00010402254919225642,
+        -0.00015151472408073442,
+        -0.0017233077668078198
+      ],
+      "paired_bootstrap_95": [
+        -0.0013824659234535409,
+        9.655625347957689e-05
+      ]
+    }
+  },
+  "runs": [
+    {
+      "arm": "calibrated",
+      "objective": "calibrated",
+      "columns": 6757,
+      "seed": 123457,
+      "run_id": "01MAAZ7KS6K0HFP23V48QAG6J7",
+      "experiment": "paper_hopfield_123457",
+      "commit": "671a72b8a082c382bf8f8311bd277b89aef8c167",
+      "weights": {
+        "donor_kl": 1.0,
+        "matched_gene_mse": 443.4873806627321
+      },
+      "policy": {
+        "epoch": 40,
+        "regime": "fixed_070",
+        "topk": 300,
+        "tune_PD": 0.6510024666786194
+      },
+      "initial_loss": 4.674657821655273,
+      "terminal_loss": 1.4476134777069092,
+      "selected_checkpoint_sha256": "7540614904addb4cc0b9f1e1582e455c551601e9a957b4714476ac2e2ba3ac78",
+      "viper_hold": 0.6029312755729538,
+      "verification_sha256": "62c4edf78079dfe9f6122082ad17a65c0c5eb91c389b9dfccf20ff2d9acf24d4",
+      "spec_sha256": "a30bb72c740d134076bf9b128ea807e71bfad12fc995a8efb9dea2b18b79a822",
+      "TUNE": 0.6510025396828003,
+      "tune_predictions_sha256": "2ffb4a74335b835c6272dd60f9b2e4a007fd3cc60a721c8e542ed5278deecb21",
+      "HOLD": 0.6029312755729538,
+      "hold_predictions_sha256": "9d40975af040293cc3aeccef7805fd81dd12eb0770eb7c947af89a758100781d",
+      "example": {
+        "pop4": 0.7574450021724816,
+        "rpp14": 0.7359397789554653,
+        "predictions_identical": true,
+        "prediction_correlation": 1.0
+      }
+    },
+    {
+      "arm": "calibrated",
+      "objective": "calibrated",
+      "columns": 6757,
+      "seed": 123458,
+      "run_id": "01MAAZARYMMFT0X6KS3ZPGQD9D",
+      "experiment": "paper_hopfield_123458",
+      "commit": "671a72b8a082c382bf8f8311bd277b89aef8c167",
+      "weights": {
+        "donor_kl": 1.0,
+        "matched_gene_mse": 443.4873806627321
+      },
+      "policy": {
+        "epoch": 40,
+        "regime": "fixed_070",
+        "topk": 800,
+        "tune_PD": 0.648337721824646
+      },
+      "initial_loss": 4.773400783538818,
+      "terminal_loss": 1.425990104675293,
+      "selected_checkpoint_sha256": "dcddc125326f63cb536f953813e1efdeb502b989e1daf455dd62e41295017898",
+      "viper_hold": 0.6037712135895118,
+      "verification_sha256": "ff091df9207bca1cf9111ff8c90cef2657cbbcc15db3cfacab359e1ebafe6bc9",
+      "spec_sha256": "df22510bc80ba3a2e912c94902e28c5dc8fee22cde719f30710bd10346e7932d",
+      "TUNE": 0.6483377789314179,
+      "tune_predictions_sha256": "8a326767e4ddb76725a525ab89e0e493a16d3907ee5fd9f2d2e81c9d8ed394e6",
+      "HOLD": 0.6037712135895118,
+      "hold_predictions_sha256": "f10b8a812bb60569c674c528e29a88d358cb472405a90e56fb071de0ec632a4a",
+      "example": {
+        "pop4": 0.7385817002402222,
+        "rpp14": 0.7337256076077967,
+        "predictions_identical": true,
+        "prediction_correlation": 1.0
+      }
+    },
+    {
+      "arm": "calibrated",
+      "objective": "calibrated",
+      "columns": 6757,
+      "seed": 123459,
+      "run_id": "01MAAZE6FK6SYAG6WC8KT14GTR",
+      "experiment": "paper_hopfield_123459",
+      "commit": "671a72b8a082c382bf8f8311bd277b89aef8c167",
+      "weights": {
+        "donor_kl": 1.0,
+        "matched_gene_mse": 443.4873806627321
+      },
+      "policy": {
+        "epoch": 50,
+        "regime": "fixed_055",
+        "topk": 1600,
+        "tune_PD": 0.6527180075645447
+      },
+      "initial_loss": 4.678746223449707,
+      "terminal_loss": 1.4293081760406494,
+      "selected_checkpoint_sha256": "cf3b2353dccd710d8c2bf63c59d25fe2e85c2f2ba3a8a8d0c6fdc2c4d899a448",
+      "viper_hold": 0.6077985934874782,
+      "verification_sha256": "1c2b6baa4c37fbcab905bbff6bd82fe8eb14ff75974bcc4ea2252e0da60148b2",
+      "spec_sha256": "ede0503a7ebdfc8fb5e79820cfa6fdd1613288675b9f8fe963d7c6e4f816753c",
+      "TUNE": 0.6527180537429521,
+      "tune_predictions_sha256": "e747b9d387b08fec9de2286899c7458a9fed87f741c26e729e165091f7eac8f7",
+      "HOLD": 0.6077985934874782,
+      "hold_predictions_sha256": "606d102c6959b45025b8e55b88739d1be12fa85f0fd211baa815f919003bab36",
+      "example": {
+        "pop4": 0.7569938789098711,
+        "rpp14": 0.7362446032690085,
+        "predictions_identical": true,
+        "prediction_correlation": 0.9999999999999999
+      }
+    },
+    {
+      "arm": "all_keywords",
+      "objective": "calibrated",
+      "columns": 6766,
+      "seed": 123457,
+      "run_id": "01MAB5GMDS6VVA52DZP7KH08YR",
+      "experiment": "paper_keywords_123457",
+      "commit": "d9a17c003f41aab01f98372efe3fb203452d22e0",
+      "weights": {
+        "donor_kl": 1.0,
+        "matched_gene_mse": 443.4873806627321
+      },
+      "policy": {
+        "epoch": 40,
+        "regime": "fixed_070",
+        "topk": 400,
+        "tune_PD": 0.6505976915359497
+      },
+      "initial_loss": 4.670472621917725,
+      "terminal_loss": 1.4404499530792236,
+      "selected_checkpoint_sha256": "371ac16fd5921d84507a13aafc38c741c1263da308b507a94b3fbe951c91825a",
+      "viper_hold": 0.6028272530237616,
+      "verification_sha256": "6963f20c11551699ddf6af713b5bcd5ee834820e5c3965fecd2adb495420953b",
+      "spec_sha256": "2ad08b9e22203ea5b0142f0e08e59604fa302c803655cd180ed92f291221735a",
+      "TUNE": 0.6505977274970575,
+      "tune_predictions_sha256": "1a11c31d381d85fdf7d37e1132e20cf8e45c826554fe98ac572835798cbc68a9",
+      "HOLD": 0.6028272530237616,
+      "hold_predictions_sha256": "2a1c5280ed153117dc1e64b84274a3d1b5aff97e872f52aa1c9e5534c8e3c903",
+      "example": {
+        "pop4": 0.7556265235733923,
+        "rpp14": 0.7354296171689796,
+        "predictions_identical": false,
+        "prediction_correlation": 0.9999984505973816
+      }
+    },
+    {
+      "arm": "all_keywords",
+      "objective": "calibrated",
+      "columns": 6766,
+      "seed": 123458,
+      "run_id": "01MAB5GNX5Z38NVSSG93TGM7YC",
+      "experiment": "paper_keywords_123458",
+      "commit": "d9a17c003f41aab01f98372efe3fb203452d22e0",
+      "weights": {
+        "donor_kl": 1.0,
+        "matched_gene_mse": 443.4873806627321
+      },
+      "policy": {
+        "epoch": 40,
+        "regime": "fixed_070",
+        "topk": 800,
+        "tune_PD": 0.6480692625045776
+      },
+      "initial_loss": 4.765450477600098,
+      "terminal_loss": 1.4232919216156006,
+      "selected_checkpoint_sha256": "38e5f8ed68668341a0e5e93a03f589c37d5be5f071271ada3693a0fadbba6000",
+      "viper_hold": 0.6036196988654311,
+      "verification_sha256": "ae046c09283a6e951a32e5c04a6187090d0a7e44ddc1eaac7753143edbfdc21b",
+      "spec_sha256": "2f72da55d84ed674ec5c0c2de301180c662bc43976e29fc2ee1232e430c9833e",
+      "TUNE": 0.6480692783885605,
+      "tune_predictions_sha256": "4ed60323e4e1f399f5eb4f10501b62545a46662166e9011d290f3a03b433c93e",
+      "HOLD": 0.6036196988654311,
+      "hold_predictions_sha256": "3c65be23b00d2ce54f1fea331e0d7380e8333537b60054bc43c9804554e33dd0",
+      "example": {
+        "pop4": 0.7390509775070776,
+        "rpp14": 0.7338278734522595,
+        "predictions_identical": false,
+        "prediction_correlation": 0.9999989295707019
+      }
+    },
+    {
+      "arm": "all_keywords",
+      "objective": "calibrated",
+      "columns": 6766,
+      "seed": 123459,
+      "run_id": "01MAB5GPD9ZQ43TSN91J9P6HQ9",
+      "experiment": "paper_keywords_123459",
+      "commit": "d9a17c003f41aab01f98372efe3fb203452d22e0",
+      "weights": {
+        "donor_kl": 1.0,
+        "matched_gene_mse": 443.4873806627321
+      },
+      "policy": {
+        "epoch": 50,
+        "regime": "fixed_070",
+        "topk": 600,
+        "tune_PD": 0.6521415710449219
+      },
+      "initial_loss": 4.676301002502441,
+      "terminal_loss": 1.4275023937225342,
+      "selected_checkpoint_sha256": "fd2a2413a45698983f607036ad4bd83341291569e3169f155d9ec4ccf0395ebd",
+      "viper_hold": 0.6060752857206705,
+      "verification_sha256": "4fcdd21639baf63e47251b732bd0d7b849ca96dc9f59ba82b290bdcfcb6763a0",
+      "spec_sha256": "9d8d338a3fe3f42805cc776be762aa197a471215ca51f6ed2e4c2505a8c2c84e",
+      "TUNE": 0.6521416202923831,
+      "tune_predictions_sha256": "9d65ed9f83cb2e3f5285db810105fb98bfa474a015d75eb153bd14c0d4d6d6bf",
+      "HOLD": 0.6060752857206705,
+      "hold_predictions_sha256": "5088b20e8d3332478c3329a45522f8b03369ff76ab9b3293a7190448a6ee641a",
+      "example": {
+        "pop4": 0.7489696446415602,
+        "rpp14": 0.7338528816731165,
+        "predictions_identical": false,
+        "prediction_correlation": 0.99999885314457
+      }
+    }
+  ]
+}

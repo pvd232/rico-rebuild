@@ -1,0 +1,36 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- neighbor_agreement
+outputs:
+  receipt:
+    kind: file
+    path: experiments/gnn_neighborhood_verified/runs/initial/01MADX5XYXNDNS0S0XH07VVPMP/artifacts/audit_fit/receipt/receipt.json
+    relative_path: receipt.json
+    loader: null
+    data_role: train
+implementation:
+  path: experiments/gnn_neighborhood_verified/measures.py
+  symbol: audit_fit
+  sha256: 1265686eb794dcb25bb3add061f7331c6cae0e9a4842f58b46c0b22fecdc60fa
+  bytes: 3099
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  bank:
+    kind: external
+    source: inputs/gnn_fresh/bank.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2

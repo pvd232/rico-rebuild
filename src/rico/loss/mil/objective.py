@@ -1,8 +1,7 @@
-"""The predictor objective: tensor inputs, all five formulas, and fixed weights.
+"""Five terms train the MIL predictor to reproduce FIT perturbation responses.
 
-These are the accepted recipe's loss weights, not reporting-time adjustments.
-The training loss retains its native-dtype correlation calculation; the separate
-Pearson-delta evaluation metric retains its canonical float64 torch definition.
+Correlation in the training loss uses the model dtype. Checkpoint selection
+scores TUNE separately in float64.
 """
 
 from __future__ import annotations
@@ -12,6 +11,7 @@ from dataclasses import dataclass, fields
 import torch
 from torch.nn import functional as F
 
+from rico.domain.mil.settings import PredictorLoss
 from rico.loss.mil.reconstruction import fixed_target_varpro
 from rico.metrics.correlation import mil_row_correlation
 
@@ -44,13 +44,15 @@ class ObjectiveResult:
     terms: dict[str, torch.Tensor]
 
 
-def compute_objective(batch: ObjectiveInputs) -> ObjectiveResult:
-    """Compute the accepted objective, including weighting and reductions.
+def compute_objective(
+    batch: ObjectiveInputs, settings: PredictorLoss = PredictorLoss()
+) -> ObjectiveResult:
+    """Weight each loss and return its contribution alongside the total.
 
     Batch-local terms use reliability-weighted means (not normalization by the
     sum of reliability). The matrix penalty and FIT-wide VarPro reconstruction
     are included once per optimizer batch. VarPro fits its ridge solution with
-    stopped gradients, exactly as in training before this extraction.
+    stopped gradients so that only the query features receive updates.
     """
     if batch.coefficients.ndim != 2 or batch.response_basis.ndim != 2:
         raise ValueError("Coefficients and response basis must be matrices")
@@ -92,24 +94,32 @@ def compute_objective(batch: ObjectiveInputs) -> ObjectiveResult:
     # Keep the accepted summation order, including the zero placeholder, so the
     # extraction does not reassociate floating-point additions or gradients.
     parts = dict(
-        coefficient=0.1 * (batch.reliability * error * batch.gene_mse_scale).mean(),
+        coefficient=settings.coefficient
+        * (batch.reliability * error * batch.gene_mse_scale).mean(),
         gene_correlation=batch.coefficients.sum() * 0.0,
     )
     matrix = batch.retrieval_matrix
     eye = torch.eye(matrix.shape[0], device=matrix.device, dtype=matrix.dtype)
     parts["metric_regularization"] = (
-        0.1 * (matrix.T @ matrix - eye).square().sum() / matrix.shape[0]
+        settings.metric_regularization
+        * (matrix.T @ matrix - eye).square().sum()
+        / matrix.shape[0]
     )
     parts["alignment"] = (
-        batch.reliability
-        * (1 - F.cosine_similarity(batch.query, batch.teacher_keys.detach(), dim=1))
-    ).mean()
-    parts["reconstruction"] = 0.1 * fixed_target_varpro(
-        batch.full_queries, batch.reconstruction_target
+        settings.alignment
+        * (
+            batch.reliability
+            * (1 - F.cosine_similarity(batch.query, batch.teacher_keys.detach(), dim=1))
+        ).mean()
+    )
+    parts["reconstruction"] = settings.reconstruction * fixed_target_varpro(
+        batch.full_queries,
+        batch.reconstruction_target,
+        ridge=settings.reconstruction_ridge,
     )
     total = sum(parts.values())
     loss = (
-        0.2
+        settings.gene_correlation
         * (
             batch.reliability
             * (1 - mil_row_correlation(batch.gene_prediction, batch.gene_target))

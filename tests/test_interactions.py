@@ -19,8 +19,9 @@ from rico.priors.interactions import (
     build_corum,
     build_ppi_union,
     compress_ppi_spectral,
-    verify_source,
+    verified_source,
 )
+from tests.stage_inputs import LocalInput
 
 
 def _catalog() -> GeneCatalog:
@@ -106,7 +107,12 @@ def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
 def test_rebuilds_interactions_from_complete_sources_repeatably(tmp_path: Path) -> None:
     paths, config = _sources(tmp_path)
     first = build_ppi_union(_catalog(), _accessions(), paths, config)
-    second = build_ppi_union(_catalog(), _accessions(), paths, config)
+    second = build_ppi_union(
+        _catalog(),
+        _accessions(),
+        {name: LocalInput(path) for name, path in paths.items()},
+        config,
+    )
 
     assert np.array_equal(first.matrix, second.matrix)
     assert first.metadata["matrix_sha256"] == second.metadata["matrix_sha256"]
@@ -126,8 +132,11 @@ def test_rejects_historical_intact_prefix(tmp_path: Path) -> None:
         sha256="0" * 64,
     )
 
-    with pytest.raises(ValueError, match="truncated historical prefix"):
-        verify_source(source, identity)
+    with (
+        pytest.raises(ValueError, match="truncated historical prefix"),
+        verified_source(source, identity),
+    ):
+        pass
 
 
 def test_ppi_spectral_preserves_axis_and_is_repeatable(tmp_path: Path) -> None:
@@ -164,7 +173,7 @@ def test_corum_binds_source_and_union_axis(tmp_path: Path) -> None:
     result = build_corum(
         catalog,
         {"HGNC:1": ("AAAAA1",), "HGNC:2": ("BBBBB2",)},
-        source,
+        LocalInput(source),
         union.metadata,
         CorumConfig(source=identity, output_dim=2, minimum_members=1),
     )

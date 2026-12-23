@@ -12,14 +12,17 @@ import torch
 
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.loss.mil.teacher import teacher_terms
+from rico.metrics.pearson import pearson_delta_torch
+from rico.metrics.training import LogScalar
 
 from .config import ModelConfig
-from .inference import TEMPERATURE_MULTIPLIER, predict_split, prepare, program_predict
+from .inference import predict_split, prepare, program_predict
 from .inputs import PreparedResponseData, ResponseEnvironment
 from .model import construct_model
-from .optimization import constrain, optimizers
+from .optimization import constrain, optimizers, schedule_rates
 from .retrieval import PriorWeightedDonorRetrieval
-from .serialization import seed_all, state_sha256, tensor_sha256, tensor_tree
+from .serialization import state_sha256, tensor_sha256, tensor_tree
+from .settings import PredictorLoss, PredictorUpdates, TeacherUpdates, TuneThresholds
 from .stopping import learning_rate_multiplier, stop_reason
 from .teacher import CellResponseTeacher, ResidentCellPool, cell_bank
 from .tensors import (
@@ -31,10 +34,20 @@ from .tensors import (
     TrainingSnapshot,
 )
 
+# Shuffle and masking draws vary by seed. CUDA noise and dropout use the
+# same epoch seed in paired predictor runs, independent of the run seed.
+TEACHER_NOISE_OFFSET = 501771
+TEACHER_ORDER_OFFSET = 91
+PREDICTOR_ORDER_OFFSET = 29
+FIT_MASK_OFFSET = 7441
+PREDICTOR_NOISE_SEED = 343434
+
 
 @dataclass(frozen=True)
 class TrainingRecipe:
-    seed: int = 123460
+    """Fit one teacher, then alternate predictor passes with teacher refreshes."""
+
+    seed: int = 123464
     predictor_passes: int = 32
     teacher_initial_epochs: int = 25
     program_rank: int = 32
@@ -44,11 +57,19 @@ class TrainingRecipe:
     plateau_patience: int = 3
     negative_margin: float = 0.003
     reference_curve: tuple[float, ...] = ()
+    predictor: PredictorUpdates = PredictorUpdates()
+    teacher: TeacherUpdates = TeacherUpdates()
+    teacher_refresh_epochs: int = 1
+    loss: PredictorLoss = PredictorLoss()
+    thresholds: TuneThresholds = TuneThresholds()
 
     def __post_init__(self) -> None:
         """Validate budgets and the supported architecture before allocating a model."""
         if (
-            self.predictor_passes <= 0
+            self.plateau_patience <= 0
+            or self.minimum_passes < 0
+            or self.negative_margin < 0
+            or self.predictor_passes <= 0
             or self.predictor_passes < self.minimum_passes
             or self.teacher_initial_epochs != 25
             or self.program_rank != 32
@@ -57,6 +78,8 @@ class TrainingRecipe:
                 "Expected 25 teacher epochs, rank 32, and passes covering the minimum budget"
             )
         self.architecture.validate(self.program_rank)
+        if self.teacher_refresh_epochs < 1:
+            raise ValueError("Each predictor pass requires a teacher refresh")
         if self.propagation_depth != 0:
             raise ValueError("The MIL predictor uses direct process activities")
 
@@ -70,14 +93,15 @@ def train_teacher(
     start: int,
     epochs: int,
     seed: int,
+    settings: TeacherUpdates,
     progress: Callable[[Mapping[str, object]], None] | None = None,
 ) -> list[TeacherEpoch]:
     fit = data.fit_view(state)
     n = len(fit["memory"])
     history: list[TeacherEpoch] = []
     for epoch in range(start + 1, start + epochs + 1):
-        torch.manual_seed(seed + 501771 + epoch)
-        torch.cuda.manual_seed(seed + 501771 + epoch)
+        torch.manual_seed(seed + TEACHER_NOISE_OFFSET + epoch)
+        torch.cuda.manual_seed(seed + TEACHER_NOISE_OFFSET + epoch)
         model.eval()
         bank, _ = cell_bank(model, fit, pool, "all")
         model.train()
@@ -86,16 +110,18 @@ def train_teacher(
             torch.randperm(
                 n,
                 device="cuda",
-                generator=torch.Generator(device="cuda").manual_seed(seed + 91 + epoch),
+                generator=torch.Generator(device="cuda").manual_seed(
+                    seed + TEACHER_ORDER_OFFSET + epoch
+                ),
             )
             .cpu()
             .numpy()
         )
-        for at in range(0, n, 128):
-            batch = order[at : at + 128]
+        for at in range(0, n, settings.batch_size):
+            batch = order[at : at + settings.batch_size]
             optimizer.zero_grad(set_to_none=True)
-            for ids in pool.chunks(batch, "farthest192", epoch):
-                bag, mask = pool.view(ids, "farthest192", epoch)
+            for ids in pool.chunks(batch, settings.sampling, epoch):
+                bag, mask = pool.view(ids, settings.sampling, epoch, track=True)
                 rows = torch.as_tensor(ids, device="cuda")
                 key, coefficients = model(fit["identity"][rows], bag, mask)
                 parts = teacher_terms(
@@ -106,6 +132,7 @@ def train_teacher(
                     rows,
                     state["anchors"],
                     epoch,
+                    settings,
                 )
                 (
                     cast(torch.Tensor, sum(parts.values())) * (len(ids) / len(batch))
@@ -113,7 +140,7 @@ def train_teacher(
                 for name, value in parts.items():
                     sums[name] = sums.get(name, 0.0) + len(ids) * float(value.detach())
             torch.nn.utils.clip_grad_norm_(
-                model.parameters(), 5.0, error_if_nonfinite=True
+                model.parameters(), settings.gradient_clip, error_if_nonfinite=True
             )
             optimizer.step()
         history.append(
@@ -135,28 +162,36 @@ def objective_inputs(
     rows: torch.Tensor,
     prepared: GraphDescriptor,
     hidden: torch.Tensor,
+    settings: PredictorUpdates,
 ) -> ObjectiveInputs:
-    """Run model forwards once; loss definitions belong to compute_objective."""
+    """Retrieve FIT responses for the coefficient and gene prediction losses."""
     features, fit = env.context["student_features"]["fit"], env.fit
     identity = features[rows]
     if model.training:
         noise_std = env.context.get("student_family_noise_std")
-        width = 64
+        width = model.layout.family
         if noise_std is None:
             noise_std = features[:, :width].std(0, unbiased=False)
-        noise = torch.randn_like(identity[:, :width]) * noise_std * 0.6
+        noise = (
+            torch.randn_like(identity[:, :width]) * noise_std * settings.family_noise
+        )
         identity = torch.cat((identity[:, :width] + noise, identity[:, width:]), 1)
     query = model.query(identity, prepared)
     pred, weights = model.retrieve(
-        query, identity, features, env.keys, fit["memory"], rows, hidden
+        query,
+        identity,
+        features,
+        env.keys,
+        fit["memory"],
+        rows,
+        hidden,
+        gene_temperature_multiplier=settings.gene_temperature_multiplier,
     )
     torch.ops.aten._assert_async.msg(
         weights.detach().masked_fill(~hidden[None], 0).abs().amax() == 0,
         "Withheld donors received retrieval weight",
     )
     full = model.query(features, env.context["graph"]["fit"])
-    weights = weights.pow(1.0 / TEMPERATURE_MULTIPLIER)
-    weights = weights / weights.sum(1, keepdim=True)
     prediction = (
         program_predict(model, weights @ fit["memory"], rows) + env.shifts["fit"][rows]
     )
@@ -183,41 +218,49 @@ def predictor_pass(
     gain_optimizer: torch.optim.Optimizer,
     env: ResponseEnvironment,
     epoch: int,
-    seed: int,
-    measure_objective: Callable[[ObjectiveInputs, int, int], None] | None = None,
+    recipe: TrainingRecipe,
+    log_loss: LogScalar | None = None,
     lr_multiplier: float = 1.0,
 ) -> PredictorEpoch:
     model.train()
     n = len(env.keys)
-    for group in optimizer.param_groups:
-        group["lr"] = 0.001 * group.get("multiplier", 1.0) * lr_multiplier
-    gain_optimizer.param_groups[0]["lr"] = 0.05 * lr_multiplier
+    settings = recipe.predictor
+    seed = recipe.seed
+
+    schedule_rates(optimizer, lr_multiplier)
+    schedule_rates(gain_optimizer, lr_multiplier)
     order = torch.randperm(
         n,
         device="cuda",
-        generator=torch.Generator(device="cuda").manual_seed(seed + 29 + epoch),
+        generator=torch.Generator(device="cuda").manual_seed(
+            seed + PREDICTOR_ORDER_OFFSET + epoch
+        ),
     )
-    hiding = torch.Generator(device="cuda").manual_seed(seed + 7441 + epoch)
-    torch.cuda.manual_seed(343434 + epoch)
+    hiding = torch.Generator(device="cuda").manual_seed(seed + FIT_MASK_OFFSET + epoch)
+    torch.cuda.manual_seed(PREDICTOR_NOISE_SEED + epoch)
     gain = model.shared_decoder.activity_gain
     gain_sum = torch.zeros_like(gain)
-    losses, stream = {}, hashlib.sha256()
-    for batch_number, rows in enumerate(order.split(128), start=1):
+    losses: dict[str, float] = {}
+    stream = hashlib.sha256()
+    batches = order.split(settings.batch_size)
+    for batch_number, rows in enumerate(batches, start=1):
         hidden = env.episodes.hide(rows, hiding)
         optimizer.zero_grad(set_to_none=True)
         gain_optimizer.zero_grad(set_to_none=True)
         with model.core.reuse_evidence():
             prepared = prepare(env.episodes, env.episodes.roots["fit"][rows], hidden)
-            batch = objective_inputs(data, model, env, rows, prepared, hidden)
-            result = compute_objective(batch)
-        if measure_objective is not None:
-            step = (epoch - 1) * ((n + 127) // 128) + batch_number
-            measure_objective(batch.detached(), epoch, step)
+            batch = objective_inputs(data, model, env, rows, prepared, hidden, settings)
+            result = compute_objective(batch, recipe.loss)
+        if log_loss is not None:
+            step = (epoch - 1) * len(batches) + batch_number
+            log_loss(result.total.detach(), epoch=epoch, step=step)
         total, parts = result.total, result.terms
         total.backward()
         if gain.grad is not None:
             gain_sum.add_(gain.grad.detach(), alpha=len(rows))
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0, error_if_nonfinite=True)
+        torch.nn.utils.clip_grad_norm_(
+            model.parameters(), settings.gradient_clip, error_if_nonfinite=True
+        )
         optimizer.step()
         constrain(model)
         for name, value in parts.items():
@@ -225,7 +268,9 @@ def predictor_pass(
         stream.update(rows.cpu().numpy().tobytes())
         stream.update(hidden.cpu().numpy().tobytes())
     gain.grad = gain_sum / n
-    torch.nn.utils.clip_grad_norm_([gain], 5.0, error_if_nonfinite=True)
+    torch.nn.utils.clip_grad_norm_(
+        [gain], settings.gradient_clip, error_if_nonfinite=True
+    )
     gain_optimizer.step()
     constrain(model)
     return PredictorEpoch(
@@ -233,6 +278,23 @@ def predictor_pass(
         stream_sha256=stream.hexdigest(),
         learning_rate_multiplier=lr_multiplier,
     )
+
+
+def _new_teacher(
+    data: PreparedResponseData,
+    state: DependencyState,
+    pool: ResidentCellPool,
+    recipe: TrainingRecipe,
+) -> tuple[CellResponseTeacher, torch.optim.AdamW]:
+    """Use identical layer initialization and optimizer groups for new and restored teachers."""
+    teacher = CellResponseTeacher.from_inputs(data, state, pool, recipe.seed)
+    optimizer = torch.optim.AdamW(
+        teacher.parameters(),
+        lr=recipe.teacher.learning_rate,
+        weight_decay=recipe.teacher.weight_decay,
+        fused=True,
+    )
+    return teacher, optimizer
 
 
 def initialize_teacher(
@@ -243,13 +305,7 @@ def initialize_teacher(
     progress: Callable[[Mapping[str, object]], None] | None = None,
 ) -> TeacherCheckpoint:
     """Fit the initial teacher and preserve every state needed by alternating training."""
-    if recipe.teacher_initial_epochs != 25:
-        raise ValueError("Initial teacher training requires 25 epochs")
-    seed_all(recipe.seed)
-    teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
-    teacher_optimizer = torch.optim.AdamW(
-        teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
-    )
+    teacher, teacher_optimizer = _new_teacher(data, state, pool, recipe)
     initial_teacher = state_sha256(teacher.state_dict().items())
     teacher_history = train_teacher(
         data,
@@ -258,8 +314,9 @@ def initialize_teacher(
         teacher,
         teacher_optimizer,
         0,
-        25,
+        recipe.teacher_initial_epochs,
         recipe.seed,
+        recipe.teacher,
         progress=progress,
     )
     return TeacherCheckpoint(
@@ -270,7 +327,8 @@ def initialize_teacher(
         history=teacher_history,
         initial_sha256=initial_teacher,
         seed=recipe.seed,
-        epochs=25,
+        epochs=len(teacher_history),
+        settings=recipe.teacher.model_dump(),
     )
 
 
@@ -282,15 +340,18 @@ def restore_teacher(
     checkpoint: TeacherCheckpoint,
 ) -> tuple[CellResponseTeacher, torch.optim.AdamW]:
     """Restore a completed initialization before constructing the coupled predictor."""
-    if checkpoint["seed"] != recipe.seed or checkpoint["epochs"] != 25:
+    if (
+        checkpoint["seed"] != recipe.seed
+        or checkpoint["epochs"] != recipe.teacher_initial_epochs
+        or checkpoint.get("settings") != recipe.teacher.model_dump()
+    ):
         raise ValueError("Teacher initialization configuration differs")
-    teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
+    teacher, optimizer = _new_teacher(data, state, pool, recipe)
     teacher.load_state_dict(checkpoint["teacher"], strict=True)
     teacher.eval()
-    optimizer = torch.optim.AdamW(
-        teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
-    )
     optimizer.load_state_dict(checkpoint["optimizer"])
+    if checkpoint["keys"].shape != state["anchors"].shape:
+        raise ValueError("Teacher checkpoint keys differ from the FIT anchor axes")
     state["keys"] = checkpoint["keys"]
     seen = checkpoint["pool_seen"]
     pool.seen = (
@@ -305,47 +366,33 @@ def train(
     pool: ResidentCellPool,
     recipe: TrainingRecipe,
     *,
-    score: Callable[[torch.Tensor, torch.Tensor, int], float],
-    accept: Callable[[dict[str, object]], None],
+    accept: Callable[[dict[str, object], torch.Tensor, torch.Tensor], None],
     progress: Callable[[Mapping[str, object]], None] | None = None,
-    measure_objective: Callable[[ObjectiveInputs, int, int], None] | None = None,
+    log_loss: LogScalar | None = None,
+    log_selection: LogScalar | None = None,
     teacher_progress: Callable[[Mapping[str, object]], None] | None = None,
     teacher_checkpoint: TeacherCheckpoint | None = None,
 ) -> tuple[dict[str, object], TrainingSnapshot]:
-    """Train from fresh weights; score receives arrays and returns the TUNE metric.
+    """Fit the predictor on FIT and choose the epoch with the best TUNE score.
 
-    No HOLD outcomes are accepted. Callbacks own reporting and persistence;
-    numerical code has no VIPER, filesystem, or experiment-runner dependency.
+    On a strict improvement, pass the checkpoint, its predictions and the
+    measured TUNE responses to the callback together. Save them before
+    the next update changes the model weights in place.
     """
-    if state["basis"].shape[1] != 128 or "keys" in state or data.tune_truth is None:
+    if "keys" in state or data.tune_truth is None:
         raise ValueError(
-            "Training requires untrained response128 dependencies and TUNE targets"
+            "Training requires untrained response dependencies and TUNE targets"
         )
     origin = tensor_sha256(state["basis"])
     if teacher_checkpoint is None:
-        seed_all(recipe.seed)
-        teacher = CellResponseTeacher(128, recipe.seed, data.identity.shape[1])
-        teacher_optimizer = torch.optim.AdamW(
-            teacher.parameters(), lr=0.001, weight_decay=0.0001, fused=True
+        teacher_checkpoint = initialize_teacher(
+            data, state, pool, recipe, progress=teacher_progress
         )
-        initial_teacher = state_sha256(teacher.state_dict().items())
-        teacher_history = train_teacher(
-            data,
-            state,
-            pool,
-            teacher,
-            teacher_optimizer,
-            0,
-            25,
-            recipe.seed,
-            progress=teacher_progress,
-        )
-    else:
-        teacher, teacher_optimizer = restore_teacher(
-            data, state, pool, recipe, teacher_checkpoint
-        )
-        initial_teacher = teacher_checkpoint["initial_sha256"]
-        teacher_history = list(teacher_checkpoint["history"])
+    teacher, teacher_optimizer = restore_teacher(
+        data, state, pool, recipe, teacher_checkpoint
+    )
+    initial_teacher = teacher_checkpoint["initial_sha256"]
+    teacher_history = list(teacher_checkpoint["history"])
     env = data.environment(state)
     model, initialization = construct_model(
         data,
@@ -354,8 +401,9 @@ def train(
         recipe.program_rank,
         recipe.propagation_depth,
         recipe.architecture,
+        gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
     )
-    optimizer, gain_optimizer = optimizers(model)
+    optimizer, gain_optimizer = optimizers(model, recipe.predictor)
     best, selected_epoch = -float("inf"), None
     history: list[PredictorEpoch] = []
     termination = None
@@ -369,9 +417,9 @@ def train(
             gain_optimizer,
             env,
             epoch,
-            recipe.seed,
-            measure_objective,
-            learning_rate_multiplier(epoch, recipe.predictor_passes),
+            recipe,
+            log_loss,
+            learning_rate_multiplier(epoch, recipe.predictor_passes, recipe.predictor),
         )
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError("The fixed response basis changed during training")
@@ -381,16 +429,22 @@ def train(
             pool,
             teacher,
             teacher_optimizer,
-            25 + epoch - 1,
-            1,
+            len(teacher_history),
+            recipe.teacher_refresh_epochs,
             recipe.seed,
+            recipe.teacher,
         )
         # Membership encodings refresh within each objective; teacher keys refresh here.
         env = replace(env, keys=state.get("keys", env.keys))
-        prediction = predict_split(model, env, "tune")
-        value = float(score(prediction, data.tune_truth, epoch))
-        if not torch.isfinite(torch.tensor(value)):
-            raise RuntimeError("Nonfinite checkpoint-selection metric")
+        prediction = predict_split(
+            model,
+            env,
+            "tune",
+            gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
+        )
+        value = pearson_delta_torch(prediction, data.tune_truth)
+        if log_selection is not None:
+            log_selection(value, epoch=epoch, step=epoch)
         row.update(
             epoch=epoch,
             metrics={"pearson_delta": value},
@@ -406,16 +460,21 @@ def train(
                     seed=recipe.seed,
                     epoch=epoch,
                     program_rank=recipe.program_rank,
+                    gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
                     propagation_depth=recipe.propagation_depth,
                     architecture=asdict(recipe.architecture),
                     model=model.state_dict(),
                     dependency=state,
-                )
+                ),
+                prediction,
+                data.tune_truth,
             )
         if progress:
             progress(row)
         termination = stop_reason(
-            [r["metrics"]["pearson_delta"] for r in history if "metrics" in r], recipe
+            [r["metrics"]["pearson_delta"] for r in history if "metrics" in r],
+            recipe,
+            recipe.thresholds,
         )
         if termination:
             break
@@ -425,6 +484,8 @@ def train(
             dict(
                 schema_version=3,
                 completed_epoch=epoch,
+                completed_teacher_epochs=len(teacher_history),
+                gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
                 model=model.state_dict(),
                 optimizer=optimizer.state_dict(),
                 gain_optimizer=gain_optimizer.state_dict(),

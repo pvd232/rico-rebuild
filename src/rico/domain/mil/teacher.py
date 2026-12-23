@@ -3,22 +3,27 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
-from typing import Literal, cast
+from typing import Literal, cast, override
 
 import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
 
+from .inputs import FeatureLayout, PreparedResponseData
 from .serialization import seed_all
+from .tensors import CellPoolPayload, DependencyState
 
 HIDDEN_DIM = 256
+# The initial CPU head consumes random draws before we install the fitted
+# response head. Keep those draws reproducible for the original training seeds.
+INITIAL_HEAD_WIDTH = 210
 
 
 class PrivilegedTeacher(nn.Module):
-    """Historical self-attention MIL teacher with clean current-stack inputs."""
+    """Pool the cells of one perturbation into a key and predict its response coefficients."""
 
-    def __init__(self, identity_dim: int, latent_dim: int) -> None:
+    def __init__(self, identity_dim: int, latent_dim: int, cell_width: int) -> None:
         super().__init__()
         self.identity_query = nn.Sequential(
             nn.Linear(identity_dim, HIDDEN_DIM),
@@ -26,7 +31,7 @@ class PrivilegedTeacher(nn.Module):
             nn.Linear(HIDDEN_DIM, latent_dim),
         )
         self.response_encoder = nn.Sequential(
-            nn.Linear(64, HIDDEN_DIM),
+            nn.Linear(cell_width, HIDDEN_DIM),
             nn.SiLU(),
             nn.LayerNorm(HIDDEN_DIM),
             nn.Linear(HIDDEN_DIM, latent_dim),
@@ -43,9 +48,10 @@ class PrivilegedTeacher(nn.Module):
             nn.LayerNorm(latent_dim),
             nn.Linear(latent_dim, HIDDEN_DIM),
             nn.SiLU(),
-            nn.Linear(HIDDEN_DIM, 210),
+            nn.Linear(HIDDEN_DIM, INITIAL_HEAD_WIDTH),
         )
 
+    @override
     def forward(
         self,
         identity: torch.Tensor,
@@ -73,41 +79,99 @@ class PrivilegedTeacher(nn.Module):
 
 
 class CellResponseTeacher(nn.Module):
-    """Condition cell attention on biological identity and 64 control probabilities."""
+    """Condition cell attention on Family, STRING and control-cluster coordinates."""
 
-    def __init__(self, response_width: int, seed: int, identity_width: int) -> None:
+    @classmethod
+    def from_inputs(
+        cls,
+        data: PreparedResponseData,
+        state: DependencyState,
+        pool: ResidentCellPool,
+        seed: int,
+    ) -> CellResponseTeacher:
+        """Match one bag and one response to each FIT perturbation.
+
+        The key aligns with the cosine-loss anchor. The coefficient head
+        predicts coordinates in the fitted basis, whose rank can differ.
+        """
+        n = len(data.split_rows["fit"])
+        basis, anchors = state["basis"], state["anchors"]
+        if (
+            basis.ndim != 2
+            or len(basis) != len(data.gene_ids)
+            or not basis.shape[1]
+            or state["memory"].shape != (n, basis.shape[1])
+        ):
+            raise ValueError("FIT memory must match the gene response basis")
+        if (
+            anchors.ndim != 2
+            or len(anchors) != n
+            or not anchors.shape[1]
+            or anchors.shape[1] % 4
+        ):
+            raise ValueError("FIT anchor width must support four attention heads")
+        if (
+            pool.values.ndim != 2
+            or not pool.values.shape[1]
+            or len(pool.offsets) != n + 1
+        ):
+            raise ValueError("Expected one cell bag per FIT perturbation")
+        controls = state["control"]
+        if controls["fit"].ndim != 2 or controls["fit"].shape[1] < 2:
+            raise ValueError("Expected at least two control clusters")
+        clusters = controls["fit"].shape[1]
+        for split, rows in data.split_rows.items():
+            if controls[split].shape != (len(rows), clusters):
+                raise ValueError("Control features must share the fitted cluster axis")
+        return cls(
+            layout=data.feature_layout(state),
+            cell_width=pool.values.shape[1],
+            control_width=clusters,
+            latent_width=anchors.shape[1],
+            response_width=basis.shape[1],
+            device=basis.device,
+            seed=seed,
+        )
+
+    def __init__(
+        self,
+        *,
+        layout: FeatureLayout,
+        cell_width: int,
+        control_width: int,
+        latent_width: int,
+        response_width: int,
+        device: torch.device,
+        seed: int,
+    ) -> None:
         super().__init__()
         seed_all(seed)
-        self.encoder = PrivilegedTeacher(64, 128)
-        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
-            torch.manual_seed(seed + 11)
+        self.encoder = PrivilegedTeacher(layout.family, latent_width, cell_width)
+        devices: list[int] = [device.index or 0] if device.type == "cuda" else []
+        # Begin with a Family-only query. Additional columns have zero
+        # weights until the teacher learns how much to use them.
+        input_width = layout.identity + control_width
+        self.encoder.to(device)
+        with torch.random.fork_rng(devices=devices):
             old = cast(nn.Linear, self.encoder.identity_query[0])
-            expanded = nn.Linear(identity_width, old.out_features)
+            expanded = nn.Linear(input_width, old.out_features, device=device)
             with torch.no_grad():
                 expanded.weight.zero_()
-                expanded.weight[:, :64].copy_(old.weight)
+                expanded.weight[:, : layout.family].copy_(old.weight)
                 expanded.bias.copy_(old.bias)
             self.encoder.identity_query[0] = expanded
-        self.encoder.cuda()
-        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
-            old = cast(nn.Linear, self.encoder.identity_query[0])
-            expanded = nn.Linear(identity_width + 64, old.out_features, device="cuda")
-            with torch.no_grad():
-                expanded.weight.zero_()
-                expanded.weight[:, :identity_width].copy_(old.weight)
-                expanded.bias.copy_(old.bias)
-            self.encoder.identity_query[0] = expanded
-            self.gamma = nn.Linear(identity_width + 64, 128, device="cuda")
+            self.gamma = nn.Linear(input_width, latent_width, device=device)
             nn.init.zeros_(self.gamma.weight)
             nn.init.zeros_(self.gamma.bias)
-        if response_width != 210:
-            with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+        if response_width != INITIAL_HEAD_WIDTH:
+            with torch.random.fork_rng(devices=devices):
                 torch.manual_seed(seed + 419)
                 old = cast(nn.Linear, self.encoder.coeff_head[-1])
                 self.encoder.coeff_head[-1] = nn.Linear(
-                    old.in_features, response_width, device="cuda"
+                    old.in_features, response_width, device=device
                 )
 
+    @override
     def forward(
         self, identity: torch.Tensor, bag: torch.Tensor, mask: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -126,6 +190,15 @@ class CellResponseTeacher(nn.Module):
 
 class ResidentCellPool:
     """Prepared FIT cell values and deterministic farthest-cell membership."""
+
+    @classmethod
+    def from_payload(cls, cells: CellPoolPayload) -> "ResidentCellPool":
+        """Bind FIT cell expression, perturbation offsets and sampling indices."""
+        if set(cells) != {"values", "offsets", "farthest"}:
+            raise ValueError(
+                "Expected cell values, perturbation offsets and farthest-cell indices"
+            )
+        return cls(cells["values"], cells["offsets"], cells["farthest"])
 
     def __init__(
         self,
@@ -147,22 +220,38 @@ class ResidentCellPool:
             or np.any(np.diff(self.offsets) <= 0)
         ):
             raise ValueError("Invalid FIT cell offsets")
+        # Each row index addresses the concatenated FIT cells. A cell from a
+        # different perturbation would give the teacher the wrong response.
+        for i, rows in self.farthest.items():
+            if not 0 <= i < len(self.offsets) - 1 or rows.ndim != 1 or not rows.size:
+                raise ValueError(f"Invalid farthest-cell group {i}")
+            start, stop = self.offsets[i : i + 2]
+            if (
+                (rows < start).any()
+                or (rows >= stop).any()
+                or len(np.unique(rows)) != len(rows)
+            ):
+                raise ValueError(
+                    f"Invalid farthest-cell membership for FIT perturbation {i}"
+                )
         self.seen = np.zeros(len(values), np.int32)
 
     def indices(
-        self, i: int, mode: Literal["all", "farthest192"], epoch: int = 0
+        self, i: int, mode: Literal["all", "farthest"], epoch: int = 0
     ) -> np.ndarray:
         start, stop = self.offsets[i : i + 2]
-        if mode == "farthest192" and stop - start > 192:
+        if mode == "farthest":
+            if i not in self.farthest:
+                raise ValueError(f"Missing farthest cells for FIT perturbation {i}")
             return self.farthest[i]
-        if mode not in ("all", "farthest192"):
+        if mode != "all":
             raise ValueError("Unsupported cell sampling mode: " + mode)
         return np.arange(start, stop)
 
     def view(
         self,
         idx: Sequence[int] | np.ndarray,
-        mode: Literal["all", "farthest192"],
+        mode: Literal["all", "farthest"],
         epoch: int = 0,
         track: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -170,7 +259,6 @@ class ResidentCellPool:
         width = max(map(len, rows))
         gather = np.full((len(rows), width), -1, np.int64)
         for i, row in enumerate(rows):
-            assert len(row) == len(np.unique(row))
             gather[i, : len(row)] = row
             if track:
                 self.seen[row] += 1
@@ -182,18 +270,18 @@ class ResidentCellPool:
     def chunks(
         self,
         idx: Sequence[int] | np.ndarray,
-        mode: Literal["all", "farthest192"],
+        mode: Literal["all", "farthest"],
         epoch: int = 0,
     ) -> Iterator[np.ndarray]:
         # Split perturbations, never split a cell's attention context.
-        group = []
+        group = list[int]()
         width = 0
         for i in idx:
             n = len(self.indices(int(i), mode, epoch))
             m = max(width, n)
             if group and (len(group) + 1) * m * m > 4_000_000:
                 yield np.array(group)
-                group = []
+                group = list[int]()
                 width = 0
             group.append(int(i))
             width = max(width, n)
@@ -209,10 +297,10 @@ def cell_bank(
     model: CellResponseTeacher,
     fit: Mapping[str, torch.Tensor],
     pool: ResidentCellPool,
-    mode: Literal["all", "farthest192"],
+    mode: Literal["all", "farthest"],
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    keys = []
-    coeff = []
+    keys: list[torch.Tensor] = []
+    coeff: list[torch.Tensor] = []
     for block in pool.chunks(np.arange(len(fit["memory"])), mode):
         bag, mask = pool.view(block, mode)
         key, z = model(

@@ -48,7 +48,7 @@ class ProcessActivitySemantics(unittest.TestCase):
         self.assertEqual(builder.fit_support({"hold"}, {"fit1", "fit2"}, "hold"), [])
 
     def test_pathway_closure_handles_shared_events_and_cycles(self):
-        rows = {
+        rows: dict[str, dict[str, dict[str, list[str]]]] = {
             "a": {"refs": {"pathwayComponent": ["b", "c"]}},
             "b": {"refs": {"pathwayComponent": ["a", "c"]}},
             "c": {"refs": {}},

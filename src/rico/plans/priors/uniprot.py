@@ -14,15 +14,28 @@ from viper.authoring import (
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
-from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
-from viper.outputs import StageOutputs, output
+from viper.http import (
+    CustomHttpDraft,
+    EnvSecretRef,
+    HttpOrigin,
+    HttpRequestSpec,
+    HttpRetrievalPolicy,
+)
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_path
 from rico.config import Aria2Config
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
 from rico.priors.uniprot import UniProtResponsePinManifest, load_uniprot_response_pins
 from rico.stages.priors.uniprot import UniProtSourceConfig, index_uniprot_sources
+
+ARCHIVE = HttpOrigin(scheme="https", host="storage.googleapis.com", port=443)
+ARCHIVE_TOKEN = EnvSecretRef(
+    variable="RICO_DATA_TOKEN",
+    header="authorization",
+    prefix="Bearer ",
+    authorized_origins=frozenset({ARCHIVE}),
+)
 
 
 def declare_uniprot_source_pipeline(
@@ -34,30 +47,37 @@ def declare_uniprot_source_pipeline(
     downloads = {}
     for pin in pins.chunks:
         response = output(
-            path=f"uniprot/{pin.request_id}.tsv",
-            loader=load_path,
-            data_role="training",
+            relative_path=f"uniprot/{pin.request_id}.tsv",
+            data_role=DataRole.TRAIN,
         )
+        # The accession manifest records the query. The archive preserves
+        # its answer even after UniProt revises the entries.
+        archived = pin.archive_url is not None
         source_download = download(
             stage_id=f"download_uniprot_{pin.request_id}",
             inputs={
                 "source": HttpRequestSpec(
-                    url=pin.url,
+                    url=pin.archive_url or pin.url,
+                    credentials=ARCHIVE_TOKEN if archived else None,
                     version=f"uniprot-rest-{pin.request_id}",
                     expected_body_sha256=pin.sha256,
                     expected_body_bytes=pin.bytes,
                 )
             },
-            outputs=StageOutputs.model_validate({"source": response}),
+            outputs={"source": response},
             policy=HttpRetrievalPolicy(
                 allowed_schemes=frozenset({"https"}),
-                allowed_hosts=frozenset({"rest.uniprot.org"}),
+                allowed_hosts=frozenset(
+                    {ARCHIVE.host if archived else "rest.uniprot.org"}
+                ),
                 allowed_ports=frozenset({443}),
-                max_redirects=1,
+                max_redirects=0 if archived else 1,
                 max_body_bytes=pin.bytes,
                 timeout_seconds=3_600,
             ),
-            http=CustomHttpDraft(
+            http=None
+            if archived
+            else CustomHttpDraft(
                 implementation=transfer_with_aria2,
                 config=Aria2Config(connections=2),
                 executables=(ARIA2_EXECUTABLE,),
@@ -77,15 +97,12 @@ def declare_uniprot_source_pipeline(
         stage_id="index_uniprot_sources",
         config=UniProtSourceConfig(response_pins=pins),
         inputs=inputs,
-        outputs=StageOutputs.model_validate(
-            {
-                "source_index": output(
-                    path="uniprot/source_index.json",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
+        outputs={
+            "source_index": output(
+                relative_path="uniprot/source_index.json",
+                data_role=DataRole.TRAIN,
+            )
+        },
         input_roots="download",
     )
     stages = {
@@ -98,7 +115,7 @@ def declare_uniprot_source_pipeline(
 
 def declare_uniprot_source_experiment(
     *,
-    request_manifest: RunArtifactDraft,
+    request_manifest: StageInputDraft,
     response_pin_path: Path,
 ) -> ExperimentDraft:
     """Retrieve each provider chunk and validate complete catalog coverage."""

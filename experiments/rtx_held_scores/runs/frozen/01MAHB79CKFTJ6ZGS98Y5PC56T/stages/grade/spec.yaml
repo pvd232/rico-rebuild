@@ -1,0 +1,243 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  report:
+    kind: file
+    path: experiments/rtx_held_scores/runs/frozen/01MAHB79CKFTJ6ZGS98Y5PC56T/artifacts/grade/report/scores.json
+    relative_path: scores.json
+    loader: null
+    data_role: test
+implementation:
+  path: experiments/gnn_neighborhood_verified/held_scores.py
+  symbol: grade
+  sha256: 85b1e425544a6d89e0d59df7150ebed5999dd5ab25b55cd11ad352197e299938
+  bytes: 10526
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  manifest:
+    kind: external
+    source: inputs/held_scores/manifest.json
+    data_role: tune
+  tune:
+    kind: external
+    source: inputs/held_scores/tune_truth.npz
+    data_role: tune
+  hold:
+    kind: external
+    source: inputs/held_scores/hold.npz
+    data_role: test
+  case0:
+    kind: external
+    source: inputs/held_scores/d1-r100-16.tar
+    data_role: test
+  case1:
+    kind: external
+    source: inputs/held_scores/d1-r1000-16.tar
+    data_role: test
+  case2:
+    kind: external
+    source: inputs/held_scores/d1-r300-16.tar
+    data_role: test
+  case3:
+    kind: external
+    source: inputs/held_scores/d1-r3000-12.tar
+    data_role: test
+  case4:
+    kind: external
+    source: inputs/held_scores/d16-r100-8.tar
+    data_role: test
+  case5:
+    kind: external
+    source: inputs/held_scores/d16-r1000-8.tar
+    data_role: test
+  case6:
+    kind: external
+    source: inputs/held_scores/d16-r300-8.tar
+    data_role: test
+  case7:
+    kind: external
+    source: inputs/held_scores/d16-r3000-8.tar
+    data_role: test
+  case8:
+    kind: external
+    source: inputs/held_scores/d2-r100-8.tar
+    data_role: test
+  case9:
+    kind: external
+    source: inputs/held_scores/d2-r1000-12.tar
+    data_role: test
+  case10:
+    kind: external
+    source: inputs/held_scores/d2-r300-8.tar
+    data_role: test
+  case11:
+    kind: external
+    source: inputs/held_scores/d2-r3000-12.tar
+    data_role: test
+  case12:
+    kind: external
+    source: inputs/held_scores/d4-r100-8.tar
+    data_role: test
+  case13:
+    kind: external
+    source: inputs/held_scores/d4-r1000-8.tar
+    data_role: test
+  case14:
+    kind: external
+    source: inputs/held_scores/d4-r300-8.tar
+    data_role: test
+  case15:
+    kind: external
+    source: inputs/held_scores/d4-r3000-12.tar
+    data_role: test
+  case16:
+    kind: external
+    source: inputs/held_scores/d8-r100-8.tar
+    data_role: test
+  case17:
+    kind: external
+    source: inputs/held_scores/d8-r1000-8.tar
+    data_role: test
+  case18:
+    kind: external
+    source: inputs/held_scores/d8-r300-8.tar
+    data_role: test
+  case19:
+    kind: external
+    source: inputs/held_scores/d8-r3000-8.tar
+    data_role: test
+  case20:
+    kind: external
+    source: inputs/held_scores/x1-r13500-8.tar
+    data_role: test
+  case21:
+    kind: external
+    source: inputs/held_scores/x1-r2000-12.tar
+    data_role: test
+  case22:
+    kind: external
+    source: inputs/held_scores/x1-r20250-8.tar
+    data_role: test
+  case23:
+    kind: external
+    source: inputs/held_scores/x1-r4500-10.tar
+    data_role: test
+  case24:
+    kind: external
+    source: inputs/held_scores/x1-r4500-8.tar
+    data_role: test
+  case25:
+    kind: external
+    source: inputs/held_scores/x1-r6000-10.tar
+    data_role: test
+  case26:
+    kind: external
+    source: inputs/held_scores/x1-r6000-8.tar
+    data_role: test
+  case27:
+    kind: external
+    source: inputs/held_scores/x1-r9000-10.tar
+    data_role: test
+  case28:
+    kind: external
+    source: inputs/held_scores/x1-r9000-8.tar
+    data_role: test
+  case29:
+    kind: external
+    source: inputs/held_scores/x2-r13500-8.tar
+    data_role: test
+  case30:
+    kind: external
+    source: inputs/held_scores/x2-r2000-12.tar
+    data_role: test
+  case31:
+    kind: external
+    source: inputs/held_scores/x2-r20250-8.tar
+    data_role: test
+  case32:
+    kind: external
+    source: inputs/held_scores/x2-r4500-10.tar
+    data_role: test
+  case33:
+    kind: external
+    source: inputs/held_scores/x2-r4500-12.tar
+    data_role: test
+  case34:
+    kind: external
+    source: inputs/held_scores/x2-r6000-10.tar
+    data_role: test
+  case35:
+    kind: external
+    source: inputs/held_scores/x2-r6000-8.tar
+    data_role: test
+  case36:
+    kind: external
+    source: inputs/held_scores/x2-r9000-8.tar
+    data_role: test
+  case37:
+    kind: external
+    source: inputs/held_scores/x3-r13500-8.tar
+    data_role: test
+  case38:
+    kind: external
+    source: inputs/held_scores/x3-r2000-12.tar
+    data_role: test
+  case39:
+    kind: external
+    source: inputs/held_scores/x3-r20250-8.tar
+    data_role: test
+  case40:
+    kind: external
+    source: inputs/held_scores/x3-r4500-12.tar
+    data_role: test
+  case41:
+    kind: external
+    source: inputs/held_scores/x3-r6000-10.tar
+    data_role: test
+  case42:
+    kind: external
+    source: inputs/held_scores/x3-r6000-8.tar
+    data_role: test
+  case43:
+    kind: external
+    source: inputs/held_scores/x3-r9000-8.tar
+    data_role: test
+  case44:
+    kind: external
+    source: inputs/held_scores/x4-r13500-8.tar
+    data_role: test
+  case45:
+    kind: external
+    source: inputs/held_scores/x4-r2000-8.tar
+    data_role: test
+  case46:
+    kind: external
+    source: inputs/held_scores/x4-r20250-8.tar
+    data_role: test
+  case47:
+    kind: external
+    source: inputs/held_scores/x4-r4500-8.tar
+    data_role: test
+  case48:
+    kind: external
+    source: inputs/held_scores/x4-r6000-8.tar
+    data_role: test
+  case49:
+    kind: external
+    source: inputs/held_scores/x4-r9000-8.tar
+    data_role: test
+input_roots: any
+config:
+  schema_version: 2

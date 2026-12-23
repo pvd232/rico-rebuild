@@ -49,7 +49,7 @@ are defined in src/rico/domain/matched_control_residuals.py.
 | Component stages | `src/rico/stages/mil/` | Declared input/output files, configs, checkpoint/resume serialization, metric reporting |
 | Metrics | `src/rico/metrics/pearson_delta.py`, `mil_objective.py` | Canonical scores and objective reporting |
 | Experiment declaration | `src/rico/plans/mil.py` | Viper plan, data roles, runtime, exact benchmark comparator |
-| Final verification/publication | `tools/verify_mil_publication.py`, `archive_family64_no_corum.py` | Confirmation, artifact publication, restore evidence |
+| MIL certification and publication | `src/rico/commands/certify_mil.py`, `src/rico/commands/publish_mil_benchmark.py` | Recompute scores from saved predictions and publish the benchmark. |
 
 The numerical model does not import Viper or an experiment runner. Training sees
 FIT and TUNE; the evaluation stage owns HOLD. Cloud upload and retention belong

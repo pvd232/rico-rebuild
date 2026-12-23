@@ -7,7 +7,11 @@ from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.config import ControlStateProjectionConfig
+from rico.config import (
+    ControlStateProjectionConfig,
+    MatchedControlTransportConfig,
+    ResponseGeometryConfig,
+)
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.data.response_truth import build_hold_truth
 from rico.domain.control_programs import write_deterministic_npz
@@ -20,7 +24,7 @@ from rico.domain.gene_panels import ResponseProgramPanel
 from rico.domain.mil.serialization import save_tensor_file
 from rico.domain.response_geometry import build_response_geometry
 from rico.domain.response_populations import build_response_populations
-from rico.files import write_bytes_atomic
+from rico.files import open_binary, write_bytes_atomic
 from rico.serialization import model_json_bytes
 
 
@@ -32,17 +36,30 @@ class ResponseSplitConfig(BuildConfig):
     )
 
 
+class PopulationConfig(ResponseSplitConfig):
+    """Restore missing cells with the QC projection. A null transport uses global controls."""
+
+    projection: ControlStateProjectionConfig
+    transport: MatchedControlTransportConfig | None
+
+
+class GeometryConfig(ResponseSplitConfig):
+    """Only FIT responses determine the directions stored for both models."""
+
+    geometry: ResponseGeometryConfig
+
+
 @build(config=BuildConfig)
 def benchmark_truth(context: StageContext[BuildConfig]) -> None:
     """Publish HOLD truth separately from every learned model input."""
     partitions = PerturbationSplitOrder.model_validate_json(
-        context.inputs["partitions"].read_bytes()
+        context.input_file("partitions").read_bytes()
     )
     values = build_hold_truth(
-        raw_atlas=context.inputs["raw_atlas"],
-        slim_atlas=context.inputs["slim_atlas"],
-        control_state=context.inputs["control_state"],
-        populations=context.inputs["population_responses"],
+        raw_atlas=context.input_file("raw_atlas"),
+        slim_atlas=context.input_file("slim_atlas"),
+        control_state=context.input_file("control_state"),
+        populations=context.input_file("population_responses"),
         partitions=partitions,
     )
     write_deterministic_npz(context.outputs["truth"], **values)
@@ -55,36 +72,39 @@ def benchmark_truth(context: StageContext[BuildConfig]) -> None:
     )
 
 
-@build(config=ResponseSplitConfig)
-def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
+@build(config=PopulationConfig)
+def response_populations(context: StageContext[PopulationConfig]) -> None:
     """Rebuild shared model responses from all original treated cells."""
     panel = ResponseProgramPanel.model_validate_json(
-        context.inputs["response_program_panel"].read_bytes()
+        context.input_file("response_program_panel").read_bytes()
     )
     result = build_response_populations(
-        raw_atlas_path=context.inputs["raw_atlas"],
-        slim_atlas_path=context.inputs["slim_atlas"],
-        control_state_path=context.inputs["control_state"],
-        control_state_metadata_path=context.inputs["control_state_metadata"],
-        control_program_bank_path=context.inputs["control_program_bank"],
-        control_program_bank_metadata_path=context.inputs[
+        raw_atlas_path=context.input_file("raw_atlas"),
+        slim_atlas_path=context.input_file("slim_atlas"),
+        control_state_path=context.input_file("control_state"),
+        control_state_metadata_path=context.input_file("control_state_metadata"),
+        control_program_bank_path=context.input_file("control_program_bank"),
+        control_program_bank_metadata_path=context.input_file(
             "control_program_bank_metadata"
-        ],
+        ),
         response_gene_ids=tuple(gene.ensembl_gene_id for gene in panel.genes),
         partitions=context.config.partitions,
         cell_residuals_destination=context.outputs["mil_cell_residuals"],
+        projection=context.config.projection,
+        transport=context.config.transport,
         device="cuda",
     )
     write_deterministic_npz(context.outputs["population_responses"], **result)
 
 
-@build(config=ResponseSplitConfig)
-def response_geometry(context: StageContext[ResponseSplitConfig]) -> None:
+@build(config=GeometryConfig)
+def response_geometry(context: StageContext[GeometryConfig]) -> None:
     """Persist the FIT response basis and teacher cell pool before downstream fitting."""
     result = build_response_geometry(
-        context.inputs["population_responses"],
-        context.inputs["mil_cell_residuals"],
+        context.input_file("population_responses"),
+        context.input_file("mil_cell_residuals"),
         context.config.partitions,
+        config=context.config.geometry,
         device="cuda",
     )
     save_tensor_file(
@@ -109,7 +129,10 @@ def response_geometry(context: StageContext[ResponseSplitConfig]) -> None:
 def perturbation_splits(context: StageContext[ResponseSplitConfig]) -> None:
     """Bind the authored partition to perturbations present in the rebuilt atlas."""
     partitions = context.config.partitions
-    with FastH5ADLoader(context.inputs["slim_atlas"]) as atlas:
+    with (
+        open_binary(context.input_file("slim_atlas")) as stream,
+        FastH5ADLoader(stream) as atlas,
+    ):
         available = set(atlas.read_obs_column("gene").astype(str).tolist())
     required = set(partitions.fit + partitions.tune + partitions.hold)
     missing = required - available
@@ -126,10 +149,10 @@ def perturbation_splits(context: StageContext[ResponseSplitConfig]) -> None:
 def control_state(context: StageContext[ControlStateProjectionConfig]) -> None:
     """Project control, FIT and TUNE cells onto the measured control-program bank."""
     result = build_control_state_projection(
-        context.inputs["slim_atlas"],
-        context.inputs["control_program_bank"],
-        context.inputs["control_program_bank_metadata"],
-        context.inputs["perturbation_splits"],
+        context.input_file("slim_atlas"),
+        context.input_file("control_program_bank"),
+        context.input_file("control_program_bank_metadata"),
+        context.input_file("perturbation_splits"),
         context.config,
         device="cuda",
     )

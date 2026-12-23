@@ -53,7 +53,8 @@ class PhysicalLoss:
     ) -> None:
         self.records, self.reference_genes = records, reference_genes
         self.query_ids = set(query_ids)
-        self.cache, self.cycles = {}, set()
+        self.cache: dict[str, dict[str, float]] = {}
+        self.cycles: set[str] = set()
 
     def __call__(
         self, key: str, visiting: frozenset[str] = frozenset()
@@ -115,7 +116,10 @@ def _share_exposure_groups(
     ids: Sequence[str],
 ) -> tuple[list[np.ndarray], np.ndarray, list[list[str]], int, np.ndarray]:
     """Group identical intervention exposures using FIT support."""
-    groups, columns, group_channels, group_members = {}, [], [], []
+    groups: dict[tuple[int, bytes], int] = {}
+    columns: list[np.ndarray] = []
+    group_channels: list[int] = []
+    group_members: list[list[str]] = []
     unsupported = 0
     for (pid, channel), entries in sorted(exposures.items()):
         column = np.zeros(len(ids), dtype=np.float32)
@@ -134,8 +138,13 @@ def _share_exposure_groups(
         columns[group] = np.maximum(columns[group], column)
         group_members[group].append(pid)
     values = np.stack(columns, 1)
-    group_channels = np.array(group_channels, dtype=np.int64)
-    return columns, group_channels, group_members, unsupported, values
+    return (
+        columns,
+        np.array(group_channels, dtype=np.int64),
+        group_members,
+        unsupported,
+        values,
+    )
 
 
 def _compile_reaction_exposures(

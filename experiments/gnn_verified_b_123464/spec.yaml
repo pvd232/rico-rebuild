@@ -1,0 +1,43 @@
+schema_version: 2
+experiment_id: gnn_verified_b_123464
+factors: []
+variant_ids:
+- adjusted
+replicates:
+- - seed_123464
+  - 123464
+metrics:
+- schema_version: 2
+  signature:
+    version: metric/array/v1
+    names:
+    - hits
+    - total
+    positional_only: 0
+    keyword_only: []
+    optional: []
+    annotated: true
+    specification:
+      kind: rational
+      definition: Neighborhood.fraction
+      specification_sha256: 2f3f1ddfaec9ced7a41740a6aae603791cd9225b3d97d2f0fef1c5fdc6df049d
+      plan: 23a59691e7b651126859b49bdfc3f9f156aa912f769ba285dc3a81e815db9165
+  metric_id: mean_pearson
+  implementation:
+    path: experiments/gnn_neighborhood_verified/measures.py
+    symbol: mean_pearson
+    sha256: 1265686eb794dcb25bb3add061f7331c6cae0e9a4842f58b46c0b22fecdc60fa
+    bytes: 3099
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null

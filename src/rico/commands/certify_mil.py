@@ -15,28 +15,24 @@ import numpy as np
 import torch
 from pydantic import BaseModel, ConfigDict, Field
 from viper import execution
-from viper.artifacts import StageArtifactRef
+from viper.artifact_values import ArtifactPointer, StageArtifactRef
 from viper.authoring import (
     ExperimentDraft,
     download,
     experiment,
-    plan,
     replicate,
-    run_artifact,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.http import HttpRequestSpec, HttpRetrievalPolicy
-from viper.outputs import StageOutputs, output
+from viper.outputs import output
+from viper.roles import DataRole
 
-from rico.artifact_loaders.path_file import load as load_file
-from rico.commands.prior_source import build_environment
+from rico.commands.compute import run_study
 from rico.commands.publish_mil_benchmark import execute as publish_mil
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
-from rico.plans.model_inputs import DATASET_FILES
+from rico.plans.model_inputs import DATASET_FILES, write_references
 from rico.priors.sources import PrimitiveSourceFile
-from rico.repository import git_source_environment
 from rico.stages.mil.config import MILTrainConfig
 
 
@@ -75,7 +71,7 @@ def declare_bundle(bundle: FrozenMILBundle, experiment_id: str) -> ExperimentDra
             or file.file_id != name
         ):
             raise ValueError("Expected authenticated GCS bundle file: " + name)
-        role = "validation" if name in DATASET_FILES["mil"] else "benchmark"
+        role = DataRole.TUNE if name in DATASET_FILES["mil"] else DataRole.BENCHMARK
         stages.append(
             download(
                 stage_id="download_mil_" + name,
@@ -88,15 +84,11 @@ def declare_bundle(bundle: FrozenMILBundle, experiment_id: str) -> ExperimentDra
                         credentials=file.request.credentials,
                     )
                 },
-                outputs=StageOutputs.model_validate(
-                    {
-                        "source": output(
-                            path=name + "/" + file.filename,
-                            loader=load_file,
-                            data_role=role,
-                        )
-                    }
-                ),
+                outputs={
+                    "source": output(
+                        relative_path=name + "/" + file.filename, data_role=role
+                    )
+                },
                 policy=HttpRetrievalPolicy(
                     allowed_schemes=frozenset({"https"}),
                     allowed_hosts=frozenset({"storage.googleapis.com"}),
@@ -116,38 +108,24 @@ def declare_bundle(bundle: FrozenMILBundle, experiment_id: str) -> ExperimentDra
                 estimator=stages[0].outputs["source"],
             ),
         ),
-        replicates=(replicate(seed=123464),),
+        replicates=(replicate(seed=MILTrainConfig().seed),),
     )
 
 
 def acquire(root: Path, bundle: FrozenMILBundle, experiment_id: str) -> Path:
     """Retain native input references before starting any model training."""
-    source, environment = build_environment(root)
-    with git_source_environment(source):
-        result = execution.run(
-            plan(
-                experiment=declare_bundle(bundle, experiment_id),
-                source=source,
-                env=environment,
+    result = run_study(root, declare_bundle(bundle, experiment_id), compute="cpu")
+    references = {
+        name: ArtifactPointer(
+            run=result.reference,
+            artifact=StageArtifactRef(
+                stage_id="download_mil_" + name, artifact_name="source"
             ),
-            repository_root=root,
         )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Frozen bundle acquisition failed: {result.path}")
-    references: dict[str, RunArtifactDraft] = {}
-    for name, file in bundle.files.items():
-        role = "validation" if name in DATASET_FILES["mil"] else "benchmark"
-        references[name] = run_artifact(
-            result.reference,
-            StageArtifactRef(stage_id="download_mil_" + name, artifact_name="source"),
-            path="inputs/mil/" + name + "/" + file.filename,
-            data_role=role,
-        )
+        for name in bundle.files
+    }
     destination = result.path.parent / "model_inputs.json"
-    write(
-        destination,
-        {name: ref.model_dump(mode="json") for name, ref in references.items()},
-    )
+    write_references(destination, references)
     return destination
 
 
@@ -231,11 +209,7 @@ def main() -> None:
         replay[split] = compare_predictions(reference, actual)
         write(out / "candidate_comparison.json", replay)
         print("EXACT_COMPARISON", split, replay[split]["pearson_delta"], flush=True)
-    confirmation = execution.benchmark(
-        root,
-        root / candidate,
-        root / "benchmarks" / (args.experiment_id + ".spec.yaml"),
-    )
+    confirmation = execution.benchmark(root / candidate, root=root)
     report = {
         "status": confirmation.status,
         "independently_verified": confirmation.status == "verified",

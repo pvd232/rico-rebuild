@@ -1,0 +1,251 @@
+"""Score both splits in one checkpoint replay, with no automatic model choice.
+
+Run on the scoring host only. Training workers receive no HOLD outcomes.
+The saved epoch comes from the original training run.
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+import torch
+
+from rico.domain.mil import inference
+from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.inputs import load_response_data, proxy_geometry, read_manifest
+from rico.domain.mil.model import construct_model
+from rico.domain.mil.serialization import seed_all
+
+from . import mask_fit, step_layers
+from .mask_fit import ARMS, HEAD
+from .score_joint import SEEDS, digest, pearson, read
+from .step_init import FIT, check_prior, initialize, normalize
+from .trial.off_basis import recover
+from .weights import adjust
+
+ROOT = Path("mask")
+SRC = Path("work/sensitivity/R1_100")
+PRIOR = Path("work/priors.npz")
+NOISE = Path("graph/noise.npz")
+REFERENCES = ("joint_noise", "learned", "supervised", "proxy")
+SPLITS = ("tune", "hold")
+OUT = ROOT / "paired"
+
+
+def verify(arm: str, seed: int) -> dict:
+    """Check first-max selection, code identity and shared minibatch masks."""
+    folder = ROOT / f"{arm}_{seed}"
+    report = read(folder / "training.json")
+    spec = read(folder / "spec.json")
+    assert spec["arm"] == arm and spec["seed"] == seed == report["seed"]
+    assert report["selection"]["split"] == "tune" and not report["HOLD_outcome_access"]
+    assert report["fresh_predictor"] and report["fresh_teacher"]
+    seq = [row["metrics"]["pearson_delta"] for row in report["history"]]
+    assert int(np.argmax(seq)) + 1 == report["selected_epoch"]
+    assert max(seq) == report["selection"]["value"]
+    assert spec["prior"] == check_prior(PRIOR)
+    assert spec["manifest"] == digest(SRC / "manifest.json")
+    assert spec["driver"] == digest(Path(mask_fit.__file__))
+    assert spec["patches"] == read(OUT / "libs" / arm / "patches.json")
+    baseline = read(Path(f"results/joint_{seed}/training.json"))
+    for a, b in zip(report["history"], baseline["history"], strict=False):
+        assert a["stream_sha256"] == b["stream_sha256"]
+    model = digest(folder / "model.pt")
+    assert model == (folder / "model.sha").read_text().split()[0]
+    return dict(
+        model=model,
+        report=digest(folder / "training.json"),
+        spec=digest(folder / "spec.json"),
+        saved=digest(folder / "tune_predictions.npz"),
+        epoch=report["selected_epoch"],
+        tune=max(seq),
+        common_epochs=min(len(report["history"]), len(baseline["history"])),
+    )
+
+
+@torch.no_grad()
+def replay(arm: str) -> None:
+    """Replay the training decoder and the fixed reliability rule in one forward pass."""
+    lib = OUT / "libs" / arm / "lib"
+    assert Path(inference.__file__).resolve().is_relative_to(lib.resolve())
+    assert inference.TEMPERATURE_MULTIPLIER == 0.975
+    data = load_response_data(
+        SRC / "response_data.pt", read_manifest(SRC / "manifest.json")
+    )
+    scores: dict[str, dict] = {}
+    targets = {}
+    for split in SPLITS:
+        truth = np.load(
+            "work/M/tune_truth.npz" if split == "tune" else "work/M/benchmark_truth.npz"
+        )
+        rows = (
+            np.arange(82)
+            if split == "tune"
+            else np.load("work/M/benchmark_split.npz")["rows"]
+        )
+        assert len(set(rows)) == len(rows) == (82 if split == "tune" else 272)
+        names = np.asarray(data.perturbations[split])[rows]
+        np.testing.assert_array_equal(names, truth["perts"])
+        scores[split] = {"perts": names}
+        targets[split] = (rows, truth["historical"])
+        truth.close()
+    noise = np.load(NOISE)
+    np.testing.assert_array_equal(noise["perts"], data.perturbations["fit"])
+    direct = torch.tensor(noise["weight"], device="cuda")
+    records = {}
+    for seed in SEEDS:
+        key = f"{arm}_{seed}"
+        folder = ROOT / key
+        record = verify(arm, seed)
+        ck = torch.load(folder / "model.pt", map_location="cuda", weights_only=True)
+        assert ck["seed"] == seed and ck["epoch"] == record["epoch"]
+        state = ck["dependency"]
+        assert all(torch.count_nonzero(v) == 0 for v in state["shift"].values())
+        if arm == "masked":
+            assert state["control"]["fit"].shape == (FIT, 64)
+            assert {"control_model", "control_family"} <= state.keys()
+        else:
+            assert state["control"]["fit"].shape == (FIT, 0)
+            assert not {"control_model", "control_family"} & state.keys()
+        seed_all(seed)
+        x, w = initialize(PRIOR, state["family_target"])
+        start = normalize(x @ w)
+        for field in ("family", "student_family", "proxy_family"):
+            torch.testing.assert_close(state[field], start, atol=1e-6, rtol=1e-5)
+        data.identity[:, :64] = state["family"]
+        data.prepared_proxy_geometry = proxy_geometry(
+            data.episodes, data.split_rows, state
+        )
+        env = data.environment(state)
+        model, _ = construct_model(
+            data,
+            env,
+            seed,
+            ck["program_rank"],
+            ck["propagation_depth"],
+            ModelConfig(**ck["architecture"]),
+        )
+        mask_fit.attach(model, state["family_target"], str(PRIOR), arm)
+        model.load_state_dict(ck["model"], strict=True)
+        # Check the actual checkpoint rather than relying on the optimizer hook.
+        inactive = x[:FIT].abs().amax(0) == 0
+        assert (
+            int(inactive.sum()) == 403
+            and not ck["model"]["step_weight"][inactive].count_nonzero()
+        )
+        assert bool(getattr(model, "dynamic_proxy", False)) == (arm == "masked")
+        assert hasattr(model, "step_target") == (arm in ("auxiliary", "masked"))
+        assert ("step_head" in ck["model"]) == (arm in HEAD)
+        delta = step_layers.identity(model) - start
+        record["fit_rms"] = float(delta[:FIT].square().mean().sqrt())
+        record["tune_rms"] = float(delta[FIT:1785].square().mean().sqrt())
+        assert record["fit_rms"] > 0 and record["tune_rms"] > 0
+        if arm in HEAD:
+            assert ck["model"]["step_head"].norm() > 0
+        for split, (rows, target) in targets.items():
+            parts = []
+
+            def capture(
+                pred: torch.Tensor, weights: torch.Tensor, bank: torch.Tensor
+            ) -> torch.Tensor:
+                parts.append(
+                    recover(pred, adjust(weights, direct, "reliability"), bank)
+                )
+                return recover(pred, weights, bank)
+
+            with patch.object(inference, "recover", capture):
+                out = (
+                    inference.predict_split(
+                        model, env, split, torch.as_tensor(rows, device="cuda")
+                    )
+                    .cpu()
+                    .numpy()
+                )
+            if split == "tune":
+                saved = np.load(folder / "tune_predictions.npz")
+                np.testing.assert_allclose(
+                    out, saved["prediction"], rtol=1e-5, atol=1e-6
+                )
+                assert abs(pearson(out, target).mean() - record["tune"]) < 1e-7
+            scores[split][key] = pearson(torch.cat(parts).cpu().numpy(), target)
+        records[key] = record
+        print(key, {k: float(scores[k][key].mean()) for k in SPLITS})
+        del model, ck, state, env
+    for split in SPLITS:
+        np.savez(OUT / f"{arm}_{split}.npz", **scores[split])
+    (OUT / f"{arm}.json").write_text(json.dumps(records, allow_nan=False))
+
+
+def merge(split: str) -> dict:
+    reference = np.load(f"step/{split}.npz")
+    scores = {
+        "perts": reference["perts"],
+        **{f"{k}_{s}": reference[f"{k}_{s}"] for k in REFERENCES for s in SEEDS},
+    }
+    for arm in ARMS:
+        result = np.load(OUT / f"{arm}_{split}.npz")
+        np.testing.assert_array_equal(result["perts"], scores["perts"])
+        scores.update({k: result[k] for k in result.files if k != "perts"})
+    np.savez(OUT / f"{split}.npz", **scores)
+    means = {
+        a: float(np.mean([scores[f"{a}_{s}"] for s in SEEDS]))
+        for a in (*REFERENCES, *ARMS)
+    }
+    print(split, means)
+    return means
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--arm", choices=ARMS)
+    args = parser.parse_args()
+    if args.arm:
+        replay(args.arm)
+        return
+    assert (
+        digest(NOISE)
+        == "4b17e8d0a49c3a41b7ceb212d3608fef0d3d5282b8a3506386075c64ae422882"
+    )
+    OUT.mkdir()
+    for arm in ARMS:
+        folder = OUT / "libs" / arm
+        patches = mask_fit.prepare(arm, folder, Path("work/sensitivity/lib"))
+        (folder / "patches.json").write_text(json.dumps(patches))
+    from concurrent.futures import ThreadPoolExecutor
+
+    def evaluate(arm: str) -> None:
+        lib = (OUT / "libs" / arm / "lib").resolve()
+        env = dict(
+            os.environ, PYTHONPATH=str(lib) + os.pathsep + os.environ["PYTHONPATH"]
+        )
+        subprocess.run(
+            [sys.executable, "-m", "arm.mask_score", "--arm", arm],
+            env=env,
+            check=True,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(evaluate, ARMS))
+    results = dict(
+        means={k: merge(k) for k in SPLITS},
+        records={
+            key: v for arm in ARMS for key, v in read(OUT / f"{arm}.json").items()
+        },
+        scorer=digest(Path(__file__)),
+        noise=digest(NOISE),
+        prior=check_prior(PRIOR),
+        reference={k: digest(Path(f"step/{k}.npz")) for k in SPLITS},
+        scores={k: digest(OUT / f"{k}.npz") for k in SPLITS},
+        utc=datetime.now(timezone.utc).isoformat(),
+    )
+    (OUT / "scores.json").write_text(json.dumps(results, allow_nan=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

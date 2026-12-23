@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import csv
 import gzip
+import io
 import json
 import re
 import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
@@ -16,8 +18,10 @@ from xml.etree import ElementTree
 import numpy as np
 
 from rico.domain.control_state import PerturbationSplitOrder
-from rico.hashing import sha256_file
+from rico.domain.mil.serialization import file_sha256
+from rico.files import BinaryInput, open_binary
 from rico.identifiers import load_gene_catalog
+from rico.priors.interactions import complex_members
 from tools.build_process_activity_graph import (
     CONTROLS,
     PHYSICAL,
@@ -42,10 +46,10 @@ from tools.compile_process_interventions import CHANNELS, PhysicalLoss
 
 
 def corum_memberships(
-    source: Path, uniprot: Mapping[str, set[str]], catalog_genes: set[str]
+    source: Path | BinaryInput, uniprot: Mapping[str, set[str]], catalog_genes: set[str]
 ) -> dict[str, set[str]]:
     """Keep complexes with at least two uniquely resolved genes in the model catalog."""
-    with gzip.open(source, "rb") as stream:
+    with open_binary(source) as raw, gzip.open(raw, "rb") as stream:
         root = ElementTree.parse(stream).getroot()
     rdf = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
     elements = {
@@ -54,7 +58,8 @@ def corum_memberships(
         if (identifier := element.get(rdf + "ID") or element.get(rdf + "about"))
     }
     pattern = re.compile(r"(?<![A-Z0-9])([A-Z0-9]{6,10})(?![A-Z0-9])")
-    direct, references = {}, {}
+    direct: dict[str, set[str]] = {}
+    references: dict[str, set[str]] = {}
     for key, element in elements.items():
         direct[key] = {
             next(iter(uniprot[accession]))
@@ -69,25 +74,36 @@ def corum_memberships(
             if (target := child.get(rdf + "resource")) is not None
         }
 
-    def members(key: str, visiting: frozenset[str] = frozenset()) -> set[str]:
-        """Collect protein references through nested complexes while stopping cycles."""
-        if key in visiting:
-            return set()
-        result = set(direct.get(key, ()))
-        for child in references.get(key, ()):
-            result.update(members(child, visiting | {key}))
-        return result
-
     complexes = {
-        key: members(key) & catalog_genes
+        key: complex_members(key, direct, references) & catalog_genes
         for key, element in elements.items()
         if element.tag.rsplit("}", 1)[-1] == "Complex"
     }
     return {key: genes for key, genes in complexes.items() if 2 <= len(genes) <= 200}
 
 
+def _record_membership(
+    assignments: dict[tuple[str, str, str], list[str]],
+    symbols: Mapping[str, str],
+    gene: str,
+    process: str,
+    role: str,
+    witness: list[str],
+) -> None:
+    """Keep the first source record that supports each gene's role in a process."""
+    if gene in symbols:
+        assignments.setdefault((gene, process, role), witness)
+
+
+def _count_relation(
+    edges: Counter[str], a: str, b: str, role: str, sign: int = 0, known: bool = False
+) -> None:
+    """Count the physical relationships reported by the BioPAX parser by role."""
+    edges[role] += 1
+
+
 def _compile_processes(
-    inputs: Mapping[str, Path], catalog_genes: set[str]
+    inputs: Mapping[str, Path | BinaryInput], catalog_genes: set[str]
 ) -> tuple[
     dict[str, dict[str, Any]],
     dict[str, dict[str, Any]],
@@ -99,7 +115,7 @@ def _compile_processes(
     _, ensembl, exact, resolve, symbols, uniprot = _index_source_identities(
         inputs["hgnc"]
     )
-    with zipfile.ZipFile(inputs["reactome"]) as archive:
+    with open_binary(inputs["reactome"]) as raw, zipfile.ZipFile(raw) as archive:
         with archive.open("Homo_sapiens.owl") as stream:
             records = parse_biopax(stream)
     transcripts = json.loads(inputs["transcripts"].read_bytes())["records"]
@@ -114,15 +130,8 @@ def _compile_processes(
     exclusions: Counter[str] = Counter()
     edges: Counter[str] = Counter()
 
-    def assign(gene: str, process: str, role: str, witness: list[str]) -> None:
-        """Preserve each approved gene membership and its source witness once."""
-        if gene in symbols:
-            assignments.setdefault((gene, process, role), witness)
-
-    def edge(a: str, b: str, role: str, sign: int = 0, known: bool = False) -> None:
-        """Count source physical relations while constructing direct process membership."""
-        edges[role] += 1
-
+    assign = partial(_record_membership, assignments, symbols)
+    edge = partial(_count_relation, edges)
     keys = sorted(
         key
         for key, row in records.items()
@@ -150,7 +159,10 @@ def _compile_processes(
         processes[pid] = {"id": pid, "kind": "complex_activity_uncharacterized"}
         for gene in members:
             assign(gene, pid, "complex_membership", [key])
-    with inputs["mitocarta"].open() as stream:
+    with (
+        open_binary(inputs["mitocarta"]) as raw,
+        io.TextIOWrapper(raw, encoding="utf-8") as stream,
+    ):
         matrix = list(csv.reader(stream, delimiter="\t"))
     broad = {
         "Mitochondrial_central_dogma",
@@ -173,8 +185,23 @@ def _compile_processes(
     )
 
 
+def _seed_entity(
+    seeds: dict[tuple[int, int, int], float],
+    loss: PhysicalLoss,
+    gene_axis: Mapping[str, int],
+    axis: Mapping[str, int],
+    entity: str,
+    pid: str,
+    channel: str,
+) -> None:
+    """Keep the largest predicted loss for each gene, process and reaction role."""
+    for gene, value in loss(entity).items():
+        key = gene_axis[gene], axis[pid], CHANNELS.index(channel)
+        seeds[key] = max(seeds.get(key, 0.0), value)
+
+
 def build_process_exposures(
-    inputs: Mapping[str, Path],
+    inputs: Mapping[str, Path | BinaryInput],
     partitions: PerturbationSplitOrder,
 ) -> tuple[dict[str, np.ndarray], dict[str, object]]:
     """Fit process sharing on FIT interventions while retaining all query exposures."""
@@ -199,12 +226,6 @@ def build_process_exposures(
     )
     seeds: dict[tuple[int, int, int], float] = {}
 
-    def seed_entity(entity: str, pid: str, channel: str) -> None:
-        """Merge required and alternative physical exposure under its reaction role."""
-        for gene, value in loss(entity).items():
-            key = gene_axis[gene], axis[pid], CHANNELS.index(channel)
-            seeds[key] = max(seeds.get(key, 0.0), value)
-
     producers: dict[str, set[str]] = defaultdict(set)
     consumers: dict[str, list[tuple[str, int, str]]] = defaultdict(list)
     _compile_reaction_roles(
@@ -214,7 +235,7 @@ def build_process_exposures(
         Counter(),
         producers,
         records,
-        seed_entity,
+        partial(_seed_entity, seeds, loss, gene_axis, axis),
     )
     for gene, pid, role in assignments:
         if (
@@ -257,7 +278,7 @@ def build_process_exposures(
         "seed_value": value,
     }
     metadata: dict[str, object] = {
-        "source_sha256": {name: sha256_file(path) for name, path in inputs.items()},
+        "source_sha256": {name: file_sha256(path) for name, path in inputs.items()},
         "fit_only": True,
         "fit_perturbations": list(partitions.fit),
         "processes": len(process_ids),

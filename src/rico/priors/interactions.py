@@ -7,10 +7,10 @@ import gzip
 import io
 import re
 import zipfile
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal, Self
+from typing import BinaryIO, Literal, Self
 from xml.etree import ElementTree
 
 import numpy as np
@@ -18,7 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sklearn.utils.extmath import randomized_svd
 from viper.config import BuildConfig
 
-from rico.hashing import array_bytes_sha256, sha256_bytes, sha256_file
+from rico.files import FileSource, open_binary
+from rico.hashing import array_bytes_sha256, sha256_bytes, sha256_stream
 from rico.identifiers import GeneCatalog
 from rico.serialization import compact_canonical_json_bytes
 
@@ -132,26 +133,24 @@ def row_axis_sha256(catalog: GeneCatalog) -> str:
     )
 
 
-def verify_source(path: Path, identity: SourceIdentity) -> tuple[int, int]:
-    before = path.stat()
-    if (
-        identity.source_id == "intact"
-        and before.st_size == HISTORICAL_INTACT_PREFIX_BYTES
-    ):
-        raise ValueError("IntAct input is the known truncated historical prefix")
-    if before.st_size != identity.bytes or sha256_file(path) != identity.sha256:
-        raise ValueError(
-            f"{identity.source_id} bytes do not match the pinned source identity"
-        )
-    return before.st_size, before.st_mtime_ns
+@contextmanager
+def verified_source(source: FileSource, identity: SourceIdentity) -> Iterator[BinaryIO]:
+    """Parse the same bytes that matched the provider file in the source catalog.
 
-
-def verify_unchanged(
-    path: Path, identity: SourceIdentity, before: tuple[int, int]
-) -> None:
-    after = path.stat()
-    if (after.st_size, after.st_mtime_ns) != before:
-        raise ValueError(f"{identity.source_id} changed while it was parsed")
+    An earlier IntAct download stopped mid-record. Reject that prefix before
+    hashing the entire file, even if the manifest also describes the prefix.
+    """
+    with open_binary(source) as stream:
+        size = stream.seek(0, 2)
+        if identity.source_id == "intact" and size == HISTORICAL_INTACT_PREFIX_BYTES:
+            raise ValueError("IntAct input is the known truncated historical prefix")
+        stream.seek(0)
+        if size != identity.bytes or sha256_stream(stream) != identity.sha256:
+            raise ValueError(
+                f"{identity.source_id} bytes do not match the pinned source identity"
+            )
+        stream.seek(0)
+        yield stream
 
 
 def _lookups(catalog: GeneCatalog) -> tuple[dict[str, int], dict[str, int]]:
@@ -211,15 +210,19 @@ def _append(
 
 
 def _parse_tabular(
-    path: Path,
+    stream_bytes: BinaryIO,
     context: _ParserContext,
 ) -> tuple[list[Edge], int]:
     if context.source_id == "biogrid":
-        return _parse_biogrid(path, context.symbols, context.source_index)
+        return _parse_biogrid(stream_bytes, context.symbols, context.source_index)
     edges: list[Edge] = []
     count = 0
-    opener = gzip.open if context.source_id.startswith("comppi_") else Path.open
-    with opener(path, "rt", encoding="utf-8") as stream:
+    raw = (
+        gzip.GzipFile(fileobj=stream_bytes, mode="rb")
+        if context.source_id.startswith("comppi_")
+        else stream_bytes
+    )
+    with io.TextIOWrapper(raw, encoding="utf-8") as stream:
         reader = csv.reader(stream, delimiter="\t")
         if context.source_id in {"apid", "comppi_interactions"}:
             next(reader, None)
@@ -229,14 +232,14 @@ def _parse_tabular(
 
 
 def _parse_biogrid(
-    path: Path,
+    stream_bytes: BinaryIO,
     symbols: Mapping[str, int],
     source_index: int,
 ) -> tuple[list[Edge], int]:
     """Parse the one physical human-interaction table in a BioGRID archive."""
     edges: list[Edge] = []
     count = 0
-    with zipfile.ZipFile(path) as archive:
+    with zipfile.ZipFile(stream_bytes) as archive:
         members = sorted(
             name
             for name in archive.namelist()
@@ -402,7 +405,7 @@ def _append_complex_portal_edges(
 def build_ppi_union(
     catalog: GeneCatalog,
     accession_by_hgnc: Mapping[str, tuple[str, ...]],
-    paths: Mapping[str, Path],
+    paths: Mapping[str, FileSource],
     config: PpiUnionConfig,
 ) -> UnionResult:
     """Build provider blocks using gene symbols and HGNC-assigned UniProt IDs."""
@@ -442,9 +445,8 @@ def build_ppi_union(
         )
     loc_identity = identities["comppi_localizations"]
     loc_path = paths[loc_identity.input_name]
-    before = verify_source(loc_path, loc_identity)
-    localization, rows_read = _build_localization_matrix(loc_path, symbols, n)
-    verify_unchanged(loc_path, loc_identity, before)
+    with verified_source(loc_path, loc_identity) as stream:
+        localization, rows_read = _build_localization_matrix(stream, symbols, n)
     source_metadata.append({**loc_identity.model_dump(), "rows_read": rows_read})
     matrix = np.concatenate([*matrices, *presences, *degrees, localization], axis=1)
     mask = np.any(matrix != 0, axis=1)
@@ -463,15 +465,14 @@ def build_ppi_union(
 
 
 def _build_interaction_source(
-    path: Path,
+    path: FileSource,
     identity: SourceIdentity,
     context: _ParserContext,
     gene_count: int,
 ) -> _InteractionSourceResult:
     """Verify, parse, and tensorize one interaction provider."""
-    before = verify_source(path, identity)
-    edges, rows_read = _parse_tabular(path, context)
-    verify_unchanged(path, identity, before)
+    with verified_source(path, identity) as stream:
+        edges, rows_read = _parse_tabular(stream, context)
     adjacency = np.zeros((gene_count, gene_count), dtype=np.float32)
     presence = np.zeros(gene_count, dtype=np.float32)
     degree = np.zeros(gene_count, dtype=np.float32)
@@ -493,14 +494,14 @@ def _build_interaction_source(
 
 
 def _build_localization_matrix(
-    path: Path,
+    stream_bytes: BinaryIO,
     symbols: Mapping[str, int],
     gene_count: int,
 ) -> tuple[np.ndarray, int]:
     """Build deterministic ComPPI localization columns."""
     matrix = np.zeros((gene_count, len(COMPARTMENTS)), dtype=np.float32)
     rows_read = 0
-    with gzip.open(path, "rt", encoding="utf-8") as stream:
+    with gzip.open(stream_bytes, "rt", encoding="utf-8") as stream:
         reader = csv.reader(stream, delimiter="\t")
         next(reader, None)
         for rows_read, row in enumerate(reader, 1):
@@ -554,17 +555,37 @@ def compress_ppi_spectral(union: UnionResult, config: CompressionConfig) -> Arra
     return ArrayResult(matrix, union.mask.copy(), union.hgnc_ids, metadata)
 
 
+def complex_members[T](
+    identifier: str,
+    direct_rows: Mapping[str, set[T]],
+    references: Mapping[str, set[str]],
+) -> set[T]:
+    """Collect genes from a CORUM complex and its referenced subcomplexes."""
+    pending = [identifier]
+    seen = set()
+    members: set[T] = set()
+    while pending:
+        current = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        members.update(direct_rows.get(current, ()))
+        pending.extend(references.get(current, ()))
+    return members
+
+
 def build_corum(
     catalog: GeneCatalog,
     accession_by_hgnc: Mapping[str, tuple[str, ...]],
-    source_path: Path,
+    source_path: FileSource,
     ppi_union_metadata: Mapping[str, object],
     config: CorumConfig,
 ) -> ArrayResult:
-    before = verify_source(source_path, config.source)
-    with gzip.open(source_path, "rb") as source:
+    with (
+        verified_source(source_path, config.source) as stream,
+        gzip.open(stream, "rb") as source,
+    ):
         payload = source.read()
-    verify_unchanged(source_path, config.source, before)
     accession_to_rows = {
         accession: row
         for row, gene in enumerate(catalog.genes)
@@ -595,16 +616,8 @@ def build_corum(
             if (target := node.attrib.get(rdf_resource)) is not None
         }
 
-    def resolve(identifier: str, active: frozenset[str] = frozenset()) -> set[int]:
-        if identifier in active:
-            return set()
-        rows = set(direct_rows.get(identifier, ()))
-        for target in references.get(identifier, ()):
-            rows.update(resolve(target, active | {identifier}))
-        return rows
-
     complexes = {
-        identifier: resolve(identifier)
+        identifier: complex_members(identifier, direct_rows, references)
         for identifier, element in elements.items()
         if element.tag.rsplit("}", 1)[-1] == "Complex"
     }

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import torch
 
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.serialization import load_tensor_file
+from rico.files import FileSource, open_binary
 from rico.metrics.pearson import pearson_delta_torch
 
 
@@ -59,9 +59,7 @@ def _fit_response_maps(
     selected_penalty = 100.0
     for penalty in (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0):
         beta = _shift_weights(design, target, penalty)
-        score = pearson_delta_torch(
-            (query["tune"] @ beta).float(), tune_target, device=str(design.device)
-        )
+        score = pearson_delta_torch((query["tune"] @ beta).float(), tune_target)
         candidates.append({"penalty": penalty, "tune_correlation": score})
         if score > best_score:
             best_score, selected_penalty, hopfield_beta = score, penalty, beta
@@ -83,40 +81,69 @@ def _fit_response_maps(
     }
 
 
+def _control_features(
+    family: FileSource, partitions: PerturbationSplitOrder
+) -> dict[str, np.ndarray]:
+    """Check the control predictor inputs before combining the three splits.
+
+    The number of annotation-derived coordinates is
+    independent of the number of output clusters.
+    """
+    result = {}
+    with open_binary(family) as stream, np.load(stream, allow_pickle=False) as archive:
+        for split, names, key in (
+            ("fit", partitions.fit, "family_fit"),
+            ("tune", partitions.tune, "family_tune"),
+            ("hold", partitions.hold, "family_hold_proxy"),
+        ):
+            if archive["perts_" + split].astype(str).tolist() != list(names):
+                raise ValueError("Control Family perturbation order differs")
+            values = archive[
+                key if key in archive else key.replace("family_", "family64_")
+            ]
+            if (
+                values.ndim != 2
+                or len(values) != len(names)
+                or not values.shape[1]
+                or not np.isfinite(values).all()
+            ):
+                raise ValueError(
+                    "Expected one finite control feature vector per perturbation"
+                )
+            result[split] = values
+    if len({v.shape[1] for v in result.values()}) != 1:
+        raise ValueError("Control feature widths differ between partitions")
+    return result
+
+
 @torch.no_grad()
 def build_control_shift_baselines(
     *,
-    components: Path,
-    family: Path,
-    populations: Path,
+    components: FileSource,
+    family: FileSource,
+    populations: FileSource,
     partitions: PerturbationSplitOrder,
     device: str,
 ) -> dict[str, dict[str, object]]:
     """Vary only the correction; preserve common MLP conditioning and OT targets.
 
-    Direct ridge uses the same clean control Family64 as the distribution MLP.
+    Direct ridge uses the same clean control Family as the distribution MLP.
     FIT outcomes fit coefficients; TUNE selects Hopfield's ridge penalty.
     Neither baseline reads HOLD outcomes.
     """
-    base = torch.load(components, map_location=device, weights_only=True)
+    base = load_tensor_file(components, device=device)
     features = {}
-    with np.load(family, allow_pickle=False) as archive:
-        for split, names, key in (
-            ("fit", partitions.fit, "family64_fit"),
-            ("tune", partitions.tune, "family64_tune"),
-            ("hold", partitions.hold, "family64_hold_proxy"),
-        ):
-            if archive["perts_" + split].astype(str).tolist() != list(names):
-                raise ValueError("Direct ridge control Family64 order differs")
-            values = torch.as_tensor(archive[key].copy(), device=device).double()
-            if values.shape != (len(names), 64) or not torch.isfinite(values).all():
-                raise ValueError("Direct ridge requires 64 finite control coordinates")
-            features[split] = torch.cat((values, values.new_ones(len(values), 1)), 1)
+    for split, block in _control_features(family, partitions).items():
+        values = torch.as_tensor(block, device=device).double()
+        features[split] = torch.cat((values, values.new_ones(len(values), 1)), 1)
     if base["perturbations"] != {
         split: list(getattr(partitions, split)) for split in features
     }:
         raise ValueError("Control baseline component order differs")
-    with np.load(populations, allow_pickle=False) as archive:
+    with (
+        open_binary(populations) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         if archive["perturbation_labels"].astype(str).tolist() != list(
             partitions.fit + partitions.tune
         ):
@@ -151,10 +178,16 @@ def build_control_shift_baselines(
 
 
 def _probabilities(
-    distribution: Path, partitions: PerturbationSplitOrder
+    distribution: FileSource, partitions: PerturbationSplitOrder
 ) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray, dict[str, np.ndarray]]:
     """Read split-aligned probabilities, observed FIT controls and fitted MLP weights."""
-    with np.load(distribution, allow_pickle=False) as archive:
+    with (
+        open_binary(distribution) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
+        decoder = archive["cluster_decoder"].copy()
+        if decoder.ndim != 2 or len(decoder) < 2:
+            raise ValueError("Expected at least two control cluster centroids")
         probabilities = {}
         for split, names in (
             ("fit", partitions.fit),
@@ -164,9 +197,12 @@ def _probabilities(
             if archive["perts_" + split].astype(str).tolist() != list(names):
                 raise ValueError("Control probability perturbation order differs")
             value = archive["cluster_probability_" + split]
-            if value.shape != (len(names), 64) or not np.isfinite(value).all():
+            if (
+                value.shape != (len(names), len(decoder))
+                or not np.isfinite(value).all()
+            ):
                 raise ValueError(
-                    "Control probabilities require 64 finite cluster columns"
+                    "Control probabilities must have one finite column per cluster"
                 )
             if (value < 0).any() or not np.allclose(
                 value.sum(1), 1.0, rtol=1e-5, atol=1e-5
@@ -182,8 +218,8 @@ def _probabilities(
             raise ValueError("Control distribution requires fitted MLP weights")
         return (
             probabilities,
-            archive["ctrl19_fit"].copy(),
-            archive["cluster_decoder"].copy(),
+            archive["control_fit" if "control_fit" in archive else "ctrl19_fit"].copy(),
+            decoder,
             weights,
         )
 
@@ -191,15 +227,18 @@ def _probabilities(
 @torch.no_grad()
 def build_control_components(
     *,
-    family: Path,
-    distribution: Path,
-    populations: Path,
+    family: FileSource,
+    distribution: FileSource,
+    populations: FileSource,
     partitions: PerturbationSplitOrder,
     device: str,
 ) -> dict[str, object]:
     """Fit the response shift on FIT means and apply it to all query partitions."""
     probabilities, observed, decoder, weights = _probabilities(distribution, partitions)
-    with np.load(populations, allow_pickle=False) as archive:
+    with (
+        open_binary(populations) as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
         if archive["perturbation_labels"].astype(str).tolist() != list(
             partitions.fit + partitions.tune
         ):
@@ -229,7 +268,7 @@ def build_control_components(
     ):
         raise ValueError("Observed controls and response shift targets must be finite")
     if (
-        decoder.shape != (64, observed_tensor.shape[1])
+        decoder.shape != (probabilities["fit"].shape[1], observed_tensor.shape[1])
         or not np.isfinite(decoder).all()
     ):
         raise ValueError("Control cluster decoder dimensions differ")
@@ -240,27 +279,8 @@ def build_control_components(
         split: torch.as_tensor((values - mean) / scale, device=device)
         for split, values in probabilities.items()
     }
-    with np.load(family, allow_pickle=False) as archive:
-        for split, names in (
-            ("fit", partitions.fit),
-            ("tune", partitions.tune),
-            ("hold", partitions.hold),
-        ):
-            if archive["perts_" + split].astype(str).tolist() != list(names):
-                raise ValueError("Control Family64 perturbation order differs")
-        full_family = np.concatenate(
-            [
-                archive[name]
-                for name in ("family64_fit", "family64_tune", "family64_hold_proxy")
-            ]
-        )
-    if full_family.shape != (
-        len(partitions.fit + partitions.tune + partitions.hold),
-        64,
-    ):
-        raise ValueError("Control Family64 dimensions differ")
-    if not np.isfinite(full_family).all():
-        raise ValueError("Control coordinates must be finite")
+    blocks = _control_features(family, partitions)
+    full_family = np.concatenate([blocks[s] for s in ("fit", "tune", "hold")])
     return {
         "control": control,
         **shifts,

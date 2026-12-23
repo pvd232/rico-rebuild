@@ -6,6 +6,8 @@ import math
 from collections.abc import Sequence
 from typing import Protocol
 
+from .settings import PredictorUpdates, TuneThresholds
+
 
 class StoppingPolicy(Protocol):
     @property
@@ -18,27 +20,43 @@ class StoppingPolicy(Protocol):
     def reference_curve(self) -> tuple[float, ...]: ...
 
 
-def learning_rate_multiplier(epoch: int, maximum: int) -> float:
-    if maximum <= 8 or epoch <= 8:
+def learning_rate_multiplier(
+    epoch: int, maximum: int, settings: PredictorUpdates = PredictorUpdates()
+) -> float:
+    start = settings.constant_passes
+    if maximum <= start or epoch <= start:
         return 1.0
-    position = min(1.0, (epoch - 8) / (maximum - 8))
-    return 0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * position))
+    position = min(1.0, (epoch - start) / (maximum - start))
+    floor = settings.final_rate_fraction
+    return floor + (1.0 - floor) * 0.5 * (1 + math.cos(math.pi * position))
 
 
-def stop_reason(curve: Sequence[float], recipe: StoppingPolicy) -> str | None:
+def stop_reason(
+    curve: Sequence[float],
+    recipe: StoppingPolicy,
+    thresholds: TuneThresholds = TuneThresholds(),
+) -> str | None:
     n = len(curve)
     if n < recipe.minimum_passes:
         return None
-    # Both arms must have measurements at the same four training budgets.
+    window = thresholds.reference_window
     ref = recipe.reference_curve
-    if len(ref) >= n and n >= 4:
+    if len(ref) >= n and n >= window:
         behind = all(
-            curve[j] < ref[j] - recipe.negative_margin for j in range(n - 4, n)
+            curve[j] < ref[j] - recipe.negative_margin for j in range(n - window, n)
         )
-        stalled = max(curve[-4:]) <= max(curve[:-4], default=-math.inf) + 0.0002
+        stalled = (
+            max(curve[-window:])
+            <= max(curve[:-window], default=-math.inf)
+            + thresholds.reference_improvement
+        )
         if behind and stalled:
-            return "negative_branch: four matched passes below reference by margin, stalled"
+            return "negative_branch: matched passes below reference by margin, stalled"
     patience = recipe.plateau_patience
-    if n > patience and max(curve[-patience:]) <= max(curve[:-patience]) + 0.0001:
+    if (
+        n > patience
+        and max(curve[-patience:])
+        <= max(curve[:-patience]) + thresholds.plateau_improvement
+    ):
         return "tune_plateau"
     return None

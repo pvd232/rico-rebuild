@@ -8,26 +8,63 @@ Prediction-policy selection belongs to TUNE evaluation, outside this objective.
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING, Self
 
 import torch
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from torch import Tensor
 from torch.nn import functional as F
 
+if TYPE_CHECKING:
+    from rico.stages.hopfield.config import Objective
+
 
 class LossWeights(BaseModel):
-    """Positive finite coefficients for the two terms used in training."""
+    """Effective FIT coefficients recorded in each selected checkpoint."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
     donor_kl: float = Field(
         default=1.0,
-        gt=0,
-        description="Weight of donor-distribution KL against the fixed response teacher.",
+        ge=0,
+        description="Weight of donor KL against the FIT teacher. Zero disables this term.",
     )
     matched_gene_mse: float = Field(
-        gt=0,
-        description="Weight of matched-response MSE, calibrated from FIT gradient norms.",
+        ge=0,
+        description="Weight of matched-response MSE. Zero disables this term.",
     )
+
+    @model_validator(mode="after")
+    def require_active_term(self) -> Self:
+        """A zero objective supplies no learning signal."""
+        if self.donor_kl == self.matched_gene_mse == 0:
+            raise ValueError("At least one loss term must be active")
+        return self
+
+    @classmethod
+    def from_norms(
+        cls,
+        norms: dict[str, float],
+        ratio: float,
+        objective: Objective = "calibrated",
+    ) -> Self:
+        """Set the MSE gradient norm relative to KL at the reference initialization.
+
+        Equal-gradient runs target a ratio of one regardless of the calibrated
+        arm's ratio. The two single-term runs use unit weight.
+        """
+        if objective == "kl_only":
+            return cls(donor_kl=1.0, matched_gene_mse=0.0)
+        if objective == "mse_only":
+            return cls(donor_kl=0.0, matched_gene_mse=1.0)
+        if objective not in ("equal_gradient", "calibrated"):
+            raise ValueError(f"Unknown Hopfield objective: {objective}")
+        target = 1.0 if objective == "equal_gradient" else ratio
+        kl, mse = norms["donor_kl"], norms["matched_gene_mse"]
+        if any(not 0 < v < math.inf for v in (kl, mse, target)):
+            raise ValueError(
+                "Expected finite positive FIT gradient norms and target ratio"
+            )
+        return cls(donor_kl=1.0, matched_gene_mse=target * kl / mse)
 
 
 def loss_terms(

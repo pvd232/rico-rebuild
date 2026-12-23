@@ -1,6 +1,7 @@
 """Observe pairwise-complete Pearson behavior with independently missing gene values."""
 
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -9,6 +10,7 @@ from viper.stages import StageContext
 
 from rico.priors.depmap import pairwise_complete_pearson
 from rico.stages.priors import depmap
+from tests.stage_inputs import LocalInput
 
 
 def test_pairwise_complete_pearson_matches_shared_observations():
@@ -39,21 +41,14 @@ def test_stage_routes_separately_declared_output_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Viper's independently allocated output directories reach the builder intact."""
-    calls = []
-
-    def record_outputs(
-        source: Path, catalog: Path, relation: Path, metadata: Path
-    ) -> None:
-        """Observe the stage boundary without fitting another measurement."""
-        calls.append((source, catalog, relation, metadata))
-
-    monkeypatch.setattr(depmap, "build_depmap_relation", record_outputs)
+    builder = Mock()
+    monkeypatch.setattr(depmap, "build_depmap_relation", builder)
     context = StageContext(
-        run_id="test-run",
-        attempt_id=1,
-        stage_id="depmap",
         config=BuildConfig(),
-        inputs={"source": tmp_path / "source.csv", "catalog": tmp_path / "genes.json"},
+        inputs={
+            "source": LocalInput(tmp_path / "source.csv"),
+            "catalog": LocalInput(tmp_path / "genes.json"),
+        },
         outputs={
             "relation": tmp_path / "relation" / "depmap_relation.npz",
             "metadata": tmp_path / "metadata" / "depmap_metadata.json",
@@ -62,11 +57,9 @@ def test_stage_routes_separately_declared_output_paths(
         numpy_generators={},
     )
     depmap.depmap_relation(context)
-    assert calls == [
-        (
-            context.inputs["source"],
-            context.inputs["catalog"],
-            context.outputs["relation"],
-            context.outputs["metadata"],
-        )
-    ]
+    builder.assert_called_once_with(
+        context.input_file("source"),
+        context.input_file("catalog"),
+        context.outputs["relation"],
+        context.outputs["metadata"],
+    )

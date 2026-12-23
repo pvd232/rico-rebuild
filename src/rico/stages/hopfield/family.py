@@ -1,17 +1,20 @@
-"""Apply a declared split to canonical Family64 coordinates."""
+"""Apply a declared split to canonical Family coordinates."""
 
 from __future__ import annotations
 
 import json
 
-import torch
 from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.serialization import (
+    file_sha256,
+    load_tensor_file,
+    save_tensor_file,
+)
 from rico.identifiers import load_gene_catalog
-from rico.priors.family64_alignment import align_family64
+from rico.priors.family_alignment import FamilyCoordinates, align_family
 
 
 class FamilySelectionConfig(BuildConfig):
@@ -19,15 +22,19 @@ class FamilySelectionConfig(BuildConfig):
 
 
 @build(config=FamilySelectionConfig)
-def select_family64(context: StageContext[FamilySelectionConfig]) -> None:
-    family = torch.load(context.inputs["family"], map_location="cpu", weights_only=True)
-    split = json.loads(context.inputs["split"].read_text())
-    if file_sha256(context.inputs["catalog"]) != family["catalog_file_sha256"]:
-        raise ValueError("Family64 catalog changed")
-    values, identities = align_family64(
-        family,
+def select_family(context: StageContext[FamilySelectionConfig]) -> None:
+    family = load_tensor_file(context.input_file("family"), device="cpu")
+    split = json.loads(context.input_file("split").read_text())
+    if file_sha256(context.input_file("catalog")) != family["catalog_file_sha256"]:
+        raise ValueError("Family catalog changed")
+    values, identities = align_family(
+        FamilyCoordinates(
+            family=family["family"],
+            hgnc_ids=family["hgnc_ids"],
+            fit_hgnc_ids=family["fit_hgnc_ids"],
+        ),
         split["partitions"],
-        load_gene_catalog(context.inputs["catalog"]),
+        load_gene_catalog(context.input_file("catalog")),
         supervised_partition=split["supervised_partition"],
         scale=context.config.scale,
     )
