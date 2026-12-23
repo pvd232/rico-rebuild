@@ -70,7 +70,6 @@ def main() -> None:
             for name in ("resident_gate", "check_gate")
         ),
         outputs={"result": output(relative_path="result.json", data_role=DataRole.BENCHMARK)},
-        file_access="declared",
     )
     run = execution.run(plan(stage=job, framework="numpy", seed=123466))
     verified = api.verify_run(run=run.path)
