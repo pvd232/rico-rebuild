@@ -231,8 +231,9 @@ before = "        outputs[split]=torch.cat(parts).cpu().numpy()"
 if psrc.count(before) == 1:
     prediction.write_text(psrc.replace(before, '        outputs[split+"_raw"]=out\\n' + before))
 PY
+    stage_root="$PWD"
     cd "$J"
-    export PYTHONPATH="$J:$PWD/../:$PWD/../src:$PWD"
+    export PYTHONPATH="$J:$P:$P/src:$stage_root"
     export V2_ARM=G BAMI_FACTOR=b BAG="${{label}}" arm=b seed={SEED} key="b_{SEED}"
     export V2_OUT="$J/b_{SEED}"
     python -P -m variant "$J/work" "$V2_OUT" {SEED} mask256
