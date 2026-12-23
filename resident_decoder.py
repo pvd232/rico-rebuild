@@ -22,7 +22,7 @@ class CalibratedDecoder(Protocol):
 @triton.jit
 def _jacobi(
     gram_ptr: tl.tensor, vectors_ptr: tl.tensor, values_ptr: tl.tensor, residual_ptr: tl.tensor,
-    N: tl.constexpr, SWEEPS: tl.constexpr,
+    done_ptr: tl.tensor, N: tl.constexpr, SWEEPS: tl.constexpr, CHECK_DONE: tl.constexpr,
 ) -> None:
     """Apply disjoint Jacobi rotations in a round-robin schedule."""
     i = tl.arange(0, N)
@@ -31,8 +31,13 @@ def _jacobi(
     offsets = row * N + col
     diagonal = row == col
     gram = tl.load(gram_ptr + offsets)
+    sweeps = SWEEPS
+    if CHECK_DONE:
+        done = tl.load(done_ptr)
+        sweeps = tl.where(done, 0, SWEEPS)
+        gram = tl.where(done, 0.0, gram)
     vectors = diagonal.to(tl.float64)
-    for _ in tl.range(SWEEPS):
+    for _ in tl.range(sweeps):
         for round_id in tl.range(N - 1):
             other = tl.where(
                 i == N - 1, round_id,
@@ -62,7 +67,7 @@ def _jacobi(
     tl.store(residual_ptr, residual)
 
 
-def _spectrum(weight: Tensor) -> tuple[Tensor, Tensor]:
+def _spectrum(weight: Tensor, done: Tensor | None) -> tuple[Tensor, Tensor]:
     size = weight.shape[0]
     if weight.device.type != "cuda" or weight.dtype != torch.float64 or size not in (1, 64):
         raise ValueError("Expected a CUDA float64 decoder matrix with one or 64 rows")
@@ -72,15 +77,20 @@ def _spectrum(weight: Tensor) -> tuple[Tensor, Tensor]:
     vectors = torch.empty_like(gram)
     values = gram.new_empty(size)
     residual = gram.new_empty(())
-    _jacobi[(1,)](gram, vectors, values, residual, size, 12, num_warps=8)
+    _jacobi[(1,)](
+        gram, vectors, values, residual, residual if done is None else done,
+        size, 12, done is not None, num_warps=8,
+    )
     bound = values.abs().amax().clamp_min(1) * 1e-10
     torch.ops.aten._assert_async.msg(residual <= bound, "Decoder eigensolver failed to converge")
     return vectors, values.clamp_min(0).sqrt()
 
 
-def spectral_clip(weight: Tensor, maximum: float = 1.5) -> tuple[Tensor, Tensor]:
+def spectral_clip(
+    weight: Tensor, maximum: float = 1.5, *, done: Tensor | None = None,
+) -> tuple[Tensor, Tensor]:
     """Return the Frobenius projection and original spectral norm on CUDA."""
-    vectors, values = _spectrum(weight)
+    vectors, values = _spectrum(weight, done)
     attenuation = (values - maximum).clamp_min(0) / values.clamp_min(1e-30)
     excess = (vectors * attenuation[None]) @ (vectors.T @ weight)
     return weight - excess, values.amax()
@@ -105,7 +115,7 @@ def constrain_decoder(
         discrepancy = target - odd @ factors
         corrected = factors + odd[:, None] * discrepancy[None] / squared
         candidate = torch.cat((corrected, weight[:, response_rank:]), dim=1)
-        clipped, norm = spectral_clip(candidate)
+        clipped, norm = spectral_clip(candidate, done=converged)
         within_bound = norm <= 1.500002
         weight = torch.where(converged, weight, torch.where(within_bound, candidate, clipped))
         converged = converged | within_bound
