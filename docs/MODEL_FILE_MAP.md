@@ -1,0 +1,65 @@
+# RICO release model file map
+
+This map follows the two current K562 model pointers: **G MIL, epoch 12** and
+**asymmetric Hopfield**. A fresh training replay starts from new weights
+with the release's prepared inputs. The preparation files below explain
+where those inputs come from.
+
+## Shared response construction
+
+| Step | File | What it produces |
+|---|---|---|
+| Match controls | [`response_populations.py`](../src/rico/domain/response_populations.py), `_match_controls` | Unbalanced Sinkhorn weights from distances between whitened control-program coefficients. Each treated row is normalized across controls. |
+| Subtract matched expression | [`response_populations.py`](../src/rico/domain/response_populations.py), `build_response_populations` | Each FIT treated cell's expression minus its own weighted control expression profile. Averaging the weights within a perturbation gives the control reference for the perturbation mean. |
+| Assemble model inputs | [Model input inventory](MODEL_INPUT_INVENTORY.md) and [VIPER pipeline map](VIPER_MODEL_PIPELINES.md) | The shared response and gene axes, model-specific FIT and TUNE inputs, and separate HOLD scoring truth. |
+
+## G MIL · `d2-r1000`, epoch 12
+
+The cell-bag teacher learns from FIT cell residuals. The student learns a
+gene-identity query for retrieving FIT responses; the release also weights
+the donor residual by reliability.
+
+| Step | Code or record | Files read or written |
+|---|---|---|
+| Lock recipe and seed | [Epoch-12 selection](../experiments/mil_g_20261223/epoch12-selection.json) | The pilot TUNE sweep fixes epoch 12. The release uses seed `123467` by default. |
+| Stage the training workspace | [`phase1.py`](../experiments/gnn_neighborhood_verified/rtx/phase1.py) and [`phase1_prepare.sh`](../experiments/gnn_neighborhood_verified/phase1_prepare.sh) | The staged archive restores the pinned environment, prepared response inputs, priors and correction artifacts, then writes `inputs.checked`. |
+| Fit teacher and student | [`peak_replay.sh`](../experiments/gnn_neighborhood_verified/peak_replay.sh), [`train_g.py`](../experiments/gnn_neighborhood_verified/rtx/train_g.py) and [`render.py`](../experiments/gnn_neighborhood_verified/rtx/render.py) | The replay command is `bash peak_replay.sh d2-r1000 replicate 123467` inside the staged workspace. An empty seed cache gives a fresh teacher. The run writes `model-12.pt`, `epoch12.npz`, `training.json`, `epochs.jsonl`, `steps.jsonl` and `spec.json`. |
+| Score the fixed checkpoint | [`replicate_g.py`](../experiments/gnn_neighborhood_verified/replicate_g.py) and [`held_scores.py`](../experiments/gnn_neighborhood_verified/held_scores.py) | The replay writes `predictions.npz` and `receipt.sha`. Scoring compares the fixed TUNE and HOLD predictions with the corresponding truth, with Pearson correlations averaged across perturbations. |
+| Serve the model | [Model pointer](../models/direct_mil.json), [input catalogue](../configs/inputs/mil_g.json), [`registered_mil.py`](../src/rico/commands/registered_mil.py) and [`g_checkpoint.py`](../src/rico/domain/mil/g_checkpoint.py) | `model_pipeline predict` loads the selected `model.pt`, `manifest.json`, `response_data.pt`, `priors.npz` and `noise.npz`. [Release smoke checks](G_RELEASE.md) also load reference `predictions.npz`. |
+
+The production replay uses the G experiment driver.
+`model_pipeline run --train` trains the historical paper recipe.
+
+In the staged training workspace, `corrected/work/` supplies `priors.npz`
+and `M/tune_truth.npz`. Its `sensitivity/independent/` directory holds the
+prepared response tensors (`response_data.pt`), sampled cell residuals
+(`cell_pool.pt`), auxiliary model inputs (`dependency.pt`) and `manifest.json`.
+The replay also reads `routing.npz` and `noise.npz` from its staged `arm/`.
+
+## Asymmetric Hopfield · seed `123457`
+
+The encoder learns to retrieve perturbation-level FIT responses. The fresh
+encoder fit uses prepared donor keys and a fixed teacher similarity target.
+
+| Step | Code or record | Files read or written |
+|---|---|---|
+| Prepare input roles | [Frozen download bundle](../configs/inputs/hopfield_frozen_bundle.json) and [resolved input references](../experiments/hopfield_certification_20261007_inputs/runs/frozen/01M4BH34VA83GDRGGCXCM98N7J/model_inputs.json) | The bundle pins eight files by byte count and digest. The six training files and two scoring files enter different stages. |
+| Fit and select encoder | [`publish_hopfield_benchmark.py`](../src/rico/commands/publish_hopfield_benchmark.py), [`asymmetric_hopfield.py` plan](../src/rico/plans/asymmetric_hopfield.py), [`training.py` stage](../src/rico/stages/hopfield/training.py) and [`fit_encoder`](../src/rico/domain/hopfield/asymmetric/training.py) | Reads `fit_data.pt` (FIT responses), `queries.pt` (query features), `validation.pt` (TUNE truth), `keys.pt` (FIT donor keys), `teacher.pt` (FIT similarity target) and `calibration.json` (loss weights and input digests). Writes `model.pt`, `resume.pt`, `tune_predictions.npz` and `selection.json`. |
+| Score the fixed checkpoint | [`inference.py`](../src/rico/stages/hopfield/inference.py) and [`retrieval.py`](../src/rico/domain/hopfield/asymmetric/retrieval.py) | The encoder prepares donor `memory.pt` and encoded `queries.pt`. Evaluation reads `benchmark_split.npz` and `benchmark_truth.npz`, then writes `predictions.npz`. |
+| Find the release | [Model pointer](../models/asymmetric_hopfield.json) and [certification](HOPFIELD_CERTIFICATION.md) | The pointer identifies the checkpoint, TUNE-selected retrieval policy and confirmed benchmark for each seed. |
+
+The [December 20 prepared-input replay](../experiments/paper_replay_20261220/README.md#repeating-the-comparison)
+gives the pinned environment and exact `--prepared --candidate-only`
+command. Use a new experiment ID and seed `123457` for a single fresh fit.
+
+## Training verification
+
+| Model | Seed | TUNE Pearson delta | HOLD Pearson delta | Evidence |
+|---|---:|---:|---:|---|
+| G MIL | 123467 | 0.6726125513 | 0.6347575581 | [Fresh Blackwell replay and file-open trace](../experiments/mil_g_20261223/model-file-map-replay.json). The teacher and predictor started fresh, and the epoch-12 checkpoint and prediction archive matched the release byte for byte. |
+| Asymmetric Hopfield | 123457 | 0.6510025397 | 0.6029312756 | [December 20 L4 replay `01MAAZ7KS6K0HFP23V48QAG6J7`](../experiments/paper_replay_20261220/results.json) reproduced the selected checkpoint and both prediction digests. |
+
+The new Hopfield replay is blocked: the pinned input bundle and restore archive
+return HTTP 403 because the storage owner's billing account is disabled.
+The retained checkpoint and both prediction files match the December 20 replay
+digests; CPU rescoring reproduces the scores above.

@@ -31,6 +31,7 @@ HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·
 [Input inventory](docs/MODEL_INPUT_INVENTORY.md) ·
+[Release model file map](docs/MODEL_FILE_MAP.md) ·
 [MIL model](models/direct_mil.json) ·
 [Hopfield model](models/asymmetric_hopfield.json) ·
 [Current benchmarks](benchmarks/current.json) ·
