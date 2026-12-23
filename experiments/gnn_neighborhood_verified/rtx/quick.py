@@ -2,6 +2,8 @@
 
 import json
 import os
+from pathlib import Path
+from typing import Any
 
 from .bench import CODE, COMMIT, DEFAULT, ROOT, RUN, read, require, rows, run, save, sha
 
@@ -52,6 +54,17 @@ def main() -> None:
     run("combined", 5, 1, DEFAULT, 123465, "combined")
     trial = RUN / "combined"
     test = trial / "b_123465"
+    result = dict(
+        reference=PRIOR,
+        commit=COMMIT,
+        combined=read(trial / "pass.json"),
+        **compare_prefix(base, test),
+    )
+    save(RUN / "prefix.json", result)
+    print("VERIFIED", json.dumps(result, sort_keys=True))
+
+
+def compare_prefix(base: Path, test: Path) -> dict[str, Any]:
     a = rows(base / "steps.jsonl")[:14]
     b = rows(test / "steps.jsonl")
     require(len(a) == len(b) == 14, "prefix")
@@ -87,19 +100,14 @@ def main() -> None:
         == read(test / "training.json")["teacher_history"],
         "teacher",
     )
-    result = dict(
-        reference=PRIOR,
-        commit=COMMIT,
+    return dict(
         matched_step_fields=keys,
         reference_student_s=sum(x["seconds"] for x in a),
         reference_epoch_s=read(base / "training.json")["history"][0]["pass_seconds"],
         matched_probes=[1],
         epoch1_sha256=sha(base / "epoch1.npz"),
-        combined=read(trial / "pass.json"),
         passed=True,
     )
-    save(RUN / "prefix.json", result)
-    print("VERIFIED", json.dumps(result, sort_keys=True))
 
 
 if __name__ == "__main__":

@@ -48,7 +48,7 @@ def require(ok: bool, reason: object) -> None:
         raise ValueError(reason)
 
 
-def verify(job: Path, trial: dict[str, Any]) -> dict[str, Any]:
+def verify(job: Path, trial: dict[str, Any], *, screen: bool = False) -> dict[str, Any]:
     seed = trial["seed"]
     stop = trial["stop"]
     level = trial["level"]
@@ -171,7 +171,15 @@ def verify(job: Path, trial: dict[str, Any]) -> dict[str, Any]:
         streams=digest([r["stream_sha256"] for r in tr["history"]]),
     )
     cache = (d / "cache-hit.json").exists()
-    require(cache == (level == 5), "cache policy")
+    if screen and level == 5 and not cache:
+        built = read(d / "cache-build.json")
+        teacher = RUN / ("cache-" + job.name) / (built["key"] + ".pt")
+        require(
+            sha(teacher) == built["digest"] == teacher.with_suffix(".sha").read_text(),
+            "cold teacher",
+        )
+    else:
+        require(cache == (level == 5), "cache policy")
     return dict(
         parity=parity,
         final=epochs[-1]["adjusted"],
@@ -189,14 +197,22 @@ def verify(job: Path, trial: dict[str, Any]) -> dict[str, Any]:
 
 
 def run(
-    label: str, level: int, stop: int, c: dict[str, float], seed: int, ref: str
+    label: str,
+    level: int,
+    stop: int,
+    c: dict[str, float],
+    seed: int,
+    ref: str,
+    *,
+    screen: bool = False,
 ) -> None:
     trial = dict(commit=COMMIT, recipe=resolve(c), level=level, stop=stop, seed=seed)
     job = RUN / label
     if (job / "pass.json").exists():
         require(read(job / "trial.json") == trial, "stale run")
         require(
-            verify(job, trial) == read(job / "pass.json")["result"], "stored result"
+            verify(job, trial, screen=screen) == read(job / "pass.json")["result"],
+            "stored result",
         )
         return
     job.mkdir(parents=True)
@@ -233,7 +249,7 @@ def run(
             m.wait()
     stats = list(csv.reader((job / "gpu.csv").read_text().splitlines()))
     save(job / "timing.json", dict(wall_s=wall))
-    result = verify(job, trial)
+    result = verify(job, trial, screen=screen)
     save(job / "observed.json", result)
     if label != ref:
         base = read(RUN / ref / "pass.json")["result"]
