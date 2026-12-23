@@ -20,6 +20,20 @@ I read the raw H5AD observation metadata for all five screens. Each observed gro
 
 Reproduce per file from obs/gene decoded with obs/__categories/gene equal to non-targeting, integer obs/gem_group and log1p(obs/UMI_count) in source order. Divide the sum of squared leave-one-out errors using the same-GEM mean by that using the screen mean, then subtract the ratio from one. Shuffle GEM assignments among controls 199 times with NumPy default_rng(1223) reset per file. Report the 0.95 quantile of the same statistic. Two metadata reads agreed on totals, group counts and control ranges. These numbers measure raw depth predictability. Normalization may remove this association. The remaining effect on expression and predictive accuracy is open.
 
+## K562 Essential after expression normalization
+
+The full raw file matched the [pinned SHA-256](../../src/rico/plans/atlas_foundation.py). All 310,385 cell barcodes were unique. On the CPU, I used all 10,691 raw non-targeting controls and 8,563 genes. I divided each float32 count row by its library total, multiplied by 10,000 and applied log1p. I then predicted each control vector from the remaining controls. For each group of size n the leave-one-out residual equals n/(n−1) times the deviation from its full group mean. I summed squared errors across genes and averaged across cells in float64.
+
+| Reference | Mean squared Euclidean error per cell | Reduction vs pooled |
+|---|---:|---:|
+| All other controls | 1009.4081 | — |
+| Other controls from the same GEM | 1005.2760 | +0.4094% |
+| Other controls from a shuffled GEM | 1013.8694 | −0.4420% |
+
+The shuffled check used one size-preserving permutation in source order with NumPy default_rng(1223). The control-count-weighted average of the 48 group means reproduced the pooled mean. The worker has the raw barcode/GEM/control mapping and raw-cohort normalized means under `~/gem`. Recompute means after applying the final control mask.
+
+GEM carries a small amount of predictive information about normalized expression. Raw depth and expression use different endpoints. Neither percentage estimates how much of the perturbation-level Pearson gain comes from matching. Shared reference noise can favor the matched arm, so repeat scoring with disjoint, lane-stratified halves of the control pool, swap halves and average the paired contrasts.
+
 ## Five training references
 
 Use exactly the same treated rows, eligible controls, features, splits and transformations in each paired run. For treated cell i subtract one of the following anchors. Average the resulting cell differences within perturbation, giving each treated cell equal weight. Preserve the individual differences for MIL. Let μ_b be the mean of eligible controls in GEM b.
