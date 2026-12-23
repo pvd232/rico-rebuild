@@ -36,7 +36,7 @@ def geometry(context: StageContext[DiagnosticConfig]) -> None:
         s = data[name + "_eigen"]
         assert s.shape == (1703,) and (s >= 0).all()
         p = s / s.sum()
-        info = dict(
+        info: dict[str, object] = dict(
             graph=str(data[name + "_sha"]),
             rank=int(sum(s > 1e-7)),
             energy32=float(p[:32].sum()),
