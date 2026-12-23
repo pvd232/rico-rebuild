@@ -154,7 +154,9 @@ def paired(predictions: dict[str, bytes], raw: bytes, split: str) -> dict[str, A
         },
         null_minus_competitive=compare(
             (scores["null"] - scores["competitive"])[None, :], draws
-        ),
+        )
+        if {"null", "competitive"} <= scores.keys()
+        else None,
         names=ids,
         rows={k: v.tolist() for k, v in scores.items()},
     )

@@ -95,7 +95,9 @@ cat {prefix}.pid"""
                 pid=int(proc.stdout),
                 parent=dict(json.loads(parent), seed=seed),
                 router=hashlib.sha256(router).hexdigest(),
-                primary="dropout minus p7" if slot in SEEDS else "null minus competitive",
+                primary="dropout minus p7"
+                if slot in SEEDS
+                else "null minus competitive",
                 metric="paired adjusted Pearson, epoch 16",
                 status="submitted",
             )
@@ -125,7 +127,9 @@ def main(slot: int) -> None:
         reuse="never",
     )
     run = execution.run(
-        plan(stage=job, seed=SEEDS.get(slot, 123465), output="receipt", framework="numpy")
+        plan(
+            stage=job, seed=SEEDS.get(slot, 123465), output="receipt", framework="numpy"
+        )
     )
     record = json.loads(run.outputs["receipt"].read_bytes())
     record["run"] = str(api.verify_run(run=run.path).run_id)
