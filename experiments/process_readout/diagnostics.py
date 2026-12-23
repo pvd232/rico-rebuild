@@ -1,8 +1,10 @@
+import hashlib
 import io
-import json, hashlib, sys
+import json
 from pathlib import Path
+
 import numpy as np
-from viper import api, execution, artifact
+from viper import api, artifact, execution
 from viper.authoring import experiment, input, plan, replicate, stage, variant
 from viper.config import DiagnosticConfig
 from viper.outputs import output
@@ -41,7 +43,7 @@ def paired(context: StageContext[DiagnosticConfig]) -> None:
         context.outputs["receipt"].write_text(json.dumps(info, allow_nan=False))
 
 
-def run(k):
+def run(k: str) -> None:
     p = Path("inputs/process_readout") / (k + ".npz")
     with np.load(p) as z:
         seed = json.loads(str(z["metadata"]))["seed"]

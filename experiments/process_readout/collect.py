@@ -1,19 +1,25 @@
-from pathlib import Path
-import hashlib, json, sys, tarfile
-import numpy as np
-from experiments.process_readout.diagnostics import run
+import hashlib
+import json
 import os
+import sys
+import tarfile
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from experiments.process_readout.diagnostics import run
 
 p = Path(os.environ["A"])
 a = p.parent
 
 
-def sha(f):
+def sha(f: Path) -> str:
     with open(f, "rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def fit(k):
+def fit(k: str) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
     if k in ["F4", "M4", "Full", "RNA"]:
         q = {"F4": "functional", "M4": "machinery", "Full": "full", "RNA": "rna"}[k]
         if q in ["functional", "full"]:
@@ -28,6 +34,8 @@ def fit(k):
             p / ("arms" if k in ["P1", "P2"] else "fields") if k.startswith("P") else p
         )
         folder = root / "scores" / k
+    if (Path("..") / "recovered" / k).exists():
+        folder = Path("..") / "recovered" / k
     spec = json.loads((folder / "trial.json").read_text())
     b = folder / ("b_" + str(spec["seed"]))
     for row in (b / "receipt.sha").read_text().splitlines():
@@ -45,7 +53,7 @@ def fit(k):
     return b, spec, logs
 
 
-def collect(k):
+def collect(k: str) -> None:
     b, spec, logs = fit(k)
     seed = spec["seed"]
     if seed == 123464:
