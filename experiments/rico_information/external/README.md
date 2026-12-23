@@ -21,3 +21,27 @@ The rebuilt FIT extract contains 239,844 treated cells and 10,462 eligible contr
 | Axes | d8e359e7b43660f9938e376b5bb57af15988e420dae7745a6055424e355680b4 |
 
 The first depth series uses pooled controls and nested caps. At one cell the within-bag variance is undefined, so the off-basis readout has uniform reliability. Treat this series as conditional on the archived architecture, fixed covariates and loss scaling. A fully refitted OT acquisition curve requires separate matching and preprocessing. A GEM difference alone cannot attribute an improvement to transport.
+
+## GPU snapshot 01
+
+[Scores](gpu01.csv) · [External declaration](gpu01.yaml) · [Source, input hashes and receipts](gpu01.zip) · [Verified export](gpu01.tgz) · [Run and manifest digest](gpu01.txt)
+
+The first full MIL pair at seed 123464 gave the following adjusted scores. With mean donor keys, original training minus repeated-mean training was +0.000205 on TUNE and −0.000783 on HOLD. The single pair does not establish equivalence or a direction of effect.
+
+| Training | Donor keys | TUNE | HOLD |
+|---|---|---:|---:|
+| Original | Original | .671177 | .632128 |
+| Original | Mean | .671426 | .631910 |
+| Mean | Original | .670398 | .632391 |
+| Mean | Mean | .671221 | .632693 |
+
+The Hopfield breadth sweep refits a ridge Family64 prior, 128-dimensional FIT response basis, keys, entropy-calibrated teacher and encoder on each retained set of matched responses. The responses and control population are held fixed at the preprocessing boundary. The prior uses the archived annotation matrix. Treat this as a perturbation-budget curve conditional on those inputs. The prior swap study remains separate. At 1,703 genes each draw is identical, so the three optimizer fits are counted once.
+
+| FIT genes | Fits | Mean TUNE | Mean HOLD |
+|---:|---:|---:|---:|
+| 426 | 9 | .565993 | .552429 |
+| 852 | 9 | .616648 | .581487 |
+| 1,277 | 9 | .643866 | .601184 |
+| 1,703 | 3 | .654977 | .609723 |
+
+The ZIP contains the score script and prediction hashes. Large archives are in the private worker recovery prefix recorded in objects.json. The OT and depth drivers in this snapshot document work in progress. Only rows in the CSV are scored results. Lost placements and partial downloads were retried. GPU 01 records external work at a snapshot in time.
