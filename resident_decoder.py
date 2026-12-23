@@ -45,7 +45,7 @@ def _jacobi(
             delta = tl.gather(d, other, 0) - d
             sign = tl.where((delta > 0) | ((delta == 0) & (i < other)), 1.0, -1.0)
             denom = tl.abs(delta) + tl.sqrt(delta * delta + 4.0 * b * b)
-            tangent = 2.0 * b * sign / tl.maximum(denom, 1e-100)
+            tangent = 2.0 * b * sign / tl.where(denom == 0, 1.0, denom)
             cosine = tl.rsqrt(1.0 + tangent * tangent)
             sine = cosine * tangent
             gram = gram * cosine[None, :] - tl.gather(gram, columns, 1) * sine[None, :]
