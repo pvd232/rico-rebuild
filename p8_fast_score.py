@@ -19,7 +19,7 @@ from viper.stages import StageContext, build
 from p8_score import BUCKET, GC, REFS, check_packet, paired, unpack
 
 ROOT = Path("../p8")
-ACTIVE = Path("../fast-active")
+ACTIVE = ROOT / "fast-active"
 ARMS = ("p7", "cross", "dropout", "cross_dropout")
 ARCHIVED = {123464: 4, 123465: 1, 123466: 6}
 
