@@ -17,7 +17,7 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, diagnostic
 
-from .rtx import phase1 as p
+from experiments.gnn_neighborhood_verified.rtx import phase1 as p
 
 REV = "c2cdf7cb808367a0159aa5887825f69e42d0c392"
 ROOT = p.HOME / "phase1" / REV
