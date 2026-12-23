@@ -172,7 +172,10 @@ def main() -> None:
     root = Path.cwd().resolve()
     torch.set_num_threads(4)
     bundle = FrozenMILBundle.model_validate_json(args.bundle.read_bytes())
-    model = json.loads((root / "models/direct_mil.json").read_bytes())
+    # This prepared-input catalogue belongs to the October STRING112 training pipeline.
+    model = json.loads(
+        (root / "models/archive/direct_mil_string112_20261007.json").read_bytes()
+    )
     if (
         bundle.model_id != model["model_id"]
         or bundle.checkpoint_sha256 != model["selected_checkpoint"]["sha256"]

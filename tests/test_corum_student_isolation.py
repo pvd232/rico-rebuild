@@ -16,7 +16,7 @@ def test_student_removal_retains_teacher_graph_control_and_noise():
         response_deltas=torch.zeros(n, 3),
         fit_truth=torch.zeros(n, 3),
         fit_loss_targets=torch.zeros(n, 3),
-        identity=torch.ones(n, 176),
+        identity=torch.cat((family, torch.ones(n, 112)), dim=1),
         split_rows={"fit": rows},
         perturbations={"fit": ["a", "b", "c", "d"]},
         gene_ids=["x", "y", "z"],
@@ -51,6 +51,7 @@ def test_student_removal_retains_teacher_graph_control_and_noise():
     assert torch.equal(env.fit["identity"], teacher)
     assert graph.call_args.args[1]["family"] is family
     assert env.shifts is state["shift"]
+    assert "student_family_noise_std" in env.context
     assert torch.equal(
         env.context["student_family_noise_std"], family.std(0, unbiased=False)
     )
