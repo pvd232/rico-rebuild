@@ -1,0 +1,169 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  responses:
+    kind: file
+    path: experiments/historical_hopfield_input_check/runs/canonical/01MABXGKFDEJ7NHCV2TFSE8F1N/artifacts/build_hopfield_dataset/responses/dataset/responses.pt
+    relative_path: dataset/responses.pt
+    loader: null
+    data_role: tune
+  queries:
+    kind: file
+    path: experiments/historical_hopfield_input_check/runs/canonical/01MABXGKFDEJ7NHCV2TFSE8F1N/artifacts/build_hopfield_dataset/queries/dataset/queries.pt
+    relative_path: dataset/queries.pt
+    loader: null
+    data_role: tune
+  validation:
+    kind: file
+    path: experiments/historical_hopfield_input_check/runs/canonical/01MABXGKFDEJ7NHCV2TFSE8F1N/artifacts/build_hopfield_dataset/validation/dataset/validation.pt
+    relative_path: dataset/validation.pt
+    loader: null
+    data_role: tune
+  split:
+    kind: file
+    path: experiments/historical_hopfield_input_check/runs/canonical/01MABXGKFDEJ7NHCV2TFSE8F1N/artifacts/build_hopfield_dataset/split/dataset/split.json
+    relative_path: dataset/split.json
+    loader: null
+    data_role: tune
+  family:
+    kind: file
+    path: experiments/historical_hopfield_input_check/runs/canonical/01MABXGKFDEJ7NHCV2TFSE8F1N/artifacts/build_hopfield_dataset/family/dataset/family.pt
+    relative_path: dataset/family.pt
+    loader: null
+    data_role: tune
+  catalog:
+    kind: file
+    path: experiments/historical_hopfield_input_check/runs/canonical/01MABXGKFDEJ7NHCV2TFSE8F1N/artifacts/build_hopfield_dataset/catalog/dataset/catalog.json
+    relative_path: dataset/catalog.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/sources.py
+  symbol: source_dataset
+  sha256: 0f20da25b7a41ffb6e9defa88422109339060db792bff60a4ea0ce6cc486f4d8
+  bytes: 4565
+  dependencies:
+  - sha256: 1bb05323b4a2ec01c48b3bd29510a5026dc12e7606de767daf9a0df0fe820581
+    bytes: 22172
+    path: src/rico/domain/control_state.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  population_responses:
+    kind: stored
+    pointer:
+      sha256: 34b532da73641934154ac7faf1a8a10f320a1c77879c3619f90fcfe988ab564f
+      bytes: 573
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: af9f13616651ee81020ef4c6a410ecadd41fbb5e6ddbc216beeea97635c0dfff
+        path: .viper/pointers/21eb6e5ae334a74caf341753bfafddfc6174ac76313ea0b144f35fd98aa00c1e/recover_rico_sources/population_responses.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/population_responses/responses/population_responses.npz
+    data_role: tune
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 6302d937e9f96dba3fd134123eb90f5c23c25b32a4bb6b2f15dc3a05f79fce19
+      bytes: 563
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: b629ad13473e730466872697764ca09f535a9201f34bb63bb7e4989fc8e75b9c
+        path: .viper/pointers/21eb6e5ae334a74caf341753bfafddfc6174ac76313ea0b144f35fd98aa00c1e/recover_rico_sources/partitions.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/partitions/splits/perturbations.json
+    data_role: train
+    materialization: attempt_workspace
+  control_components:
+    kind: stored
+    pointer:
+      sha256: f7e5ca129bb03b529f0cd80d6f6f767cdf564939a0af216247b16339acf4ca84
+      bytes: 571
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: 63a89692c3748dc28fd560a3aa8ab93da881836124848e38fdde4aca7a449f37
+        path: .viper/pointers/21eb6e5ae334a74caf341753bfafddfc6174ac76313ea0b144f35fd98aa00c1e/recover_rico_sources/control_components.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_components/control/components.pt
+    data_role: tune
+    materialization: attempt_workspace
+  dictionary:
+    kind: stored
+    pointer:
+      sha256: e5a368bff81f5ec651aa3d4f03eb56a6a7663f29d291dbd3deac077670a07a77
+      bytes: 563
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: 6ba7565552d656275718ae0160b1c489046ea2a49a7559f22ea60c89fbf01a89
+        path: .viper/pointers/21eb6e5ae334a74caf341753bfafddfc6174ac76313ea0b144f35fd98aa00c1e/recover_rico_sources/dictionary.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/dictionary/responses/dictionary.pt
+    data_role: tune
+    materialization: attempt_workspace
+  family:
+    kind: stored
+    pointer:
+      sha256: d07883e2e7a4e472eb5c1121ff23d3bcbd8f0c112fc61b11ab64c5d6bb0f079f
+      bytes: 559
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: a6fbac619a58090de5b326e1368358ac0cc6b84a7cf5f7ca9f9101ad42813782
+        path: .viper/pointers/21eb6e5ae334a74caf341753bfafddfc6174ac76313ea0b144f35fd98aa00c1e/recover_rico_sources/family.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/family/family/main_family64.pt
+    data_role: tune
+    materialization: attempt_workspace
+  catalog:
+    kind: stored
+    pointer:
+      sha256: ebe4ba60e1240e8e5d7ef2adf74838e9311dd58819a60fe0b1492b895484276b
+      bytes: 560
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: 08b2235e6b73d6efe4ab50403b0b385f048d1787ab14fc30affa39f7677ff93b
+        path: .viper/pointers/21eb6e5ae334a74caf341753bfafddfc6174ac76313ea0b144f35fd98aa00c1e/recover_rico_sources/catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/catalog/gene_catalog.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2

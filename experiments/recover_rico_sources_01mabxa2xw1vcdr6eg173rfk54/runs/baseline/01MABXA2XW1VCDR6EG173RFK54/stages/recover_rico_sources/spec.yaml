@@ -1,0 +1,160 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  population_responses:
+    kind: file
+    path: experiments/recover_rico_sources_01mabxa2xw1vcdr6eg173rfk54/runs/baseline/01MABXA2XW1VCDR6EG173RFK54/artifacts/recover_rico_sources/population_responses/responses/population_responses.npz
+    relative_path: responses/population_responses.npz
+    loader: null
+    data_role: tune
+  partitions:
+    kind: file
+    path: experiments/recover_rico_sources_01mabxa2xw1vcdr6eg173rfk54/runs/baseline/01MABXA2XW1VCDR6EG173RFK54/artifacts/recover_rico_sources/partitions/splits/perturbations.json
+    relative_path: splits/perturbations.json
+    loader: null
+    data_role: train
+  control_components:
+    kind: file
+    path: experiments/recover_rico_sources_01mabxa2xw1vcdr6eg173rfk54/runs/baseline/01MABXA2XW1VCDR6EG173RFK54/artifacts/recover_rico_sources/control_components/control/components.pt
+    relative_path: control/components.pt
+    loader: null
+    data_role: tune
+  dictionary:
+    kind: file
+    path: experiments/recover_rico_sources_01mabxa2xw1vcdr6eg173rfk54/runs/baseline/01MABXA2XW1VCDR6EG173RFK54/artifacts/recover_rico_sources/dictionary/responses/dictionary.pt
+    relative_path: responses/dictionary.pt
+    loader: null
+    data_role: tune
+  family:
+    kind: file
+    path: experiments/recover_rico_sources_01mabxa2xw1vcdr6eg173rfk54/runs/baseline/01MABXA2XW1VCDR6EG173RFK54/artifacts/recover_rico_sources/family/family/main_family64.pt
+    relative_path: family/main_family64.pt
+    loader: null
+    data_role: tune
+  catalog:
+    kind: file
+    path: experiments/recover_rico_sources_01mabxa2xw1vcdr6eg173rfk54/runs/baseline/01MABXA2XW1VCDR6EG173RFK54/artifacts/recover_rico_sources/catalog/gene_catalog.json
+    relative_path: gene_catalog.json
+    loader: null
+    data_role: train
+inputs:
+  population_responses:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/139b512f37d77e0ca2007e8b8a9b643338d61d294435e137fac770744b0799dc/experiments/model_response_source_rebuild_1500/runs/canonical/01M46BEF65VCJXB5P0W8XJR39Q/artifacts/build_response_populations/population_responses/responses/population_responses.npz
+    headers: {}
+    version: 6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2/dcae1c122caf6862ae5b3ff9ab4b4796cdc46b1f0444966978af81508711fdba/7c2ac5bea15b4ce64b7eb34ca177110d0eeb93b99f44f68aaf57f7078d3f8db3/build_response_populations/population_responses
+    expected_body_sha256: abf13086fddf73fe2d3469252e112c32ff03141d3ff0df081241d93b26bd2647
+    expected_body_bytes: 100864626
+    credentials:
+      kind: env
+      variable: RICO_GCS_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  partitions:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/0eaf43ad5cdcf5b618d1f88e827a5c3cb2f8f1e67ab06b4acda57909f1225938/experiments/model_response_source_rebuild_1500/runs/canonical/01M46BEF65VCJXB5P0W8XJR39Q/artifacts/build_perturbation_splits/perturbation_splits/splits/perturbations.json
+    headers: {}
+    version: 6e949ad38bf5bb9fe9f25c91a722be5721d297a7ea95106139624d221cc799b2/dcae1c122caf6862ae5b3ff9ab4b4796cdc46b1f0444966978af81508711fdba/137877a5918dbfe6693d4e872caf26c8e4908d747e09ac74b91014c9934c88a5/build_perturbation_splits/perturbation_splits
+    expected_body_sha256: da1f0f29b1fd9e9f35494f31b71309d7e861de8480b8e1ab5e69acb63b351022
+    expected_body_bytes: 27144
+    credentials:
+      kind: env
+      variable: RICO_GCS_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  control_components:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/a451ba781446c30aaf7448a17b10070a9fbcdf4e03f494519f82dd59e00075e2/experiments/model_control_modern_annotation_source_rebuild/runs/canonical/01M46S92AHH9H11GW3DY24P4C5/artifacts/fit_control_shifts/control_components/control/components.pt
+    headers: {}
+    version: 766ed020dfdfc8692e800e3f6b8dd233c32927bec109e56efcb16cc3dd248ef1/720368fe84f86a1ec754d52a537e6b03b853bc70173e941ea91e01d8f5e04697/604d7ec4798fb2d9a76208fc27e618daedd23a6d4b09d152a9731246cfd97636/fit_control_shifts/control_components
+    expected_body_sha256: 8e37ac74ecf0e8c60c7c9de756e8853889b4c61e3227b3f61e7f57b10a270a8c
+    expected_body_bytes: 85450721
+    credentials:
+      kind: env
+      variable: RICO_GCS_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  dictionary:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/b66c286c37b61c3f71b36924d36d7e445fadc025177ef75bc04042d48d98e585/experiments/model_hopfield_dictionary_source_rebuild/runs/canonical/01M46N1S0ZVZV0SHCBBWBS58QJ/artifacts/fit_hopfield_dictionary/dictionary/responses/dictionary.pt
+    headers: {}
+    version: e9e8b3847f215e42c5386d400d990e94953d01d3fe29f1f18cf61b50f5931acf/2d814b234f3def396912b774c30946c9c3191d0fab4093e50590741f17f32721/01398f7627e37c5d642377a60cbd6dacb9b235f9d44441b64688926ad930d30b/fit_hopfield_dictionary/dictionary
+    expected_body_sha256: 8e79f4ed0d598bee670e8ebbd23f4f4e3830653aef69c52f22b287e7dc13af91
+    expected_body_bytes: 5782629
+    credentials:
+      kind: env
+      variable: RICO_GCS_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  family:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/pvd232/rico_rebuild/53c88066ec92306ad6003b4f5f5b5299c2441e346a64adf0671c8331f15cff89/experiments/model_family_source_rebuild/runs/canonical/01M46DJBB2WKH7BY8VT9C75253/artifacts/fit_main_family64/family/family/main_family64.pt
+    headers: {}
+    version: 222463c11beaa6ced5cdaa1c39d947d3f042b827a0dfb758a6d9eb17de1501f5/d339e1b12dadd825ba393873c17ed9bcf4090cbba31655203a7f0e14d609f910/964dd12461e8aab99356e100daa460038c812487b4a5d4f2a949b2d22a18cbd9/fit_main_family64/family
+    expected_body_sha256: b82baa48f1a0261f8a1a3258d43838835bfd4596c63f7c7175c01aa1fd58385e
+    expected_body_bytes: 2160861
+    credentials:
+      kind: env
+      variable: RICO_GCS_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+  catalog:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/f1295e4c787c9a47a30d76c62b2b8e91832f810f9abec57606cd0e3e380d8f31/experiments/k562_gene_catalog_build/runs/canonical/01M2VYA3R0BXCTYKS54WQGAA75/artifacts/build_k562_gene_catalog/gene_catalog/gene_catalog.json
+    headers: {}
+    version: 4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c/b93b3091fd556bebac2bdf34cc37776cfd6c3c70f836762e6c3776e2ab4d19f3/7cf8fe348dd0b5bf2372a4d23a2dd9a40a93045c2fe50445ab091939bea0dfc0/build_k562_gene_catalog/gene_catalog
+    expected_body_sha256: 5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2
+    expected_body_bytes: 436464
+    credentials:
+      kind: env
+      variable: RICO_GCS_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - storage.googleapis.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 0
+  max_body_bytes: 100864626
+  timeout_seconds: 3600.0
+  inactivity_timeout_seconds: 60

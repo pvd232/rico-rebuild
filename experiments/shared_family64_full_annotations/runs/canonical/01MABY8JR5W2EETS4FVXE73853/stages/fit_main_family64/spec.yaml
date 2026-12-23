@@ -1,0 +1,107 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  family:
+    kind: file
+    path: experiments/shared_family64_full_annotations/runs/canonical/01MABY8JR5W2EETS4FVXE73853/artifacts/fit_main_family64/family/family/main_family64.pt
+    relative_path: family/main_family64.pt
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/priors/family.py
+  symbol: annotation_family
+  sha256: 5738733289adbbadf1fde111c7f1aa78023d50e1ad276accfaf79ebe0aae4fe8
+  bytes: 5028
+  dependencies:
+  - sha256: 1bb05323b4a2ec01c48b3bd29510a5026dc12e7606de767daf9a0df0fe820581
+    bytes: 22172
+    path: src/rico/domain/control_state.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 699edbce5570cb23b0da24a03ebdd2cdf617c6022c389dfbcaf7a9a608d5131a
+    bytes: 4593
+    path: src/rico/identifiers.py
+  - sha256: 54c1e8934f723fd9cd5c60d67ee58492f84bf1a89e80082c5c166741bf593653
+    bytes: 5069
+    path: src/rico/priors/modern_annotations.py
+  - sha256: 006a24ee1da2ce122ebf6970d214c7b78e43e5fc26d1eb22f987feb2d20d59f8
+    bytes: 3949
+    path: src/rico/priors/supervised_family.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/priors/family.py
+  symbol: FamilyFitConfig
+  sha256: 5738733289adbbadf1fde111c7f1aa78023d50e1ad276accfaf79ebe0aae4fe8
+  bytes: 5028
+  definition_sha256: b705374c3368e3d95c4af66f9ff96ff963930f41e33ba6bcb836b6f37f23f876
+  schema_sha256: 45321019e673e1394afcbc60ac75585a0c9523a3c6c71a8b82fcc4dc7826fa76
+reuse: verified
+file_access: unrestricted
+inputs:
+  memberships:
+    stage_id: build_modern_annotations
+    artifact_name: memberships
+  annotation_metadata:
+    stage_id: build_modern_annotations
+    artifact_name: metadata
+  catalog:
+    kind: stored
+    pointer:
+      sha256: 54ea4c626693fe83802d1fcb4c8f3f53ece0b109989a5d07b5cfd14f6e1bbc6f
+      bytes: 560
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: b82525a98075e1f866a39e06667a70e4876156f5ab72652b78d30d55b7b879ad
+        path: .viper/pointers/4704a6f7300459f7d1a5959262dd779089b47386af2fee89178c7462033d7050/recover_rico_sources/catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/catalog/gene_catalog.json
+    data_role: train
+    materialization: attempt_workspace
+  response_geometry:
+    kind: stored
+    pointer:
+      sha256: 1c7efe2051f27af2ac0add063228d761e316b5b71aa1474b83c57d082ca919ae
+      bytes: 570
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: 8c211b82b5e52360a2ae501989a967924457dd41df0a0cbd43f1611cc6f014d8
+        path: .viper/pointers/bb199d22de03ffc0ef4a1b18fe4ef1df45ed7a5dde87a83b68fc2586114b5b20/recover_rico_sources/response_geometry.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/response_geometry/responses/response_geometry.pt
+    data_role: tune
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 7040867e4972786e29f29bf79109a89aa54f7de8a1655ade3b33510a2afb488f
+      bytes: 563
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /private/tmp/rico-viper-YK21Up/replay-check
+          store: .viper/store
+          commit: 6f1f2cd78d67db9a63fc372bda9238d133947050980c58128c895766c2759401
+        path: .viper/pointers/bb199d22de03ffc0ef4a1b18fe4ef1df45ed7a5dde87a83b68fc2586114b5b20/recover_rico_sources/partitions.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/partitions/splits/perturbations.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  device: cpu

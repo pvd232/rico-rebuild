@@ -14,7 +14,6 @@
 \usepackage{url}
 
 \title{Biologically Associative Memory for Genetic Perturbation Inference (BAMI)}
-\newcommand{\rgssm}{RGSSM\xspace}
 % In submission mode this is ignored and an anonymous block is shown.
 % Fill in authors if you switch to [preprint] or [final].
 \author{}
@@ -25,13 +24,50 @@
 \maketitle
 
 \begin{abstract}
-Genetic perturbations are noisy.
+% Skeleton: Predicting unseen genetic perturbation responses (5,000 genes in K562 Perturb-seq)
+% by learning transferable perturbation representations shaped by response geometry,
+% heterogeneous biological graph imputation, and control-state matching.
+We study how to predict the mean transcriptional response to an unseen genetic
+perturbation from biological annotations and experimentally measured responses to
+other perturbations. We organize this problem around three questions:
+(1) learning transferable perturbation representations that generalize across
+prediction architectures, (2) modeling cellular heterogeneity via control-state
+programs and cell-bag multiple-instance learning (MIL), and (3) matching
+non-targeting controls by technical capture group and cellular state.
 \end{abstract}
 
 
 \section{Introduction}
+\label{sec:intro}
 
-\section{Recurrence of control programs}
+% 1. Problem formulation: predict 5,000-gene mean transcriptional response to an
+%    unseen perturbation from biological annotations and measured FIT responses.
+% 2. Core distinction: learning a transferable representation of a perturbation vs.
+%    learning a particular prediction architecture.
+% 3. Three scientific questions:
+%    (a) Transferable representations (evidence: frozen MIL graph -> Hopfield/linear/kNN).
+%    (b) Cellular heterogeneity (control-state programs, MIL cell bags, per-perturbation graph effects).
+%    (c) Control matching (global subtraction vs. state-matched OT; planned GEM factorial).
+
+\section{Data and Response Construction}
+\label{sec:data}
+
+\subsection{Dataset, splits, and perturbation features}
+\label{sec:data-splits}
+% K562 Perturb-seq: 1,703 FIT, 82 TUNE, 272 HOLD perturbations; 5,000 output genes.
+% Inputs: 6,766 HGNC/UniProt annotation columns, 112 direct STRING coordinates,
+% and biological graph relationships.
+
+\subsection{Control matching: global subtraction vs.\ state-matched OT}
+\label{sec:control-matching}
+% Learn control-state programs from non-targeting cells; compare global control
+% subtraction with state-matched optimal transport (OT).
+% Earlier OT comparison: +0.006186 HOLD for MIL (1 seed), whereas Hopfield
+% averaged +0.000383 with global controls instead.
+% Planned GEM factorial: separates technical capture-group matching from
+% within-group cellular-state matching.
+
+\subsection{Recurrence of control programs}
 \label{sec:control-recurrence}
 
 We assessed how often the same expression programs emerged across
@@ -50,7 +86,7 @@ recurrence conditional on the coverage threshold.
 
 \ifdefined\OriginalShare
 \input{similarity.tex}
-\subsection{Agreement of gene weights across restarts}
+\subsubsection{Agreement of gene weights across restarts}
 \label{sec:control-similarity}
 
 We held the fit and cluster assignments fixed and recomputed similarity
@@ -84,7 +120,7 @@ within the selected panel and leave generalization to held-out cells open.
 
 \ifdefined\MeanRecovery
 \input{recovery.tex}
-\subsection{Recovery from disjoint groups of restarts}
+\subsubsection{Recovery from disjoint groups of restarts}
 \label{sec:consensus-recovery}
 
 The preceding comparison used consensus labels learned from all 12
@@ -138,6 +174,106 @@ Because splits reuse restarts, these frequencies describe sensitivity to
 consensus construction within the saved fit. Independent cells would be
 needed to assess generalization.
 \fi
+
+
+\section{Asymmetric Hopfield: Learning Response Geometry}
+\label{sec:hopfield}
+
+% Annotation-derived query and response-derived donor keys occupy a shared retrieval space.
+% The model learns which observed perturbations should supply the predicted response,
+% using KL supervision on response-similarity distributions and auxiliary reconstruction MSE.
+
+\subsection{Loss ablation and gradient alignment}
+\label{sec:hopfield-ablation}
+% Increasing reconstruction pressure improved FIT reconstruction but impaired HOLD.
+% KL/MSE gradient cosine moved from +0.471 to -0.915.
+% KL-only was close to the calibrated model, though equivalence was not established.
+
+\begin{center}
+\begin{tabular}{lr}
+\hline
+Objective (3-seed historical benchmark) & HOLD \\
+\hline
+Calibrated KL + MSE & 0.60483 \\
+KL only & 0.60437 \\
+Equal initial gradient weighting & 0.60153 \\
+MSE only & 0.59483 \\
+\hline
+\end{tabular}
+\end{center}
+
+
+\section{MIL and the Heterogeneous Graph}
+\label{sec:mil-graph}
+
+\subsection{Cell-bag MIL and heterogeneous graph formulation}
+\label{sec:mil-formulation}
+% Cell-bag teacher, annotation-conditioned student, response decoder, and
+% reliability-weighted residual recovery.
+% Heterogeneous graph combines observed FIT node features with estimates for
+% nodes without measured responses.
+
+\subsection{Mechanistic progression: imputation vs.\ retrieval supervision}
+\label{sec:mil-progression}
+% 1. Projection-only (180-update): learning annotation geometry from measured response
+%    neighborhoods improved HOLD by +0.002652 (STRING messages on) and +0.002843 (off).
+% 2. Localization across query encoding, graph imputation, and retrieval:
+%    imputation alone recovered 90.8% of the full graph-on gain (graph weights frozen).
+% 3. Unfreezing the graph under neighborhood supervision lowered training loss but
+%    degraded HOLD by ~0.005; direct supervision of production retrieval performed worse,
+%    and restoring donor concentration only partially recovered the loss.
+
+\subsection{Unified heterograph integration (Model G) and heterogeneity}
+\label{sec:mil-model-g}
+% Model G integrates the unified heterograph into the query encoder with
+% response-informed initialization and masked reconstruction:
+% 3-seed verified mean: 0.673938 TUNE / 0.633202 HOLD.
+% Graph-injection ablation on TUNE: +0.010192 overall, with 31 perturbations
+% helped consistently and 20 harmed consistently -> motivates diagnosing graph
+% connectivity and imputation rather than assuming every graph message helps.
+
+
+\section{Representation Transfer Across Architectures}
+\label{sec:transfer}
+
+\subsection{Cross-architecture readout protocol}
+\label{sec:transfer-protocol}
+% Freeze the learned MIL graph representation and train separate Hopfield,
+% linear, and kNN readouts.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\hline
+Representation & Hopfield HOLD & Linear HOLD & kNN HOLD \\
+\hline
+Raw annotations & --- & .556972 & .554637 \\
+Ridge Family64 & .607077 & .570283 & .584903 \\
+Graph encoder, messages off & .612913 & .561540 & .588682 \\
+Full heterograph & .620822 & .575148 & .603086 \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Statistical checks and scope caveats}
+\label{sec:transfer-checks}
+% - All 9 graph-conditioned Hopfield fits (3 graph checkpoints x 3 Hopfield seeds)
+%   beat ridge: +0.013745, paired bootstrap CI [+0.006019, +0.022343].
+% - Same-width message ablation isolates +0.007908.
+% - Dropping the 5 largest gains still preserves +0.007114.
+% - Caveats: the graph uses measured FIT information, so add information-matched
+%   baselines to isolate representation quality. Current transfer runs are
+%   exploratory, not freshly VIPER-certified.
+
+
+\section{Discussion and Next Steps}
+\label{sec:discussion}
+% Synthesize the three scientific questions:
+% 1. Representation transfer (Sec. 5) and response-geometry supervision (Sec. 3).
+% 2. Cellular heterogeneity (control programs in Sec. 2; MIL & per-perturbation
+%    graph sensitivity in Sec. 4).
+% 3. Control matching (OT vs. global subtraction; planned GEM factorial).
+% Open items: information-matched baselines, VIPER certification of transfer runs,
+% and graph connectivity/imputation diagnostics for the 20 harmed perturbations.
 
 
 \begin{thebibliography}{99}
