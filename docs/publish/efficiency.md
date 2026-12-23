@@ -1,6 +1,6 @@
 # How many observations does RICO need?
 
-[Paper plan](README.md) · [Components](components.md)
+[Paper plan](README.md) · [Components](components.md) · [Future plans: distribution-aware teachers](FUTURE_PLANS.md)
 
 The two resources are the number of measured perturbations and the number of treated cells per perturbation. A third quantity, the number of cells used to estimate each evaluation response, controls measurement noise. Hold that third quantity fixed throughout.
 

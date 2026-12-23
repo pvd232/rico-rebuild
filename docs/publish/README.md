@@ -1,5 +1,7 @@
 # RICO | Which control cells improve prediction?
 
+[Future plans: distribution-aware teachers and generative distillation](FUTURE_PLANS.md)
+
 Five-page ML Genomics study. Draft protocol based on [c2cdf7cb](https://github.com/pvd232/rico-rebuild/tree/c2cdf7cb808367a0159aa5887825f69e42d0c392). [Component trace](components.md) · [Run matrix](runs.csv) · [Raw GEM counts](gem.csv)
 
 **Primary question.** Does state matching improve prediction of unseen genetic perturbations after accounting for the capture lane? The first comparison is within a fixed cell line and screen. Test whether the conclusion replicates across lines. Reserve claims about transfer to unseen cell types for a separate evaluation.
