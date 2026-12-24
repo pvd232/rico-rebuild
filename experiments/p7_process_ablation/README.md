@@ -1,8 +1,7 @@
 # P7 process identity and causal transport: matched ablation
 
-Status: native implementation and CPU validation in progress. No accelerator
-allocated for this ablation and no scores yet. Graph and prepared-bank native
-receipts pending.
+Status: native grouped reference finished and independently scored. Identity
+and causal arms are pending. All arms use the same verified prepared bank.
 
 ## Three arms
 
@@ -118,3 +117,36 @@ signed edges to 2,877 targets. Grouped source sizes (2,623, 309, 51, 6,490,
 and executed causal activities on two queries. Training source is local
 commit `f389ebebdce06b8da473a7fb85492983e1011d39` plus the worker graph
 enrollment helper. No public source push.
+
+## Grouped reference (Dec. 24)
+
+The replace-only prepared bank completed as `01MAKXRADSNCVTSHBPSTMAKQ6X`:
+response SHA `98183eb810769c3db433ce7ec647b76b3e211ee14c8462c35c7b462bad6d4e96`,
+nonprocess content SHA `6c8161332c2257174489b1125a3f5e9399f6a483a0d2f67f0fb0b35bea9d072c`.
+The actual shared manifest SHA is
+`a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8`.
+
+| Arm | Native training run | Selected/completed passes | TUNE | HOLD |
+|---|---|---:|---:|---:|
+| grouped | `01MAKXV4KH3D5PPVVGAEZ91TZ6` | 8/13 | 0.671165315 | 0.635249095 |
+| identity | pending | — | — | — |
+| causal | pending | — | — | — |
+
+The frozen grouped model was scored on CPU by verified VIPER run
+`01MAKYHFM9E8F04RZK92FMQAXD` (`p7_hold_pearson_delta`; one verified
+measurement). The independent TUNE check matched the worker's selection to
+1e-16; the selected TUNE target values equal the pinned truth. The HOLD
+scorer checked exact ordered perturbations and gene axis, never accessed
+a checkpoint, and produced no protected outcomes as output. See
+[`evidence/grouped/scores.json`](evidence/grouped/scores.json) and the
+retained compact source receipt. Actual predictions are local immutable
+inputs, not Git contents.
+
+On grouped TUNE, zeroing all process contributions obtained 0.670745881
+(+0.000419435 for the actual model). FIT-mean residual correlation was
+0.558400190 versus 0.556047687 for zero process. The fitted field gains
+were small despite exact 5% initialization. This is an observational
+within-checkpoint intervention, not independently retrained no-process
+performance. Field effects, effective ranks, and gradients are retained
+in the training and TUNE diagnostics JSON. This is a new matched native
+reference; it must not be presented as an exact historical P74 replay.
