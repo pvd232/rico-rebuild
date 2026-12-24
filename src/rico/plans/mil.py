@@ -56,6 +56,9 @@ def declare_training_pipeline(
     config: MILTrainConfig,
 ) -> tuple[tuple[StageDraft, ...], StageDraft, dict[str, StageInputDraft]]:
     """Build preparation, initial teacher, and coupled predictor/teacher stages."""
+    roots: Literal["any", "download"] = (
+        "any" if config.program_fields == 6 else "download"
+    )
     component_inputs = {
         k: inputs[k] for k in ("response_data", "dependency", "manifest")
     }
@@ -67,7 +70,7 @@ def declare_training_pipeline(
             "response_components": artifact("response_components.pt", "validation")
         },
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     controls = stage(
@@ -76,7 +79,7 @@ def declare_training_pipeline(
         inputs=component_inputs,
         outputs={"control_components": artifact("control_components.pt", "validation")},
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     stages = [response, controls]
@@ -100,7 +103,7 @@ def declare_training_pipeline(
         },
         outputs={"geometry": artifact("proxy_geometry.pt", "validation")},
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     teacher_metric = measure(reconstruction_mse)
@@ -135,7 +138,7 @@ def declare_training_pipeline(
         computations=(teacher_metric,),
         objective=min(teacher_metric),
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     stages.extend((geometry, teacher))
@@ -167,7 +170,7 @@ def declare_training_pipeline(
         computations=(loss, selection),
         objective=max(selection),
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="never",
     )
     stages.append(training)
@@ -207,7 +210,7 @@ def declare_mil(
         computations=(metric,),
         objective=max(metric),
         file_access="declared",
-        input_roots="download",
+        input_roots="any" if config.program_fields == 6 else "download",
         reuse="never",
     )
     study = experiment(

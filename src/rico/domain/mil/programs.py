@@ -11,7 +11,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .config import ModelConfig, ProcessRouting
+from .config import ModelConfig, ProcessRepresentation, ProcessRouting
+from .process_propagation import DirectedProcessPropagation
 
 PROCESS_SOURCES = (
     "REACTOME:",
@@ -135,6 +136,41 @@ class DirectActivities(nn.Module):
         return seed.tanh()
 
 
+def _process_layout(
+    graph: Mapping[str, np.ndarray],
+    sources: np.ndarray | None,
+    fields: int,
+    representation: ProcessRepresentation,
+) -> tuple[np.ndarray, np.ndarray, tuple[int, ...]]:
+    """Arrange the source blocks; identity mode never merges process states."""
+    nodes = np.flatnonzero(
+        np.isin(graph["state_ids"], graph.get("process_ids", []))
+        | (graph["process_group"] >= 0)
+    )
+    if representation == "identity":
+        if sources is None:
+            raise ValueError("Process identity requires six source fields")
+        nodes = nodes[np.argsort(sources[nodes], kind="stable")]
+        inverse = np.arange(len(nodes), dtype=np.int64)
+        labels = sources[nodes]
+    else:
+        groups = graph["process_group"][nodes].copy()
+        groups[groups < 0] = int(graph["process_group"].max()) + 1
+        if sources is None:
+            unique, inverse = np.unique(groups, return_inverse=True)
+            return nodes, inverse, (len(unique),)
+        # A shared group identifier cannot merge distinct source families.
+        unique, inverse = np.unique(
+            np.stack((sources[nodes], groups), axis=1), axis=0, return_inverse=True
+        )
+        inverse = inverse.reshape(-1)
+        labels = unique[:, 0]
+    sizes = tuple(int(n) for n in np.bincount(labels, minlength=fields))
+    if len(sizes) != fields or min(sizes) == 0:
+        raise ValueError("P7 requires all six source families")
+    return nodes, inverse, sizes
+
+
 class ProcessProgramEncoder(nn.Module):
     process_nodes: torch.Tensor
     pool_index: torch.Tensor
@@ -152,35 +188,30 @@ class ProcessProgramEncoder(nn.Module):
         fields: int = 1,
         fallback: str = "pooled",
         sources: np.ndarray | None = None,
+        representation: ProcessRepresentation = "grouped",
+        alpha: float = 0.5,
     ) -> None:
         super().__init__()
         expected = 1 if sources is None else len(PROCESS_SOURCES)
-        if depth != 0 or fields != expected or fallback != "pooled":
+        if fields != expected or fallback != "pooled" or depth not in (0, 1, 2):
             raise ValueError("Unsupported process architecture")
+        if representation not in ("grouped", "identity"):
+            raise ValueError("Unknown process representation")
+        if depth and representation != "identity":
+            raise ValueError("Causal propagation requires distinct process identities")
         self.fields = fields
         self.routing: ProcessRouting = "fixed"
         self.n_genes = len(basis)
         self.activities_encoder = DirectActivities(graph, basis.device, sources=sources)
-        nodes = np.flatnonzero(
-            np.isin(graph["state_ids"], graph.get("process_ids", []))
-            | (graph["process_group"] >= 0)
+        self.representation = representation
+        self.propagator = (
+            DirectedProcessPropagation(graph, basis.device, depth=depth, alpha=alpha)
+            if depth
+            else None
         )
-        groups = graph["process_group"][nodes].copy()
-        groups[groups < 0] = int(graph["process_group"].max()) + 1
-        if sources is None:
-            unique, inverse = np.unique(groups, return_inverse=True)
-            self.sizes = (len(unique),)
-        else:
-            # A shared group identifier cannot merge distinct source families.
-            unique, inverse = np.unique(
-                np.stack((sources[nodes], groups), axis=1), axis=0, return_inverse=True
-            )
-            inverse = inverse.reshape(-1)
-            self.sizes = tuple(
-                int(n) for n in np.bincount(unique[:, 0], minlength=fields)
-            )
-            if len(self.sizes) != fields or min(self.sizes) == 0:
-                raise ValueError("P7 requires all six source families")
+        nodes, inverse, self.sizes = _process_layout(
+            graph, sources, fields, representation
+        )
         for name, value in (
             ("process_nodes", nodes),
             ("pool_index", inverse),
@@ -193,20 +224,24 @@ class ProcessProgramEncoder(nn.Module):
         self.register_buffer(
             "field_scale", basis.new_ones(() if fields == 1 else fields)
         )
-        self.U = nn.Parameter(basis.new_zeros(len(unique), rank))
+        self.U = nn.Parameter(basis.new_zeros(sum(self.sizes), rank))
         self.A = nn.Parameter(basis.new_zeros(basis.shape[1], fields * rank))
 
     def states(self, queries: torch.Tensor) -> torch.Tensor:
-        encoder = self.activities_encoder
-        return encoder(queries)
+        seed = self.activities_encoder(queries)
+        return seed if self.propagator is None else self.propagator(seed)
 
     def activities(self, queries: torch.Tensor) -> torch.Tensor:
         states = self.states(queries).index_select(1, self.process_nodes)
         pooled = (
-            states.new_zeros(len(states), len(self.pool_count)).index_add(
-                1, self.pool_index, states
+            states
+            if self.representation == "identity"
+            else (
+                states.new_zeros(len(states), len(self.pool_count)).index_add(
+                    1, self.pool_index, states
+                )
+                / self.pool_count
             )
-            / self.pool_count
         )
         if self.fields == 1:
             return F.normalize(pooled, dim=1, eps=1e-8)
@@ -247,15 +282,10 @@ class ProcessProgramEncoder(nn.Module):
         if self.fields == 1:
             raw = (z @ v.T)[..., None]
         else:
-            raw = torch.stack(
-                [
-                    a @ b.T
-                    for a, b in zip(
-                        z.chunk(self.fields, 1), v.chunk(self.fields, 1), strict=True
-                    )
-                ],
-                dim=-1,
-            )
+            # Equal-rank source fields use a single batched contraction.
+            keys = z.reshape(len(z), self.fields, -1).transpose(0, 1)
+            values = v.reshape(len(v), self.fields, -1).permute(1, 2, 0)
+            raw = torch.bmm(keys, values).permute(1, 2, 0)
         rms = raw.square().mean(1, keepdim=True).clamp_min(1e-20).sqrt()
         return raw / torch.maximum(rms, self.field_scale)
 
@@ -280,16 +310,24 @@ class SourceProgramEncoder(ProcessProgramEncoder):
         *,
         query_width: int = 128,
         routing: ProcessRouting = "fixed",
+        representation: ProcessRepresentation = "grouped",
+        depth: int = 0,
+        alpha: float = 0.5,
     ) -> None:
         if rank != 32 or basis.shape[1] < rank or query_width < 1:
             raise ValueError("P7 requires rank 32 and a valid retrieval query width")
         validate_process_graph(graph)
+        if (representation == "identity" or depth) and routing != "fixed":
+            raise ValueError("Identity and causal propagation require fixed routing")
         super().__init__(
             graph,
             basis,
             rank,
             fields=len(PROCESS_SOURCES),
             sources=process_sources(graph),
+            representation=representation,
+            depth=depth,
+            alpha=alpha,
         )
         self.routing = routing
         self.gate: nn.Sequential | None = None
@@ -326,9 +364,7 @@ def program_encoder(
     depth: int = 0,
 ) -> ProcessProgramEncoder:
     """Construct the declared process readout, never infer it from saved weights."""
-    architecture.validate(rank)
-    if depth != 0:
-        raise ValueError("Process encoding uses direct interventions")
+    architecture.validate(rank, depth)
     if architecture.program_fields == len(PROCESS_SOURCES):
         return SourceProgramEncoder(
             graph,
@@ -336,6 +372,9 @@ def program_encoder(
             rank,
             query_width=query_width,
             routing=architecture.program_routing,
+            representation=architecture.process_representation,
+            depth=depth,
+            alpha=architecture.propagation_alpha,
         )
     return ProcessProgramEncoder(
         graph, basis, rank, fallback=architecture.process_fallback

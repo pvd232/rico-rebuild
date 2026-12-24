@@ -18,8 +18,11 @@ from rico.stages.mil.config import ResponseEvalConfig
 @eval(config=ResponseEvalConfig)
 def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
     manifest = read_manifest(context.input_file("manifest"))
-    data = load_response_data(context.input_file("response_data"), manifest)
-    saved = load_tensor_file(context.input_file("model"), device="cuda")
+    device = context.config.device
+    data = load_response_data(
+        context.input_file("response_data"), manifest, device=device
+    )
+    saved = load_tensor_file(context.input_file("model"), device=device)
     if saved["schema_version"] != 3 or saved["input_manifest_sha256"] != file_sha256(
         context.input_file("manifest")
     ):
@@ -58,7 +61,7 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
             model,
             env,
             split,
-            torch.as_tensor(rows, device="cuda"),
+            torch.as_tensor(rows, device=device),
             gene_temperature_multiplier=multiplier,
             adjust_residual=True,
         )

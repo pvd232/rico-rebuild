@@ -7,7 +7,12 @@ from typing import Literal, Self
 from pydantic import ConfigDict, Field, PositiveInt, field_validator, model_validator
 from viper.config import EvalConfig, TrainConfig
 
-from rico.domain.mil.config import ProcessRouting, ResponseProxy
+from rico.domain.mil.config import (
+    ModelConfig,
+    ProcessRepresentation,
+    ProcessRouting,
+    ResponseProxy,
+)
 from rico.domain.mil.settings import (
     PredictorLoss,
     PredictorUpdates,
@@ -39,7 +44,9 @@ class MILTrainConfig(TrainConfig):
         default_factory=ResponseProxy,
         description="FIT neighbors used to estimate missing responses in the regulatory graph.",
     )
-    propagation_depth: Literal[0] = 0
+    propagation_depth: Literal[0, 1, 2] = 0
+    propagation_alpha: float = Field(default=0.5, ge=0, le=1)
+    process_representation: ProcessRepresentation = "grouped"
     initialization: Literal["response_only"] = "response_only"
     program_fields: Literal[1, 6] = 1
     program_routing: ProcessRouting = "fixed"
@@ -80,8 +87,12 @@ class MILTrainConfig(TrainConfig):
     @model_validator(mode="after")
     def check_budget(self) -> Self:
         """The earliest stopping point must fit within the predictor budget."""
-        if self.program_fields == 1 and self.program_routing != "fixed":
-            raise ValueError("Adaptive process routing requires six fields")
+        ModelConfig(
+            program_fields=self.program_fields,
+            program_routing=self.program_routing,
+            process_representation=self.process_representation,
+            propagation_alpha=self.propagation_alpha,
+        ).validate(self.program_rank, self.propagation_depth)
         if self.minimum_passes > self.predictor_passes:
             raise ValueError("minimum_passes exceeds predictor_passes")
         return self
@@ -89,6 +100,7 @@ class MILTrainConfig(TrainConfig):
 
 class ResponseEvalConfig(EvalConfig):
     split: Literal["tune", "hold"] = "hold"
+    device: Literal["cpu", "cuda"] = "cuda"
 
 
 class CellTeacherConfig(TrainConfig):

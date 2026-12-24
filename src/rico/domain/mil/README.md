@@ -56,3 +56,42 @@ imports no archived implementations.
 [The MIL plan](../../plans/mil.py) connects those artifacts.
 The numerical package receives tensors and score/save callbacks.
 [The objective metric](../../metrics/mil/measurements.py) measures its tensor-level loss.
+
+## Identity and causal process ablation
+
+The fixed P7 configuration can preserve each process identity instead of
+pooling equivalent states: `process_representation="identity"`. The six
+source blocks, per-block normalization, rank-32 factors and shared global
+gain budget are unchanged. The identity baseline has `propagation_depth=0`.
+
+For explicit GO-CAM activity-level state IDs (prefix `v2:functional:gocam:`),
+a declared process artifact may provide aligned one-dimensional arrays
+`edge_source`, `edge_target`, `edge_relation`, `edge_sign` and
+`edge_witness`. Only directly signed RO_0002629 and RO_0002630 are used as
+positive/negative edges. Unsigned causal precedence, provides-input and
+other relationships are retained as unsigned inventory, not interpreted
+as signed regulation. Duplicate directed edges do not multiply influence;
+contradictory signed edges are rejected. Incoming absolute weight is
+normalized to one. No reverse edges are added. A finite depth-two residual
+uses `s + αAs + α²A²s` with fixed `α=0.5`; empty active edges reproduce
+the identity baseline exactly.
+
+Run each matched arm using the standard native training and evaluation
+declaration:
+
+```sh
+python -m rico.experiments.p7_process_ablation grouped --model-inputs MODEL_INPUTS --graph-sha256 GRAPH_SHA256
+python -m rico.experiments.p7_process_ablation identity --model-inputs MODEL_INPUTS --graph-sha256 GRAPH_SHA256
+python -m rico.experiments.p7_process_ablation causal --model-inputs MODEL_INPUTS --graph-sha256 GRAPH_SHA256
+```
+
+Use the exact same prepared input pointer mapping and graph digest for all
+three workers; the launcher rejects a mismatched manifest. Seed 123465,
+fixed routing, 8 minimum predictor passes, patience 5, 32 maximum, and
+TUNE-only checkpoint selection are fixed. HOLD is opened by the separate
+native evaluation stage after checkpoint selection. The training TUNE
+metric uses its existing raw predictor convention. The selected worker
+replay writes only unscored HOLD predictions using the adjusted residual
+convention; HOLD outcomes are opened on a separate CPU scorer. No second
+training run is launched by this ablation. The grouped arm on an augmented
+GO-CAM graph is a matched new reference, not a claim of historical P74 parity.

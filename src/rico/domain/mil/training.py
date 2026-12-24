@@ -20,6 +20,7 @@ from .inference import predict_split, prepare, program_predict
 from .inputs import PreparedResponseData, ResponseEnvironment
 from .model import construct_model
 from .optimization import constrain, optimizers, schedule_rates
+from .process_diagnostics import field_factor_stats, fit_state_support
 from .response64 import correct
 from .retrieval import PriorWeightedDonorRetrieval
 from .serialization import state_sha256, tensor_sha256, tensor_tree
@@ -78,11 +79,9 @@ class TrainingRecipe:
             raise ValueError(
                 "Expected 25 teacher epochs, rank 32, and passes covering the minimum budget"
             )
-        self.architecture.validate(self.program_rank)
+        self.architecture.validate(self.program_rank, self.propagation_depth)
         if self.teacher_refresh_epochs < 1:
             raise ValueError("Each predictor pass requires a teacher refresh")
-        if self.propagation_depth != 0:
-            raise ValueError("The MIL predictor uses direct process activities")
 
 
 def train_teacher(
@@ -164,13 +163,17 @@ def objective_inputs(
     prepared: GraphDescriptor,
     hidden: torch.Tensor,
     settings: PredictorUpdates,
+    *,
+    family_noise_std: torch.Tensor | None = None,
 ) -> ObjectiveInputs:
     """Retrieve FIT responses for the coefficient and gene prediction losses."""
     features, fit = env.context["student_features"]["fit"], env.fit
     identity = features[rows]
     if model.training:
-        noise_std = env.context.get("student_family_noise_std")
+        noise_std = family_noise_std
         width = model.layout.family
+        if noise_std is None:
+            noise_std = env.context.get("student_family_noise_std")
         if noise_std is None:
             noise_std = features[:, :width].std(0, unbiased=False)
         noise = (
@@ -215,6 +218,51 @@ def objective_inputs(
     )
 
 
+def summarize_predictor_steps(
+    names: tuple[str, ...],
+    steps: list[torch.Tensor],
+    draws: list[tuple[torch.Tensor, torch.Tensor]],
+) -> tuple[dict[str, float], str]:
+    """Transfer observations at pass end while preserving the original sum/digest order."""
+    lengths = [len(rows) for rows, _ in draws]
+    rows = torch.cat([rows for rows, _ in draws]).cpu().numpy()
+    hidden = torch.stack([mask for _, mask in draws]).cpu().numpy()
+    values = torch.stack(steps).cpu().tolist()
+    losses = dict.fromkeys(names, 0.0)
+    stream = hashlib.sha256()
+    offset = 0
+    for i, (length, terms) in enumerate(zip(lengths, values, strict=True)):
+        for name, value in zip(names, terms, strict=True):
+            losses[name] += length * float(value)
+        stream.update(rows[offset : offset + length].tobytes())
+        stream.update(hidden[i].tobytes())
+        offset += length
+    return losses, stream.hexdigest()
+
+
+def predictor_noise_std(
+    model: PriorWeightedDonorRetrieval, env: ResponseEnvironment
+) -> torch.Tensor:
+    noise_std = env.context.get("student_family_noise_std")
+    return (
+        noise_std
+        if noise_std is not None
+        else env.context["student_features"]["fit"][:, : model.layout.family].std(
+            0, unbiased=False
+        )
+    )
+
+
+def initial_process_report(
+    model: PriorWeightedDonorRetrieval, fit_count: int
+) -> dict[str, object]:
+    return (
+        {"process_fields": fit_state_support(model, fit_count)}
+        if model.activity.fields == 6
+        else {}
+    )
+
+
 def predictor_pass(
     data: PreparedResponseData,
     model: PriorWeightedDonorRetrieval,
@@ -227,6 +275,9 @@ def predictor_pass(
     lr_multiplier: float = 1.0,
 ) -> PredictorEpoch:
     model.train()
+    if model.activity.fields == 6:
+        torch.cuda.reset_peak_memory_stats()
+    sampled_grad: torch.Tensor | None = None
     n = len(env.keys)
     settings = recipe.predictor
     seed = recipe.seed
@@ -244,8 +295,11 @@ def predictor_pass(
     torch.cuda.manual_seed(PREDICTOR_NOISE_SEED + epoch)
     gain = model.shared_decoder.activity_gain
     gain_sum = torch.zeros_like(gain)
-    losses: dict[str, float] = {}
-    stream = hashlib.sha256()
+    # Identity features are frozen for the complete predictor pass.
+    noise_std = predictor_noise_std(model, env)
+    loss_names: tuple[str, ...] | None = None
+    steps: list[torch.Tensor] = []
+    draws: list[tuple[torch.Tensor, torch.Tensor]] = []
     batches = order.split(settings.batch_size)
     for batch_number, rows in enumerate(batches, start=1):
         hidden = env.episodes.hide(rows, hiding)
@@ -253,13 +307,24 @@ def predictor_pass(
         gain_optimizer.zero_grad(set_to_none=True)
         with model.core.reuse_evidence():
             prepared = prepare(env.episodes, env.episodes.roots["fit"][rows], hidden)
-            batch = objective_inputs(data, model, env, rows, prepared, hidden, settings)
+            batch = objective_inputs(
+                data,
+                model,
+                env,
+                rows,
+                prepared,
+                hidden,
+                settings,
+                family_noise_std=noise_std,
+            )
             result = compute_objective(batch, recipe.loss)
         if log_loss is not None:
             step = (epoch - 1) * len(batches) + batch_number
             log_loss(result.total.detach(), epoch=epoch, step=step)
         total, parts = result.total, result.terms
         total.backward()
+        if model.activity.fields == 6 and batch_number == 1:
+            sampled_grad = field_factor_stats(model, gradients=True)
         if gain.grad is not None:
             gain_sum.add_(gain.grad.detach(), alpha=len(rows))
         torch.nn.utils.clip_grad_norm_(
@@ -267,21 +332,30 @@ def predictor_pass(
         )
         optimizer.step()
         constrain(model)
-        for name, value in parts.items():
-            losses[name] = losses.get(name, 0.0) + len(rows) * float(value.detach())
-        stream.update(rows.cpu().numpy().tobytes())
-        stream.update(hidden.cpu().numpy().tobytes())
+        if loss_names is None:
+            loss_names = tuple(parts)
+        elif loss_names != tuple(parts):
+            raise ValueError("Predictor loss schema changed within the pass")
+        steps.append(torch.stack([value.detach() for value in parts.values()]))
+        draws.append((rows, hidden))
+    if loss_names is None:
+        raise ValueError("Empty predictor pass")
     gain.grad = gain_sum / n
     torch.nn.utils.clip_grad_norm_(
         [gain], settings.gradient_clip, error_if_nonfinite=True
     )
     gain_optimizer.step()
     constrain(model)
-    return PredictorEpoch(
+    losses, stream_sha256 = summarize_predictor_steps(loss_names, steps, draws)
+    record = PredictorEpoch(
         losses={name: value / n for name, value in losses.items()},
-        stream_sha256=stream.hexdigest(),
+        stream_sha256=stream_sha256,
         learning_rate_multiplier=lr_multiplier,
     )
+    if sampled_grad is not None:
+        record["field_gradient_norm_first_batch"] = sampled_grad.cpu().tolist()
+        record["predictor_peak_vram_bytes"] = torch.cuda.max_memory_allocated()
+    return record
 
 
 def _new_teacher(
@@ -407,6 +481,7 @@ def train(
         recipe.architecture,
         gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
     )
+    initialization.update(initial_process_report(model, len(env.keys)))
     optimizer, gain_optimizer = optimizers(model, recipe.predictor)
     best, selected_epoch = -float("inf"), None
     history: list[PredictorEpoch] = []

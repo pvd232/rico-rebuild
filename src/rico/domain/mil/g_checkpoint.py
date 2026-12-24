@@ -67,7 +67,7 @@ def restore(
     state = checkpoint["dependency"].copy()
     weights = checkpoint["model"]
     architecture = ModelConfig(**checkpoint["architecture"])
-    architecture.validate(checkpoint["program_rank"])
+    architecture.validate(checkpoint["program_rank"], checkpoint["propagation_depth"])
     if data.identity.shape != (2057, 112) or annotations.shape != (2057, 6766):
         raise ValueError("G requires corrected STRING112 and 6,766 annotation columns")
     if weights["step_weight"].shape != (6766, 256) or weights["step_head"].shape != (

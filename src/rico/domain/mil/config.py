@@ -7,6 +7,7 @@ from math import ceil, isfinite
 from typing import Literal
 
 ProcessRouting = Literal["fixed", "relative", "historical_sigmoid"]
+ProcessRepresentation = Literal["grouped", "identity"]
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,8 @@ class ModelConfig:
     program_fields: int = 1
     program_routing: ProcessRouting = "fixed"
     process_fallback: str = "pooled"
+    process_representation: ProcessRepresentation = "grouped"
+    propagation_alpha: float = 0.5
     ag_context: str = "affine"
     loading_conditioner: str = "off"
     program_enabled: bool = True
@@ -35,7 +38,7 @@ class ModelConfig:
         if self.identity_encoder == "prepared_family64":
             object.__setattr__(self, "identity_encoder", "prepared_family")
 
-    def validate(self, rank: int = 32) -> None:
+    def validate(self, rank: int = 32, depth: int = 0) -> None:
         """Require the current response graph and direct pooled program architecture."""
         if rank <= 0 or self.ag_context != "affine":
             raise ValueError("Invalid program rank or regulatory context")
@@ -47,8 +50,35 @@ class ModelConfig:
             raise ValueError("Adaptive process routing requires six fields")
         if self.program_fields == 6 and rank != 32:
             raise ValueError("P7 uses rank 32 per source")
-        if replace(self, program_fields=1, program_routing="fixed") != ModelConfig():
+        self._validate_process(depth)
+        if (
+            replace(
+                self,
+                program_fields=1,
+                program_routing="fixed",
+                process_representation="grouped",
+                propagation_alpha=0.5,
+            )
+            != ModelConfig()
+        ):
             raise ValueError("Only the current MIL architecture is supported")
+
+    def _validate_process(self, depth: int) -> None:
+        """Restrict the new representation and causal path to fixed six-field P7."""
+        if self.process_representation not in ("grouped", "identity"):
+            raise ValueError("Unknown process representation")
+        if depth not in (0, 1, 2) or not 0 <= self.propagation_alpha <= 1:
+            raise ValueError(
+                "Process propagation requires depth 0–2 and alpha in [0, 1]"
+            )
+        if (self.process_representation == "identity" or depth > 0) and (
+            self.program_fields != 6 or self.program_routing != "fixed"
+        ):
+            raise ValueError(
+                "Identity and causal propagation require fixed six-field P7"
+            )
+        if depth > 0 and self.process_representation != "identity":
+            raise ValueError("Causal propagation requires distinct process identities")
 
 
 @dataclass(frozen=True)

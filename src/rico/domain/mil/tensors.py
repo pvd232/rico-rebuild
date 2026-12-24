@@ -148,6 +148,8 @@ class PredictorEpoch(TypedDict):
     metrics: NotRequired[dict[str, float]]
     split: NotRequired[str]
     pass_seconds: NotRequired[float]
+    field_gradient_norm_first_batch: NotRequired[list[list[float]]]
+    predictor_peak_vram_bytes: NotRequired[int]
 
 
 class TrainingSnapshot(TypedDict):

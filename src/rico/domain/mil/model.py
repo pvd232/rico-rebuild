@@ -169,7 +169,7 @@ def construct_model(
     device = env.context["decoder"].device
     rng_devices: list[int] = [device.index or 0] if device.type == "cuda" else []
     architecture = architecture or ModelConfig()
-    architecture.validate(program_rank)
+    architecture.validate(program_rank, propagation_depth)
     if program_rank > env.context["decoder"].shape[1]:
         raise ValueError("Program rank exceeds the fitted response basis")
     seed_all(seed + BACKBONE_SEED_OFFSET)
