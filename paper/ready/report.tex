@@ -11,7 +11,7 @@
 \maketitle
 
 \begin{abstract}
-We introduce RICO, a modular model for predicting transcriptional responses to unmeasured genetic perturbations. RICO combines state-matched single-cell responses, a privileged multiple-instance learning (MIL) teacher, a heterogeneous gene--regulatory graph and six decoupled biological process encoders. On K562, its final architecture (P7) achieves mean held-out Pearson delta of 0.6337 across three seeds. Transferring the learned gene representation into a separately trained Hopfield-style readout improves held-out Pearson delta from 0.6071 to 0.6208. Transfer to RPE1 improves validation performance in all four completed matched graph-on/off comparisons. These results support reusable, biologically informed representations and a compositional foundation for perturbation prediction.
+We introduce RICO, a modular model for predicting transcriptional responses to unmeasured genetic perturbations. RICO combines state-matched single-cell responses, a privileged multiple-instance learning (MIL) teacher, a heterogeneous gene--regulatory graph and six decoupled biological process encoders. On K562, its final architecture (P7) achieves mean HOLD Pearson delta of 0.6337 across three seeds, and 0.6345 with a separately confirmed early-stopped checkpoint. Transferring the learned gene representation into a separately trained Hopfield-style readout improves held-out Pearson delta from 0.6071 to 0.6208. Transfer to RPE1 improves validation performance in all four completed matched graph-on/off comparisons. These results support reusable, biologically informed representations and a compositional foundation for perturbation prediction.
 \end{abstract}
 
 \section{Introduction and data}
@@ -60,7 +60,7 @@ where \(g_\theta\) is a shared normalized encoder and weights sum to one over \(
 
 \section{Results}
 \paragraph{Final model.}
-P7 attains mean \vpcite{p7.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.hold.pearson_delta}{.4f} HOLD across its three epoch-16 runs (canonical seed 123465: 0.6783/0.6345, chosen by TUNE). The production G release separately obtains \vpcite{mil.model_g.mean.tune.pearson_delta}{.4f}/\vpcite{mil.model_g.mean.hold.pearson_delta}{.4f}. In the matched epoch-16 comparison, G, P6 and P7 achieve 0.6333, 0.6334 and 0.6337 HOLD. Field knockout effects (Figure~\ref{fig:composition}) are largest for functional, mitochondrial and reaction/complex fields. Gate strengths are near saturation; adaptive modulation adds little. The contribution is the decoupled process readout.
+P7 attains mean \vpcite{p7.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.hold.pearson_delta}{.4f} HOLD across three matched epoch-16 runs. An early-stopping rerun of canonical seed 123465 selected pass 16 after 21 passes (TUNE patience 5), obtaining \vpcite{p7.early_stopping.seed_123465.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.early_stopping.seed_123465.hold.pearson_delta}{.4f} HOLD. Checkpoint and prediction bytes match the historical fit exactly. The production G release separately obtains \vpcite{mil.model_g.mean.tune.pearson_delta}{.4f}/\vpcite{mil.model_g.mean.hold.pearson_delta}{.4f}. In the matched epoch-16 comparison, G, P6 and P7 achieve 0.6333, 0.6334 and 0.6337 HOLD. Field knockout effects (Figure~\ref{fig:composition}) are largest for functional, mitochondrial and reaction/complex fields. Gate strengths are near saturation; adaptive modulation adds little. The contribution is the decoupled process readout.
 
 \clearpage
 \paragraph{Relation to published methods.}
@@ -92,7 +92,7 @@ Refitting model geometry and memory on alternative response targets improves fix
 RICO preserves explicit interfaces between biological query representation, measured response memory and mechanism fields. The graph representation improves an independent readout and transfers to a second cell-line dataset with a newly fitted memory. The decoupled process pathway enables interventions on individual knowledge sources. This provides an extensible basis for adding cell-line-specific evidence and additional perturbation screens.
 
 \paragraph{Scope and reproducibility.}
-K562 HOLD has informed development; RPE1 is target-supervised TUNE, not zero-shot. RPE1 HOLD remains sealed, and 235/272 queries were K562 FIT-exposed. The matched historical architecture comparison used epoch 16, not early stopping. P7 prediction arrays were independently rescored and field knockout evidence hash-checked. Native transfer and solver runs preserve separate verified receipts. The VIPER paper ledger links values and source identities; code is at \url{https://github.com/pvd232/rico-rebuild}. Systems benchmarks and formal certificates are summarized in the appendix.
+K562 HOLD has informed development; RPE1 is target-supervised TUNE, not zero-shot. RPE1 HOLD remains sealed, and 235/272 queries were K562 FIT-exposed. The matched historical architecture comparison used epoch 16; a separate early-stopping rerun independently selected that checkpoint. P7 prediction arrays were independently rescored and field knockout evidence hash-checked. Native transfer and solver runs preserve separate verified receipts. The VIPER paper ledger links values and source identities; code is at \url{https://github.com/pvd232/rico-rebuild}. Systems benchmarks and formal certificates are summarized in the appendix.
 
 \clearpage
 \begin{thebibliography}{99}
@@ -113,6 +113,8 @@ H. Kim et al. Learning adaptive perturbation-conditioned contexts for robust tra
 \viperitem{mil.model_g.mean.hold.pearson_delta}
 \viperitem{p7.tune.pearson_delta}
 \viperitem{p7.hold.pearson_delta}
+\viperitem{p7.early_stopping.seed_123465.tune.pearson_delta}
+\viperitem{p7.early_stopping.seed_123465.hold.pearson_delta}
 \end{thebibliography}
 \clearpage\appendix\section{Numerical systems and data access}
 RICO integrates specialized numerical primitives into the scientific pipeline. We benchmark their execution separately from model accuracy. Table~\ref{tab:systems} reports the actual measured workloads and comparators; the GPU/CPU rows include a hardware difference.

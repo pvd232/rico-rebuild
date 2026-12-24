@@ -92,3 +92,7 @@ The means below were recomputed from all 272 rows of `paper/evidence/overnight/s
 | Formal CPU integration | VIPER commit `c0fbdbb92e555ecb25d5b7aab3ef6261cb0bd9b3`, `evidence/portable-compiler/certified-cpu-20261217/verification.md`: 339 Lean build jobs, 118 module kernel replay, axiom and generation checks, 156+20 integration/independent tests. No machine-code proof. |
 | Lean replay speed | VIPER `evidence/portable-compiler/lean-replay-20261217/README.md` 130.84→58.57 s mean warm whole-check time, 120 modules; two matched sequential pairs, identical module coverage. |
 
+
+## Final P7 adaptive checkpoint confirmation
+
+Native VIPER run `01MAKQKXRBF52FJYGYQ6S8ZV0Z`, stage `p7_benchmark_tune`, metric `pearson_delta`, fields `tune` and `hold`; independent verification succeeded. Canonical seed 123465, best adjusted TUNE, minimum 8 passes, patience 5, maximum 32. Stopped after 21, selected pass 16; TUNE 0.6783373705917982 and HOLD 0.6345494203929269, with no HOLD outcomes during training. Checkpoint SHA f40caa9cca8f758cb4995fd5cb0c4b2cb4fa918c6707fcee3f8b0dcece6d890c and prediction SHA 1fbe55a6f34bb2876788bf2d0101c6da0ee32bb5f4c2bea092b8f6cdccf2d1e1 (see exact score artifact for authoritative digests).
