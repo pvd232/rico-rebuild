@@ -1,0 +1,128 @@
+# Control-state systems benchmark and scientific ablations
+
+## Questions
+
+1. How much time and memory does the resident CUDA implementation save against
+   common library implementations at comparable numerical accuracy?
+2. Does adjustment consistency between cNMF and NNLS, or the control-matching
+   rule, change perturbation prediction quality?
+
+These are independent questions. A runtime improvement does not establish
+a better biological estimator.
+
+## Verified RPE1 reference workload
+
+| Stage | Input | Existing RICO L4 measurement |
+|---|---|---|
+| cNMF and exact consensus | 11,126 control cells × 2,000 genes; 12 restarts, rank 30, 500 iterations | 38.9032 s; realized 21 programs |
+| NNLS | 184,260 projected cells × 2,000 genes, fixed 21-column bank | 155.9136 s; max KKT 1.11497e-6 |
+| Matched response construction | 1,776 FIT/TUNE perturbations; 11,126 control donors; 21 coordinates; 4,113 response genes | 190.55 s; all 1,776 convergence checks passed |
+| FIT-only geometry | 1,694 FIT means and 166,110 FIT cell rows | 16.54 s; 4,113 × 128 basis |
+
+These are prior native run times from the pinned RPE1 experiment, not
+matched comparative measurements. See [transfer inventory](CELL_LINE_TRANSFER_INVENTORY.md).
+
+## Matched systems comparison
+
+Run with the same pinned inputs on the same L4 host: host CPU library, native
+GPU library when supported, and RICO's CUDA implementation. Record library
+versions, CPU model and thread count, GPU/driver, exact input and source hashes,
+repeated synchronized wall-clock times, peak host RAM and GPU memory, transfer
+bytes, and numerical quality. Include one warm-up and at least three timed
+repeats; report cold setup separately. Retain all raw measurements.
+Separate stage I/O, solver-only timing, and end-to-end timing. Do not call a
+CPU-versus-GPU comparison an implementation-only speedup.
+
+### Factor discovery and consensus
+
+- Commodity NMF: [scikit-learn NMF](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.NMF.html),
+  multiplicative-update solver with Frobenius loss, rank 30, 12 independent
+  restarts, exactly matched starting factors when testing iteration throughput.
+  Set alpha_W = 0, alpha_H = 10 / number of cells, l1_ratio = 1 to match RICO's
+  program penalty; scikit-learn scales the H penalty by the number of samples.
+  Also report its coordinate-descent solver as a strong time-to-quality baseline.
+- Isolate the batching/compilation benefit by comparing sequential eager GPU
+  updates with batched eager and batched compiled updates using identical
+  initialized factors, update order, precision and iteration count.
+- Consensus: use the same 360 normalized candidate factors and ten starts
+  from the same seeded k-means++ sampler; compare scikit-learn Lloyd K-means
+  against exact GPU Lloyd iterations. Retain the same >=70% restart coverage
+  rule. Report candidate-level objective, final inertia, partition agreement
+  (up to permutation), stable program count and aligned reconstruction error.
+  Measure the Lean certificate separately and inclusively. Do not compare
+  different candidates as an exact consensus implementation benchmark.
+
+### Fixed-basis projection
+
+- [SciPy NNLS](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.nnls.html)
+  independently solves each row with an active-set algorithm. Give it the
+  exact 2,000 × 21 decoder, 2,000-dimensional normalized expression rows,
+  and float64 arithmetic. Use one-thread and host-core-parallel baselines,
+  plus the existing CPU and compiled CUDA RICO solver.
+- Benchmark fixed subsets of increasing size and the full 184,260 cells.
+  Report solver wall time, coefficient difference, objective, RMSE, and
+  maximum KKT residual. Verify on the actual rounded coefficients; do not
+  trade off accuracy silently for throughput. Report iterations and early
+  termination rather than forcing an active-set solver to run 1,500 steps.
+- The first native pilot uses 256 cells from each of control/FIT/TUNE,
+  fixed seed 20261224, single CPU thread and three repeats; it compares
+  independent SciPy and resident-algorithm CPU results with the already
+  archived CUDA coefficients. This is correctness/benchmark plumbing
+  evidence, not the full GPU performance claim.
+
+### Matched controls
+
+- [POT unbalanced Sinkhorn](https://pythonot.github.io/gen_modules/ot.unbalanced.html)
+  NumPy and Torch backends, same per-perturbation cost matrix from
+  control-only whitening, squared Euclidean distance per program,
+  uniform masses, epsilon=0.5, marginal relaxation=1.
+  Explicitly select entropy regularization (POT defaults to KL in current
+  versions). Match initial scalings for fixed-iteration comparison where
+  supported; disclose stopping-criterion and kernel-floor differences.
+- Compare 60-update timing and time to a common accuracy criterion. Check
+  normalized donor weights, matched-control means, row mass, residual
+  accuracy, peak memory and runtime. Measure covariance/whitening,
+  cost construction, Sinkhorn and barycentric expression multiplication
+  separately, then measure the same complete FIT/TUNE workload. Include
+  distinct perturbation sizes and all 1,776 problems; no HOLD response
+  or HOLD selection.
+
+## Scientific ablation: adjustment consistency
+
+Fix RPE1 and K562 splits, the same control-gene panel, response axis, model
+architecture and training budget. Match seeds and report ranks and coverage.
+
+| Arm | cNMF control input | NNLS projection input |
+|---|---|---|
+| A (current) | mito/IEG residualized, per-gene shifted controls | raw CP10K-log1p expression |
+| B (consistent adjusted) | same residualized/shifted control matrix and same bank as A | all eligible cells transformed using the **same control-fitted** means, scales, regression coefficients, and gene shifts |
+| C (consistent raw) | raw normalized control expression, same control IDs/panel | raw normalized expression |
+
+A vs B holds the bank fixed and isolates application of the transform. B vs C
+compares the coherent adjusted and unadjusted estimators. A vs C is also
+useful but changes bank fit. An explicitly mismatched raw-bank/adjusted-input
+negative control is optional.
+
+To implement B, persist the control-only covariate mean/scale as a typed
+transform record alongside the existing regression coefficients and shifts.
+The IEG gene mapping, regression design order and fitted gene axis must be
+bound to the source metadata. Fit nothing on treated cells. Applying a
+control-fitted shift to treated expression may produce negative targets;
+NNLS constrains coefficients, not target signs. Do not silently clip negative
+values. Test control-row replay against the published residual matrix before
+any ablation. Preserve the current default pipeline.
+
+## Scientific ablation: reference matching
+
+On a fixed control-state bank/transform, compare global mean subtraction,
+unrestricted matched OT, hard same-GEM OT and the previously tested soft-GEM
+cost penalty. Record donor coverage/effective count and convergence, and keep
+the scoring truth's global-control mean fixed across arms. In RPE1, audit
+the 56 GEM groups and controls in every group before hard matching; treat
+missing donor groups explicitly. If a matched arm wins on TUNE, freeze the
+configuration before the final HOLD evaluation.
+
+First select using TUNE only. Report KKT, reconstruction, rank/stability,
+matched-control shift, per-perturbation response norms, TUNE Pearson-delta
+and paired seed uncertainty; do not use HOLD to select any variant. Source
+K562 FIT exposure must be reported for cross-line evaluation.
