@@ -28,19 +28,73 @@ def verify_scores(
     report: dict[str, Any], projection: dict[str, Any]
 ) -> dict[str, float]:
     """Verify sealed graph-only scope, peer axes and reported mean arithmetic."""
+    training = report["training"]
+    fine_tune = (
+        training
+        == "matched graph-only fine-tuning, identical released weights, all FIT cells, frozen basal and decoder, dropout off"
+    )
+    tolerance = 2e-6 if fine_tune else 1e-6
     if (
         report["publisher_commit"] != "08d82eea86746b044cf7531f4ec8c5f60e1cb73f"
         or report["projection_sha256"] != PROJECTION_SHA
         or not report["torch"].startswith("2.6.0")
-        or report["training"] != "none; one released checkpoint, unchanged weights"
+        or (
+            not fine_tune
+            and training != "none; one released checkpoint, unchanged weights"
+        )
         or report["hold_selection"] is not False
         or set(report["scores"]) != set(ARMS)
         or not all(
-            v["passed"] and v["max_abs"] <= v["absolute_tolerance"] == 1e-6
+            v["passed"] and v["max_abs"] <= v["absolute_tolerance"] == tolerance
             for v in report["cached_prediction_parity"].values()
         )
     ):
         raise ValueError("Published GAT graph-only replay contract differs")
+    if fine_tune:
+        if (
+            report["optimizer"]
+            != {
+                "type": "AdamW",
+                "lr": 0.001,
+                "weight_decay": 0.0,
+                "max_updates": 100,
+                "min_updates": 30,
+                "patience": 3,
+                "tune_interval": 10,
+            }
+            or report["seed"] != 1
+        ):
+            raise ValueError("Fine-tuning protocol differs")
+        if set(report["selection"]) != set(ARMS):
+            raise ValueError("Missing matched selection history")
+        frozen = set()
+        for arm in ARMS:
+            choice = report["selection"][arm]
+            history = choice["history"]
+            expected_steps = list(range(0, choice["completed_steps"] + 1, 10))
+            if [x["step"] for x in history] != expected_steps or not 30 <= choice[
+                "completed_steps"
+            ] <= 100:
+                raise ValueError("Fine-tune validation schedule differs")
+            best = max(history, key=lambda x: x["tune"])
+            if (
+                choice["selected_step"] != best["step"]
+                or abs(best["tune"] - report["scores"][arm]["tune"]["pearson_delta"])
+                > tolerance
+            ):
+                raise ValueError("Selection is not the earliest maximum TUNE score")
+            if (
+                choice["completed_steps"] < 100
+                and choice["completed_steps"] - choice["selected_step"] < 30
+            ):
+                raise ValueError("Patience stop cannot be justified")
+            frozen.add(choice["frozen_parameters_sha256"])
+        if (
+            len(frozen) != 1
+            or report["fit_groups"] <= 0
+            or report["fit_cells_with_controls"] <= 0
+        ):
+            raise ValueError("Matched frozen layers or FIT counts differ")
     values = {}
     for arm in ARMS:
         for split, count in zip(SPLITS, (82, 272), strict=True):
@@ -167,7 +221,11 @@ def checkin(context: StageContext[BuildConfig]) -> None:
 def run(root: Path, location: Path) -> Path:
     declaration = stage(
         checkin,
-        stage_id="checkin_txpert_graph_transfer",
+        stage_id=(
+            "checkin_txpert_graph_finetune"
+            if location.name == "txpert_finetune_evidence"
+            else "checkin_txpert_graph_transfer"
+        ),
         inputs={
             Path(f).stem: input(
                 Path(f).stem,
