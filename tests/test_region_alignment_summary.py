@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -12,7 +13,7 @@ def test_paired_aggregate_requires_all_seeds_and_preserved_region():
     axis = json.loads(
         Path("experiments/graph_diagnostics/fit_fold_axis.json").read_text()
     )
-    results = {}
+    results: dict[str, Any] = {}
     for fold in range(3):
         perts = fold_partition(axis, fold)["hold"][:-354]
         for seed in SEEDS:
