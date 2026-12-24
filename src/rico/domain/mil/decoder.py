@@ -175,21 +175,50 @@ class FixedBasisDecoder(CalibratedResponseDecoder):
         self.register_buffer("activity_cap", basis.new_ones(fields))
         self.register_buffer("response_rms", basis.new_ones(()))
 
+    def activity_weights(self, logits: torch.Tensor | None = None) -> torch.Tensor:
+        """Redistribute the signed global L1 gain budget over fields per query.
+
+        Equal logits recover the global gains. Routing cannot change their total
+        absolute gain, and an empty global budget remains zero.
+        """
+        gain = self.activity_gain / self.activity_gain.abs().sum().clamp_min(1.0)
+        if logits is not None:
+            weighted = logits.softmax(dim=-1) * gain
+            mass = weighted.abs().sum(dim=-1, keepdim=True)
+            normalizer = torch.where(mass > 0, mass, torch.ones_like(mass))
+            redistributed = (weighted / normalizer) * gain.abs().sum()
+            # Recover the neutral route if the available mass is zero, including
+            # when softmax underflow masks all nonzero global gains.
+            gain = torch.where(mass > 0, redistributed, gain)
+        return gain * self.activity_cap
+
     def effective_weight(self) -> torch.Tensor:
         n = self.basis.shape[1]
-        gain = self.activity_gain / self.activity_gain.abs().sum().clamp_min(1.0)
         direction = F.normalize(self.input.weight[:, n:], dim=0, eps=1e-12)
         return torch.cat(
-            (self.input.weight[:, :n], direction * (gain * self.activity_cap)[None]), 1
+            (self.input.weight[:, :n], direction * self.activity_weights()[None]), 1
         )
 
     @override
     def forward(
-        self, coefficients: torch.Tensor, activity: torch.Tensor
+        self,
+        coefficients: torch.Tensor,
+        activity: torch.Tensor,
+        *,
+        gate_logits: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        hidden = self.projected_features(
-            coefficients, activity, self.effective_weight()
-        )
+        if gate_logits is None:
+            hidden = self.projected_features(
+                coefficients, activity, self.effective_weight()
+            )
+        else:
+            # Apply the redistributed weights before projecting process fields.
+            # The global budget has already been applied; do not multiply it twice.
+            n = self.basis.shape[1]
+            direction = F.normalize(self.input.weight[:, n:], dim=0, eps=1e-12)
+            weight = torch.cat((self.input.weight[:, :n], direction), dim=1)
+            activity = activity * self.activity_weights(gate_logits)[:, None, :]
+            hidden = self.projected_features(coefficients, activity, weight)
         return self.output_scale * self.output(
             torch.cat((F.silu(hidden), F.silu(-hidden)), -1)
         ).squeeze(-1)
