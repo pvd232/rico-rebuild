@@ -1,0 +1,83 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  slim_atlas:
+    kind: file
+    path: experiments/build_slim_atlas_01majyf25x2hmmb8whya6v8f1c/runs/baseline/01MAJYF25X2HMMB8WHYA6V8F1C/artifacts/build_slim_atlas/slim_atlas/RPE1_essential_slim_log1p.h5ad
+    relative_path: RPE1_essential_slim_log1p.h5ad
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/atlas.py
+  symbol: slim_atlas
+  sha256: 5f5a14831a650613781905c46d86e8dd83b8e16daddd04f4bc2b46ab35ff206b
+  bytes: 1324
+  dependencies:
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: SlimAtlasConfig
+  sha256: 413feec76def2cf85b8f97b00492b15a2b37e12c8b496bee00b76d30531088cb
+  bytes: 16356
+  definition_sha256: ab0efe5101dcefa10cdd12bd4d967c05ed81eaae781a80de3f979d24998c18ef
+  schema_sha256: edfa0aa9f99021b379318eca6764c3b39ef99bb4e01d38f85ce2378cd8d1494f
+reuse: verified
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+      bytes: 554
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: 6b2314bda9649ec9f588f3d640cfa84b993920003e38ccdea0affd1f741da9e2
+        path: .viper/pointers/8cd581d3d0fc719bd38275567462a748c9ad22fe311586e90e56ae009a75bd7c/download_rpe1_atlas/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/raw_atlas/rpe1_raw_singlecell_01.h5ad
+    data_role: train
+    materialization: attempt_workspace
+  cell_qc:
+    kind: stored
+    pointer:
+      sha256: d9e4e9c07408a00bf1a4dd48f3d7f5ce49afb3e54bdbf44bae81cb022daf3164
+      bytes: 537
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: 1043f8fb6dcaf164b4acde5ac28b531efb9e171c8bb7ba49790650321464749d
+        path: .viper/pointers/99e34f8d93856bfd5c496ac1c89a628b76d8a7af6920f4fb717e735efc626762/select_cells/cell_qc.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/cell_qc/cell_qc.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  chunk_size: 2048
+  target_sum: 10000.0
+  obs_fields:
+  - gene
+  - gene_id
+  - gene_transcript
+  - sgID_AB
+  - mitopercent
+  - gem_group
+  var_fields:
+  - gene_name
