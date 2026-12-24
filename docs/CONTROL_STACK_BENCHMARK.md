@@ -203,3 +203,30 @@ The adjusted projection and response geometry run `01MAKDSTSHVK0V0BDRFKF4FN7W` c
 | TUNE | 82 | 0.999200 | 0.279346 | 6.388533 | 6.517375 |
 
 Despite substantial coordinate changes in the control-adjustment pilot, response directions remain nearly identical. Norms rise modestly. This does not establish a predictive benefit; matched predictive ablation remains pending. [Native comparison evidence](../experiments/rpe1_benchmark_evidence/records/01MAKG4XMJKP7GYNKYP8H44DS5-results.json).
+
+## Commodity transport, NMF and certified consensus benchmarks
+
+Native transport run `01MAKHY4EJWXT1N01B5CFAM283`; identical 128 × 11,126 float32 cell cost, entropy regularization 0.5, relaxation 1, fixed budget 60, three repetitions.
+
+| Device | POT median (ms) | RICO median (ms) | Speedup | Relative plan L1 difference |
+|---|---:|---:|---:|---:|
+| cpu | 150.633 | 115.212 | 1.31× | 1.24e-07 |
+| cuda | 57.342 | 17.116 | 3.35× | 1.89e-09 |
+
+Both devices produced identical transported mass 7.876052856; difference is agreement relative to POT, not proof of one solver's superior accuracy. No end-to-end speedup is implied.
+
+Factorization/consensus run `01MAKJ9D2MPTQDEMVH3G8GXQGH` used 11,126 × 2,000 control residuals, rank 30, four shared initializations and 100 iterations with L1 program penalty 10. CPU uses four threads; L4 timings exclude initial inputs and the second solve is warm.
+
+| Method | First solve (s) | Warm repeat (s) | Mean objective | Mean RMSE |
+|---|---:|---:|---:|---:|
+| sklearn_mu | 16.2253 | — | 1511429.6 | 0.364183 |
+| sklearn_cd | 21.5854 | — | 1446382.7 | 0.357458 |
+| sequential_eager | 0.4743 | 0.3154 | 1542743.9 | 0.364225 |
+| batched_eager | 0.5930 | 0.5978 | 1542744.1 | 0.364225 |
+| batched_compiled | 4.9786 | 0.5935 | 1542744.1 | 0.364225 |
+
+RICO sequential eager is fastest at this size, but objective quality is not equivalent to sklearn; CD has lower reconstruction error. This is a fixed-iteration runtime/quality comparison, not a matched-objective speedup. Batched and compiled modes do not improve warm time here.
+
+Exact consensus, ten common starts, 360 × 2,000 candidates: sklearn median 0.01275s, RICO exact fit median 0.03571s plus separate Lean certificate median 1.81990s. Inertia differences at most 4.12e-13; each independently certified exact integer inertia. The exact method is slower at this small size; its advantage is verifiability. Lean 4.37.0 release SHA-256 verified, checker compiled from the pinned source before the native retry.
+
+[Compact verified benchmark receipts](../experiments/rpe1_benchmark_evidence/records/commodity-benchmarks.json).
