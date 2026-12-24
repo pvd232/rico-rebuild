@@ -93,3 +93,32 @@ def test_transfer_selects_explicit_frozen_query_stage() -> None:
         assert isinstance(stage.spec, ComputationDraft)
         assert stage.spec.input_roots == "any"
     assert "select_family" not in {stage.stage_id for stage in stages}
+
+
+def test_transfer_plan_does_not_declare_hold_scoring() -> None:
+    from rico.plans.hopfield_transfer import declare_transfer_fit
+
+    inputs = {
+        name: input(name, path=f"inputs/{name}", data_role=DataRole.TUNE)
+        for name in (
+            "population_responses",
+            "partitions",
+            "dictionary",
+            "family",
+            "catalog",
+        )
+    }
+    study = declare_transfer_fit(
+        inputs,
+        experiment_id="rpe1_transfer_fixture",
+        representation="graph_on",
+        source_cell_line="k562",
+        seed=123457,
+    )
+    variant = study.variants["baseline"]
+    assert "benchmark_truth" not in variant.stages
+    assert "evaluate_hopfield" not in variant.stages
+    assert "select_transfer_family" in variant.stages
+    training = variant.stages["train_hopfield"]
+    assert isinstance(training.spec, ComputationDraft)
+    assert training.spec.config.model_dump()["epochs"] == 50

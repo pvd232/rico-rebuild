@@ -72,6 +72,13 @@ def select_transfer_family(context: StageContext[TransferQueryConfig]) -> None:
         raise ValueError("Transfer normalization requires target FIT")
     if source["catalog_file_sha256"] != file_sha256(context.input_file("catalog")):
         raise ValueError("Source query catalog changed")
+    if (
+        source.get("source_cell_line") != context.config.source_cell_line
+        or source.get("representation") != context.config.representation
+    ):
+        raise ValueError(
+            "Frozen source identity or representation differs from declaration"
+        )
     if context.config.source_cell_line == context.config.target_cell_line:
         raise ValueError("Use native Family selection for the same cell line")
     values, identities, mean, scale = align_transferred_family(

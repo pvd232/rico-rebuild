@@ -13,8 +13,15 @@ from viper.config import BuildConfig
 from viper.runs import ExternalRun
 from viper.stages import StageContext, build
 
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.serialization import (
+    file_sha256,
+    load_tensor_file,
+    save_tensor_file,
+)
+from rico.domain.response_geometry import fit_projection
 from rico.identifiers import load_gene_catalog
+from rico.priors.supervised_family import fit_grouped
 
 
 @build(config=BuildConfig)
@@ -117,10 +124,6 @@ def adopt_frozen_graph_queries(context: StageContext[BuildConfig]) -> None:
 @build(config=BuildConfig)
 def recover_source_family(context: StageContext[BuildConfig]) -> None:
     """Recover the historical ridge comparator from exact K562 FIT inputs."""
-    from rico.domain.mil.serialization import load_tensor_file
-    from rico.domain.response_geometry import fit_projection
-    from rico.priors.supervised_family import fit_grouped
-
     source = load_tensor_file(context.input_file("reference"), device="cpu")
     catalog = load_gene_catalog(context.input_file("catalog"))
     catalog_sha = file_sha256(context.input_file("catalog"))
@@ -173,3 +176,53 @@ def recover_source_family(context: StageContext[BuildConfig]) -> None:
         context.outputs["annotations"], {**common, "annotations": annotations}
     )
     context.outputs["record"].write_text(record.model_dump_json(indent=2) + "\n")
+
+
+@build(config=BuildConfig)
+def fit_target_family(context: StageContext[BuildConfig]) -> None:
+    """Fit target-native Family64 against target FIT geometry and shared annotations."""
+    prior = load_tensor_file(context.input_file("annotations"), device="cuda")
+    geometry = load_tensor_file(context.input_file("geometry"), device="cuda")
+    partition = PerturbationSplitOrder.model_validate_json(
+        context.input_file("partitions").read_bytes()
+    )
+    catalog = load_gene_catalog(context.input_file("catalog"))
+    catalog_sha = file_sha256(context.input_file("catalog"))
+    if (
+        prior["catalog_file_sha256"] != catalog_sha
+        or tuple(geometry["perturbations"]) != partition.fit
+    ):
+        raise ValueError("Target ridge catalog or FIT geometry differs")
+    labels = {
+        label.casefold(): gene.hgnc_id
+        for gene in catalog.genes
+        for label in (gene.symbol, *gene.aliases)
+    }
+    target_fit = [labels[name.casefold()] for name in partition.fit]
+    lookup = {h: i for i, h in enumerate(prior["hgnc_ids"])}
+    if len(lookup) != len(prior["hgnc_ids"]) or len(set(target_fit)) != len(target_fit):
+        raise ValueError("Target ridge identity axes overlap")
+    rows = torch.tensor(
+        [lookup[h] for h in target_fit], dtype=torch.long, device="cuda"
+    )
+    targets = geometry["state"]["family_target"]
+    if targets.shape != (len(target_fit), 64):
+        raise ValueError("Target FIT Family geometry must have 64 coordinates")
+    values, _, _ = fit_grouped(
+        {"annotations": prior["annotations"]},
+        rows,
+        targets,
+        {"annotations": 1.0},
+        base_ridge=100_000.0,
+    )
+    save_tensor_file(
+        context.outputs["family"],
+        {
+            "family": values.cpu(),
+            "hgnc_ids": prior["hgnc_ids"],
+            "fit_hgnc_ids": target_fit,
+            "catalog_file_sha256": catalog_sha,
+            "source_cell_line": "rpe1",
+            "representation": "family64",
+        },
+    )
