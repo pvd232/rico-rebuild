@@ -14,6 +14,7 @@ from torch.nn import functional as F
 from rico.files import FileSource, open_binary
 from rico.hashing import ordered_strings_sha256
 
+from .fit_folds import validate_fold
 from .serialization import file_sha256, tensor_sha256
 from .tensors import DependencyState, GraphDescriptor, GraphPack
 
@@ -47,6 +48,13 @@ def published_fit(data: PreparedResponseData) -> bool:
     ):
         raise ValueError("Published membership differs")
     return True
+
+
+def subset_fit(data: PreparedResponseData) -> bool:
+    if data.fit_fold is not None:
+        validate_fold(data.perturbations, data.fit_fold)
+        return True
+    return published_fit(data)
 
 
 class GFeatures(TypedDict):
@@ -133,7 +141,7 @@ def prepare_features(
         or file_sha256(availability) != AVAILABILITY_SHA
     ):
         raise ValueError("G annotation or STRING availability source differs")
-    restricted = published_fit(data)
+    restricted = subset_fit(data)
     device = data.identity.device
     fit = data.split_rows["fit"]
     if data.identity.shape != (2057, 176) or not torch.equal(
@@ -186,7 +194,7 @@ def install_features(
     data: PreparedResponseData, state: DependencyState, features: GFeatures
 ) -> DependencyState:
     """Use fixed annotation-PCA teacher features, with no legacy Family/control input."""
-    restricted = published_fit(data)
+    restricted = subset_fit(data)
     if (
         features["annotation_sha256"] != ANNOTATION_SHA
         or features["availability_sha256"] != AVAILABILITY_SHA
@@ -237,7 +245,8 @@ def install_features(
     torch.testing.assert_close(bank, residual["bank"], rtol=1e-5, atol=1e-7)
     state["off_basis"] = {"bank": bank, "reliability": residual["reliability"]}
     data.identity = torch.cat((teacher, features["interaction"]), 1)
-    data.gene_mse_scale = data.gene_mse_scale.new_tensor(G_MSE_SCALE)
+    if data.fit_fold is None:
+        data.gene_mse_scale = data.gene_mse_scale.new_tensor(G_MSE_SCALE)
     data.prepared_proxy_geometry = None
     return state
 

@@ -14,6 +14,7 @@ from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.fit_folds import fold_partition, validate_fold
 from rico.domain.mil.inputs import PreparedRegulatoryEpisodes, PreparedResponseData
 from rico.domain.mil.learned_identity import (
     PUBLISHED_FIT_SHA,
@@ -23,7 +24,7 @@ from rico.domain.mil.learned_identity import (
 )
 from rico.domain.mil.response64 import residual_inputs
 from rico.domain.mil.serialization import file_sha256, load_tensor_file, tensor_tree
-from rico.domain.mil.tensors import PreparedResponsePayload
+from rico.domain.mil.tensors import PreparedDataFields, PreparedResponsePayload
 from rico.domain.response_geometry import build_response_geometry
 from rico.files import FileSource, open_binary
 from rico.hashing import ordered_strings_sha256
@@ -87,6 +88,95 @@ def partition_rows(
     )
 
 
+def refit_partition(
+    fields: PreparedDataFields,
+    inputs: Mapping[str, FileSource],
+    outputs: Mapping[str, Path],
+    fold: int | None,
+    device: str,
+) -> tuple[PerturbationSplitOrder, dict[str, list[str]], np.ndarray, int]:
+    if fold is None:
+        with open_binary(inputs["partitions"]) as stream:
+            membership = read_partition(stream.read())
+        perts, order = partition_rows(fields["perturbations"], membership)
+        scored = 272
+    else:
+        old = fields["perturbations"]
+        perts = fold_partition(old, fold)
+        scored = validate_fold(perts, fold)
+        membership = PerturbationSplitOrder(
+            fit=tuple(perts["fit"]),
+            tune=tuple(perts["tune"]),
+            hold=tuple(perts["hold"]),
+        )
+        lookup = {
+            name: i
+            for i, name in enumerate(p for s in ("fit", "tune", "hold") for p in old[s])
+        }
+        order = np.asarray(
+            [lookup[p] for s in ("fit", "tune", "hold") for p in perts[s]],
+            dtype=np.int64,
+        )
+        # Write FIT-only selection and independent outer truth before discarding
+        # all original response rows outside the training split.
+        for split, name, indices in (
+            ("tune", "tune_truth", order[len(perts["fit"]) : len(perts["fit"]) + 82]),
+            (
+                "hold",
+                "outer_truth",
+                order[len(perts["fit"]) + 82 : len(perts["fit"]) + 82 + scored],
+            ),
+        ):
+            np.savez_compressed(
+                outputs[name],
+                perts=np.asarray(perts[split][: len(indices)]),
+                genes=np.asarray(fields["gene_ids"]),
+                historical=fields["fit_truth"][torch.as_tensor(indices, device=device)]
+                .cpu()
+                .numpy(),
+            )
+    return membership, perts, order, scored
+
+
+def publish_selection_scope(
+    manifest: dict[str, Any],
+    inputs: Mapping[str, FileSource],
+    outputs: Mapping[str, Path],
+    fold: int | None,
+) -> None:
+    if fold is None:
+        with open_binary(inputs["tune_truth"]) as stream:
+            outputs["tune_truth"].write_bytes(stream.read())
+        if (
+            file_sha256(outputs["tune_truth"])
+            != manifest["files"]["tune_truth"]["sha256"]
+        ):
+            raise ValueError("TUNE truth changed")
+        manifest["scope"]["published_fit_membership_sha256"] = PARTITION_SHA
+    else:
+        manifest["scope"]["fit_fold"] = fold
+        manifest["scope"]["original_tune_hold_outcomes_access"] = False
+
+
+def validate_refit(source: PreparedResponsePayload, fold: int | None) -> None:
+    result = PreparedResponseData.from_payload(cast(PreparedResponsePayload, source))
+    if fold is None and not published_fit(result):
+        raise ValueError("Refitted bank is not published FIT")
+    if fold is not None:
+        validate_fold(result.perturbations, fold)
+
+
+def training_targets(
+    fields: PreparedDataFields, fit_idx: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Select the development FIT response arrays by explicit identity index."""
+    return (
+        fields["response_deltas"][fit_idx].clone(),
+        fields["fit_truth"][fit_idx].clone(),
+        fields["fit_loss_targets"][fit_idx].clone(),
+    )
+
+
 @torch.no_grad()
 def prepare_bank(
     inputs: Mapping[str, FileSource],
@@ -94,6 +184,7 @@ def prepare_bank(
     residual_sha256: str,
     *,
     device: str,
+    fold: int | None = None,
 ) -> None:
     """Recompute response-derived inputs while preserving targets and priors."""
     if residual_sha256 != CELL_RESIDUAL_SHA:
@@ -114,18 +205,17 @@ def prepare_bank(
         or manifest["files"]["response_data"]["sha256"] != PARENT_BANK
     ):
         raise ValueError("Parent input scope differs")
-    with open_binary(inputs["partitions"]) as stream:
-        membership = read_partition(stream.read())
     source = load_tensor_file(
         inputs["response_data"], device=device, expected_sha256=PARENT_BANK
     )
     fields = source["data"]
-    perts, order = partition_rows(fields["perturbations"], membership)
+    membership, perts, order, scored = refit_partition(
+        fields, inputs, outputs, fold, device
+    )
+    n_fit = len(perts["fit"])
     perm = torch.as_tensor(order, device=device)
-    fit_idx = perm[:733]
-    responses = fields["response_deltas"][fit_idx].clone()
-    fit_truth = fields["fit_truth"][fit_idx].clone()
-    loss_targets = fields["fit_loss_targets"][fit_idx].clone()
+    fit_idx = perm[:n_fit]
+    responses, fit_truth, loss_targets = training_targets(fields, fit_idx)
     genes = fields["gene_ids"]
     with (
         open_binary(inputs["population_responses"]) as stream,
@@ -171,7 +261,7 @@ def prepare_bank(
     # Old Family/control are not consumed by learned G. The new annotation
     # teacher and student are fitted separately by the existing native stage.
     state["family"] = responses.new_zeros(2057, 64)
-    state["control"] = {"fit": responses.new_empty(733, 0)}
+    state["control"] = {"fit": responses.new_empty(n_fit, 0)}
     state["shift"] = {
         s: responses.new_zeros(len(names), len(genes)) for s, names in perts.items()
     }
@@ -180,20 +270,20 @@ def prepare_bank(
         [old_fields["roots"][s] for s in ("fit", "tune", "hold")]
     )
     flat_roots = original_roots[perm]
-    offsets = {"fit": 0, "tune": 733, "hold": 815}
+    offsets = {"fit": 0, "tune": n_fit, "hold": n_fit + 82}
     split_rows = {
         s: torch.arange(offsets[s], offsets[s] + len(names), device=device)
         for s, names in perts.items()
     }
     roots = {s: flat_roots[rows] for s, rows in split_rows.items()}
     row = torch.full_like(old_fields["row"], -1)
-    row[roots["fit"]] = torch.arange(733, device=device)
+    row[roots["fit"]] = torch.arange(n_fit, device=device)
     old_fields.update(
-        n=733,
+        n=n_fit,
         row=row,
         roots=roots,
         values=state["graph_values"],
-        similarity=responses.new_zeros((len(row), 733)),
+        similarity=responses.new_zeros((len(row), n_fit)),
     )
     # Recompile donor seeds on unchanged prior-only topology; discard all
     # old templates containing observations from the augmented FIT.
@@ -214,6 +304,10 @@ def prepare_bank(
     inverse = torch.as_tensor(np.argsort(order), device=device)
     mechanism["seed_query"] = inverse[mechanism["seed_query"]]
     centered = responses - responses.mean(0)
+    if fold is not None:
+        fields["gene_mse_scale"] = state[
+            "memory"
+        ].square().mean() / responses.square().mean().clamp_min(1e-12)
     fields.update(
         response_deltas=responses,
         fit_truth=fit_truth,
@@ -227,10 +321,7 @@ def prepare_bank(
         mechanism_graph=mechanism,
         normalized_responses=centered / centered.square().mean().sqrt().clamp_min(1e-8),
     )
-    if not published_fit(
-        PreparedResponseData.from_payload(cast(PreparedResponsePayload, source))
-    ):
-        raise ValueError("Refitted bank is not published FIT")
+    validate_refit(cast(PreparedResponsePayload, source), fold)
     torch.save(tensor_tree(source), outputs["response_data"])
     torch.save(tensor_tree(state), outputs["dependency"])
     torch.save(
@@ -243,24 +334,22 @@ def prepare_bank(
         ),
         outputs["cell_pool"],
     )
-    with open_binary(inputs["tune_truth"]) as stream:
-        outputs["tune_truth"].write_bytes(stream.read())
-    if file_sha256(outputs["tune_truth"]) != manifest["files"]["tune_truth"]["sha256"]:
-        raise ValueError("TUNE truth changed")
+    publish_selection_scope(manifest, inputs, outputs, fold)
+
     manifest["scope"].update(
-        fit=733,
+        fit=n_fit,
         tune=82,
-        hold=1242,
-        scored_hold=272,
-        context_only=970,
-        published_fit_membership_sha256=PARTITION_SHA,
+        hold=len(perts["hold"]),
+        scored_hold=scored,
+        context_only=len(perts["hold"]) - scored,
     )
     manifest["source_sha256"].update(
         parent_manifest=PARENT_MANIFEST,
         parent_response_data=PARENT_BANK,
-        partitions=PARTITION_SHA,
         cell_residuals=residual_sha256,
     )
+    if fold is None:
+        manifest["source_sha256"]["partitions"] = PARTITION_SHA
     manifest["files"] = {
         k: dict(sha256=file_sha256(outputs[k]), bytes=outputs[k].stat().st_size)
         for k in ("response_data", "dependency", "cell_pool", "tune_truth")
@@ -275,4 +364,19 @@ def prepare_published_fit(context: StageContext[PublishedFitConfig]) -> None:
         context.outputs,
         context.config.cell_residual_sha256,
         device="cuda",
+    )
+
+
+class FitFoldConfig(PublishedFitConfig):
+    fold: int = Field(ge=0, le=2)
+
+
+@build(config=FitFoldConfig)
+def prepare_fit_fold(context: StageContext[FitFoldConfig]) -> None:
+    prepare_bank(
+        {k: context.input_file(k) for k in context.inputs},
+        context.outputs,
+        context.config.cell_residual_sha256,
+        device="cuda",
+        fold=context.config.fold,
     )

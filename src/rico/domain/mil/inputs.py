@@ -151,6 +151,7 @@ class PreparedResponseData:
     offsets: dict[str, int]
     tune_truth: torch.Tensor | None = None
     prepared_proxy_geometry: ProxyGeometry | None = None
+    fit_fold: int | None = None
 
     @classmethod
     def from_payload(cls, payload: PreparedResponsePayload) -> PreparedResponseData:
@@ -401,6 +402,15 @@ def load_tensor_input(
 def load_response_data(
     path: FileSource, manifest: InputManifest, *, device: str = "cuda"
 ) -> PreparedResponseData:
-    return PreparedResponseData.from_payload(
+    data = PreparedResponseData.from_payload(
         load_tensor_input("response_data", path, manifest, device=device)
     )
+    fold = manifest["scope"].get("fit_fold")
+    if fold is not None:
+        from .fit_folds import validate_fold
+
+        if type(fold) is not int:
+            raise ValueError("Invalid FIT fold declaration")
+        validate_fold(data.perturbations, fold)
+        data.fit_fold = fold
+    return data
