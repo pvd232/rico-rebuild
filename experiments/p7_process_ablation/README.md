@@ -245,3 +245,20 @@ STRING tensor and residual-bank arithmetic before a teacher update. No
 full learned-G CUDA training or archived end-to-end score parity has been
 established at this source checkpoint. Do not present the earlier scores
 as learned-G results.
+
+Controller preflight update: all three actual seven-pointer `--preflight`
+CLI invocations exited 0 on the Mac. Source enrollment run
+`01MAKZY4VM48J2TZDCQF7GHFXG` was published singly to the approved private
+VP recovery bucket. Both source payloads were read again through a fresh
+VIPER store with foreign-local paths disabled and matched their pinned
+hashes. The seven-pointer map SHA is
+`6fc2e34601d903edb4aad414b0b285d6dd360727cbae493246ef8289b63cd9e6`.
+Worker source is the clean Python snapshot at commit
+`8ee2c83ef8d5dbd4894fe61bb51e4942bb2d7ada` (incremental Git bundle SHA
+`9cf4c0252c424b82683b1bdb11d81d54e36bfc041e6fb26b5f9fdd34928d4d1e`).
+The actual prepared bank's corrected STRING112 tensor was independently
+verified by 8,348,750 bytes of capped remote byte-range reads, obtaining
+exactly the historical tensor digest above. No full response bank or
+checkpoint was downloaded. Source and range proof receipts are retained in
+[`evidence/learned_g_preflight`](evidence/learned_g_preflight). This verifies
+input identity, not end-to-end training parity.
