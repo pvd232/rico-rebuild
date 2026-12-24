@@ -26,7 +26,7 @@ We use two human cell lines from Replogle et al.\ \citep{replogle2022}. The K562
 To distinguish variation attributable to cell state from the intervention, we fit nonnegative programs to control expression only, inspired by consensus NMF \citep{kotliar2019}. Twelve independent fits with 30 programs each produce 360 candidates on a 2,000-gene panel. We cluster candidates into 30 consensus groups and retain a group when at least 9 of the 12 restarts contribute a candidate. In K562, 19 programs survive; six occur in all restarts, and mean coverage among the retained programs is 90.4\%. We project each cell onto these programs with a nonnegative least-squares solve and whiten the coordinates using control-cell statistics only.
 
 \paragraph{State-matched responses.}
-Let \(x_i\in\mathbb{R}^D\) denote the normalized expression of a treated cell and \(z_i\) its whitened control-program coordinates. For treated cells \(i\) of perturbation \(p\) and controls \(j\), construct \(C_{ij}=\lVert z_i-z_j\rVert_2^2\). We solve the entropy-regularized unbalanced transport problem with marginal KL penalties:
+Let \(x_i\in\mathbb{R}^D\) denote the normalized expression of a treated cell and \(z_i\) its whitened control-program coordinates. For treated cells \(i\) of perturbation \(p\) and controls \(j\), construct \(C_{ij}=\lVert z_i-z_j\rVert_2^2/d\), where \(d\) is the state dimension.\footnote{Both OT variants whiten using control-cell statistics: unrestricted OT fits one transform to pooled controls, and within-GEM OT fits a separate transform within each GEM.} We solve the entropy-regularized unbalanced transport problem with marginal KL penalties:
 \[
   \min_{\Pi\geq0}\ \langle C,\Pi\rangle+
   \epsilon\sum_{ij}\Pi_{ij}(\log \Pi_{ij}-1)+
@@ -86,11 +86,11 @@ The native RPE1 pilot yields 0.5832 TUNE with frozen K562 Family64, 0.5877 with 
 \end{figure}
 
 \paragraph{Control matching is useful, but technical grouping is not a sufficient proxy.}
-The matched three-seed current-model comparison (Table~\ref{tab:control}) changes the response construction and refits corresponding geometry/memory while keeping the scoring target fixed. Unrestricted OT improves HOLD by 0.004580 over repeated pooled-global subtraction. Within-GEM OT is slightly higher (0.633727 versus 0.632899); this variant also rewhitens within lanes, so the difference cannot be assigned solely to enforcing the lane. Hard same-GEM mean matching without state transport is worse than unrestricted OT (0.6270 versus 0.6332 HOLD). The published partial soft-GEM sweep does not establish that a positive penalty reliably outperforms lambda zero. These are small effects, measured on the same fixed evaluation surface.
+The matched three-seed current-model comparison (Table~\ref{tab:control}) changes the response construction and refits corresponding geometry/memory while keeping the scoring target fixed. Unrestricted OT improves HOLD by 0.004580 over repeated pooled-global subtraction. Within-GEM OT achieves 0.633727 HOLD versus 0.632899 for unrestricted OT. Hard same-GEM mean matching without state transport is worse than unrestricted OT (0.6270 versus 0.6332 HOLD). The partial soft-GEM sweep does not show a consistent gain over unrestricted OT.
 
 \begin{table}[ht]
 \centering\small
-\caption{Matched control-response construction, repeated three-seed mean. The within-GEM OT condition also uses lane-specific whitening.}
+\caption{Matched control-response construction, repeated three-seed mean.}
 \label{tab:control}
 \begin{tabular}{lrr}
 \toprule
