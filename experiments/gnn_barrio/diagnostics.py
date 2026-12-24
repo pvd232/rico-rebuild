@@ -1,11 +1,11 @@
 """Measure the contribution of graph injection to G predictions."""
 
+from dataclasses import dataclass
 from fractions import Fraction
 
 from viper.metrics import metric
 
 from experiments.gnn_neighborhood_verified.measures import RATE
-from experiments.gnn_neighborhood_verified.witness import SCALE, scores
 
 
 @metric(specification=RATE)
@@ -15,7 +15,7 @@ def mean_graph_contribution(
 ) -> Fraction:
     """Compute the mean signed graph contribution across perturbations."""
     return hits / total
-    @dataclass(frozen=True)
+
 
 @dataclass(frozen=True)
 class GraphDiagnostics:
@@ -28,10 +28,7 @@ class GraphDiagnostics:
     @property
     def contribution(self) -> tuple[int, ...]:
         """Return signed graph contributions in scaled Pearson units."""
-        return tuple(
-            a - b
-            for a, b in zip(self.adjusted, self.zero, strict=True)
-        )
+        return tuple(a - b for a, b in zip(self.adjusted, self.zero, strict=True))
 
     @property
     def improved(self) -> tuple[bool, ...]:

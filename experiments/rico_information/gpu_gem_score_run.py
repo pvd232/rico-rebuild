@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tarfile
 from pathlib import Path
+from typing import Any
 
 from viper import api, artifact, execution
 from viper.authoring import input, plan, stage
@@ -27,7 +28,9 @@ OT_SOURCE = (
 )
 
 
-def score_fields(rows: list[dict], seeds: tuple[int, ...]) -> dict[str, float]:
+def score_fields(
+    rows: list[dict[str, Any]], seeds: tuple[int, ...]
+) -> dict[str, float]:
     """Validate one remote Pearson-delta receipt and name every observation."""
     if tuple(row["seed"] for row in rows) != seeds:
         raise ValueError("The RTX returned an unexpected seed set")
@@ -77,7 +80,11 @@ def collect(context: StageContext[BuildConfig]) -> None:
         raise ValueError("Invalid same-GEM worker receipt")
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as archive:
-        for name, target in (("scorer", "gpu_gem_score.py"), ("tune", "tune.npz"), ("hold", "hold.npz")):
+        for name, target in (
+            ("scorer", "gpu_gem_score.py"),
+            ("tune", "tune.npz"),
+            ("hold", "hold.npz"),
+        ):
             raw = context.input_file(name).read_bytes()
             entry = tarfile.TarInfo(target)
             entry.size, entry.mode = len(raw), 0o600
@@ -107,11 +114,21 @@ done
 """
     result = subprocess.run(
         [
-            "gcloud", "compute", "ssh", "machina@" + vm, "--tunnel-through-iap",
-            "--project=jep-casanare-03", "--zone=" + zone, "--ssh-flag=-T",
-            "--account=pvd2112@columbia.edu", "--command=bash -c " + shlex.quote(command),
+            "gcloud",
+            "compute",
+            "ssh",
+            "machina@" + vm,
+            "--tunnel-through-iap",
+            "--project=jep-casanare-03",
+            "--zone=" + zone,
+            "--ssh-flag=-T",
+            "--account=pvd2112@columbia.edu",
+            "--command=bash -c " + shlex.quote(command),
         ],
-        input=payload, capture_output=True, timeout=120, check=False,
+        input=payload,
+        capture_output=True,
+        timeout=120,
+        check=False,
     )
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors="replace")[-6000:])
@@ -136,7 +153,9 @@ HISTORICAL_SCORES = {
 }
 
 
-def identify_historical_scores(raw: bytes, expected: str, seeds: tuple[int, ...]) -> list[dict]:
+def identify_historical_scores(
+    raw: bytes, expected: str, seeds: tuple[int, ...]
+) -> list[dict[str, Any]]:
     """Identify only the pinned legacy receipts; never change their original bytes."""
     if hashlib.sha256(raw).hexdigest() != expected:
         raise ValueError("Historical score receipt differs from the reviewed source")
@@ -165,18 +184,27 @@ def project_existing() -> None:
     inputs = []
     for index, run_id in enumerate(HISTORICAL_SCORES):
         path = (
-            Path("experiments") / f"same_gem_cuda_scores_{run_id.lower()}"
-            / "runs" / "baseline" / run_id / "resolved.yaml"
+            Path("experiments")
+            / f"same_gem_cuda_scores_{run_id.lower()}"
+            / "runs"
+            / "baseline"
+            / run_id
+            / "resolved.yaml"
         )
-        inputs.append(input(
-            f"receipt_{index}", source=artifact(path, "scores", stage="same_gem_cuda_scores"),
-            path=f"inputs/receipt_{index}/scores.json",
-        ))
+        inputs.append(
+            input(
+                f"receipt_{index}",
+                source=artifact(path, "scores", stage="same_gem_cuda_scores"),
+                path=f"inputs/receipt_{index}/scores.json",
+            )
+        )
     job = stage(
         project_historical_scores,
         stage_id="same_gem_observed_scores",
         inputs=tuple(inputs),
-        outputs={"scores": output(relative_path="scores.json", data_role=DataRole.BENCHMARK)},
+        outputs={
+            "scores": output(relative_path="scores.json", data_role=DataRole.BENCHMARK)
+        },
         computations=(measure(reported_pearson_delta),),
     )
     run = execution.run(plan(stage=job, framework="numpy", seed=123464))
@@ -186,20 +214,39 @@ def project_existing() -> None:
 def main(worker: str) -> None:
     receipt = json.loads((RECEIPTS / f"same-gem-{worker}.json").read_bytes())
     job = stage(
-        collect, stage_id="same_gem_cuda_scores",
+        collect,
+        stage_id="same_gem_cuda_scores",
         inputs=(
-            input("fit", source=artifact(receipt["run"], "receipt", stage="same_gem_cuda_refit")),
-            input("scorer", path=str(ROOT / "gpu_gem_score.py"), data_role=DataRole.BENCHMARK),
-            input("tune", path="inputs/gem-control/tune.npz", data_role=DataRole.BENCHMARK),
-            input("hold", path="inputs/gem-control/hold.npz", data_role=DataRole.BENCHMARK),
+            input(
+                "fit",
+                source=artifact(receipt["run"], "receipt", stage="same_gem_cuda_refit"),
+            ),
+            input(
+                "scorer",
+                path=str(ROOT / "gpu_gem_score.py"),
+                data_role=DataRole.BENCHMARK,
+            ),
+            input(
+                "tune", path="inputs/gem-control/tune.npz", data_role=DataRole.BENCHMARK
+            ),
+            input(
+                "hold", path="inputs/gem-control/hold.npz", data_role=DataRole.BENCHMARK
+            ),
         ),
-        outputs={"scores": output(relative_path="scores.json", data_role=DataRole.BENCHMARK)},
+        outputs={
+            "scores": output(relative_path="scores.json", data_role=DataRole.BENCHMARK)
+        },
         computations=(measure(reported_pearson_delta),),
     )
     run = execution.run(plan(stage=job, framework="numpy", seed=receipt["seeds"][0]))
-    result = dict(run=str(api.verify_run(run=run.path).run_id), fit=receipt["run"],
-                  scores=json.loads(run.outputs["scores"].read_bytes()))
-    (RECEIPTS / f"same-gem-{worker}-scores.json").write_text(json.dumps(result, indent=2) + "\n")
+    result = dict(
+        run=str(api.verify_run(run=run.path).run_id),
+        fit=receipt["run"],
+        scores=json.loads(run.outputs["scores"].read_bytes()),
+    )
+    (RECEIPTS / f"same-gem-{worker}-scores.json").write_text(
+        json.dumps(result, indent=2) + "\n"
+    )
     print(json.dumps(result, indent=2))
 
 
