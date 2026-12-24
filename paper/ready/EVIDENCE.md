@@ -78,3 +78,17 @@ The means below were recomputed from all 272 rows of `paper/evidence/overnight/s
 
 
 - Efficiency figure: exact `efficiency.hopfield.refit.n{426,852,1277,1703}.*.pearson_delta` and `efficiency.inference_cell_cap.n{1,8,16,32,64}.*.pearson_delta` fields from the checked-in overnight scores (01MAJW0GMS0ECFF58WPMDE7PNS). The first refits Hopfield; the second changes the fixed teacher at inference only.
+
+## Expanded systems appendix
+
+| Claim | Source and scope |
+|---|---|
+| NNLS 12,288 cells 6.4511 s vs 0.4966 s; 3 repeats same RMSE | `experiments/rpe1_nnls_benchmarks/records/nnls-benchmarks.json`; exact retained native result records; CPU vs L4. |
+| NMF times/objectives and exact K-means | `experiments/rpe1_benchmark_evidence/records/01MAKJ9D2MPTQDEMVH3G8GXQGH-results.json`; documented in `docs/CONTROL_STACK_BENCHMARK.md`; all ten exact Lean certificates passed, no global optimum claim. |
+| OT 57.342 ms vs 17.116 ms, L1 difference 1.89e-9 | `experiments/rpe1_benchmark_evidence/records/01MAKHY4EJWXT1N01B5CFAM283-results.json`; same device and 60-step cost input. |
+| Dense H5AD prior benchmark | Original [BAMI development result](https://chatgpt.com/c/6b121901-c538-83ea-9e83-a48f3d384253?messageId=fdb841f0-da7c-4b14-be2a-4d5ed150e19b), warm cache five trials, 1,024 cells x 8,563 genes, AnnData backed 84.94 ms, FastH5AD path 14.65 ms, stream 14.93 ms versus 438.17 ms original stream. Byte-identical; no native receipt for this historical timing located. Current slicing implementation `src/rico/data/fast_h5ad.py::_read_dense_rows_cols` and tests `tests/test_fast_h5ad_contract.py`. |
+| GPU ridge | Current `src/rico/priors/supervised_family.py::fit_grouped` and native `src/rico/stages/priors/family.py::annotation_family`; 6,766×6,766 primal system compared analytically with 1,703×1,703 dual. Float64; current CPU-primal equivalence test `tests/test_supervised_family.py`; no matched CPU/GPU time located. Separate historical GPU process-information fit is not comparable. |
+| Rational-expression compiler | VIPER commit `5eb7db1ae1e1237d89ab8f6f9102d25911c5d97e`, `evidence/portable-compiler/array-precision-20261217/{README.md,mac/results.md,linux/results.md}`. 200 arrays per host, 7,884,800 positions, independent exact rational oracle and one final rounding; finite synthetic expressions and matched input digests. Timing ordinary and tuned NumPy separately, warm only. |
+| Formal CPU integration | VIPER commit `c0fbdbb92e555ecb25d5b7aab3ef6261cb0bd9b3`, `evidence/portable-compiler/certified-cpu-20261217/verification.md`: 339 Lean build jobs, 118 module kernel replay, axiom and generation checks, 156+20 integration/independent tests. No machine-code proof. |
+| Lean replay speed | VIPER `evidence/portable-compiler/lean-replay-20261217/README.md` 130.84→58.57 s mean warm whole-check time, 120 modules; two matched sequential pairs, identical module coverage. |
+
