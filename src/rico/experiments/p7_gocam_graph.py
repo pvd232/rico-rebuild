@@ -361,7 +361,17 @@ def causal_coverage(graph: dict[str, np.ndarray], old_states: int) -> dict[str, 
             unique_one_hop_states=len(one_nodes),
             unique_two_hop_states=len(two_nodes),
         )
+    connected = set(outgoing) | set(incoming)
+    seeded_nodes = set().union(*seeds.values()) if seeds else set()
     return dict(
+        positive_edges=sum(sign > 0 for sign in signs.values()),
+        negative_edges=sum(sign < 0 for sign in signs.values()),
+        directly_signed_connected_activity_nodes=len(connected),
+        directly_signed_isolated_activity_nodes=len(graph["state_ids"])
+        - old_states
+        - len(connected),
+        directly_signed_connected_seeded_activity_nodes=len(connected & seeded_nodes),
+        directly_signed_isolated_seeded_activity_nodes=len(seeded_nodes - connected),
         directly_signed_source_nodes=len(outgoing),
         directly_signed_target_nodes=len(incoming),
         max_out_degree=max(map(len, outgoing.values()), default=0),
@@ -416,6 +426,13 @@ def compile_graph(context: StageContext[BuildConfig]) -> None:
                     for name, (path, digest) in INPUTS.items()
                 },
                 "source_audit": "01MAE50DX80V3DNBHEQ0XT5QKN",
+                "predicate_semantics": {
+                    "official_model_documentation": "https://geneontology.org/docs/gocam-overview/",
+                    "official_relation_ontology": "https://github.com/oborel/obo-relations",
+                    "direct_positive": "RO_0002629",
+                    "direct_negative": "RO_0002630",
+                    "rule": "Only direct signed RO relations enter the operator; no membership or input-provision signs.",
+                },
                 "counts": dict(counts),
                 "graph": summary,
                 "activity_records": [asdict(node) for node in activities],
