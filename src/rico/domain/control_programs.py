@@ -821,24 +821,15 @@ def fit_control_program_bank(
     )
 
 
-def build_control_program_bank(
+def load_control_residuals(
     residuals_path: FileSource,
     residuals_metadata_path: Path | BinaryInput,
-    panel_path: Path | BinaryInput,
-    config: ControlProgramBankConfig,
-    *,
-    device: str = "cuda",
-) -> tuple[
-    ControlProgramBankFit,
-    np.ndarray,
-    np.ndarray,
-    ControlProgramBankMetadata,
-]:
-    """Validate residual inputs, run accepted cNMF, and bind the stable bank."""
+    panel: ControlProgramPanel,
+) -> ControlResiduals:
+    """Load the exact, validated residualization record used by the bank."""
     residual_metadata = ControlResidualsMetadata.model_validate_json(
         residuals_metadata_path.read_bytes()
     )
-    panel = ControlProgramPanel.model_validate_json(panel_path.read_bytes())
     with (
         open_binary(residuals_path) as stream,
         np.load(stream, allow_pickle=False) as archive,
@@ -863,6 +854,26 @@ def build_control_program_bank(
             metadata=residual_metadata,
         )
     _validate_residual_archive(loaded, panel)
+    return loaded
+
+
+def build_control_program_bank(
+    residuals_path: FileSource,
+    residuals_metadata_path: Path | BinaryInput,
+    panel_path: Path | BinaryInput,
+    config: ControlProgramBankConfig,
+    *,
+    device: str = "cuda",
+) -> tuple[
+    ControlProgramBankFit,
+    np.ndarray,
+    np.ndarray,
+    ControlProgramBankMetadata,
+]:
+    """Validate residual inputs, run accepted cNMF, and bind the stable bank."""
+    panel = ControlProgramPanel.model_validate_json(panel_path.read_bytes())
+    loaded = load_control_residuals(residuals_path, residuals_metadata_path, panel)
+    residual_metadata = loaded.metadata
     fit = fit_control_program_bank(
         loaded.residuals,
         config,
