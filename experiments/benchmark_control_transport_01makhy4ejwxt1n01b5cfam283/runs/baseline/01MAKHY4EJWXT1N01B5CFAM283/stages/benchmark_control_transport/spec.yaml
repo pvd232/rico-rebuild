@@ -1,0 +1,88 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  results:
+    kind: file
+    path: experiments/benchmark_control_transport_01makhy4ejwxt1n01b5cfam283/runs/baseline/01MAKHY4EJWXT1N01B5CFAM283/artifacts/benchmark_control_transport/results/results.json
+    relative_path: results.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/control_solver_benchmarks.py
+  symbol: benchmark_control_transport
+  sha256: f8a151de6191eac032ff75d6c409e4bbeef2098d7d3f457c8eb7eb301d3bd8bd
+  bytes: 16243
+  dependencies:
+  - sha256: bfd0befeb8e1fc4292df2adf3c60defc3dcf4332bc76aefa4f53a1b10e32606e
+    bytes: 25872
+    path: src/rico/domain/control_state.py
+  - sha256: c0685d3a35e2b485640aa11c9f4168ec7c80897b07fbe8f7f1292e98ed50dcd5
+    bytes: 15082
+    path: src/rico/domain/matched_control_residuals.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/control_solver_benchmarks.py
+  symbol: TransportBenchmarkConfig
+  sha256: f8a151de6191eac032ff75d6c409e4bbeef2098d7d3f457c8eb7eb301d3bd8bd
+  bytes: 16243
+  definition_sha256: 18063225438dfb2f0d83be3fef1b20f13fd2764263b4b6114e9d978655160f1e
+  schema_sha256: 70f89e6e6f3259420f46fd600c8dd11b23d89bb4962663dc47a8a42287046cea
+reuse: verified
+file_access: unrestricted
+inputs:
+  control_state:
+    kind: stored
+    pointer:
+      sha256: 7847745e6b9b62947cd2e3eefbd8ac20b18c75558891451e8d0e5d5e84040cc3
+      bytes: 578
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: f194b6cab321aeb5e21394a06a7699de22a83ba827fec9f38479f799a9556c7c
+        path: .viper/pointers/7ac11c0de1c25de09666164085c00319965842891bbaa5a03881fef54c0810b2/build_control_state_projection/control_state.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_state/control/control_state.npz
+    data_role: train
+    materialization: attempt_workspace
+  control_state_metadata:
+    kind: stored
+    pointer:
+      sha256: 09f0b930c9df8270c7723156ba04a9266ec0865fa4e03835a8dadf91f59913f2
+      bytes: 587
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 97680ab465abba5e8d3382a28c8ab28eb6a21cf19566a63284c8d76cc32b432c
+        path: .viper/pointers/7ac11c0de1c25de09666164085c00319965842891bbaa5a03881fef54c0810b2/build_control_state_projection/control_state_metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_state_metadata/control/control_state.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  treated_cells: 128
+  control_cells: 11126
+  repeats: 3
+  threads: 4
+  transport:
+    schema_version: 2
+    whiten: true
+    epsilon: 0.5
+    marginal_relaxation: 1.0
+    iterations: 60
+    convergence_tolerance: 1.0e-05
+    cost_scale: 1.0
+    whitening_ridge: 0.0001

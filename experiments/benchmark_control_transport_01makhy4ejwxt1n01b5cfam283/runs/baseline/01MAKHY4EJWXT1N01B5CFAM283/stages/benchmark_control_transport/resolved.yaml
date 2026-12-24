@@ -1,0 +1,763 @@
+schema_version: 4
+kind: build
+application:
+  sha256: 40386d082089872396fe77494edb0e73284c9b7129bb637b6613a2244d5130dc
+  bytes: 3194
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: d233e824cee0a4d22c76600f7c5696766b89afbaaf27d1caf51701c0736e87f5
+    path: experiments/benchmark_control_transport_01makhy4ejwxt1n01b5cfam283/runs/baseline/01MAKHY4EJWXT1N01B5CFAM283/stages/benchmark_control_transport/spec.yaml
+artifacts:
+  results:
+    kind: file
+    relative_path: results.json
+    file:
+      sha256: 81968e531efc910b602dbad830cf2c22a0c85db258f5e8ee83dbbc03f7e70927
+      bytes: 1606
+      path: experiments/benchmark_control_transport_01makhy4ejwxt1n01b5cfam283/runs/baseline/01MAKHY4EJWXT1N01B5CFAM283/artifacts/benchmark_control_transport/results/results.json
+completed_at: '2026-12-24T08:16:16.027527Z'
+completion:
+  kind: executed
+  source:
+    sha256: f8a151de6191eac032ff75d6c409e4bbeef2098d7d3f457c8eb7eb301d3bd8bd
+    bytes: 16243
+    stored_at:
+      kind: git
+      repository: https://github.com/pvd232/rico-rebuild
+      commit: f829eb173684e17a274a01519f6ebbcd7ea5683d
+      path: src/rico/stages/control_solver_benchmarks.py
+  env:
+    kind: local
+    compute:
+      model: NVIDIA L4
+      count: 1
+    lockfile:
+      sha256: 550e01080a2bfcee1fd7450c79afb8f8afe6ae7683f60a1094759eb110697621
+      bytes: 571191
+      stored_at:
+        kind: git
+        repository: https://github.com/pvd232/rico-rebuild
+        commit: f829eb173684e17a274a01519f6ebbcd7ea5683d
+        path: uv.lock
+    python_env:
+      python_version: 3.13.15
+      distributions:
+      - - anndata
+        - 0.12.19
+      - - annotated-types
+        - 0.8.0
+      - - anyio
+        - 4.16.0
+      - - aria2
+        - 0.0.1b0
+      - - array-api-compat
+        - 1.16.0
+      - - certifi
+        - 2026.11.20
+      - - cffi
+        - 2.1.1
+      - - charset-normalizer
+        - 3.5.3
+      - - cloudpickle
+        - 3.1.3
+      - - contourpy
+        - 1.4.0
+      - - cryptography
+        - 51.0.1
+      - - cuda-bindings
+        - 13.5.1
+      - - cuda-pathfinder
+        - 1.10.1
+      - - cuda-toolkit
+        - 13.0.3.0
+      - - cycler
+        - 0.12.1
+      - - donfig
+        - 0.8.1.post1
+      - - fast-array-utils
+        - 1.7.0
+      - - filelock
+        - 4.7.0
+      - - fonttools
+        - 4.69.1
+      - - formulaic
+        - 1.2.2
+      - - fsspec
+        - 2026.9.0
+      - - google-api-core
+        - 2.46.2
+      - - google-auth
+        - 2.63.7
+      - - google-cloud-core
+        - 2.9.2
+      - - google-cloud-storage
+        - 3.18.2
+      - - google-crc32c
+        - 1.9.1
+      - - google-resumable-media
+        - 2.11.1
+      - - googleapis-common-protos
+        - 1.76.0
+      - - h11
+        - 0.16.0
+      - - h5py
+        - 3.16.0
+      - - httpcore
+        - 1.0.9
+      - - httpx
+        - 0.28.1
+      - - idna
+        - '3.22'
+      - - interface-meta
+        - 2.0.1
+      - - jinja2
+        - 3.1.6
+      - - joblib
+        - 1.6.0
+      - - kiwisolver
+        - 1.5.1
+      - - legacy-api-wrap
+        - '1.5'
+      - - llvmlite
+        - 0.50.0
+      - - markupsafe
+        - 3.0.4
+      - - matplotlib
+        - 3.11.2
+      - - mpmath
+        - 1.3.0
+      - - msgspec
+        - 0.23.0
+      - - narwhals
+        - 2.31.0
+      - - natsort
+        - 8.4.0
+      - - networkx
+        - '3.7'
+      - - numba
+        - 0.68.1
+      - - numcodecs
+        - 0.17.1
+      - - numpy
+        - 2.5.3
+      - - nvidia-cublas
+        - 13.1.1.3
+      - - nvidia-cuda-cupti
+        - 13.0.85
+      - - nvidia-cuda-nvrtc
+        - 13.0.88
+      - - nvidia-cuda-runtime
+        - 13.0.96
+      - - nvidia-cudnn-cu13
+        - 9.24.0.43
+      - - nvidia-cufft
+        - 12.0.0.61
+      - - nvidia-cufile
+        - 1.15.1.6
+      - - nvidia-curand
+        - 10.4.0.35
+      - - nvidia-cusolver
+        - 12.0.4.66
+      - - nvidia-cusparse
+        - 12.6.3.3
+      - - nvidia-cusparselt-cu13
+        - 0.8.1
+      - - nvidia-nccl-cu13
+        - 2.30.7
+      - - nvidia-nvjitlink
+        - 13.5.79
+      - - nvidia-nvshmem-cu13
+        - 3.4.5
+      - - nvidia-nvtx
+        - 13.0.85
+      - - opentelemetry-api
+        - 1.46.2
+      - - packaging
+        - '26.4'
+      - - pandas
+        - 2.3.3
+      - - patsy
+        - 1.0.3
+      - - pillow
+        - 13.0.0
+      - - pot
+        - 0.9.7
+      - - proto-plus
+        - 1.29.0
+      - - protobuf
+        - 7.37.1
+      - - pyasn1
+        - 0.6.5
+      - - pyasn1-modules
+        - 0.4.2
+      - - pycparser
+        - '3.12'
+      - - pydantic
+        - 2.13.5
+      - - pydantic-core
+        - 2.46.5
+      - - pynndescent
+        - 0.8.2
+      - - pyparsing
+        - 3.3.4
+      - - python-dateutil
+        - 4.0.0
+      - - pytz
+        - '2026.6'
+      - - pyyaml
+        - 6.0.5
+      - - requests
+        - 2.34.2
+      - - rico
+        - 0.1.0
+      - - scanpy
+        - 1.12.4
+      - - scikit-learn
+        - 1.9.1
+      - - scikit-misc
+        - 0.5.2
+      - - scipy
+        - 1.18.1
+      - - scverse-misc
+        - 0.1.10
+      - - seaborn
+        - 0.13.2
+      - - session-info2
+        - 0.4.2
+      - - setuptools
+        - 84.2.1
+      - - statsmodels
+        - 0.15.0
+      - - sympy
+        - 1.14.0
+      - - threadpoolctl
+        - 3.8.0
+      - - torch
+        - 2.14.0
+      - - tqdm
+        - 4.70.2
+      - - triton
+        - 3.8.0
+      - - typing-extensions
+        - 4.16.0
+      - - typing-inspection
+        - 0.4.5
+      - - tzdata
+        - '2026.6'
+      - - umap-learn
+        - 0.6.1
+      - - urllib3
+        - 2.8.1
+      - - viper-provenance
+        - 0.7.6b5
+      - - wrapt
+        - 2.5.2
+      - - zarr
+        - 3.4.2
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 7.0.0-1021-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.196.07
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+      framework: torch
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      PYTHONHASHSEED: '0'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      BLIS_NUM_THREADS: '1'
+    observed_controls:
+      backend: cuda
+      cuda:
+        linalg_library: default
+        blas_library: cublas
+        nvidia_tf32_override: null
+        torch_allow_tf32_cublas_override: null
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+      framework: torch
+    generators:
+    - family: python
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 908f96a0315aa4af805679793bc4df6e7956e7c5c1fb29a84d4feaa2fca4a91c
+    - family: numpy_legacy
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 8d880a0cee918de58a27298a223a2eac943649a3de9067710718d65d05563079
+    - family: torch_cpu
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 1ccf17250133dec5e96478acd63e13d728d0dbbabb30389415a302c6f872f81f
+    - family: torch_cuda
+      seed: 0
+      name: null
+      device_index: 0
+      state_sha256: 374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb
+  invocation:
+    sha256: 74e878b3471ca982d287f37a9f6e3bb8533c17baf3095d4ce9e408251f34589e
+    bytes: 2145
+    stored_at:
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: ce6e83c74389fe781382cef6c8842314e0af64f88d087df249a7829e786a2bfb
+      path: experiments/benchmark_control_transport_01makhy4ejwxt1n01b5cfam283/runs/baseline/01MAKHY4EJWXT1N01B5CFAM283/attempts/1/invocations/benchmark_control_transport.yaml
+    kind: stage_invocation
+  command:
+  - python
+  - -m
+  - viper._workers.stages
+inputs:
+  control_state:
+    kind: producer
+    producer:
+      stage_id: build_control_state_projection
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: 28bffe0388562c5565ae88339d1730ab4e80754ea645331d2a4d873b532b42d2
+      resolved_spec:
+        sha256: d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e
+        bytes: 38642
+        path: experiments/build_control_state_projection_01mak2d4fhewc7gbw8414rav9e/runs/baseline/01MAK2D4FHEWC7GBW8414RAV9E/stages/build_control_state_projection/resolved.yaml
+    name: control_state
+    pointer:
+      sha256: 7847745e6b9b62947cd2e3eefbd8ac20b18c75558891451e8d0e5d5e84040cc3
+      bytes: 578
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: f194b6cab321aeb5e21394a06a7699de22a83ba827fec9f38479f799a9556c7c
+        path: .viper/pointers/7ac11c0de1c25de09666164085c00319965842891bbaa5a03881fef54c0810b2/build_control_state_projection/control_state.pointer.yaml
+      kind: artifact_pointer
+  control_state_metadata:
+    kind: producer
+    producer:
+      stage_id: build_control_state_projection
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: 28bffe0388562c5565ae88339d1730ab4e80754ea645331d2a4d873b532b42d2
+      resolved_spec:
+        sha256: d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e
+        bytes: 38642
+        path: experiments/build_control_state_projection_01mak2d4fhewc7gbw8414rav9e/runs/baseline/01MAK2D4FHEWC7GBW8414RAV9E/stages/build_control_state_projection/resolved.yaml
+    name: control_state_metadata
+    pointer:
+      sha256: 09f0b930c9df8270c7723156ba04a9266ec0865fa4e03835a8dadf91f59913f2
+      bytes: 587
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 97680ab465abba5e8d3382a28c8ab28eb6a21cf19566a63284c8d76cc32b432c
+        path: .viper/pointers/7ac11c0de1c25de09666164085c00319965842891bbaa5a03881fef54c0810b2/build_control_state_projection/control_state_metadata.pointer.yaml
+      kind: artifact_pointer
+download_source_closure:
+  schema_version: 1
+  roots:
+    control_state:
+    - run_id: 01MAJWMV7M21VX42FMS48P7QXP
+      attempt_id: 1
+      stage_id: download_rpe1_atlas
+      stage_receipt:
+        stage_id: download_rpe1_atlas
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: 514b64ad1700f2c3cd007f19a9975d6b7c24a5e4ed4c49abe268ab1e09456860
+        resolved_spec:
+          sha256: 5dfac3d2992b9e259446f7e7916ea16c1c518ae8832c37ab7f7a7d24c502c269
+          bytes: 7221
+          path: experiments/download_rpe1_atlas_01majwmv7m21vx42fms48p7qxp/runs/baseline/01MAJWMV7M21VX42FMS48P7QXP/stages/download_rpe1_atlas/resolved.yaml
+      input_name: raw_atlas
+      request:
+        kind: http
+        method: GET
+        url: https://ndownloader.figshare.com/files/35775606
+        headers: {}
+        version: figshare-article-20029387-v1-file-35775606
+        expected_body_bytes: 8700873216
+        credentials: null
+      body:
+        sha256: 9b05ef1f81526216fa008d677e9e0d03dce9a2f7a95499a4fb81e505e9d88ef1
+        bytes: 8700873216
+        path: experiments/download_rpe1_atlas_01majwmv7m21vx42fms48p7qxp/runs/baseline/01MAJWMV7M21VX42FMS48P7QXP/artifacts/download_rpe1_atlas/raw_atlas/rpe1_raw_singlecell_01.h5ad
+    control_state_metadata:
+    - run_id: 01MAJWMV7M21VX42FMS48P7QXP
+      attempt_id: 1
+      stage_id: download_rpe1_atlas
+      stage_receipt:
+        stage_id: download_rpe1_atlas
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: 514b64ad1700f2c3cd007f19a9975d6b7c24a5e4ed4c49abe268ab1e09456860
+        resolved_spec:
+          sha256: 5dfac3d2992b9e259446f7e7916ea16c1c518ae8832c37ab7f7a7d24c502c269
+          bytes: 7221
+          path: experiments/download_rpe1_atlas_01majwmv7m21vx42fms48p7qxp/runs/baseline/01MAJWMV7M21VX42FMS48P7QXP/stages/download_rpe1_atlas/resolved.yaml
+      input_name: raw_atlas
+      request:
+        kind: http
+        method: GET
+        url: https://ndownloader.figshare.com/files/35775606
+        headers: {}
+        version: figshare-article-20029387-v1-file-35775606
+        expected_body_bytes: 8700873216
+        credentials: null
+      body:
+        sha256: 9b05ef1f81526216fa008d677e9e0d03dce9a2f7a95499a4fb81e505e9d88ef1
+        bytes: 8700873216
+        path: experiments/download_rpe1_atlas_01majwmv7m21vx42fms48p7qxp/runs/baseline/01MAJWMV7M21VX42FMS48P7QXP/artifacts/download_rpe1_atlas/raw_atlas/rpe1_raw_singlecell_01.h5ad
+  nodes:
+  - node_id: pointer:09f0b930c9df8270c7723156ba04a9266ec0865fa4e03835a8dadf91f59913f2
+    kind: pointer
+  - node_id: pointer:25405b456ecb69b9fa919db2e9c2e81a1cba9f7e15da17e1da4198861a0acc98
+    kind: pointer
+  - node_id: pointer:342826ed03ee024e0cc7d639e8b148fc8c069557b6137b91c95fdd2d039e5baf
+    kind: pointer
+  - node_id: pointer:720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+    kind: pointer
+  - node_id: pointer:7750ad535a22836dd840504552c504df560fe83e7602b8106280e9d6221f238b
+    kind: pointer
+  - node_id: pointer:7847745e6b9b62947cd2e3eefbd8ac20b18c75558891451e8d0e5d5e84040cc3
+    kind: pointer
+  - node_id: pointer:99a610bc34b310e82ff0458f3ef7073f19af9ab6a0ef72cbc22b5bda6b45bd53
+    kind: pointer
+  - node_id: pointer:b0a6e3f9c4fd9a8fd320d1c87152c73f5ee378b0abbd8244975ed960659245f0
+    kind: pointer
+  - node_id: pointer:c5d1134f9c07c9ba1763f8c09a48f0a77234dcc47ea1c9a6325739a8fc8347ba
+    kind: pointer
+  - node_id: pointer:d9e4e9c07408a00bf1a4dd48f3d7f5ce49afb3e54bdbf44bae81cb022daf3164
+    kind: pointer
+  - node_id: pointer:f72c7cc436f3e37ea2645dc955f816d730a04a60494b8fa74d023de4e0765023
+    kind: pointer
+  - node_id: run:01MAJWMV7M21VX42FMS48P7QXP/attempt:1/stage:download_rpe1_atlas/receipt:5dfac3d2992b9e259446f7e7916ea16c1c518ae8832c37ab7f7a7d24c502c269/output:raw_atlas
+    kind: stage_output
+  - node_id: run:01MAJYBM2GC0J3JGTVZF2C06YJ/attempt:1/stage:select_cells/receipt:916788777fac055a1a71522f7938cc7bbb59e05c455cb554fb4b01d446e65642/input:raw_atlas
+    kind: stage_input
+  - node_id: run:01MAJYBM2GC0J3JGTVZF2C06YJ/attempt:1/stage:select_cells/receipt:916788777fac055a1a71522f7938cc7bbb59e05c455cb554fb4b01d446e65642/output:cell_qc
+    kind: stage_output
+  - node_id: run:01MAJYBM2GC0J3JGTVZF2C06YJ/attempt:1/stage:select_cells/receipt:current/input:raw_atlas
+    kind: stage_input
+  - node_id: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:current/input:cell_qc
+    kind: stage_input
+  - node_id: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:current/input:raw_atlas
+    kind: stage_input
+  - node_id: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/input:cell_qc
+    kind: stage_input
+  - node_id: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/input:raw_atlas
+    kind: stage_input
+  - node_id: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/output:slim_atlas
+    kind: stage_output
+  - node_id: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:current/input:cell_qc
+    kind: stage_input
+  - node_id: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:current/input:raw_atlas
+    kind: stage_input
+  - node_id: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/input:cell_qc
+    kind: stage_input
+  - node_id: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/input:raw_atlas
+    kind: stage_input
+  - node_id: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/output:control_program_panel
+    kind: stage_output
+  - node_id: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/input:panel
+    kind: stage_input
+  - node_id: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/input:slim_atlas
+    kind: stage_input
+  - node_id: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:metadata
+    kind: stage_output
+  - node_id: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:residuals
+    kind: stage_output
+  - node_id: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:current/input:panel
+    kind: stage_input
+  - node_id: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:current/input:slim_atlas
+    kind: stage_input
+  - node_id: run:01MAJZMBEQ0S42GG3GG62KTPTG/attempt:1/stage:build_perturbation_splits/receipt:current/input:slim_atlas
+    kind: stage_input
+  - node_id: run:01MAJZMBEQ0S42GG3GG62KTPTG/attempt:1/stage:build_perturbation_splits/receipt:e589966458b45f15271dd3f7eb65d2a3a56deafcecdac3b163e61d3a59e41204/input:slim_atlas
+    kind: stage_input
+  - node_id: run:01MAJZMBEQ0S42GG3GG62KTPTG/attempt:1/stage:build_perturbation_splits/receipt:e589966458b45f15271dd3f7eb65d2a3a56deafcecdac3b163e61d3a59e41204/output:perturbation_splits
+    kind: stage_output
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:metadata
+    kind: stage_input
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:panel
+    kind: stage_input
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:residuals
+    kind: stage_input
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank
+    kind: stage_output
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank_metadata
+    kind: stage_output
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:current/input:metadata
+    kind: stage_input
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:current/input:panel
+    kind: stage_input
+  - node_id: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:current/input:residuals
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:control_program_bank
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:control_program_bank_metadata
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:perturbation_splits
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:slim_atlas
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:control_program_bank
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:control_program_bank_metadata
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:perturbation_splits
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:slim_atlas
+    kind: stage_input
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state
+    kind: stage_output
+  - node_id: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state_metadata
+    kind: stage_output
+  - node_id: run:01MAKHY4EJWXT1N01B5CFAM283/attempt:1/stage:benchmark_control_transport/receipt:current/input:control_state
+    kind: stage_input
+  - node_id: run:01MAKHY4EJWXT1N01B5CFAM283/attempt:1/stage:benchmark_control_transport/receipt:current/input:control_state_metadata
+    kind: stage_input
+  edges:
+  - source: pointer:09f0b930c9df8270c7723156ba04a9266ec0865fa4e03835a8dadf91f59913f2
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state_metadata
+    relation: selects
+  - source: pointer:25405b456ecb69b9fa919db2e9c2e81a1cba9f7e15da17e1da4198861a0acc98
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank_metadata
+    relation: selects
+  - source: pointer:342826ed03ee024e0cc7d639e8b148fc8c069557b6137b91c95fdd2d039e5baf
+    target: run:01MAJZMBEQ0S42GG3GG62KTPTG/attempt:1/stage:build_perturbation_splits/receipt:e589966458b45f15271dd3f7eb65d2a3a56deafcecdac3b163e61d3a59e41204/output:perturbation_splits
+    relation: selects
+  - source: pointer:720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+    target: run:01MAJWMV7M21VX42FMS48P7QXP/attempt:1/stage:download_rpe1_atlas/receipt:5dfac3d2992b9e259446f7e7916ea16c1c518ae8832c37ab7f7a7d24c502c269/output:raw_atlas
+    relation: selects
+  - source: pointer:7750ad535a22836dd840504552c504df560fe83e7602b8106280e9d6221f238b
+    target: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/output:slim_atlas
+    relation: selects
+  - source: pointer:7847745e6b9b62947cd2e3eefbd8ac20b18c75558891451e8d0e5d5e84040cc3
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state
+    relation: selects
+  - source: pointer:99a610bc34b310e82ff0458f3ef7073f19af9ab6a0ef72cbc22b5bda6b45bd53
+    target: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:residuals
+    relation: selects
+  - source: pointer:b0a6e3f9c4fd9a8fd320d1c87152c73f5ee378b0abbd8244975ed960659245f0
+    target: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/output:control_program_panel
+    relation: selects
+  - source: pointer:c5d1134f9c07c9ba1763f8c09a48f0a77234dcc47ea1c9a6325739a8fc8347ba
+    target: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:metadata
+    relation: selects
+  - source: pointer:d9e4e9c07408a00bf1a4dd48f3d7f5ce49afb3e54bdbf44bae81cb022daf3164
+    target: run:01MAJYBM2GC0J3JGTVZF2C06YJ/attempt:1/stage:select_cells/receipt:916788777fac055a1a71522f7938cc7bbb59e05c455cb554fb4b01d446e65642/output:cell_qc
+    relation: selects
+  - source: pointer:f72c7cc436f3e37ea2645dc955f816d730a04a60494b8fa74d023de4e0765023
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank
+    relation: selects
+  - source: run:01MAJYBM2GC0J3JGTVZF2C06YJ/attempt:1/stage:select_cells/receipt:916788777fac055a1a71522f7938cc7bbb59e05c455cb554fb4b01d446e65642/output:cell_qc
+    target: run:01MAJYBM2GC0J3JGTVZF2C06YJ/attempt:1/stage:select_cells/receipt:916788777fac055a1a71522f7938cc7bbb59e05c455cb554fb4b01d446e65642/input:raw_atlas
+    relation: produced_from
+  - source: run:01MAJYBM2GC0J3JGTVZF2C06YJ/attempt:1/stage:select_cells/receipt:current/input:raw_atlas
+    target: pointer:720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+    relation: stored
+  - source: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:current/input:cell_qc
+    target: pointer:d9e4e9c07408a00bf1a4dd48f3d7f5ce49afb3e54bdbf44bae81cb022daf3164
+    relation: stored
+  - source: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:current/input:raw_atlas
+    target: pointer:720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+    relation: stored
+  - source: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/output:slim_atlas
+    target: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/input:cell_qc
+    relation: produced_from
+  - source: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/output:slim_atlas
+    target: run:01MAJYF25X2HMMB8WHYA6V8F1C/attempt:1/stage:build_slim_atlas/receipt:d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6/input:raw_atlas
+    relation: produced_from
+  - source: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:current/input:cell_qc
+    target: pointer:d9e4e9c07408a00bf1a4dd48f3d7f5ce49afb3e54bdbf44bae81cb022daf3164
+    relation: stored
+  - source: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:current/input:raw_atlas
+    target: pointer:720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+    relation: stored
+  - source: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/output:control_program_panel
+    target: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/input:cell_qc
+    relation: produced_from
+  - source: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/output:control_program_panel
+    target: run:01MAJYHY5B4MXXD6W0GN8T10EP/attempt:1/stage:build_control_program_panel/receipt:df3ba50060940845373a1ac0f8d2fc91b880351e66761e9e94033efed0f1f349/input:raw_atlas
+    relation: produced_from
+  - source: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:metadata
+    target: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/input:panel
+    relation: produced_from
+  - source: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:metadata
+    target: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/input:slim_atlas
+    relation: produced_from
+  - source: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:residuals
+    target: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/input:panel
+    relation: produced_from
+  - source: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/output:residuals
+    target: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:2b1134d3e175b259dd32452d6ace2b8d0e74b279c70954fac7da0d2bd607e306/input:slim_atlas
+    relation: produced_from
+  - source: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:current/input:panel
+    target: pointer:b0a6e3f9c4fd9a8fd320d1c87152c73f5ee378b0abbd8244975ed960659245f0
+    relation: stored
+  - source: run:01MAJZETZJ0Y1CKMQV64MCZXVT/attempt:1/stage:build_control_residuals/receipt:current/input:slim_atlas
+    target: pointer:7750ad535a22836dd840504552c504df560fe83e7602b8106280e9d6221f238b
+    relation: stored
+  - source: run:01MAJZMBEQ0S42GG3GG62KTPTG/attempt:1/stage:build_perturbation_splits/receipt:current/input:slim_atlas
+    target: pointer:7750ad535a22836dd840504552c504df560fe83e7602b8106280e9d6221f238b
+    relation: stored
+  - source: run:01MAJZMBEQ0S42GG3GG62KTPTG/attempt:1/stage:build_perturbation_splits/receipt:e589966458b45f15271dd3f7eb65d2a3a56deafcecdac3b163e61d3a59e41204/output:perturbation_splits
+    target: run:01MAJZMBEQ0S42GG3GG62KTPTG/attempt:1/stage:build_perturbation_splits/receipt:e589966458b45f15271dd3f7eb65d2a3a56deafcecdac3b163e61d3a59e41204/input:slim_atlas
+    relation: produced_from
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:metadata
+    relation: produced_from
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:panel
+    relation: produced_from
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:residuals
+    relation: produced_from
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank_metadata
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:metadata
+    relation: produced_from
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank_metadata
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:panel
+    relation: produced_from
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/output:control_program_bank_metadata
+    target: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1/input:residuals
+    relation: produced_from
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:current/input:metadata
+    target: pointer:c5d1134f9c07c9ba1763f8c09a48f0a77234dcc47ea1c9a6325739a8fc8347ba
+    relation: stored
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:current/input:panel
+    target: pointer:b0a6e3f9c4fd9a8fd320d1c87152c73f5ee378b0abbd8244975ed960659245f0
+    relation: stored
+  - source: run:01MAK1X6FHZA3HF4NWJYZK05T8/attempt:1/stage:build_control_program_bank/receipt:current/input:residuals
+    target: pointer:99a610bc34b310e82ff0458f3ef7073f19af9ab6a0ef72cbc22b5bda6b45bd53
+    relation: stored
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:control_program_bank
+    target: pointer:f72c7cc436f3e37ea2645dc955f816d730a04a60494b8fa74d023de4e0765023
+    relation: stored
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:control_program_bank_metadata
+    target: pointer:25405b456ecb69b9fa919db2e9c2e81a1cba9f7e15da17e1da4198861a0acc98
+    relation: stored
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:perturbation_splits
+    target: pointer:342826ed03ee024e0cc7d639e8b148fc8c069557b6137b91c95fdd2d039e5baf
+    relation: stored
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:current/input:slim_atlas
+    target: pointer:7750ad535a22836dd840504552c504df560fe83e7602b8106280e9d6221f238b
+    relation: stored
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:control_program_bank
+    relation: produced_from
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:control_program_bank_metadata
+    relation: produced_from
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:perturbation_splits
+    relation: produced_from
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:slim_atlas
+    relation: produced_from
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state_metadata
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:control_program_bank
+    relation: produced_from
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state_metadata
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:control_program_bank_metadata
+    relation: produced_from
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state_metadata
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:perturbation_splits
+    relation: produced_from
+  - source: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/output:control_state_metadata
+    target: run:01MAK2D4FHEWC7GBW8414RAV9E/attempt:1/stage:build_control_state_projection/receipt:d8acbb8a626d0ccde4f361a76347f509f149357f8729ddd95866e69dd8200d2e/input:slim_atlas
+    relation: produced_from
+  - source: run:01MAKHY4EJWXT1N01B5CFAM283/attempt:1/stage:benchmark_control_transport/receipt:current/input:control_state
+    target: pointer:7847745e6b9b62947cd2e3eefbd8ac20b18c75558891451e8d0e5d5e84040cc3
+    relation: stored
+  - source: run:01MAKHY4EJWXT1N01B5CFAM283/attempt:1/stage:benchmark_control_transport/receipt:current/input:control_state_metadata
+    target: pointer:09f0b930c9df8270c7723156ba04a9266ec0865fa4e03835a8dadf91f59913f2
+    relation: stored

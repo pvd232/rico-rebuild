@@ -1,0 +1,44 @@
+implementation:
+  path: src/rico/stages/control_solver_benchmarks.py
+  symbol: benchmark_control_transport
+  sha256: f8a151de6191eac032ff75d6c409e4bbeef2098d7d3f457c8eb7eb301d3bd8bd
+  bytes: 16243
+  dependencies:
+  - sha256: bfd0befeb8e1fc4292df2adf3c60defc3dcf4332bc76aefa4f53a1b10e32606e
+    bytes: 25872
+    path: src/rico/domain/control_state.py
+  - sha256: c0685d3a35e2b485640aa11c9f4168ec7c80897b07fbe8f7f1292e98ed50dcd5
+    bytes: 15082
+    path: src/rico/domain/matched_control_residuals.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+context:
+  schema_version: 3
+  run_id: 01MAKHY4EJWXT1N01B5CFAM283
+  attempt_id: 1
+  stage_id: benchmark_control_transport
+  config_type:
+    owner: workspace
+    path: src/rico/stages/control_solver_benchmarks.py
+    symbol: TransportBenchmarkConfig
+    sha256: f8a151de6191eac032ff75d6c409e4bbeef2098d7d3f457c8eb7eb301d3bd8bd
+    bytes: 16243
+    definition_sha256: 18063225438dfb2f0d83be3fef1b20f13fd2764263b4b6114e9d978655160f1e
+    schema_sha256: 70f89e6e6f3259420f46fd600c8dd11b23d89bb4962663dc47a8a42287046cea
+  config_digest: a9206cf956687e542ada502990f09306e089cd1c98e342516ac78fee530e8beb
+  inputs:
+    control_state: .viper/workspaces/01MAKHY4EJWXT1N01B5CFAM283/attempt-1/inputs/benchmark_control_transport/control_state/control_state/control/control_state.npz
+    control_state_metadata: .viper/workspaces/01MAKHY4EJWXT1N01B5CFAM283/attempt-1/inputs/benchmark_control_transport/control_state_metadata/control_state_metadata/control/control_state.json
+  outputs:
+    results: experiments/benchmark_control_transport_01makhy4ejwxt1n01b5cfam283/runs/baseline/01MAKHY4EJWXT1N01B5CFAM283/artifacts/benchmark_control_transport/results/results.json
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 8411c09796c5779937debf6cd668301cef34d0ba4fb9d4945d5c7dfcca4b5616
+started_at: '2026-12-24T08:16:06.241041Z'
+completed_at: '2026-12-24T08:16:14.257189Z'
+outcome: succeeded
+file_access: null
