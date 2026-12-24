@@ -1,0 +1,110 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  response_program_panel:
+    kind: file
+    path: experiments/build_response_program_panel_01mak76jx2fbgk3tegcqft099z/runs/baseline/01MAK76JX2FBGK3TEGCQFT099Z/artifacts/build_response_program_panel/response_program_panel/response_program_gene_panel.json
+    relative_path: response_program_gene_panel.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/gene_panels.py
+  symbol: response_program_panel
+  sha256: 707ec3c618da86f6dc5f73430b439c5ecd08f5a505652cabf0047e1c2b48c8ff
+  bytes: 4802
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: 29f7148de30407ac1caf77e35909c5076c8b70357169aafaa8f2d423d4e617b1
+    bytes: 31917
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/gene_panels.py
+  symbol: PanelInputs
+  sha256: 707ec3c618da86f6dc5f73430b439c5ecd08f5a505652cabf0047e1c2b48c8ff
+  bytes: 4802
+  definition_sha256: e9d7a790b6a5b0d61697d4964ab8be7b3c125d12ac02df1be8d6b666b9a9a080
+  schema_sha256: 65354f1c6d2bdd40dcb9c6c1a690ed0b241e08ca894bd49bde1164da9fe110ab
+reuse: verified
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+      bytes: 554
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: 6b2314bda9649ec9f588f3d640cfa84b993920003e38ccdea0affd1f741da9e2
+        path: .viper/pointers/8cd581d3d0fc719bd38275567462a748c9ad22fe311586e90e56ae009a75bd7c/download_rpe1_atlas/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/raw_atlas/rpe1_raw_singlecell_01.h5ad
+    data_role: train
+    materialization: attempt_workspace
+  control_program_panel:
+    kind: stored
+    pointer:
+      sha256: b0a6e3f9c4fd9a8fd320d1c87152c73f5ee378b0abbd8244975ed960659245f0
+      bytes: 582
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: aea31905837d993b11c036bde307bd533e2bb51452cf016f1bf70850ad58129c
+        path: .viper/pointers/9735892a8d05219b5a7e283fe2e4d4d40b49ce6723f59551ab9e6c591c45ab1b/build_control_program_panel/control_program_panel.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_panel/control_program_gene_panel.json
+    data_role: train
+    materialization: attempt_workspace
+  recovered_axis:
+    kind: external
+    source: experiments/reference_axes/k562_gears_axis.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
+  control_label: non-targeting
+  n_top_genes: 2000
+  span: 0.3
+  archive_member: replogle_k562_essential/perturb_processed.h5ad
+  expected_gene_count: 5000
+  expected_gene_ids_sha256: af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a
+  source_archive_sha256: e769c89aa876061fdb3ac02a8de274f19a741a4f95decf14a52fd621d1eea319
+  expected_intersection_sha256: 3eb06e490a48693d2a161aa654ba777f4b41fb1b8a8792dd17d9f8a699bde217
+  exclusions:
+    symbols:
+    - FOS
+    - FOSB
+    - JUN
+    - JUNB
+    - JUND
+    - ATF3
+    - EGR1
+    - EGR2
+    - IER2
+    - IER3
+    - IER5
+    - DDIT3
+    source_repository: https://github.com/pvd232/bami.git
+    source_commit: c75e01006ffbee2110b04f7bb823a5e0d60c15e4
+    source_path: config/immediate_early_genes.json
+    source_sha256: bad8747ab6090c13eaa53175b4f43c0260d4131a2363123067696634895398bc
+    source_bytes: 216
+    symbols_sha256: 916e9ac98d31377935687fab0bbfaf1c7257b70e1ce4f6f6c172d3e01e0175fd
