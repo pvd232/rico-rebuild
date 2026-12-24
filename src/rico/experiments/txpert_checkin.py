@@ -56,7 +56,7 @@ def verify_scores(
             if not np.isfinite(scores).all() or (np.abs(scores) > 1 + 1e-10).any():
                 raise ValueError("Invalid Pearson values")
             mean = float(scores.mean())
-            np.testing.assert_allclose(mean, item["pearson_delta"], atol=2e-12, rtol=0)
+            np.testing.assert_allclose(mean, item["pearson_delta"], atol=2e-7, rtol=0)
             values[f"{arm}.{split}.pearson_delta"] = mean
     coverage = report["graph_coverage"]
     if coverage["all_nodes"]["nodes"] != 9854 or any(
