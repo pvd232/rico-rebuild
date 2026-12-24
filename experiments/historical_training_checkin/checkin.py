@@ -59,7 +59,7 @@ def main() -> None:
         outputs=outputs,
         file_access="declared",
     )
-    result = execution.run(plan(stage=declaration, framework="numpy"))
+    result = execution.run(plan(stage=declaration, output="evidence", framework="numpy"))
     print(result.path, flush=True)
 
 
