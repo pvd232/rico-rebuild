@@ -182,6 +182,18 @@ def preflight(
 def train_arm(root: Path, arm: Arm, model_inputs: Path, intent_path: Path) -> Path:
     """Execute only after the scientific contract passes independently of Viper."""
     inputs, config = preflight(root, arm, model_inputs, intent_path)
+    return run_arm(root, arm, inputs, config)
+
+
+def run_arm(
+    root: Path,
+    arm: Arm,
+    inputs: dict[str, Artifact],
+    config: MILTrainConfig,
+    *,
+    experiment_id: str | None = None,
+) -> Path:
+    """Run the already verified learned-G bank using the shared architecture."""
     stages, training, prepared = declare_training_pipeline(inputs, config)
     replay = stage(
         replay_p7_selection,
@@ -206,7 +218,7 @@ def train_arm(root: Path, arm: Arm, model_inputs: Path, intent_path: Path) -> Pa
         reuse="never",
     )
     study = experiment(
-        experiment_id=f"p7_learned_g_process_{arm}",
+        experiment_id=experiment_id or f"p7_learned_g_process_{arm}",
         variants=(
             variant(arm, stages=(*stages, replay), estimator=training.outputs["model"]),
         ),

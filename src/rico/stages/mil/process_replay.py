@@ -156,13 +156,23 @@ def replay_p7_selection(context: StageContext[BuildConfig]) -> None:
     context.outputs["tune_diagnostics"].write_text(
         json.dumps(diagnostics, indent=2) + "\n"
     )
+    scored = cast(
+        int, manifest["scope"].get("scored_hold", len(data.perturbations["hold"]))
+    )
+    if not 0 < scored <= len(data.perturbations["hold"]):
+        raise ValueError("Invalid scored HOLD membership")
     prediction = predict_split(
-        model, env, "hold", adjust_residual=True, gene_temperature_multiplier=multiplier
+        model,
+        env,
+        "hold",
+        torch.arange(scored, device=env.keys.device),
+        adjust_residual=True,
+        gene_temperature_multiplier=multiplier,
     )
     np.savez_compressed(
         context.outputs["hold_predictions"],
         prediction=prediction.cpu().numpy(),
-        perts=np.asarray(data.perturbations["hold"]),
+        perts=np.asarray(data.perturbations["hold"][:scored]),
         genes=np.asarray(data.gene_ids),
         split="hold",
         checkpoint_sha256=str(diagnostics["checkpoint_sha256"]),

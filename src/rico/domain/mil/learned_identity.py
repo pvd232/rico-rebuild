@@ -12,6 +12,7 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 
 from rico.files import FileSource, open_binary
+from rico.hashing import ordered_strings_sha256
 
 from .serialization import file_sha256, tensor_sha256
 from .tensors import DependencyState, GraphDescriptor, GraphPack
@@ -26,6 +27,26 @@ STRING_SHA = "41d34620f5e67618fa0011b35d847fb589318f9d54fcedd33b1a86dc461e5421"
 G_MSE_SCALE = 12.667215347290039
 G_WIDTH = 256
 G_SPLITS = ("fit", "tune", "hold")
+PUBLISHED_FIT_SHA = "bf77a8401703b4ce7cf1fc0109f913b570e9c76d44139f0d7e9853c73666b52f"
+PUBLISHED_TUNE_SHA = "7ea7663ce608316434578ae4d3a53959e8518abd831f2f64156c3c6e339e189b"
+PUBLISHED_HOLD_SHA = "b61923b099336dfd1cb161259a6cfa972565b50f70c27b66fa8f0e91114a3eb8"
+
+
+def published_fit(data: PreparedResponseData) -> bool:
+    """Recognize only the exact published 733/82/272 ordered membership."""
+    if len(data.perturbations["fit"]) == 1703:
+        return False
+    if (
+        len(data.perturbations["fit"]) != 733
+        or len(data.perturbations["tune"]) != 82
+        or len(data.perturbations["hold"]) != 1242
+        or ordered_strings_sha256(data.perturbations["fit"]) != PUBLISHED_FIT_SHA
+        or ordered_strings_sha256(data.perturbations["tune"]) != PUBLISHED_TUNE_SHA
+        or ordered_strings_sha256(data.perturbations["hold"][:272])
+        != PUBLISHED_HOLD_SHA
+    ):
+        raise ValueError("Published membership differs")
+    return True
 
 
 class GFeatures(TypedDict):
@@ -112,6 +133,7 @@ def prepare_features(
         or file_sha256(availability) != AVAILABILITY_SHA
     ):
         raise ValueError("G annotation or STRING availability source differs")
+    restricted = published_fit(data)
     device = data.identity.device
     fit = data.split_rows["fit"]
     if data.identity.shape != (2057, 176) or not torch.equal(
@@ -124,19 +146,31 @@ def prepare_features(
             a["modern_annotations"], device=device, dtype=torch.float64
         )
     with open_binary(availability) as f, np.load(f, allow_pickle=False) as a:
-        np.testing.assert_array_equal(
-            a["ids"].astype(str), data.mechanism_graph["hgnc_ids"].astype(str)
-        )
-        missing = torch.as_tensor(~a["string"], device=device)
-    if raw.shape != (2057, 6766) or [
-        int(missing[data.split_rows[k]].sum()) for k in G_SPLITS
-    ] != [168, 2, 5]:
+        original_ids = a["ids"].astype(str)
+        query_ids = data.mechanism_graph["hgnc_ids"].astype(str)
+        if restricted:
+            lookup = {name: i for i, name in enumerate(original_ids)}
+            if len(lookup) != 2057 or set(query_ids) != set(lookup):
+                raise ValueError("Published query identity differs")
+            order = np.asarray([lookup[name] for name in query_ids])
+        else:
+            np.testing.assert_array_equal(original_ids, query_ids)
+            order = np.arange(2057)
+        raw = raw[torch.as_tensor(order, device=device)]
+        missing = torch.as_tensor(~a["string"][order], device=device)
+    if raw.shape != (2057, 6766) or (
+        not restricted
+        and [int(missing[data.split_rows[k]].sum()) for k in G_SPLITS] != [168, 2, 5]
+    ):
         raise ValueError("G source axes or support inventory differ")
     interaction = corrected_string(data.identity[:, 64:], missing)
-    if tensor_sha256(interaction) != STRING_SHA:
+    if (
+        tensor_sha256(interaction[torch.as_tensor(np.argsort(order), device=device)])
+        != STRING_SHA
+    ):
         raise ValueError("Corrected STRING does not match exact historical tensor")
     x, w = annotation_pca(raw, fit, G_WIDTH)
-    if int((x[fit].abs().amax(0) == 0).sum()) != 403:
+    if not restricted and int((x[fit].abs().amax(0) == 0).sum()) != 403:
         raise ValueError("G FIT annotation support differs")
     return GFeatures(
         annotations=x,
@@ -144,7 +178,7 @@ def prepare_features(
         interaction=interaction,
         annotation_sha256=ANNOTATION_SHA,
         availability_sha256=AVAILABILITY_SHA,
-        interaction_sha256=STRING_SHA,
+        interaction_sha256=tensor_sha256(interaction),
     )
 
 
@@ -152,11 +186,12 @@ def install_features(
     data: PreparedResponseData, state: DependencyState, features: GFeatures
 ) -> DependencyState:
     """Use fixed annotation-PCA teacher features, with no legacy Family/control input."""
+    restricted = published_fit(data)
     if (
         features["annotation_sha256"] != ANNOTATION_SHA
         or features["availability_sha256"] != AVAILABILITY_SHA
-        or features["interaction_sha256"] != STRING_SHA
-        or tensor_sha256(features["interaction"]) != STRING_SHA
+        or (not restricted and features["interaction_sha256"] != STRING_SHA)
+        or tensor_sha256(features["interaction"]) != features["interaction_sha256"]
     ):
         raise ValueError("G feature artifact differs")
     teacher = features["teacher"]
@@ -187,7 +222,7 @@ def install_features(
     residual = state.get("off_basis")
     if (
         residual is None
-        or residual["reliability"].shape != (1703,)
+        or residual["reliability"].shape != (len(data.split_rows["fit"]),)
         or not bool(
             ((residual["reliability"] >= 0.05) & (residual["reliability"] <= 1)).all()
         )
