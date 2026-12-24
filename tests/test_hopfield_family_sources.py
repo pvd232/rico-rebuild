@@ -75,3 +75,21 @@ def test_prepared_training_retains_keys_teacher_and_calibration() -> None:
     del inputs["calibration"]
     with pytest.raises(ValueError, match="Prepared Hopfield input names"):
         declare_prepared_hopfield_training(inputs, config=HopfieldTrainConfig())
+
+
+def test_transfer_selects_explicit_frozen_query_stage() -> None:
+    from rico.stages.hopfield.family import TransferQueryConfig
+
+    stages, training, _, _ = declare_hopfield_training(
+        _inputs(),
+        transfer=TransferQueryConfig(
+            source_cell_line="k562", target_cell_line="rpe1", representation="graph_on"
+        ),
+        recovered_axis=True,
+    )
+    assert stages[0].stage_id == "select_transfer_family"
+    assert training.stage_id == "train_hopfield"
+    for stage in stages:
+        assert isinstance(stage.spec, ComputationDraft)
+        assert stage.spec.input_roots == "any"
+    assert "select_family" not in {stage.stage_id for stage in stages}

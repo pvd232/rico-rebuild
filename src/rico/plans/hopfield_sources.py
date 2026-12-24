@@ -25,6 +25,7 @@ def declare_hopfield_source_pipeline(
     *,
     rebuild_truth: bool = True,
     zero_shift: bool = False,
+    recovered_axis: bool = False,
 ) -> tuple[StageDraft, ...]:
     """Assemble inputs from the saved dictionary and isolate benchmark truth."""
     required = set(HOPFIELD_SOURCES)
@@ -48,11 +49,13 @@ def declare_hopfield_source_pipeline(
                 ("catalog", "json"),
             )
         },
-        input_roots="download",
+        input_roots="any" if recovered_axis else "download",
         reuse="verified",
     )
     if not rebuild_truth:
         return (dataset,)
+    if recovered_axis:
+        raise ValueError("Declare HOLD truth separately for recovered-axis transfer")
     truth = declare_benchmark_truth(
         raw_atlas=inputs["raw_atlas"],
         slim_atlas=inputs["slim_atlas"],

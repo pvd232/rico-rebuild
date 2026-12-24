@@ -102,3 +102,44 @@ def test_assembly_preserves_control_and_response_values(tmp_path: Path) -> None:
     torch.save(queries, inputs["queries"])
     with pytest.raises(ValueError, match="split order"):
         assemble_inputs(context)
+
+
+def test_transferred_queries_fit_target_scaler_only() -> None:
+    from rico.priors.family_alignment import align_transferred_family
+
+    catalog = GeneCatalog(
+        genes=tuple(
+            GeneIdentity(hgnc_id=f"HGNC:{i}", symbol=f"G{i}", biotype="protein_coding")
+            for i in range(1, 5)
+        )
+    )
+    source: FamilyCoordinates = dict(
+        hgnc_ids=["HGNC:4", "HGNC:2", "HGNC:1", "HGNC:3"],
+        family=torch.arange(256, dtype=torch.float32).reshape(4, 64),
+        fit_hgnc_ids=["HGNC:1", "HGNC:4"],
+    )
+    splits = dict(fit=["G1", "G2"], tune=["G3"], hold=["G4"])
+    aligned, ids, mean, scale = align_transferred_family(source, splits, catalog)
+    assert ids["fit"] == ["HGNC:1", "HGNC:2"]
+    assert torch.equal(aligned["fit"].mean(0), torch.zeros(64))
+    assert torch.equal(aligned["fit"].std(0, unbiased=False), torch.ones(64))
+    source["family"][[0, 3]] += 1000
+    other, _, other_mean, other_scale = align_transferred_family(
+        source, splits, catalog
+    )
+    assert torch.equal(other["fit"], aligned["fit"])
+    assert torch.equal(other_mean, mean)
+    assert torch.equal(other_scale, scale)
+    assert not torch.equal(other["hold"], aligned["hold"])
+    with pytest.raises(ValueError, match="FIT membership"):
+        align_family(source, splits, catalog, supervised_partition="fit")
+
+
+def test_transferred_queries_reject_missing_gene() -> None:
+    from rico.priors.family_alignment import align_transferred_family
+
+    catalog, source, splits = fixture()
+    source["hgnc_ids"] = source["hgnc_ids"][1:]
+    source["family"] = source["family"][1:]
+    with pytest.raises(ValueError, match="Missing frozen query identities"):
+        align_transferred_family(source, splits, catalog)

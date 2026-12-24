@@ -32,7 +32,12 @@ from rico.stages.hopfield.config import (
     HopfieldEvalConfig,
     HopfieldTrainConfig,
 )
-from rico.stages.hopfield.family import FamilySelectionConfig, select_family
+from rico.stages.hopfield.family import (
+    FamilySelectionConfig,
+    TransferQueryConfig,
+    select_family,
+    select_transfer_family,
+)
 from rico.stages.hopfield.inference import (
     donor_memory,
     encode_queries,
@@ -59,6 +64,8 @@ def declare_hopfield_training(
     *,
     config: HopfieldTrainConfig | None = None,
     family_scale: float = 1.0,
+    transfer: TransferQueryConfig | None = None,
+    recovered_axis: bool = False,
 ) -> tuple[tuple[StageDraft, ...], StageDraft, StageDraft, StageDraft]:
     """Assemble FIT geometry and declare the shared encoder training stages."""
     config = config or HopfieldTrainConfig()
@@ -67,14 +74,21 @@ def declare_hopfield_training(
         raise ValueError(
             "Hopfield requires responses, queries, validation, family, split and catalog"
         )
+    roots: Literal["any", "download"] = (
+        "any" if recovered_axis or transfer is not None else "download"
+    )
+    if transfer is not None and family_scale != 1.0:
+        raise ValueError("Transfer uses explicit target FIT standardization")
     selected = stage(
-        select_family,
-        stage_id="select_family",
-        config=FamilySelectionConfig(scale=family_scale),
+        select_family if transfer is None else select_transfer_family,
+        stage_id="select_family" if transfer is None else "select_transfer_family",
+        config=FamilySelectionConfig(scale=family_scale)
+        if transfer is None
+        else transfer,
         inputs={k: inputs[k] for k in ("family", "split", "catalog")},
         outputs={"family": artifact("family.pt")},
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     assembled = stage(
@@ -86,7 +100,7 @@ def declare_hopfield_training(
         },
         outputs={"fit_data": artifact("fit.pt"), "queries": artifact("queries.pt")},
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     fit, queries = assembled.outputs["fit_data"], assembled.outputs["queries"]
@@ -99,7 +113,7 @@ def declare_hopfield_training(
         inputs={"fit_data": fit},
         outputs={"keys": artifact("keys.pt")},
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     teacher = stage(
@@ -109,7 +123,7 @@ def declare_hopfield_training(
         inputs={"fit_data": fit},
         outputs={"teacher": artifact("teacher.pt")},
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     calibration = stage(
@@ -123,7 +137,7 @@ def declare_hopfield_training(
         },
         outputs={"calibration": artifact("calibration.json")},
         file_access="declared",
-        input_roots="download",
+        input_roots=roots,
         reuse="verified",
     )
     suffix, training, memory, encoded = declare_prepared_hopfield_training(
@@ -136,6 +150,7 @@ def declare_hopfield_training(
             "calibration": calibration.outputs["calibration"],
         },
         config=config,
+        input_roots=roots,
     )
     return ((*prefix, keys, teacher, calibration, *suffix), training, memory, encoded)
 
@@ -144,6 +159,7 @@ def declare_prepared_hopfield_training(
     inputs: Mapping[str, StageInputDraft],
     *,
     config: HopfieldTrainConfig,
+    input_roots: Literal["any", "download"] = "download",
 ) -> tuple[tuple[StageDraft, ...], StageDraft, StageDraft, StageDraft]:
     """Train and encode from saved FIT tensors, teacher reference and calibration."""
     required = {"fit_data", "queries", "validation", "keys", "teacher", "calibration"}
@@ -179,7 +195,7 @@ def declare_prepared_hopfield_training(
         computations=(objective, selection),
         objective=max(selection),
         file_access="declared",
-        input_roots="download",
+        input_roots=input_roots,
         reuse="never",
     )
     memory = stage(
@@ -192,7 +208,7 @@ def declare_prepared_hopfield_training(
         },
         outputs={"memory": artifact("memory.pt", "validation")},
         file_access="declared",
-        input_roots="download",
+        input_roots=input_roots,
         reuse="verified",
     )
     encoded = stage(
@@ -201,7 +217,7 @@ def declare_prepared_hopfield_training(
         inputs={"model": training.outputs["model"], "queries": queries},
         outputs={"encoded_queries": artifact("queries.pt", "validation")},
         file_access="declared",
-        input_roots="download",
+        input_roots=input_roots,
         reuse="verified",
     )
     return (
