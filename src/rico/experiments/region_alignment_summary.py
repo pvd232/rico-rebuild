@@ -94,6 +94,25 @@ def interval(delta: np.ndarray) -> list[float]:
     return np.quantile(np.concatenate(pieces), [0.025, 0.975]).tolist()
 
 
+def describe_strata(
+    names: list[str],
+    fits: dict[str, dict[str, np.ndarray]],
+    published_names: tuple[str, ...],
+) -> dict[str, Any]:
+    published = set(published_names)
+    strata = {}
+    if published:
+        if len(published) != 733 or not published <= set(names):
+            raise ValueError("Published membership differs")
+        mask = np.asarray([name in published for name in names])
+        for key, selected in (("published_733", mask), ("additional_970", ~mask)):
+            strata[key] = {
+                arm: {k: float(v[:, selected].mean()) for k, v in metrics.items()}
+                for arm, metrics in fits.items()
+            }
+    return strata
+
+
 def summarize(packet: dict[str, Any]) -> dict[str, Any]:
     axis, results = packet["axis"], packet["results"]
     names = axis["fit"]
@@ -135,17 +154,7 @@ def summarize(packet: dict[str, Any]) -> dict[str, Any]:
     }
     seed_delta = paired.mean(1).tolist()
     passed = bool(min(seed_delta) > 0 and ci[0] > 0 and region["aligned"] > 0)
-    published = set(packet.get("published_fit_names", ()))
-    strata = {}
-    if published:
-        if len(published) != 733 or not published <= set(names):
-            raise ValueError("Published membership differs")
-        mask = np.asarray([name in published for name in names])
-        for key, selected in (("published_733", mask), ("additional_970", ~mask)):
-            strata[key] = {
-                arm: {k: float(v[:, selected].mean()) for k, v in metrics.items()}
-                for arm, metrics in fits.items()
-            }
+    strata = describe_strata(names, fits, packet.get("published_fit_names", ()))
     return dict(
         source_runs=runs,
         pair_checks=packet.get("pair_checks", {}),
