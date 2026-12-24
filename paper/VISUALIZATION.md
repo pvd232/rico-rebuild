@@ -44,3 +44,11 @@ solver times from the three measured repetitions, not end-to-end runtime.
 No result is imputed. Paired comparisons fail if IDs differ. Curves show the
 observed min–max range, not a confidence interval; include an interval computed
 by the evaluation protocol separately when making statistical claims.
+
+The paired `hopfield_transfer_illustration.pdf` adds the verified asymmetric
+Hopfield data flow to the three frozen-parent graph OFF/ON comparisons on
+optimizer seed 123457. The two dashed ridge references are single matched
+pilot fits, not replicated estimates. HOLD has not been scored. Source
+query features are frozen, but the shared retrieval encoder is trained on
+RPE1 FIT. Donor keys derive from the target dictionary; values are the
+original matched RPE1 FIT response means.
