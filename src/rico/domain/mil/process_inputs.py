@@ -33,7 +33,11 @@ def _fingerprint(value: object) -> str:
             meta = json.dumps([str(item.dtype), list(item.shape)]).encode()
             digest.update(len(meta).to_bytes(4, "little"))
             digest.update(meta)
-            raw = item.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy()
+            flat = item.detach().cpu().contiguous().reshape(-1)
+            # Singleton/empty expanded views may be contiguous with stride zero.
+            if flat.stride(0) != 1:
+                flat = flat.clone(memory_format=torch.contiguous_format)
+            raw = flat.view(torch.uint8).numpy()
             digest.update(memoryview(raw))
         elif isinstance(item, dict):
             digest.update(len(item).to_bytes(8, "little"))

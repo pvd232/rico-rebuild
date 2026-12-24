@@ -22,6 +22,20 @@ from tests.stage_inputs import LocalInput
 from tests.test_p7_native import graph
 
 
+@pytest.mark.parametrize("dtype", [torch.int64, torch.float32, torch.bfloat16])
+def test_fingerprint_matches_logical_values_for_strided_tensor(dtype):
+    original = torch.tensor([3], dtype=dtype)
+    singleton = original.expand(2)[:1]
+    assert singleton.stride() == (0,)
+    assert _fingerprint(singleton) == _fingerprint(original)
+    assert _fingerprint(singleton[:0]) == _fingerprint(original[:0])
+    expanded = original.expand(2, 3)
+    assert _fingerprint(expanded) == _fingerprint(torch.full((2, 3), 3, dtype=dtype))
+    matrix = torch.arange(6).to(dtype).reshape(2, 3).T
+    assert _fingerprint(matrix) == _fingerprint(matrix.contiguous())
+    assert _fingerprint(original) != _fingerprint(original + 1)
+
+
 def tiny_bank(tmp_path: Path) -> tuple[dict[str, Path], dict[str, Path]]:
     base = graph()
     family = torch.arange(6, dtype=torch.float32).reshape(3, 2)
