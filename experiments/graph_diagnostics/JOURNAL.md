@@ -81,3 +81,24 @@ in logs/graph_diagnostics_validation. Existing unrelated failures:
 active Ruff 163, Pyrefly 326; archive Ruff 645, Pyrefly 668 (all exit 1).
 No findings in the three new source modules or targeted test module;
 targeted Ruff/Pyrefly pass and three tests pass.
+
+## Proposed prospective test (not launched)
+
+On FIT-only held-perturbation folds, compare the existing matched learned-G
+training recipe with one branch-specific alignment auxiliary loss applied
+to region-to-gene messages. Fix graph, other relation weights, identity
+backbone, training budget, seeds and donor decoder; stop gradients to
+other branches for this auxiliary objective. A donor target distribution
+is built from observed response correlations between held FIT queries and
+the remaining FIT memory, excluding the query itself. Compare otherwise
+identical zero-weight control and a fixed preregistered auxiliary weight;
+select any weight only using FIT folds. Primary outcome: paired change
+in held-FIT Pearson delta. Mechanism outcomes: change in adjusted
+donor mixture Pearson, weighted donor quality, effective donor count
+and region-on relative to relation-off on the same checkpoint. Require
+improvement without destroying baseline region benefits, with paired
+seed consistency and uncertainty across held FIT perturbations; never
+define new subgroups from the test results as a selection criterion.
+TUNE is subsequent confirmation, HOLD remains sealed until model and
+selection frozen. This is a hypothesis for testing, not evidence that
+the intervention works.
