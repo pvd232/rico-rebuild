@@ -1,0 +1,78 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  record:
+    kind: file
+    path: experiments/retain_txpert_adapter100_01mamk4s1wtpdgpbg7829mm2c7/runs/baseline/01MAMK4S1WTPDGPBG7829MM2C7/artifacts/retain_txpert_adapter100/record/record.json
+    relative_path: record.json
+    loader: null
+    data_role: test
+  metrics:
+    kind: file
+    path: experiments/retain_txpert_adapter100_01mamk4s1wtpdgpbg7829mm2c7/runs/baseline/01MAMK4S1WTPDGPBG7829MM2C7/artifacts/retain_txpert_adapter100/metrics/metrics.json
+    relative_path: metrics.json
+    loader: null
+    data_role: test
+  scores:
+    kind: file
+    path: experiments/retain_txpert_adapter100_01mamk4s1wtpdgpbg7829mm2c7/runs/baseline/01MAMK4S1WTPDGPBG7829MM2C7/artifacts/retain_txpert_adapter100/scores/scores.json
+    relative_path: scores.json
+    loader: null
+    data_role: test
+implementation:
+  path: src/rico/experiments/txpert_retain.py
+  symbol: retain
+  sha256: d0c49b0632b30fecf055eee96be2222cd472fef62b828f8965704c10b8a1e0d0
+  bytes: 5489
+  dependencies:
+  - sha256: d52559787df8a0e1cd5db359e47897a21002f4b8e6557a63a101da0578a75bff
+    bytes: 14586
+    path: src/rico/experiments/txpert_checkin.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  scores:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/adapter100/scores.json
+    data_role: test
+  execution:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/adapter100/execution.json
+    data_role: test
+  metrics:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/adapter100/metrics.json
+    data_role: test
+  record:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/adapter100/record.json
+    data_role: test
+  resolved:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/adapter100/resolved.yaml
+    data_role: test
+  result:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/adapter100/result.json
+    data_role: test
+  checksums:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/adapter100/SHA256SUMS
+    data_role: test
+  projection:
+    kind: external
+    source: inputs/recovered/txpert_graph_transfer/projection.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
