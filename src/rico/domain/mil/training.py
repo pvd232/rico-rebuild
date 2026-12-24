@@ -30,6 +30,13 @@ from .learned_identity import (
 from .model import construct_model
 from .optimization import constrain, optimizers, schedule_rates
 from .process_diagnostics import field_factor_stats, fit_state_support
+from .region_alignment import (
+    add_gradients,
+    donor_alignment,
+    donor_target,
+    relation_parameters,
+    selected_gradients,
+)
 from .response64 import correct
 from .retrieval import PriorWeightedDonorRetrieval
 from .serialization import state_sha256, tensor_sha256, tensor_tree
@@ -175,7 +182,7 @@ def objective_inputs(
     *,
     family_noise_std: torch.Tensor | None = None,
     view: IdentityView | None = None,
-) -> ObjectiveInputs:
+) -> tuple[ObjectiveInputs, torch.Tensor]:
     """Retrieve FIT responses for the coefficient and gene prediction losses."""
     view = view or identity_view(model.learned_identity, env)
     features, fit = view.features["fit"], env.fit
@@ -226,7 +233,7 @@ def objective_inputs(
         retrieval_matrix=model.matrix,
         full_queries=full,
         reconstruction_target=data.normalized_responses,
-    )
+    ), weights
 
 
 def summarize_predictor_steps(
@@ -329,6 +336,29 @@ def finish_program_gain(
         raise RuntimeError("Locked-zero process gain changed")
 
 
+def region_gradient(
+    parameters: tuple[tuple[torch.nn.Parameter, bool], ...],
+    weights: torch.Tensor,
+    env: ResponseEnvironment,
+    rows: torch.Tensor,
+    hidden: torch.Tensor,
+    weight: float,
+    result: ObjectiveResult,
+) -> tuple[tuple[torch.nn.Parameter, torch.Tensor], ...]:
+    if not parameters:
+        return ()
+    residual = env.context.get("off_basis")
+    if residual is None:
+        raise ValueError("Region alignment requires FIT reliability")
+    adjusted = weights * residual["reliability"]
+    adjusted = adjusted / adjusted.sum(1, keepdim=True)
+    alignment = weight * donor_alignment(
+        adjusted, donor_target(env.fit["global_truth"], rows, hidden)
+    )
+    result.terms["region_alignment"] = alignment
+    return selected_gradients(alignment, parameters)
+
+
 def predictor_pass(
     data: PreparedResponseData,
     model: PriorWeightedDonorRetrieval,
@@ -367,6 +397,9 @@ def predictor_pass(
     steps: list[torch.Tensor] = []
     draws: list[tuple[torch.Tensor, torch.Tensor]] = []
     batches = order.split(settings.batch_size)
+    alignment_parameters = (
+        relation_parameters(model.core) if recipe.loss.region_alignment else ()
+    )
     for batch_number, rows in enumerate(batches, start=1):
         hidden = env.episodes.hide(rows, hiding)
         optimizer.zero_grad(set_to_none=True)
@@ -374,7 +407,7 @@ def predictor_pass(
         with model.core.reuse_evidence():
             view = identity_view(model.learned_identity, env)
             prepared = prepare(env.episodes, env.episodes.roots["fit"][rows], hidden)
-            batch = objective_inputs(
+            batch, weights = objective_inputs(
                 data,
                 model,
                 env,
@@ -386,11 +419,21 @@ def predictor_pass(
                 view=view,
             )
             result = predictor_objective(model, batch, recipe, view, env, rows, hidden)
+            aux_gradients = region_gradient(
+                alignment_parameters,
+                weights,
+                env,
+                rows,
+                hidden,
+                recipe.loss.region_alignment,
+                result,
+            )
         if log_loss is not None:
             step = (epoch - 1) * len(batches) + batch_number
             log_loss(result.total.detach(), epoch=epoch, step=step)
         total, parts = result.total, result.terms
         total.backward()
+        add_gradients(aux_gradients)
         if model.activity.fields == 6 and batch_number == 1:
             sampled_grad = field_factor_stats(model, gradients=True)
         accumulate_program_gain(

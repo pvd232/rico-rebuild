@@ -59,6 +59,9 @@ class PredictorLoss(Settings):
     reconstruction: NonNegativeFloat = 0.1
     gene_correlation: NonNegativeFloat = 0.2
     reconstruction_ridge: PositiveFloat = 0.01
+    region_alignment: NonNegativeFloat = Field(
+        default=0.0, exclude_if=lambda v: v == 0.0
+    )
 
     @model_validator(mode="after")
     def require_predictor_signal(self) -> Self:
