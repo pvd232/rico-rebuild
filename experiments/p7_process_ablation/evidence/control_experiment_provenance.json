@@ -1,0 +1,157 @@
+{
+  "controller_source_commit": "9d186a52982806f205ed454a05addc0f6c9457e7",
+  "controller_src_tree": "f105018dc0b7412421a8cd285e0b7c505bf5daf2",
+  "worker_control_commit": "2c01c0185502ded7c3644f4a90869da002bbfacc",
+  "control_source_patch_sha256": "4706b869ba395e271790dd8f902a69e9968408462ac2e357c0fdf91e1f076abd",
+  "prototype_source_commit": "34b584d143cc12442d52eae13249ed44721f8af7",
+  "prototype_src_tree": "1bb1920a9bc6e0c457b273bd387e593d91031904",
+  "worker_prototype_commit": "f7aa022127e10971d26693b47eb42ccc9f3ae2c0",
+  "prototype_source_patch_sha256": "0afab3d51ec4cd7eb495bb6a7ef55115bd9732411a1d0505a6840d852304b814",
+  "viper_worker_commit": "6119f2a74810fe502791d26316e812ebcf702b4f",
+  "prepared_bank_manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+  "seven_pointer_map_sha256": "6fc2e34601d903edb4aad414b0b285d6dd360727cbae493246ef8289b63cd9e6",
+  "worker": {
+    "project": "jep-casanare-03",
+    "name": "vp-gpu-1798133640-199831008222833",
+    "zone": "asia-east1-a",
+    "id": "716973019913840992",
+    "disk_id": "6207706704868600160",
+    "machine": "g2-standard-8",
+    "model": "SPOT",
+    "boot": 1798133658,
+    "deadline": 1798140851,
+    "seconds": 7200,
+    "accelerators": [
+      {
+        "type": "nvidia-l4",
+        "count": 1
+      }
+    ]
+  },
+  "managed_router": {
+    "name": "vp-46bfcbec-ef6f-47fd-a75e-7af42e9f508d",
+    "id": "6704902607363696997"
+  },
+  "cuda_deterministic_zero_prototype_parity": true,
+  "historical_grouped_enabled_checkpoint_bytes_equal": true,
+  "historical_identity_baseline_predictions_exact": true,
+  "historical_identity_baseline_checkpoint_bytes_equal": false,
+  "membership_enrollment": {
+    "enrollment_run": "01MAMNJZ73GB7E639P796Q9AHV",
+    "artifact_sha256": "cd6f2dd2221b3c2614b7246843fe70c5038148df36c331a6dd59b75c55d0eda2",
+    "artifact_bytes": 615664,
+    "verification": {
+      "status": "ok",
+      "operation": "verify_run",
+      "warnings": [],
+      "run_id": "01MAMNJZ73GB7E639P796Q9AHV",
+      "run_status": "succeeded",
+      "successful_attempt_id": 1,
+      "stage_ids": [
+        "enroll_p7_go_membership"
+      ],
+      "measurement_count": 0
+    }
+  },
+  "runs": {
+    "prepared_family_locked_zero": {
+      "training_run": "01MAMJ6NBB7A9CXP5K4PT0GSPR",
+      "native_hold_score_run": "01MAMJV85F1E8F4V9VK3XA6FA3",
+      "selected_epoch": 10,
+      "completed_passes": 13,
+      "tune": 0.6708092560412573,
+      "hold_pearson_delta": 0.6359197673153775,
+      "checkpoint_sha256": "1ea8020eaf773083347ead8ae68eb3cbcec2f4951fdbb8ca8583eac9d1d2145d",
+      "manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+      "checkpoint_remote": {
+        "name": "viper/pvd232/rico_rebuild/blobs/1ea8020eaf773083347ead8ae68eb3cbcec2f4951fdbb8ca8583eac9d1d2145d",
+        "generation": "1798134578455243",
+        "size": 99003493,
+        "crc32c": "sgrAkQ=="
+      }
+    },
+    "prepared_family_enabled": {
+      "training_run": "01MAMJSF2GFWFFMHQA8XFDKZTV",
+      "native_hold_score_run": "01MAMK7SR7YMGQQPR4E406BGKF",
+      "selected_epoch": 8,
+      "completed_passes": 13,
+      "tune": 0.6711653152507129,
+      "hold_pearson_delta": 0.6352490953850696,
+      "checkpoint_sha256": "c39db418ce833b3f6939804f94e0499d59b37896ad2261c32c03417fd2542da3",
+      "manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+      "checkpoint_remote": {
+        "name": "viper/pvd232/rico_rebuild/blobs/c39db418ce833b3f6939804f94e0499d59b37896ad2261c32c03417fd2542da3",
+        "generation": "1798113526797187",
+        "size": 99003493,
+        "crc32c": "vWdn+g=="
+      }
+    },
+    "learned_g_locked_zero": {
+      "training_run": "01MAMK64312C1XWR9B6W8D92EK",
+      "native_hold_score_run": "01MAMKX2BPYB9E090X2QJ21QQ2",
+      "selected_epoch": 15,
+      "completed_passes": 20,
+      "tune": 0.6767019895697501,
+      "hold_pearson_delta": 0.6339948276863351,
+      "checkpoint_sha256": "cf96e013cb28c2e9bc57a90382c3ae3733275433a5f0c78e7c6363a3d65a3d4a",
+      "manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+      "checkpoint_remote": {
+        "name": "viper/pvd232/rico_rebuild/blobs/cf96e013cb28c2e9bc57a90382c3ae3733275433a5f0c78e7c6363a3d65a3d4a",
+        "generation": "1798135672995572",
+        "size": 112730497,
+        "crc32c": "hkz0Rg=="
+      }
+    },
+    "learned_g_enabled": {
+      "training_run": "01MAMKTY3Y8ZM5Q8DR9C5BZA75",
+      "native_hold_score_run": "01MAMMFCTCEFCBXE9QCB372N56",
+      "selected_epoch": 15,
+      "completed_passes": 20,
+      "tune": 0.6768189748041753,
+      "hold_pearson_delta": 0.6344468100781524,
+      "checkpoint_sha256": "68fc8e3919cb22ac531c2d3e906e76e150607ec5e56b2fbfc3096a877519c664",
+      "manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+      "checkpoint_remote": {
+        "name": "viper/pvd232/rico_rebuild/blobs/68fc8e3919cb22ac531c2d3e906e76e150607ec5e56b2fbfc3096a877519c664",
+        "generation": "1798116489608318",
+        "size": 112730497,
+        "crc32c": "BZqiAQ=="
+      }
+    },
+    "go_identity_baseline": {
+      "training_run": "01MAMMZY3V5F95XPSWR7H3N16A",
+      "native_hold_score_run": "01MAMNNZDQJSJVD4RBVD9Q8YHZ",
+      "selected_epoch": 15,
+      "completed_passes": 20,
+      "tune": 0.676583334829157,
+      "hold_pearson_delta": 0.6342506444783873,
+      "checkpoint_sha256": "965483199d8dbbaa1ac99dd62df011f6d3b1d9e92fd87add1048d8d3e0d20064",
+      "manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+      "checkpoint_remote": {
+        "name": "viper/pvd232/rico_rebuild/blobs/965483199d8dbbaa1ac99dd62df011f6d3b1d9e92fd87add1048d8d3e0d20064",
+        "generation": "1798137527624212",
+        "size": 114177473,
+        "crc32c": "vd7R6w=="
+      }
+    },
+    "go_identity_shared": {
+      "training_run": "01MAMNKGD5NPZKG7F56N4WK6HJ",
+      "native_hold_score_run": "01MAMP8BEQ266BHJ56NGZED9SW",
+      "selected_epoch": 15,
+      "completed_passes": 20,
+      "tune": 0.6767063594462072,
+      "hold_pearson_delta": 0.6342493627974181,
+      "checkpoint_sha256": "e92fa62fcf5ca08f5751743b547cd3b1031f5af86abadcc231d2e54b6714f2b7",
+      "manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+      "checkpoint_remote": {
+        "name": "viper/pvd232/rico_rebuild/blobs/e92fa62fcf5ca08f5751743b547cd3b1031f5af86abadcc231d2e54b6714f2b7",
+        "generation": "1798138175394683",
+        "size": 114449087,
+        "crc32c": "kOW9EA=="
+      }
+    }
+  },
+  "checkpoint_transferred_to_mac": false,
+  "worker_HOLD_outcome_access": false,
+  "production_model_promoted": false
+}
