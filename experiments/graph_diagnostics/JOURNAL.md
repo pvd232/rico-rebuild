@@ -1,0 +1,83 @@
+# Frozen learned-G graph diagnosis
+
+Three archived G checkpoints (seeds 123464–123466, selected epoch 16).
+All interventions are inference-only on the same checkpoints. TUNE = 82
+perturbations; HOLD deliberately untouched. No new training. Original native
+runs: 01MAGV40GSBQW0C0PRG0WJ770P, 01MAGV47VZFY8S6WY1QESBKH9R,
+01MAGV4DHWY23X4J7WEF8X9NFE. Exact staged manifest, native measurement
+and checkpoint checksums are retained in the report.
+
+Native diagnostic: 01MAMJMVVZ53VFGBQRFN9EJ6C4, stage g_graph_diagnostic,
+metric g_graph_contribution_tune, report SHA256
+b55befc4c7ef1864b870ca1adc03f580a8c14886950478bd6c08728f757b0fb1.
+Run verified via api.verify_run. Compact replay output hashes independently
+matched; all three graph-on archived donor distributions match exactly
+(maximum total-variation drift zero). No checkpoint was downloaded to Mac.
+Dedicated Singapore worker vp-gpu-1798133856-133114678059938 and its boot
+disk released after compact checksums passed.
+
+## What causes consistent harm?
+
+Graph-on minus injection-zero: +.010192 overall; 31 helped +.033341,
+20 harmed -.013941, 31 mixed +.002613. Harm excluding TREX2 -.009606.
+Node count and imputation fraction are similar; harmed have lower graph
+injection norm and lower donor distribution displacement. Published ABC,
+contact and DHS/H3K27ac availability is not lower for harmed overall.
+TREX2 is a distinct sparse-measurement outlier. No evidence for universal
+missing prior evidence or oversized injection.
+
+| Paired TUNE variant difference (on minus ablated) | Helped | Harmed |
+|---|---:|---:|
+| Whole graph: adjusted donor weighted mean observed response correlation | +.053721 | +.001181 |
+| Whole graph: adjusted mixture correlation | +.033413 | -.014825 |
+| Whole graph: decoder base correlation | +.032758 | -.013400 |
+| Whole graph: final correlation | +.033341 | -.013941 |
+| Region-to-gene only: adjusted donor weighted mean observed response correlation | +.011972 | -.012879 |
+| Region-to-gene only: adjusted mixture correlation | +.013509 | -.008528 |
+| Region-to-gene only: decoder base correlation | +.013519 | -.007940 |
+| Region-to-gene only: final correlation | +.013850 | -.008239 |
+| Region-to-gene only: adjusted effective donor count | +4.4593 | +8.4182 |
+
+Donor quality is measured against actual held TUNE perturbation response
+and measured FIT responses, not embedding cosine. The weighted mean of
+individual donor correlations differs from correlation of their weighted
+mixture. The region-to-gene relation moves .07085 adjusted probability mass
+on harmed, from donor correlation .48567 to .40546; helped move .07833,
+from .39221 to .49580. This places the major failure before the final
+decoder correction. Removal improves 16/20 harmed across all seeds but
+reduces performance overall; blanket removal is not justified. Excluding
+TREX2, adjusted mean donor quality still drops -.012441.
+
+| Query | Region-on minus region-off final | Adjusted donor quality | Adjusted mixture |
+|---|---:|---:|---:|
+| TREX2 | -.038136 | -.021195 | -.017835 |
+| RRP1 | -.033880 | -.058674 | -.030316 |
+| THG1L | -.038465 | -.122066 | -.032502 |
+| DRAP1 | -.010835 | -.008811 | -.029089 |
+| ILF3 | -.021247 | -.012418 | -.019721 |
+| NELFB | -.004631 | +.003611 | -.005133 |
+| TANGO6 | +.205314 | +.103370 | +.192490 |
+
+The model's use of regional evidence can misalign measured response
+neighborhoods; this does not prove particular biological edges false.
+Correlation is not molecular causality; group definitions are retrospective
+on the same TUNE effects. Bootstrap intervals condition on those cohorts.
+Root top-16 proxy quality has weak rank association with graph effect
+(.0824 donor and .0755 mixture). Region-omission LOPO prediction on these
+82 queries (all seeds withheld together) failed: upstream-only -.000553,
+learned-only -.000281, combined -.000314; post-hoc robust clipping +.000487
+does not establish generalizable gating. A prospective intervention should
+supervise region-specific donor retrieval alignment in FIT-held folds,
+preserve useful regional messages and freeze selection before any HOLD use.
+
+Full per-query and per-seed contrasts, all 11 relation-removal probes,
+exact upstream region evidence and largest three added/removed donor
+identities per comparison are in evidence/report.json and
+evidence/upstream.json. Raw compact replay arrays are native inputs
+retained in VIPER, not Git; no raw target arrays or checkpoints in Git.
+
+Static scans of 559 active and 102 archived tracked Python files retained
+in logs/graph_diagnostics_validation. Existing unrelated failures:
+active Ruff 163, Pyrefly 326; archive Ruff 645, Pyrefly 668 (all exit 1).
+No findings in the three new source modules or targeted test module;
+targeted Ruff/Pyrefly pass and three tests pass.

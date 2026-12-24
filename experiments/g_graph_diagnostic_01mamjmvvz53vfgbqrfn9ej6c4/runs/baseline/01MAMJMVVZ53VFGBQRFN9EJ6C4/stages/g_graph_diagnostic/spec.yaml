@@ -1,0 +1,39 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- g_graph_contribution_tune
+outputs:
+  report:
+    kind: file
+    path: experiments/g_graph_diagnostic_01mamjmvvz53vfgbqrfn9ej6c4/runs/baseline/01MAMJMVVZ53VFGBQRFN9EJ6C4/artifacts/g_graph_diagnostic/report/report.json
+    relative_path: report.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/experiments/graph_diagnostics.py
+  symbol: analyze
+  sha256: c466101eff8a021c2d6a699080dd416b42bf84030fc455f26070d323b7704a3a
+  bytes: 25975
+  dependencies:
+  - sha256: cae21a42dc04689309928a0e703acea208cb384be741eda3784fc35ffa064cd0
+    bytes: 6395
+    path: src/rico/domain/mil/graph_diagnostics.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  packet:
+    kind: external
+    source: inputs/recovered/graph_diagnostics/diagnostic_packet.tgz
+    data_role: tune
+input_roots: any
+config:
+  schema_version: 2
