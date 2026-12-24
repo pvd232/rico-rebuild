@@ -21,7 +21,10 @@ from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.control_state import PerturbationSplitOrder, _select_cells
 from rico.hashing import ordered_strings_sha256
 from rico.plans.model_inputs import read_references, write_references
-from rico.plans.response_sources import declare_response_source_pipeline
+from rico.plans.response_sources import (
+    declare_response_population_pipeline,
+    declare_response_source_pipeline,
+)
 from rico.stages.response_sources import ResponseSplitConfig, perturbation_splits
 from tests.stage_inputs import LocalInput
 
@@ -299,3 +302,37 @@ def test_response_commands_accept_a_recovered_or_refitted_bank(
             )
     assert len(outputs) == (13 if refit else 9)
     assert not (tmp_path / "control_program_inputs.json").exists()
+
+
+def test_recovered_axis_population_pipeline_reuses_existing_projection() -> None:
+    sources = {
+        name: input(name, path=f"inputs/source/{name}", data_role=DataRole.TRAIN)
+        for name in (
+            "raw_atlas",
+            "slim_atlas",
+            "control_state",
+            "control_state_metadata",
+            "control_program_bank",
+            "control_program_bank_metadata",
+            "response_program_panel",
+        )
+    }
+    stages = declare_response_population_pipeline(
+        raw_atlas=sources["raw_atlas"],
+        slim_atlas=sources["slim_atlas"],
+        control_state=sources["control_state"],
+        control_state_metadata=sources["control_state_metadata"],
+        control_program_bank=sources["control_program_bank"],
+        control_program_bank_metadata=sources["control_program_bank_metadata"],
+        response_program_panel=sources["response_program_panel"],
+        partitions=PerturbationSplitOrder(fit=("A",), tune=("B",), hold=("C",)),
+        recovered_axis=True,
+    )
+    assert tuple(stages) == ("build_response_populations", "fit_response_geometry")
+    pop = stages["build_response_populations"].spec
+    geom = stages["fit_response_geometry"].spec
+    assert isinstance(pop, ComputationDraft)
+    assert isinstance(geom, ComputationDraft)
+    assert pop.inputs["control_state"] == sources["control_state"]
+    assert pop.inputs["response_program_panel"] == sources["response_program_panel"]
+    assert pop.input_roots == geom.input_roots == "any"
