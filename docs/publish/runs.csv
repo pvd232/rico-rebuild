@@ -1,0 +1,20 @@
+phase,model,anchor,reference,variant,mode,question
+primary,each,P,P,B,refit,lane composition
+primary,each,P,P,O,refit,original transport
+primary,each,B,B,W,refit,state within capture lane
+primary,each,M,M,O,refit,state at fixed OT lane masses
+primary,each,P,P,M,reuse,OT lane mixture
+control,each,B,B,permuted_B,refit,group size placebo
+component,conditioned_MIL,B,full,repeated_mean,refit,single cell variation
+component,conditioned_MIL,B,full,conditioning_off,refit,control conditioning
+component,residual_MIL,B,decoder,decoder_plus_residual,replay,off basis information
+component,residual_MIL,B,decoder_plus_residual,plus_reliability,replay,donor noise
+component,graph_MIL,B,G,G_no_graph,refit,graph contribution
+component,graph_MIL,B,G,U,refit,supervised start
+component,graph_MIL,B,U,U_no_graph,refit,graph by initialization interaction
+component,graph_MIL,B,G,G_no_reconstruction,refit,auxiliary objective
+component,graph_MIL,B,G,G_no_direct_STRING,refit,direct interaction features
+component,Hopfield,B,full,KL_only,refit,gene loss
+component,Hopfield,B,full,MSE_only,refit,teacher loss
+component,Hopfield,B,full,fixed_cosine,baseline,learned addressing
+component,Hopfield,B,raw_weights,RMS_adjusted,replay,amplitude weighting
