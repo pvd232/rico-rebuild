@@ -200,3 +200,42 @@ def compare_control_adjustment(
             "compared_splits": comparisons,
         },
     )
+
+
+@build(config=BuildConfig)
+def compare_response_adjustment(context: StageContext[BuildConfig]) -> None:
+    """Compare the two native response artifacts against one frozen scoring truth."""
+    with (
+        open_binary(context.input_file("baseline")) as baseline_stream,
+        open_binary(context.input_file("adjusted")) as adjusted_stream,
+        np.load(baseline_stream, allow_pickle=False) as baseline,
+        np.load(adjusted_stream, allow_pickle=False) as adjusted,
+    ):
+        for axis in (
+            "perturbation_labels",
+            "response_gene_ids",
+            "split_labels",
+            "global_control_truth",
+        ):
+            if not np.array_equal(baseline[axis], adjusted[axis]):
+                raise ValueError(f"Response ablation changed the frozen {axis}")
+        splits = adjusted["split_labels"]
+        if set(splits.tolist()) != {"fit", "tune"}:
+            raise ValueError("Only FIT and TUNE response surfaces are permitted")
+        before = baseline["residuals"].astype(np.float64)
+        after = adjusted["residuals"].astype(np.float64)
+        before_norm = np.linalg.norm(before, axis=1)
+        after_norm = np.linalg.norm(after, axis=1)
+        cosine = (before * after).sum(1) / np.maximum(before_norm * after_norm, 1e-30)
+        change = np.linalg.norm(after - before, axis=1)
+        report: dict[str, object] = {"identical_global_truth": True}
+        for split in ("fit", "tune"):
+            mask = splits == split
+            report[split] = {
+                "perturbations": int(mask.sum()),
+                "median_response_cosine": float(np.median(cosine[mask])),
+                "mean_response_l2_change": float(change[mask].mean()),
+                "mean_baseline_response_norm": float(before_norm[mask].mean()),
+                "mean_adjusted_response_norm": float(after_norm[mask].mean()),
+            }
+    write_json_atomic(context.outputs["results"], report)
