@@ -23,3 +23,24 @@ HOLD has informed development; do not call it an untouched test set.
 
 No full production MIL breadth-only retraining curve or Hopfield cell-depth
 curve was found. Do not infer missing experiment cells.
+
+## Use in the paper
+
+The verified evidence-check-in is catalog run `01MAJW0GMS0ECFF58WPMDE7PNS`.
+Its named metric is `reported_pearson_delta`. Each of 350 scalar fields
+maps to its exact extraction or reduction in `manifest.json`. The
+`citation_index.csv` lists these fields plus the original native same-GEM
+and P7 metric citations; `scores.json` is a convenient derived view.
+The paper's main `evidence/results.json` and `evidence/citations.toml`
+include the collection and retain previous selections.
+
+Example citation keys:
+
+- `transfer.hopfield.graph.hold.pearson_delta`
+- `efficiency.hopfield.refit.n426.hold.pearson_delta`
+- `efficiency.mil.depth.n64.original.hold.pearson_delta`
+- `control.matched.within_gem_ot.original.hold.pearson_delta`
+- `control.soft_gem.lambda025.mean.hold.pearson_delta`
+- `hopfield.loss_ablation.calibrated.hold.pearson_delta`
+
+Use a key in `\vpcite{KEY}{.4f}` and `\viperitem{KEY}` as usual.
