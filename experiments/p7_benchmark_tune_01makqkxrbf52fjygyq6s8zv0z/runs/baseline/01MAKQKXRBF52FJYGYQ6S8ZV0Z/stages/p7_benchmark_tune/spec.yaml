@@ -1,0 +1,47 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids:
+- pearson_delta
+outputs:
+  scores:
+    kind: file
+    path: experiments/p7_benchmark_tune_01makqkxrbf52fjygyq6s8zv0z/runs/baseline/01MAKQKXRBF52FJYGYQ6S8ZV0Z/artifacts/p7_benchmark_tune/scores/scores.json
+    relative_path: scores.json
+    loader: null
+    data_role: test
+implementation:
+  path: experiments/p7_benchmark/checkin.py
+  symbol: checkin
+  sha256: ec6f13aa090ae023d0ad138b7d6cbcf4e36a679390d1ae99541da193bc84702a
+  bytes: 6206
+  dependencies:
+  - sha256: 1737c0ee98a9a60e7a7ab328d97d223c9428a6d991818d0d00a2543f2a04ede4
+    bytes: 4520
+    path: experiments/p7_checkin/score.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  packet:
+    kind: external
+    source: inputs/recovered/p7_benchmark/packet.tar
+    data_role: test
+  tune:
+    kind: external
+    source: inputs/recovered/p7_benchmark/tune.npz
+    data_role: tune
+  hold:
+    kind: external
+    source: inputs/recovered/p7_benchmark/hold.npz
+    data_role: test
+input_roots: any
+config:
+  schema_version: 2
