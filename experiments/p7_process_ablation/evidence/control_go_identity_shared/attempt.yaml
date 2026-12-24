@@ -1,0 +1,137 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: succeeded
+started_at: '2026-12-24T18:39:24.511179Z'
+completed_at: '2026-12-24T18:49:03.131230Z'
+resolved_stages:
+- stage_id: prepare_learned_g_identity
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: 6a0f72fc1eb7e4389240f8257209623930bfc30c9e85d0af25134bd32f1244a0
+  resolved_spec:
+    sha256: b31a8ff1a77546893d9cbb7a9c24a0b9fb52927e5e7a9dfd4e6012982668cd05
+    bytes: 6123
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/stages/prepare_learned_g_identity/resolved.yaml
+- stage_id: initialize_cell_teacher
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: 3b457d5dbe61667797f4a4b1f783388752c09f00ee80fcdde2e43739f357ebed
+  resolved_spec:
+    sha256: c811959915e34646df47ec0ff8efd83aaf117397d7e3d7e95c12822e148b3bdd
+    bytes: 7302
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/stages/initialize_cell_teacher/resolved.yaml
+- stage_id: train_shared_program
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: 92c777e57c157388579c8afc149a7f64ac88a5f3f64ea3b5e420dc2cc0124ce3
+  resolved_spec:
+    sha256: f9d9675c86487833158c4a425b675fd150a1bb3343356e5519e1e452b8b2a761
+    bytes: 19062
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/stages/train_shared_program/resolved.yaml
+- stage_id: replay_selected_p7
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: 4d3ae1baff4056da90c3af930fd0741f7ebbbc53bf9475aad88543970166fc0d
+  resolved_spec:
+    sha256: a9f2b278cf391f12f87ccc6a71df3139ed392f38c614680775fd694631a81cbf
+    bytes: 16433
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/stages/replay_selected_p7/resolved.yaml
+invocations:
+- sha256: 4f3fa043f71ad5681e501f0e61b37082505ab485a36390508e752cd1bc2ab333
+  bytes: 10056
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: 84c45d7792d0ab5129da108457709ef4d141119e848bd97cce2017b67a9cacfe
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/invocations/train_shared_program.yaml
+  kind: stage_invocation
+- sha256: 400db7252ec5869ebb60e5029eba08f481fd462a4551ff72cea22baf7c081dc3
+  bytes: 6524
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: e452383a2c8792e1a9a3a937df11f74fa1d4ae621acd1bc59e62c157f4fef712
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/invocations/replay_selected_p7.yaml
+  kind: stage_invocation
+journal:
+  sha256: d269ede6e62548e839d5805116e599c05103c655d5c37b8d144608adcd1fc85b
+  bytes: 2584
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: d268a5468234dcb4ab19a9cc721c887f6d273ff3630c0d9ea1bed5cee0080b30
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files:
+- sha256: 65aff09e8d3ebfc81b84a5584f2a50bdf010fb8c1eaffc2db871e70dcdfd70e8
+  bytes: 198736
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: d268a5468234dcb4ab19a9cc721c887f6d273ff3630c0d9ea1bed5cee0080b30
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/measurements/train_shared_program.learned_g_objective.jsonl
+- sha256: 715d1ef82540f82f858214ed5efaa4bafe826f8b51d614eeb3c1e10bdda6a7dd
+  bytes: 14112
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: d268a5468234dcb4ab19a9cc721c887f6d273ff3630c0d9ea1bed5cee0080b30
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/measurements/train_shared_program.tune_pearson_delta.jsonl
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: d268a5468234dcb4ab19a9cc721c887f6d273ff3630c0d9ea1bed5cee0080b30
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/logs/replay_selected_p7.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: d268a5468234dcb4ab19a9cc721c887f6d273ff3630c0d9ea1bed5cee0080b30
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/logs/replay_selected_p7.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: d268a5468234dcb4ab19a9cc721c887f6d273ff3630c0d9ea1bed5cee0080b30
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/logs/train_shared_program.stderr.log
+- sha256: a9126e72aaf6f4998c17551649e8f6e6ed96abfef56439b86dc816cd29767962
+  bytes: 20376
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: d268a5468234dcb4ab19a9cc721c887f6d273ff3630c0d9ea1bed5cee0080b30
+    path: experiments/p7_go_prototype_shared/runs/identity/01MAMNKGD5NPZKG7F56N4WK6HJ/attempts/1/logs/train_shared_program.stdout.log
+failure: null
