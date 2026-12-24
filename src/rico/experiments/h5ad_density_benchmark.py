@@ -192,17 +192,125 @@ def compare(path: Path | BinaryIO, repeats: int = 7) -> dict[str, Any]:
         a.file.close()
 
 
-@metric(metric_id="fast_h5ad_speedups")
-def speedups(results: Readable) -> dict[str, float]:
-    """Recompute each observed speedup from the retained median times."""
-    data = json.loads(results.read_bytes())
-    out = {}
-    for name, case in data["cases"].items():
+@metric(metric_id="actual_dense_h5ad_slice_speedup")
+def speedups(results: Readable) -> float:
+    """Verify the observed fair-slice speedup from saved median times."""
+    cases = json.loads(results.read_bytes())["cases"]
+    for case in cases.values():
+        if not case["exact_values"] or case["query_shape"] != [1024, 8563]:
+            raise ValueError("H5AD benchmark data mismatch")
         for baseline in ("anndata_indices", "anndata_slice"):
-            out[name + "_" + baseline] = (
-                case["median_ms"][baseline] / case["median_ms"]["fast"]
+            key = (
+                "speedup_vs_indices"
+                if baseline == "anndata_indices"
+                else "speedup_vs_slice"
             )
-    return out
+            if case["median_ms"][baseline] / case["median_ms"]["fast"] != case[key]:
+                raise ValueError("Recorded ratio differs")
+    if (
+        cases["actual_cell_dense"]["output_sha256"]
+        != cases["actual_cell_csr"]["output_sha256"]
+    ):
+        raise ValueError(
+            "Physical layouts do not represent the same actual cell matrix"
+        )
+    return float(cases["actual_cell_dense"]["speedup_vs_slice"])
+
+
+@build(config=BuildConfig)
+def checkin_timing_result(context: StageContext[BuildConfig]) -> None:
+    """Check in the exact timing output of a succeeded stage whose later metric failed."""
+    import yaml
+
+    observed = context.input_file("observed").read_bytes()
+    spec = context.input_file("resolved_stage").read_bytes()
+    invocation = context.input_file("invocation").read_bytes()
+    attempt = context.input_file("attempt").read_bytes()
+    terminal = context.input_file("terminal").read_bytes()
+
+    def h(x: bytes) -> str:
+        return hashlib.sha256(x).hexdigest()
+
+    stage_result = yaml.safe_load(spec)
+    attempted = yaml.safe_load(attempt)
+    completed = yaml.safe_load(terminal)
+    inv = yaml.safe_load(invocation)
+    member = stage_result["artifacts"]["results"]["file"]
+    if (
+        member["sha256"] != h(observed)
+        or member["bytes"] != len(observed)
+        or inv["outcome"] != "succeeded"
+        or completed["status"] != "failed"
+        or attempted["failure"]["message"]
+        != "metric 'fast_h5ad_speedups' invocation failed"
+    ):
+        raise ValueError("Original timing stage evidence differs")
+    if (
+        attempted["resolved_stages"][0]["resolved_spec"]["sha256"] != h(spec)
+        or attempted["invocations"][0]["sha256"] != h(invocation)
+        or completed["attempts"][0]["sha256"] != h(attempt)
+    ):
+        raise ValueError("Original timing evidence references differ")
+    context.outputs["results"].write_bytes(observed)
+    context.outputs["receipt"].write_text(
+        json.dumps(
+            {
+                "original_run": "01MAM0WE29BH4M6E6X0BTF3GV0",
+                "original_stage": "h5ad_density_comparison",
+                "timing_invocation": "succeeded",
+                "original_terminal": "failed during subsequent metric invocation",
+                "results_sha256": h(observed),
+                "source_attempt_sha256": h(attempt),
+                "source_terminal_sha256": h(terminal),
+                "source_stage_sha256": h(spec),
+                "source_invocation_sha256": h(invocation),
+                "repeated_timing": False,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+
+
+def run_checkin(root: Path, folder: Path) -> Path:
+    measure_result = measure(
+        speedups,
+        dependencies=(
+            MetricDependency(
+                source="artifact", name="results", data_role=DataRole.BENCHMARK
+            ),
+        ),
+        comparator=FloatComparator(mode="exact"),
+    )
+    files = {
+        "observed": "results.json",
+        "resolved_stage": "resolved_stage.yaml",
+        "invocation": "invocation.yaml",
+        "attempt": "attempt.yaml",
+        "terminal": "terminal.yaml",
+    }
+    decl = stage(
+        checkin_timing_result,
+        stage_id="checkin_h5ad_density_comparison",
+        inputs={
+            k: input(k, path=(folder / f).as_posix(), data_role=DataRole.TEST)
+            for k, f in files.items()
+        },
+        outputs={
+            "results": output(
+                relative_path="results.json", data_role=DataRole.BENCHMARK
+            ),
+            "receipt": output(
+                relative_path="receipt.json", data_role=DataRole.BENCHMARK
+            ),
+        },
+        computations=(measure_result,),
+        file_access="declared",
+        reuse="never",
+    )
+    return execution.run(
+        plan(stage=decl, output="results", framework="numpy"), root=root
+    ).path
 
 
 @build(config=BuildConfig)
