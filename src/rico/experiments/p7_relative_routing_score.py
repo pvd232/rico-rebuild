@@ -274,7 +274,7 @@ def publish() -> None:
         computations=(pearson_delta,),
         file_access="declared",
     )
-    result = execution.run(plan(stage=declaration, framework="numpy", seed=123465))
+    result = execution.run(plan(stage=declaration, output="scores", framework="numpy", seed=123465))
     api.verify_run(run=result.path)
     (DATA / "native_run.json").write_text(
         json.dumps({"run_id": str(result.run_id), "path": str(result.path)}) + "\n"
