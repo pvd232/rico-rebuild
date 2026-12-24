@@ -12,7 +12,7 @@
 \maketitle
 
 \begin{abstract}
-An unmeasured genetic perturbation has no observed response cells, yet biological information can identify related perturbations whose responses are known. RICO learns a representation of gene identity to retrieve measured responses and compose them with six source-specific biological process fields. On K562, the current grouped-process model achieves Pearson delta of 0.676819 on validation and 0.634447 on held-out perturbations (one seed), numerically above AdaPert's reported 0.619 under a different protocol. To test whether the learned representation is useful beyond its original decoder, we train a new Hopfield predictor from frozen query features: held-out scores improve from 0.6071 to 0.6208. The transferred graph representation also improves validation in all four matched, target-supervised RPE1 comparisons.
+An unmeasured genetic perturbation has no observed response cells, yet biological information can identify related perturbations whose responses are known. RICO learns a representation of gene identity to retrieve measured responses and compose them with six source-specific biological process fields. On K562, the current grouped-process model achieves Pearson delta of 0.676819 on validation and \textbf{0.634447} on held-out perturbations (one seed), numerically above the reported \textbf{state of the art} (AdaPert, 0.619) under a different protocol. To test whether the learned representation is useful beyond its original decoder, we train a new Hopfield predictor from frozen query features: held-out scores improve from 0.6071 to 0.6208. The transferred graph representation also improves validation in all four matched, target-supervised RPE1 comparisons.
 \end{abstract}
 
 \section{Introduction and data}
