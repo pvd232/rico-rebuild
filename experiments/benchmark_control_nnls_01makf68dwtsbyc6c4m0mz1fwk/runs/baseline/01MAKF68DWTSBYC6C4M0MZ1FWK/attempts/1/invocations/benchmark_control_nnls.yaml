@@ -1,0 +1,56 @@
+implementation:
+  path: src/rico/stages/nnls_benchmark.py
+  symbol: benchmark_control_nnls
+  sha256: 25ffde77a69bd8840e02b9cd6425866e18d29b452782184939fc10622edde40e
+  bytes: 7441
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: 8ecd09858e55ff1e62179974842cb7afc598a3f5191d755c9dbd0aef8b63fa9f
+    bytes: 45135
+    path: src/rico/domain/control_programs.py
+  - sha256: bfd0befeb8e1fc4292df2adf3c60defc3dcf4332bc76aefa4f53a1b10e32606e
+    bytes: 25872
+    path: src/rico/domain/control_state.py
+  - sha256: c0685d3a35e2b485640aa11c9f4168ec7c80897b07fbe8f7f1292e98ed50dcd5
+    bytes: 15082
+    path: src/rico/domain/matched_control_residuals.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: a5a88639fb3a9dd273f9c3e062b7f9c94e2c3bc99e8a087c06112b51a155fa04
+    bytes: 9158
+    path: src/rico/solvers/nnls.py
+context:
+  schema_version: 3
+  run_id: 01MAKF68DWTSBYC6C4M0MZ1FWK
+  attempt_id: 1
+  stage_id: benchmark_control_nnls
+  config_type:
+    owner: workspace
+    path: src/rico/stages/nnls_benchmark.py
+    symbol: NNLSBenchmarkConfig
+    sha256: 25ffde77a69bd8840e02b9cd6425866e18d29b452782184939fc10622edde40e
+    bytes: 7441
+    definition_sha256: 5ad14911552da5d7ac44a81ac0907c207635df452ab28e625bd54e50f921a171
+    schema_sha256: e6aa98d1320f2ac2e468cc6ff43a994967ee8f7b5c1a25492cee5e1aac254ac8
+  config_digest: 658c0b4eaaac7197848b90429bbd2d3c44d9fa55ff52a29be466c1619a73133a
+  inputs:
+    slim_atlas: .viper/workspaces/01MAKF68DWTSBYC6C4M0MZ1FWK/attempt-1/inputs/benchmark_control_nnls/slim_atlas/slim_atlas/RPE1_essential_slim_log1p.h5ad
+    control_program_bank: .viper/workspaces/01MAKF68DWTSBYC6C4M0MZ1FWK/attempt-1/inputs/benchmark_control_nnls/control_program_bank/control_program_bank/control/bank.npz
+    control_program_bank_metadata: .viper/workspaces/01MAKF68DWTSBYC6C4M0MZ1FWK/attempt-1/inputs/benchmark_control_nnls/control_program_bank_metadata/control_program_bank_metadata/control/bank.json
+    control_state: .viper/workspaces/01MAKF68DWTSBYC6C4M0MZ1FWK/attempt-1/inputs/benchmark_control_nnls/control_state/control_state/control/control_state.npz
+    control_state_metadata: .viper/workspaces/01MAKF68DWTSBYC6C4M0MZ1FWK/attempt-1/inputs/benchmark_control_nnls/control_state_metadata/control_state_metadata/control/control_state.json
+  outputs:
+    results: experiments/benchmark_control_nnls_01makf68dwtsbyc6c4m0mz1fwk/runs/baseline/01MAKF68DWTSBYC6C4M0MZ1FWK/artifacts/benchmark_control_nnls/results/nnls_benchmark.json
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 4872f83dc01565c5bbc0b71d95a20907dd4c69a40a08426c2adeba04b54bdd9d
+started_at: '2026-12-24T07:28:04.549113Z'
+completed_at: '2026-12-24T07:29:34.120271Z'
+outcome: succeeded
+file_access: null

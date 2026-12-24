@@ -1,0 +1,52 @@
+{
+  "sample_cells": 3072,
+  "genes": 2000,
+  "programs": 21,
+  "threads": 1,
+  "scipy_seconds": [
+    1.575139329999729,
+    1.5931858979997742,
+    1.5690946979998444
+  ],
+  "rico_seconds": [
+    5.678308382000068,
+    0.253641300000254,
+    0.30586153700005525
+  ],
+  "scipy_median_seconds": 1.575139329999729,
+  "rico_median_seconds": 0.30586153700005525,
+  "scipy": {
+    "mean_rmse": 0.3905429651442887,
+    "max_kkt_violation": 1.8596235662471372e-14,
+    "objective": 476101.4673405487
+  },
+  "rico": {
+    "mean_rmse": 0.3905429651442887,
+    "max_kkt_violation": 8.987713346064741e-07,
+    "objective": 476101.4673405489
+  },
+  "rico_converged": true,
+  "rico_completed_iterations": 1500,
+  "max_coefficient_difference": 9.425448972422146e-07,
+  "mode": "cuda_benchmark",
+  "split_sample_cells": {
+    "control": 1024,
+    "fit": 1024,
+    "tune": 1024
+  },
+  "sample_cell_ids_sha256": "7c34e039b9af0348f84744642cd2906f13771bdf4a1e8bb528b5f519bd784e95",
+  "bank_digest": "00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75",
+  "scipy_vs_archived_gpu_max_coefficient_difference": 9.425448972422146e-07,
+  "rico_cuda_vs_archived_gpu_max_coefficient_difference": 0.0,
+  "hardware": {
+    "platform": "Linux-7.0.0-1021-gcp-x86_64-with-glibc2.39",
+    "logical_cpus": 4,
+    "gpu": "NVIDIA L4"
+  },
+  "versions": {
+    "scipy": "1.18.1",
+    "torch": "2.14.0+cu130",
+    "numpy": "2.5.3"
+  },
+  "timing_scope": "in-memory decoder preparation and solve; no data loading; SciPy warm-up on one row"
+}

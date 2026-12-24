@@ -1,0 +1,464 @@
+[
+  {
+    "run_id": "01MAKEQK52ATX00FSC53QA4GJP",
+    "pointer": {
+      "schema_version": 2,
+      "run": {
+        "sha256": "aaafa2a50580a6992d5c1a5211053bb6105340cb59d1aa0c88bbf709d07e6cf7",
+        "bytes": 1008,
+        "stored_at": {
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/projects/rico-rebuild",
+            "store": ".viper/store",
+            "commit": "ad7fac9c1a524647337fac04bccc0d12a784f95233597c4fb44dff0c11a66955"
+          },
+          "path": "experiments/benchmark_control_nnls_01makeqk52atx00fsc53qa4gjp/runs/baseline/01MAKEQK52ATX00FSC53QA4GJP/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "artifact": {
+        "stage_id": "benchmark_control_nnls",
+        "artifact_name": "results"
+      },
+      "benchmark_result": null
+    },
+    "result": {
+      "sample_cells": 768,
+      "genes": 2000,
+      "programs": 21,
+      "threads": 1,
+      "scipy_seconds": [
+        0.38927436600033616,
+        0.3857888030001959,
+        0.38492272099983893
+      ],
+      "rico_seconds": [
+        0.2180043910002496,
+        0.17097041600027296,
+        0.1691609529998459
+      ],
+      "scipy_median_seconds": 0.3857888030001959,
+      "rico_median_seconds": 0.17097041600027296,
+      "scipy": {
+        "mean_rmse": 0.39067744510603136,
+        "max_kkt_violation": 1.6764367671839864e-14,
+        "objective": 119123.53259731429
+      },
+      "rico": {
+        "mean_rmse": 0.39067744510603136,
+        "max_kkt_violation": 7.835080708673559e-07,
+        "objective": 119123.53259731433
+      },
+      "rico_converged": true,
+      "rico_completed_iterations": 1500,
+      "max_coefficient_difference": 9.403968768140203e-07,
+      "mode": "cpu_benchmark",
+      "split_sample_cells": {
+        "control": 256,
+        "fit": 256,
+        "tune": 256
+      },
+      "sample_cell_ids_sha256": "93df60daad679b1a6a37f07357099676e17540e4ab3a4dd59da392fa9badba44",
+      "bank_digest": "00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75",
+      "scipy_vs_archived_gpu_max_coefficient_difference": 9.403968768140203e-07,
+      "rico_cpu_vs_archived_gpu_max_coefficient_difference": 0.0,
+      "hardware": {
+        "platform": "Linux-7.0.0-1021-gcp-x86_64-with-glibc2.39",
+        "logical_cpus": 4,
+        "gpu": null
+      },
+      "versions": {
+        "scipy": "1.18.1",
+        "torch": "2.14.0+cu130",
+        "numpy": "2.5.3"
+      },
+      "timing_scope": "in-memory decoder preparation and solve; no data loading; SciPy warm-up on one row"
+    }
+  },
+  {
+    "run_id": "01MAKEVBR1BJ404F6QVP1ZHV2T",
+    "pointer": {
+      "schema_version": 2,
+      "run": {
+        "sha256": "67756ef64494e248b1cc32781d25b568e95e32a4c0693f66aeedd07e89ed7739",
+        "bytes": 1008,
+        "stored_at": {
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/projects/rico-rebuild",
+            "store": ".viper/store",
+            "commit": "3724c0026b9ed745d4c51fb97f34716c40ffb8819b9d55ef7be136883ff34974"
+          },
+          "path": "experiments/benchmark_control_nnls_01makevbr1bj404f6qvp1zhv2t/runs/baseline/01MAKEVBR1BJ404F6QVP1ZHV2T/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "artifact": {
+        "stage_id": "benchmark_control_nnls",
+        "artifact_name": "results"
+      },
+      "benchmark_result": null
+    },
+    "result": {
+      "sample_cells": 768,
+      "genes": 2000,
+      "programs": 21,
+      "threads": 1,
+      "scipy_seconds": [
+        0.3837278639998658,
+        0.3829700840001351,
+        0.38227855900004215
+      ],
+      "rico_seconds": [
+        7.869801068000015,
+        0.20422500099994068,
+        0.19743468600017877
+      ],
+      "scipy_median_seconds": 0.3829700840001351,
+      "rico_median_seconds": 0.20422500099994068,
+      "scipy": {
+        "mean_rmse": 0.39067744510603136,
+        "max_kkt_violation": 1.6764367671839864e-14,
+        "objective": 119123.53259731429
+      },
+      "rico": {
+        "mean_rmse": 0.39067744510603136,
+        "max_kkt_violation": 7.835080708673559e-07,
+        "objective": 119123.53259731433
+      },
+      "rico_converged": true,
+      "rico_completed_iterations": 1500,
+      "max_coefficient_difference": 9.403968768140203e-07,
+      "mode": "cuda_benchmark",
+      "split_sample_cells": {
+        "control": 256,
+        "fit": 256,
+        "tune": 256
+      },
+      "sample_cell_ids_sha256": "93df60daad679b1a6a37f07357099676e17540e4ab3a4dd59da392fa9badba44",
+      "bank_digest": "00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75",
+      "scipy_vs_archived_gpu_max_coefficient_difference": 9.403968768140203e-07,
+      "rico_cuda_vs_archived_gpu_max_coefficient_difference": 0.0,
+      "hardware": {
+        "platform": "Linux-7.0.0-1021-gcp-x86_64-with-glibc2.39",
+        "logical_cpus": 4,
+        "gpu": "NVIDIA L4"
+      },
+      "versions": {
+        "scipy": "1.18.1",
+        "torch": "2.14.0+cu130",
+        "numpy": "2.5.3"
+      },
+      "timing_scope": "in-memory decoder preparation and solve; no data loading; SciPy warm-up on one row"
+    }
+  },
+  {
+    "run_id": "01MAKEXNZ13RAKTFWPAYZFTWTV",
+    "pointer": {
+      "schema_version": 2,
+      "run": {
+        "sha256": "88cc66c4e450202e2418f5083376d19ddb1202ce24009ef3dc7188ed7f05a69e",
+        "bytes": 1008,
+        "stored_at": {
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/projects/rico-rebuild",
+            "store": ".viper/store",
+            "commit": "33ee29065ad0b550e3f4ac2efa8cea85f35a8caa05c00bad3f9090145fb03eed"
+          },
+          "path": "experiments/benchmark_control_nnls_01makexnz13raktfwpayzftwtv/runs/baseline/01MAKEXNZ13RAKTFWPAYZFTWTV/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "artifact": {
+        "stage_id": "benchmark_control_nnls",
+        "artifact_name": "results"
+      },
+      "benchmark_result": null
+    },
+    "result": {
+      "sample_cells": 3072,
+      "genes": 2000,
+      "programs": 21,
+      "threads": 1,
+      "scipy_seconds": [
+        1.5580046629997923,
+        1.55573608099985,
+        1.55241260899993
+      ],
+      "rico_seconds": [
+        0.9697634939998352,
+        0.9875186170002053,
+        0.9920507289998568
+      ],
+      "scipy_median_seconds": 1.55573608099985,
+      "rico_median_seconds": 0.9875186170002053,
+      "scipy": {
+        "mean_rmse": 0.3905429651442887,
+        "max_kkt_violation": 1.8596235662471372e-14,
+        "objective": 476101.4673405487
+      },
+      "rico": {
+        "mean_rmse": 0.3905429651442887,
+        "max_kkt_violation": 8.987713346064741e-07,
+        "objective": 476101.4673405489
+      },
+      "rico_converged": true,
+      "rico_completed_iterations": 1500,
+      "max_coefficient_difference": 9.425448972422146e-07,
+      "mode": "cpu_benchmark",
+      "split_sample_cells": {
+        "control": 1024,
+        "fit": 1024,
+        "tune": 1024
+      },
+      "sample_cell_ids_sha256": "7c34e039b9af0348f84744642cd2906f13771bdf4a1e8bb528b5f519bd784e95",
+      "bank_digest": "00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75",
+      "scipy_vs_archived_gpu_max_coefficient_difference": 9.425448972422146e-07,
+      "rico_cpu_vs_archived_gpu_max_coefficient_difference": 0.0,
+      "hardware": {
+        "platform": "Linux-7.0.0-1021-gcp-x86_64-with-glibc2.39",
+        "logical_cpus": 4,
+        "gpu": null
+      },
+      "versions": {
+        "scipy": "1.18.1",
+        "torch": "2.14.0+cu130",
+        "numpy": "2.5.3"
+      },
+      "timing_scope": "in-memory decoder preparation and solve; no data loading; SciPy warm-up on one row"
+    }
+  },
+  {
+    "run_id": "01MAKF033KTED7XVH1Z59P3Y8F",
+    "pointer": {
+      "schema_version": 2,
+      "run": {
+        "sha256": "38330e5f8f04e44942eaf651c668b846be4329c9491a2a95edd0c05fea08a96d",
+        "bytes": 1008,
+        "stored_at": {
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/projects/rico-rebuild",
+            "store": ".viper/store",
+            "commit": "fcb165c8a629ad6868d00a36ecf12ee9b2af924890872256e27041d35292c0bf"
+          },
+          "path": "experiments/benchmark_control_nnls_01makf033kted7xvh1z59p3y8f/runs/baseline/01MAKF033KTED7XVH1Z59P3Y8F/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "artifact": {
+        "stage_id": "benchmark_control_nnls",
+        "artifact_name": "results"
+      },
+      "benchmark_result": null
+    },
+    "result": {
+      "sample_cells": 3072,
+      "genes": 2000,
+      "programs": 21,
+      "threads": 1,
+      "scipy_seconds": [
+        1.575139329999729,
+        1.5931858979997742,
+        1.5690946979998444
+      ],
+      "rico_seconds": [
+        5.678308382000068,
+        0.253641300000254,
+        0.30586153700005525
+      ],
+      "scipy_median_seconds": 1.575139329999729,
+      "rico_median_seconds": 0.30586153700005525,
+      "scipy": {
+        "mean_rmse": 0.3905429651442887,
+        "max_kkt_violation": 1.8596235662471372e-14,
+        "objective": 476101.4673405487
+      },
+      "rico": {
+        "mean_rmse": 0.3905429651442887,
+        "max_kkt_violation": 8.987713346064741e-07,
+        "objective": 476101.4673405489
+      },
+      "rico_converged": true,
+      "rico_completed_iterations": 1500,
+      "max_coefficient_difference": 9.425448972422146e-07,
+      "mode": "cuda_benchmark",
+      "split_sample_cells": {
+        "control": 1024,
+        "fit": 1024,
+        "tune": 1024
+      },
+      "sample_cell_ids_sha256": "7c34e039b9af0348f84744642cd2906f13771bdf4a1e8bb528b5f519bd784e95",
+      "bank_digest": "00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75",
+      "scipy_vs_archived_gpu_max_coefficient_difference": 9.425448972422146e-07,
+      "rico_cuda_vs_archived_gpu_max_coefficient_difference": 0.0,
+      "hardware": {
+        "platform": "Linux-7.0.0-1021-gcp-x86_64-with-glibc2.39",
+        "logical_cpus": 4,
+        "gpu": "NVIDIA L4"
+      },
+      "versions": {
+        "scipy": "1.18.1",
+        "torch": "2.14.0+cu130",
+        "numpy": "2.5.3"
+      },
+      "timing_scope": "in-memory decoder preparation and solve; no data loading; SciPy warm-up on one row"
+    }
+  },
+  {
+    "run_id": "01MAKF2M5SZ504AXV52RCK1XK8",
+    "pointer": {
+      "schema_version": 2,
+      "run": {
+        "sha256": "92817f0caa8992d45cc768faca0f1948297abc6190431e28abdffe7e9b2d103b",
+        "bytes": 1008,
+        "stored_at": {
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/projects/rico-rebuild",
+            "store": ".viper/store",
+            "commit": "6481afe0c9ccb531109d40993be5704abb3f7980e129a24ae7fb3fdbd1d7cf9f"
+          },
+          "path": "experiments/benchmark_control_nnls_01makf2m5sz504axv52rck1xk8/runs/baseline/01MAKF2M5SZ504AXV52RCK1XK8/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "artifact": {
+        "stage_id": "benchmark_control_nnls",
+        "artifact_name": "results"
+      },
+      "benchmark_result": null
+    },
+    "result": {
+      "sample_cells": 12288,
+      "genes": 2000,
+      "programs": 21,
+      "threads": 1,
+      "scipy_seconds": [
+        6.396184485000049,
+        6.411491497000043,
+        6.368997157000194
+      ],
+      "rico_seconds": [
+        4.997107513999708,
+        5.107228925999607,
+        5.031769580999935
+      ],
+      "scipy_median_seconds": 6.396184485000049,
+      "rico_median_seconds": 5.031769580999935,
+      "scipy": {
+        "mean_rmse": 0.3912489499826867,
+        "max_kkt_violation": 2.3592239273284576e-14,
+        "objective": 1911335.0686248657
+      },
+      "rico": {
+        "mean_rmse": 0.3912489499826868,
+        "max_kkt_violation": 9.180724215296365e-07,
+        "objective": 1911335.0686248664
+      },
+      "rico_converged": true,
+      "rico_completed_iterations": 1500,
+      "max_coefficient_difference": 9.52787829078261e-07,
+      "mode": "cpu_benchmark",
+      "split_sample_cells": {
+        "control": 4096,
+        "fit": 4096,
+        "tune": 4096
+      },
+      "sample_cell_ids_sha256": "6f4f57c90cca69d8e20c818830c3f4b4bda4a475abae125a64c7c1d6e6ff4b82",
+      "bank_digest": "00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75",
+      "scipy_vs_archived_gpu_max_coefficient_difference": 9.52787829078261e-07,
+      "rico_cpu_vs_archived_gpu_max_coefficient_difference": 5.820766091346741e-11,
+      "hardware": {
+        "platform": "Linux-7.0.0-1021-gcp-x86_64-with-glibc2.39",
+        "logical_cpus": 4,
+        "gpu": null
+      },
+      "versions": {
+        "scipy": "1.18.1",
+        "torch": "2.14.0+cu130",
+        "numpy": "2.5.3"
+      },
+      "timing_scope": "in-memory decoder preparation and solve; no data loading; SciPy warm-up on one row"
+    }
+  },
+  {
+    "run_id": "01MAKF68DWTSBYC6C4M0MZ1FWK",
+    "pointer": {
+      "schema_version": 2,
+      "run": {
+        "sha256": "1b0c5aad820e9c36151f7b8ff69a7b2e714c0e1fd4925754a68c378fd3aa9145",
+        "bytes": 1008,
+        "stored_at": {
+          "snapshot": {
+            "kind": "local",
+            "workspace": "/home/machina/projects/rico-rebuild",
+            "store": ".viper/store",
+            "commit": "80cd59fbdb222f193454d63b9e6380f313e98f1d336a80408287d7809d7e80e9"
+          },
+          "path": "experiments/benchmark_control_nnls_01makf68dwtsbyc6c4m0mz1fwk/runs/baseline/01MAKF68DWTSBYC6C4M0MZ1FWK/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      },
+      "artifact": {
+        "stage_id": "benchmark_control_nnls",
+        "artifact_name": "results"
+      },
+      "benchmark_result": null
+    },
+    "result": {
+      "sample_cells": 12288,
+      "genes": 2000,
+      "programs": 21,
+      "threads": 1,
+      "scipy_seconds": [
+        6.458175489000041,
+        6.451086066999778,
+        6.442834138999842
+      ],
+      "rico_seconds": [
+        5.876732761999847,
+        0.489356356999906,
+        0.49659266800017576
+      ],
+      "scipy_median_seconds": 6.451086066999778,
+      "rico_median_seconds": 0.49659266800017576,
+      "scipy": {
+        "mean_rmse": 0.3912489499826867,
+        "max_kkt_violation": 2.3592239273284576e-14,
+        "objective": 1911335.0686248657
+      },
+      "rico": {
+        "mean_rmse": 0.3912489499826868,
+        "max_kkt_violation": 9.180724215296365e-07,
+        "objective": 1911335.0686248664
+      },
+      "rico_converged": true,
+      "rico_completed_iterations": 1500,
+      "max_coefficient_difference": 9.52787829078261e-07,
+      "mode": "cuda_benchmark",
+      "split_sample_cells": {
+        "control": 4096,
+        "fit": 4096,
+        "tune": 4096
+      },
+      "sample_cell_ids_sha256": "6f4f57c90cca69d8e20c818830c3f4b4bda4a475abae125a64c7c1d6e6ff4b82",
+      "bank_digest": "00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75",
+      "scipy_vs_archived_gpu_max_coefficient_difference": 9.52787829078261e-07,
+      "rico_cuda_vs_archived_gpu_max_coefficient_difference": 0.0,
+      "hardware": {
+        "platform": "Linux-7.0.0-1021-gcp-x86_64-with-glibc2.39",
+        "logical_cpus": 4,
+        "gpu": "NVIDIA L4"
+      },
+      "versions": {
+        "scipy": "1.18.1",
+        "torch": "2.14.0+cu130",
+        "numpy": "2.5.3"
+      },
+      "timing_scope": "in-memory decoder preparation and solve; no data loading; SciPy warm-up on one row"
+    }
+  }
+]

@@ -180,3 +180,15 @@ response and fixed-budget TUNE models; do not select on HOLD.
 The adjusted projection is opt-in (source commit `5eb01567`), with the
 baseline raw projection unchanged. Exact result SHA-256:
 `dcc8bee025b94a8bfee690a259c7b3ba9ca9768ddc2c918f35b1418a697ef506`.
+
+## Native paired CPU and L4 benchmarks (2026-12-24)
+
+Same real RPE1 cells, source bank, 2,000 genes and 21 programs; one CPU thread, three repetitions, in-memory solve, data loading excluded.
+
+| Cells | SciPy CPU (s) | RICO CPU (s) | RICO L4 (s) | SciPy/L4 | Max coefficient difference |
+|---:|---:|---:|---:|---:|---:|
+| 768 | 0.3830 | 0.1710 | 0.2042 | 1.88× | 9.4e-07 |
+| 3,072 | 1.5751 | 0.9875 | 0.3059 | 5.15× | 9.43e-07 |
+| 12,288 | 6.4511 | 5.0318 | 0.4966 | 12.99× | 9.53e-07 |
+
+All six native runs converged with equal RMSE to SciPy. Full timings (including cold CUDA runs) and independently verified cloud copy receipts: [native evidence](../experiments/rpe1_nnls_benchmarks/records/nnls-benchmarks.json). GPU median is based on three repetitions and includes decoder preparation; no claim of end-to-end pipeline speedup.
