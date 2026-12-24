@@ -262,3 +262,39 @@ exactly the historical tensor digest above. No full response bank or
 checkpoint was downloaded. Source and range proof receipts are retained in
 [`evidence/learned_g_preflight`](evidence/learned_g_preflight). This verifies
 input identity, not end-to-end training parity.
+
+## Corrected learned-G matched results (Dec 24)
+
+All three native runs completed successfully using the verified learned-G
+source and identical prepared bank. Their common initialization, learned
+identity projection and teacher hashes match, as do the 20 pass random
+stream hashes. Each stopped by TUNE plateau after 20 passes and selected
+pass 15, seed 123465. The independent CPU HOLD scorer verified the frozen
+predictions against the ordered sealed HOLD targets and split. Each
+compact packet passed all ten member hashes. TUNE truth and names exactly
+match the pinned source; causal TUNE re-scoring differs by one float64 ULP.
+
+| Representation | TUNE | HOLD | Training run | Verified HOLD score run |
+|---|---:|---:|---|---|
+| Grouped | 0.6768189748041753 | 0.6344468100781524 | 01MAM0P03TXEV32G7KK0G1XEYS | 01MAM1J3KGDH7QH9C0SMQTMCAM |
+| Identity | 0.676583334829157 | 0.6342506444783873 | 01MAM0MPNAMSVMDT8K7SN5T592 | 01MAM1JD7R20NV8X9FFG4XWQ90 |
+| Identity + directed signed propagation | 0.676563092755335 | 0.6342581485127949 | 01MAM0PJ3RTHS8MCPW6S0FP8DR | 01MAM1KE8N7Z3RTD1PV0QQ2Y3B |
+
+The grouped architecture led both metrics. Identity relative to grouped
+was -0.00019617 HOLD; adding causal propagation to identity was +0.00000750
+HOLD, -0.00002024 TUNE. These single-seed differences do not establish
+a reliable advantage. Only nine new TUNE query-state pairs were active
+after hop one, and two after hop two; message RMS relative to seed was
+3.46% and 0.71%. Thus this is a low-coverage pilot rather than a test
+of comprehensive causal knowledge. Zeroing all six process fields
+at selected TUNE inference decreased Pearson delta by 0.00052436,
+0.00052328, and 0.00050677 respectively. Mean pass time was 24.75,
+24.95, and 24.58 seconds; peak predictor allocation ~13.6 GB each.
+The full compact diagnostics and score provenance are in
+[evidence/learned_g_grouped](evidence/learned_g_grouped),
+[evidence/learned_g_identity](evidence/learned_g_identity) and
+[evidence/learned_g_causal](evidence/learned_g_causal).
+No full model checkpoint was transferred to the Mac. These are matched
+current-backbone experiments; they are not exact end-to-end replays of
+the historical archived P7. The previous Family64 results remain
+explicitly separate exploratory results.
