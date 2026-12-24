@@ -324,3 +324,7 @@ Git stage check-ins: `57a90071` (populations) and `9b6280ab` (geometry and
 terminal evidence). The preceding nine successful RPE1 stage manifests were
 also checked in individually before launch. No unrelated working-tree
 changes were committed or pushed.
+
+The VP worker and boot disk were released after all eight snapshot copies
+were durable (00:49 ET). The temporary managed NAT/router was automatically
+removed; at 00:57 ET the exact instance, disk and router were absent.
