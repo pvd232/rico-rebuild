@@ -104,3 +104,51 @@ Both existing native VIPER stages succeeded with the pinned RPE1 atlas and QC ar
 | Control program gene panel | `01MAJYHY5B4MXXD6W0GN8T10EP` | 2,182,958 | `ad57e1bcabc391c13e2569e10383a5235922a6a52080ec60b408f2c00c235973` |
 
 The normalized H5AD has 247,555 cells × 8,749 genes (`float32`), 11,126 non-targeting controls, and all 56 GEM groups with controls. The panel has 2,000 selected genes, fits 11,126 controls, and matches the preflight ordered gene digest exactly. Source commits: `ec9adba2` (CellLineConfig) and `f05f5036` (shared control panel). 33 focused tests passed; touched static checks are clean (unrelated repository-wide findings remain). No cNMF fit, target response bank, partition, or graph adaptation has been run yet.
+
+### Control residuals and locked transfer partition (2026-12-23)
+
+The existing control residual stage completed at 21:54 ET as native run
+`01MAJZETZJ0Y1CKMQV64MCZXVT` (`build_control_residuals.residuals` and
+`build_control_residuals.metadata`). It fits 11,126 controls × 2,000 genes,
+using the same mitochondrial/IEG regression and nonnegative shift. Nine core
+IEGs are present; FOS, FOSB and EGR2 are absent in this source axis.
+The 81,035,781-byte NPZ SHA-256 is
+`d71f1afe9fa33e760743c2d4d24808a26bffa876a360f97534671f9e161406ba`;
+the metadata SHA-256 is
+`68ac3187c796bef9896bfe79ee3c7f6ff600fdb6c3cb0223361bb7d0999d6a16`.
+Both were independently checked against the successful receipt.
+
+All three graph parents (123464–123466) have identical source split membership.
+The exact-Ensembl-ID intersection with RPE1 is 2,048 perturbations. The
+target split is independent of expression values and scores: sort those
+Ensembl IDs by SHA-256 of the UTF-8 string `rico-rpe1-transfer-v1:<Ensembl ID>`;
+assign the first 272 to HOLD, the next 82 to TUNE, and the remainder to FIT.
+Map the IDs one-to-one to the target atlas labels. This is a new RPE1 split,
+not a reused K562 split.
+
+| RPE1 split | Perturbations | Cells | K562 FIT exposure | K562 TUNE | K562 HOLD |
+|---|---:|---:|---:|---:|---:|
+| FIT | 1,694 | 166,110 | 1,389 | 72 | 233 |
+| TUNE | 82 | 7,024 | 70 | 2 | 10 |
+| HOLD | 272 | 24,777 | 235 | 8 | 29 |
+
+The existing native `build_perturbation_splits.perturbation_splits` stage
+verified the partition in run `01MAJZMBEQ0S42GG3GG62KTPTG`, completed
+21:56 ET. Output SHA-256
+`d9d27a6a625330736df7803f14ee8ac261f8bdd74fc2c1ce467c58b85923a52f`
+(27,015 bytes) matches the successful receipt. The preceding attempt
+`01MAJZK1D6XEYJT4Q301B2Q9SD` failed startup-environment verification
+because the stage imports Torch and was declared as NumPy; the corrected
+Torch declaration produced byte-identical partition output.
+
+For matched transfer, the original 5,000-gene K562 GEARS response-axis
+metadata has the pinned ordered digest
+`af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a`.
+Exactly 4,113 genes occur in the RPE1 atlas; retain their original source
+order, with expected digest
+`3eb06e490a48693d2a161aa654ba777f4b41fb1b8a8792dd17d9f8a699bde217`.
+This is verified metadata coverage only; no RPE1 response-panel artifact
+has yet been produced. Do not read the source HOLD expression values to
+select this panel. Keep the complete GEARS source-axis check and declare
+the target intersection explicitly. The target cNMF and response stages
+require CUDA; no running GPU was found at 21:54 ET.
