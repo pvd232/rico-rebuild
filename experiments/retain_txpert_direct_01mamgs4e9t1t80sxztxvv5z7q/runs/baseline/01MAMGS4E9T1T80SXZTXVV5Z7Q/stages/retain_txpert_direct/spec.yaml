@@ -1,0 +1,78 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  record:
+    kind: file
+    path: experiments/retain_txpert_direct_01mamgs4e9t1t80sxztxvv5z7q/runs/baseline/01MAMGS4E9T1T80SXZTXVV5Z7Q/artifacts/retain_txpert_direct/record/record.json
+    relative_path: record.json
+    loader: null
+    data_role: test
+  metrics:
+    kind: file
+    path: experiments/retain_txpert_direct_01mamgs4e9t1t80sxztxvv5z7q/runs/baseline/01MAMGS4E9T1T80SXZTXVV5Z7Q/artifacts/retain_txpert_direct/metrics/metrics.json
+    relative_path: metrics.json
+    loader: null
+    data_role: test
+  scores:
+    kind: file
+    path: experiments/retain_txpert_direct_01mamgs4e9t1t80sxztxvv5z7q/runs/baseline/01MAMGS4E9T1T80SXZTXVV5Z7Q/artifacts/retain_txpert_direct/scores/scores.json
+    relative_path: scores.json
+    loader: null
+    data_role: test
+implementation:
+  path: src/rico/experiments/txpert_retain.py
+  symbol: retain
+  sha256: d0c49b0632b30fecf055eee96be2222cd472fef62b828f8965704c10b8a1e0d0
+  bytes: 5489
+  dependencies:
+  - sha256: 49a590b84d76639f061d811e5c887c8b7055fe8893bf5b80d8306f1320d855b8
+    bytes: 10552
+    path: src/rico/experiments/txpert_checkin.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  scores:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/direct/scores.json
+    data_role: test
+  execution:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/direct/execution.json
+    data_role: test
+  metrics:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/direct/metrics.json
+    data_role: test
+  record:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/direct/record.json
+    data_role: test
+  resolved:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/direct/resolved.yaml
+    data_role: test
+  result:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/direct/result.json
+    data_role: test
+  checksums:
+    kind: external
+    source: experiments/txpert_graph_transfer/evidence/direct/SHA256SUMS
+    data_role: test
+  projection:
+    kind: external
+    source: inputs/recovered/txpert_graph_transfer/projection.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
