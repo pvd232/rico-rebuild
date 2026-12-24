@@ -2,20 +2,21 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,graphicx,booktabs,microtype,hyperref,float}
 \usepackage[numbers,sort&compress]{natbib}
+\hypersetup{hidelinks}
 \input{metrics.tex}
 \input{citations.tex}
-\title{RICO: A Modular Perturbation Model Integrating Cell-Level Memory and Biological Mechanisms}
+\title{RICO: A Compositional Model of Genetic Perturbation}
 \author{Peter Driscoll}
 \date{}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We introduce RICO, a modular model for predicting transcriptional responses to unmeasured genetic perturbations. RICO combines state-matched single-cell responses, a privileged multiple-instance learning (MIL) teacher, a heterogeneous gene--regulatory graph and six decoupled biological process encoders. On K562, its final architecture (P7) achieves mean HOLD Pearson delta of 0.6337 across three seeds, and 0.6345 with a separately confirmed early-stopped checkpoint. Transferring the learned gene representation into a separately trained Hopfield-style readout improves held-out Pearson delta from 0.6071 to 0.6208. Transfer to RPE1 improves validation performance in all four completed matched graph-on/off comparisons. These results support reusable, biologically informed representations and a compositional foundation for perturbation prediction.
+We introduce RICO, a model for predicting transcriptional responses to unmeasured genetic perturbations. RICO combines state-matched single-cell memory, a multiple-instance learning (MIL) teacher, a heterogeneous regulatory graph and six source-specific process encoders. On K562, the learned representation achieves mean held-out Pearson delta of 0.6337 across three seeds, numerically above AdaPert's reported state-of-the-art 0.619 under a different protocol. An independently confirmed early-stopped fit reaches 0.6345. Transferring learned queries into a newly trained Hopfield readout improves held-out Pearson delta from 0.6071 to 0.6208. Target-supervised transfer to RPE1 improves validation scores in all four matched graph comparisons.
 \end{abstract}
 
 \section{Introduction and data}
-CRISPR interference with single-cell transcriptomics reveals the consequences of gene disruption at scale \citep{replogle2022}. The challenge is to predict the response to genes not experimentally measured. Graph-based predictors such as GEARS and AdaPert \citep{roohani2024,kim2026adapert} demonstrate the value of biological knowledge. RICO instead makes distinct information pathways explicit: biological identity and regulatory context establish the query, measured perturbations supply an associative response memory, and decoupled process encoders provide a mechanism-informed readout. The representation can be transferred independently of the response decoder (Figure~\ref{fig:architecture}).
+CRISPR interference with single-cell transcriptomics reveals the consequences of gene disruption at scale \citep{replogle2022}. The challenge is to predict the response to genes not experimentally measured. Graph-based predictors such as GEARS and AdaPert \citep{roohani2024,piao2026adapert} demonstrate the value of biological knowledge. RICO instead makes distinct information pathways explicit: biological identity and regulatory context establish the query, measured perturbations supply an associative response memory, and decoupled process encoders provide a mechanism-informed readout. We test whether its representation transfers independently of the response decoder (Figure~\ref{fig:architecture}).
 
 We use the essential-scale Replogle K562 and RPE1 experiments (day 6 and day 7, respectively). K562 has 2,057 perturbations on a 5,000-gene response axis, split into 1,703 FIT, 82 TUNE and 272 HOLD. The reconstructed atlas retains 310,156 of 310,385 cells. We normalize library totals to 10,000 and apply \(\log(1+x)\). All feature transforms dependent on observed responses are fitted using FIT only; TUNE is the validation surface and historical HOLD has informed model development.
 
@@ -26,13 +27,13 @@ RICO integrates HGNC gene groups, 6,766 UniProt/GO/HGNC annotation coordinates, 
 \section{Architecture and composition}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.96\linewidth]{mil_architecture.pdf}
-\caption{\textbf{A.} Final P7 architecture. Measured FIT cells train the privileged teacher; the query requires only gene identity and prior evidence. Six independent process-field projections with separate role parameters and normalization enter a common fixed-basis decoder.}
+\includegraphics[width=0.92\linewidth]{mil_architecture.pdf}
+\caption{\textbf{A.} Six-field learned-query model (P7). Measured FIT cells train the privileged teacher; queries require only identity and prior evidence. Six separately normalized process fields enter a common fixed-basis decoder.}
 \label{fig:architecture}
 \end{figure}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.96\linewidth]{mil_composition.pdf}
+\includegraphics[width=0.92\linewidth]{mil_composition.pdf}
 \caption{\textbf{B.} Three matched epoch-16 runs for G, P6 and P7. Thin lines show matched seeds, thick line their mean. Matched TUNE means: 0.6739, 0.6744, 0.6744. \textbf{C.} P7 one-field-at-a-time inference knockout on TUNE. Positive differences favor retaining a field; dots show seeds and larger dots the mean. Parentheses show field support across 82 queries. These effects are not additive.}
 \label{fig:composition}
 \end{figure}
@@ -47,8 +48,8 @@ Consensus NMF \citep{kotliar2019} discovers 19 K562 control programs (30 candida
 \]
 Subtracting row-normalized weighted control profiles yields cell residuals and matched perturbation means. Evaluation averages per-perturbation Pearson correlation across genes against fixed globally centered targets.
 
-\paragraph{MIL and P7.}
-A privileged cell-bag teacher pools FIT cells via self-attention and learned attention into donor keys. The student combines 256 annotation coordinates (initialized from FIT response PCs), direct STRING112 and a 64-dimensional message from two typed gene/region graph layers. Dynamic proxies exclude the query response; masked reconstruction trains the representation. Response/identity similarity weights FIT response coefficients. P7 partitions 4,502 process groups into six independently normalized, rank-32 fields with distinct role parameters. Six query-conditioned sigmoid gates modulate the fields; a shared fixed-basis decoder combines them with retrieved coefficients, followed by reliability-weighted off-basis residual correction.
+\paragraph{Learned query and mechanism readout.}
+A privileged cell-bag teacher aggregates FIT cells into donor keys; inference uses no query cells. The student learns 256 annotation coordinates (initialized from FIT response PCs), combining them with direct STRING112 and a 64-dimensional message from two typed gene/region graph layers. Dynamic proxies exclude the query response; masked reconstruction trains the representation. Response/identity similarity weights FIT response coefficients. P7 partitions 4,502 process groups into six independently normalized, rank-32 fields with distinct role parameters. Six query-conditioned sigmoid gates modulate the fields; a shared fixed-basis decoder combines them with retrieved coefficients, followed by reliability-weighted off-basis residual correction.
 
 \paragraph{Asymmetric Hopfield transfer.}
 Freeze G's query vectors and fit a new associative-memory readout \citep{ramsauer2021}. Query \(f_p\), FIT keys \(k_j\) and values \(r_j\) yield:
@@ -59,21 +60,24 @@ w_{pj}\propto\exp\!\left(g_\theta(f_p)^\top g_\theta(k_j)/\tau\right),
 where \(g_\theta\) is a shared normalized encoder and weights sum to one over \(k\) nearest donors. KL supervision from FIT response neighborhoods combines with MSE at one tenth of the initial KL gradient norm; self-donors are excluded. Fit for 50 updates, \(k=1600\), \(\tau=0.07\), comparing ridge Family64, graph-message zeroing and full graph queries. No MIL decoder is transferred.
 
 \section{Results}
-\paragraph{Final model.}
-P7 attains mean \vpcite{p7.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.hold.pearson_delta}{.4f} HOLD across three matched epoch-16 runs. An early-stopping rerun of canonical seed 123465 selected pass 16 after 21 passes (TUNE patience 5), obtaining \vpcite{p7.early_stopping.seed_123465.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.early_stopping.seed_123465.hold.pearson_delta}{.4f} HOLD. Checkpoint and prediction bytes match the historical fit exactly. The production G release separately obtains \vpcite{mil.model_g.mean.tune.pearson_delta}{.4f}/\vpcite{mil.model_g.mean.hold.pearson_delta}{.4f}. In the matched epoch-16 comparison, G, P6 and P7 achieve 0.6333, 0.6334 and 0.6337 HOLD. Field knockout effects (Figure~\ref{fig:composition}) are largest for functional, mitochondrial and reaction/complex fields. Gate strengths are near saturation; adaptive modulation adds little. The contribution is the decoupled process readout.
+\paragraph{Six-field learned-query model.}
+P7 attains mean \vpcite{p7.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.hold.pearson_delta}{.4f} HOLD across three matched epoch-16 runs. An early-stopping rerun of canonical seed 123465 selected pass 16 after 21 passes (TUNE patience 5), obtaining \vpcite{p7.early_stopping.seed_123465.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.early_stopping.seed_123465.hold.pearson_delta}{.4f} HOLD. Checkpoint and prediction bytes match the historical fit exactly. The production G release separately obtains \vpcite{mil.model_g.mean.tune.pearson_delta}{.4f}/\vpcite{mil.model_g.mean.hold.pearson_delta}{.4f}. In the matched epoch-16 comparison, G, P6 and P7 achieve 0.6333, 0.6334 and 0.6337 HOLD. Field knockout effects (Figure~\ref{fig:composition}) are largest for functional, mitochondrial and reaction/complex fields. Gate strengths are near saturation, suggesting little benefit from adaptive modulation in these fits. The field knockouts establish sensitivity to the decoupled readout, not independently necessary sources.
 
 \clearpage
-\paragraph{Relation to published methods.}
-AdaPert reports K562 Pearson delta of 0.619, TxPert 0.580 and GEARS 0.298 under its comparison protocol \citep[Table 1]{kim2026adapert}. RICO P7's 0.6337 is higher numerically. RICO uses 1,703 FIT perturbations; an earlier RICO MIL trained on the released TxPert membership (733 FIT, same 82 TUNE and 272 HOLD) achieves 0.6138. The training populations and response construction differ, so these are literature reference points, not a controlled leaderboard claim.
+\paragraph{Comparison to the reported state of the art.}
+On K562, RICO's three-seed mean of \textbf{0.6337} exceeds the published AdaPert reference of 0.619 (+0.0147); TxPert and GEARS score 0.580 and 0.298 in that study \citep[Table 1]{piao2026adapert}. This is a numerical comparison, not a matched SOTA claim: RICO uses 1,703 FIT perturbations, whereas AdaPert reports approximately 734, and the response construction differs. An earlier RICO fit on the released TxPert membership (733 FIT) scored 0.6138.
+
+\paragraph{Exploratory process identity.}
+On the older fixed Family64+STRING112 backbone, single-seed TUNE-selected fits using grouped states, distinct states and signed GO-CAM two-hop propagation achieve 0.6352/0.6362/0.6364 HOLD. The learned-query comparison is pending.
 
 \paragraph{Representation transfer in K562.}
 Across three G parents and three fresh associative-memory readout seeds, full graph-conditioned queries improve HOLD from \vpcite{transfer.hopfield.ridge.hold.pearson_delta}{.4f} to \vpcite{transfer.hopfield.graph.hold.pearson_delta}{.4f}, a gain of 0.013745 (9/9 positive, paired perturbation-resampling interval [0.0060, 0.0223]). Zeroing the message path yields \vpcite{transfer.hopfield.graph_off.hold.pearson_delta}{.4f}; restoring it gains 0.007908 [0.0027, 0.0135]. The gain persists after removing the five largest per-query improvements (+0.007114). A separate frozen kNN probe gains 0.0182 over ridge. This tests graph use at inference within a graph-trained parent, not a graph-free retraining.
 
 \paragraph{Cross-cell-line transfer.}
-We align K562 query features by gene identity and fit a new RPE1 response dictionary, teacher and readout on 1,694 FIT perturbations over 4,113 response genes, with separate 82 TUNE and 272 HOLD. Three source parents at a shared target optimizer seed show all positive graph contributions. Across four completed matched graph-on/off pairs (three source parents, two target optimizer seeds), the mean TUNE gain is 0.003488. The matched pilot yields 0.5961 with the graph versus 0.5877 for a target-native ridge. The contrast changes only the transferred query path; it does not transfer the source decoder.
+We align frozen K562 query features by gene identity and then train an RPE1 response dictionary, teacher and readout on 1,694 target FIT perturbations over 4,113 response genes (82 TUNE, 272 HOLD). Three source parents at a shared target optimizer seed show all positive graph contributions. Across four completed matched graph-on/off pairs (three source parents, two target optimizer seeds), the mean TUNE gain is 0.003488. The matched pilot yields 0.5961 with the graph versus 0.5877 for a target-native ridge. The contrast changes only the transferred query path; it does not transfer the source decoder.
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=\linewidth]{hopfield_transfer_illustration.pdf}
+\includegraphics[width=0.85\linewidth]{hopfield_transfer_illustration.pdf}
 \caption{Frozen K562 representation transfer with a freshly fitted RPE1 associative memory. Each line is the same source parent and target optimizer seed; dashed lines are matched single ridge pilot fits.}
 \label{fig:transfer}
 \end{figure}
@@ -92,7 +96,7 @@ Refitting model geometry and memory on alternative response targets improves fix
 RICO preserves explicit interfaces between biological query representation, measured response memory and mechanism fields. The graph representation improves an independent readout and transfers to a second cell-line dataset with a newly fitted memory. The decoupled process pathway enables interventions on individual knowledge sources. This provides an extensible basis for adding cell-line-specific evidence and additional perturbation screens.
 
 \paragraph{Scope and reproducibility.}
-K562 HOLD has informed development; RPE1 is target-supervised TUNE, not zero-shot. RPE1 HOLD remains sealed, and 235/272 queries were K562 FIT-exposed. The matched historical architecture comparison used epoch 16; a separate early-stopping rerun independently selected that checkpoint. P7 prediction arrays were independently rescored and field knockout evidence hash-checked. Native transfer and solver runs preserve separate verified receipts. The VIPER paper ledger links values and source identities; code is at \url{https://github.com/pvd232/rico-rebuild}. Systems benchmarks and formal certificates are summarized in the appendix.
+K562 HOLD has informed development; RPE1 is target-supervised TUNE, not zero-shot. RPE1 HOLD remains sealed; 235 of its 272 query genes occurred in K562 FIT. The matched historical architecture comparison used epoch 16; a separate early-stopping rerun independently selected that checkpoint. P7 prediction arrays were independently rescored and field knockout evidence hash-checked. Native transfer and solver runs preserve separate verified receipts. The VIPER paper ledger links values and source identities; code is at \url{https://github.com/pvd232/rico-rebuild}. Systems benchmarks and formal certificates are summarized in the appendix.
 
 \clearpage
 \begin{thebibliography}{99}
@@ -104,8 +108,8 @@ Y. Roohani, K. Huang, and J. Leskovec. Predicting transcriptional outcomes of no
 D. Kotliar et al. Identifying gene expression programs of cell-type identity and cellular activity with single-cell RNA-Seq. \emph{eLife}, 8:e43803, 2019. \href{https://doi.org/10.7554/eLife.43803}{doi:10.7554/eLife.43803}.
 \bibitem[Ramsauer et al.(2021)]{ramsauer2021}
 H. Ramsauer et al. Hopfield networks is all you need. \emph{ICLR}, 2021. \url{https://openreview.net/forum?id=tL89RnzIiCd}.
-\bibitem[Kim et al.(2026)]{kim2026adapert}
-H. Kim et al. Learning adaptive perturbation-conditioned contexts for robust transcriptional response prediction. \emph{GEM Workshop, ICLR}, 2026. \href{https://openreview.net/pdf/4f31339c16312f26da90a9ea7ad3143711ad9eb9.pdf}{OpenReview}.
+\bibitem[Piao et al.(2026)]{piao2026adapert}
+Y. Piao et al. Learning adaptive perturbation-conditioned contexts for robust transcriptional response prediction. \emph{arXiv:2602.18885}, 2026. \href{https://arxiv.org/abs/2602.18885}{arXiv:2602.18885}.
 \viperitem{transfer.hopfield.graph.hold.pearson_delta}
 \viperitem{transfer.hopfield.ridge.hold.pearson_delta}
 \viperitem{transfer.hopfield.graph_off.hold.pearson_delta}
@@ -131,7 +135,7 @@ NNLS & 12,288 cells, 2,000 genes, 21 programs; SciPy CPU 6.451 s & L4 0.497 s & 
 NMF & 11,126 $\times$ 2,000; rank 30, 4 starts, 100 iterations; sklearn MU CPU 16.225 s & Warm L4 0.315 s & 51.4$\times$ fixed-iteration; different objective \\[0.5ex]
 Unbalanced OT & 128 $\times$ 11,126 cost; POT L4 57.342 ms; 60 updates & L4 17.116 ms & 3.35$\times$; relative plan L1 difference $1.89\times10^{-9}$ \\[0.5ex]
 Exact K-means & 360 $\times$ 2,000 program candidates; sklearn CPU 12.75 ms & Exact fit 35.71 ms; Lean check 1.820 s & 10/10 exact certificates \\[0.5ex]
-Dense H5AD & 1,024 contiguous cells $\times$ 8,563 genes; AnnData backed 84.94 ms & FastH5AD stream 14.93 ms & 5.69$\times$ vs AnnData; byte-identical \\[0.5ex]
+Dense H5AD & 1,024 contiguous cells $\times$ 8,563 genes; AnnData backed 84.94 ms & FastH5AD stream 14.93 ms & 5.69$\times$ historical; byte-identical \\[0.5ex]
 Grouped ridge & 1,703 FIT, 6,766 annotations; primal 6,766$^2$ Gram entries & GPU dual Cholesky, 1,703$^2$ entries & 15.8$\times$ fewer entries (analytical) \\
 \bottomrule
 \end{tabular}
@@ -141,7 +145,7 @@ Grouped ridge & 1,703 FIT, 6,766 annotations; primal 6,766$^2$ Gram entries & GP
 The NNLS comparison uses a fixed bank, three in-memory repeats, coefficient differences below $10^{-6}$ and matching mean RMSE. NMF compares a shared initialization and fixed iteration budget: mean objectives are 1.543M (RICO) and 1.511M (sklearn MU), while sklearn CD obtains 1.446M. The OT plan agrees with POT at equal transported mass. Exact K-means certificates independently check the Lloyd computation and integer inertia for represented inputs; they do not assert global optimality.
 
 \paragraph{I/O and linear systems.}
-FastH5AD detects contiguous selections across all genes and reads one HDF5 slice instead of forming index arrays and copying. The earlier BAMI development benchmark used five warm-cache trials, no retrieval or verification overhead. The original stream path took 438.17 ms, so its optimized path improved 29.3$\times$; five selective batches took 18.63 ms versus AnnData's 58.15 ms. This is a historical measurement, not a new native benchmark. Grouped ridge eliminates the unpenalized intercept and uses positive diagonal penalties in the dual FIT-row system; GPU implementation is float64, with output features stored as float32. No matched CPU/GPU ridge timing is asserted.
+FastH5AD detects contiguous selections across all genes and reads one HDF5 slice instead of forming index arrays and copying. The earlier BAMI development benchmark used five warm-cache trials, no retrieval or verification overhead. The original stream path took 438.17 ms, so its optimized path improved 29.3$\times$; five selective batches took 18.63 ms versus AnnData's 58.15 ms. This historical gain does not generalize across layouts: in a verified matched gzip-layout test, actual dense RICO data took 199.83 ms (AnnData slice) versus 199.73 ms (FastH5AD), and CSR took 106.35 versus 136.91 ms; all outputs were byte-identical. Grouped ridge eliminates the unpenalized intercept and uses positive diagonal penalties in the dual FIT-row system; GPU implementation is float64, with output features stored as float32. No matched CPU/GPU ridge timing is asserted.
 
 \clearpage
 \section{Rational-expression compilation and formal verification}
