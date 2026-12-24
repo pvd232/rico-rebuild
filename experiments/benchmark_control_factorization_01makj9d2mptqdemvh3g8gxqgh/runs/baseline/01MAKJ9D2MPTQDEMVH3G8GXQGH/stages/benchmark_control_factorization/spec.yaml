@@ -1,0 +1,132 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  results:
+    kind: file
+    path: experiments/benchmark_control_factorization_01makj9d2mptqdemvh3g8gxqgh/runs/baseline/01MAKJ9D2MPTQDEMVH3G8GXQGH/artifacts/benchmark_control_factorization/results/results.json
+    relative_path: results.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/control_solver_benchmarks.py
+  symbol: benchmark_control_factorization
+  sha256: f8a151de6191eac032ff75d6c409e4bbeef2098d7d3f457c8eb7eb301d3bd8bd
+  bytes: 16243
+  dependencies:
+  - sha256: 8ecd09858e55ff1e62179974842cb7afc598a3f5191d755c9dbd0aef8b63fa9f
+    bytes: 45135
+    path: src/rico/domain/control_programs.py
+  - sha256: 29f7148de30407ac1caf77e35909c5076c8b70357169aafaa8f2d423d4e617b1
+    bytes: 31917
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 828a110740a46811c73049a08c533281e26e564a0e65b86d1ea9d6a252e34075
+    bytes: 9071
+    path: src/rico/solvers/exact_kmeans.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/control_solver_benchmarks.py
+  symbol: FactorizationBenchmarkConfig
+  sha256: f8a151de6191eac032ff75d6c409e4bbeef2098d7d3f457c8eb7eb301d3bd8bd
+  bytes: 16243
+  definition_sha256: 21b7f1d43c03db13a14eaecdfde09ed9e3fa9bb41ae9b07a88cc07a525301698
+  schema_sha256: 621ea9e3ed3515aaac4195b2018295bfd1c24b11900c1e9aeff5de64a47f4f49
+reuse: verified
+file_access: unrestricted
+inputs:
+  panel:
+    kind: stored
+    pointer:
+      sha256: b0a6e3f9c4fd9a8fd320d1c87152c73f5ee378b0abbd8244975ed960659245f0
+      bytes: 582
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: aea31905837d993b11c036bde307bd533e2bb51452cf016f1bf70850ad58129c
+        path: .viper/pointers/9735892a8d05219b5a7e283fe2e4d4d40b49ce6723f59551ab9e6c591c45ab1b/build_control_program_panel/control_program_panel.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_panel/control_program_gene_panel.json
+    data_role: train
+    materialization: attempt_workspace
+  residuals:
+    kind: stored
+    pointer:
+      sha256: 99a610bc34b310e82ff0458f3ef7073f19af9ab6a0ef72cbc22b5bda6b45bd53
+      bytes: 562
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: efe126c26519096a536684f626955c721a62c4e65a465988b0aff6f352eb43cd
+        path: .viper/pointers/899cb5f7c737dac3fe6fbb1e3ae532bb3f53492dc9345f093235e82d06e0733f/build_control_residuals/residuals.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/residuals/control/residuals.npz
+    data_role: train
+    materialization: attempt_workspace
+  metadata:
+    kind: stored
+    pointer:
+      sha256: c5d1134f9c07c9ba1763f8c09a48f0a77234dcc47ea1c9a6325739a8fc8347ba
+      bytes: 561
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 5dd1450fd4fe423a9fb79d1af474abb74a01e1f1b772f1be2d54fac020de2466
+        path: .viper/pointers/899cb5f7c737dac3fe6fbb1e3ae532bb3f53492dc9345f093235e82d06e0733f/build_control_residuals/metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/metadata/control/residuals.json
+    data_role: train
+    materialization: attempt_workspace
+  control_program_bank:
+    kind: stored
+    pointer:
+      sha256: f72c7cc436f3e37ea2645dc955f816d730a04a60494b8fa74d023de4e0765023
+      bytes: 577
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 49fe29abdc53dae6d49b7cf8caa36239d80b23717eda637cf4c07add2b007be5
+        path: .viper/pointers/0d1e1f877654ced542e126abedb8a43f30cd6923fdf36433065a2471468f21ac/build_control_program_bank/control_program_bank.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_bank/control/bank.npz
+    data_role: train
+    materialization: attempt_workspace
+  control_program_bank_metadata:
+    kind: stored
+    pointer:
+      sha256: 25405b456ecb69b9fa919db2e9c2e81a1cba9f7e15da17e1da4198861a0acc98
+      bytes: 586
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: c45501ad7b0491476017173ab4eabb4c0ece1ebb03e33b4a02df29f8c4bce35a
+        path: .viper/pointers/0d1e1f877654ced542e126abedb8a43f30cd6923fdf36433065a2471468f21ac/build_control_program_bank/control_program_bank_metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_bank_metadata/control/bank.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  cells: 11126
+  components: 30
+  restarts: 4
+  iterations: 100
+  seed: 9
+  threads: 4
