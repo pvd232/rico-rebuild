@@ -32,3 +32,13 @@ The original sigmoid is explicit historical replay only.
 The check-in does not rerun the large source audit or compiler, fetch remote
 checkpoints, or verify historical training. The graph payload remains in
 VIPER's store, not Git. No cloud publication is performed by the check-in.
+
+The verified check-in is run `01MAKTJ4CENHHPZ4X8STDNGYQ9`, stage
+`checkin_p7_process_prior`, artifact `graph` (TRAIN role). Its ordinary
+VIPER pointer is [p7_process_prior.json](../../configs/inputs/p7_process_prior.json).
+To select it, merge this JSON's single `process` reference into your existing
+MIL original-source reference mapping, replacing only `process`. Then use
+the existing reconstruct/assemble MIL source pipeline. The check-in resolved
+entirely from the primary local VIPER store with foreign-local access disabled.
+Other hosts require normal VIPER publication/hydration of that artifact;
+this check-in deliberately did not publish it remotely.
