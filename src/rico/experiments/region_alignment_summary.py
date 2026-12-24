@@ -21,12 +21,25 @@ from viper.storage import workflow
 
 from rico.domain.mil.fit_folds import fold_partition
 from rico.experiments.region_alignment import SEEDS, WEIGHT
+from rico.stages.mil.published_fit import read_partition
 
 
 def read_packet(folder: Path, axis: dict[str, list[str]]) -> dict[str, Any]:
     """Verify compact receipt/score and ordered held-fold membership."""
     results = {}
+    pair_checks = {}
     for fold in range(3):
+        fold_folder = folder / f"fold{fold}-evidence"
+        for line in (fold_folder / "fold_receipt.sha").read_text().splitlines():
+            expected, name = line.split()
+            if (
+                hashlib.sha256((fold_folder / name).read_bytes()).hexdigest()
+                != expected
+            ):
+                raise ValueError("Fold diagnostic receipt differs")
+        pair_checks.update(
+            json.loads((fold_folder / "pair_diagnostics.json").read_text())
+        )
         perts = fold_partition(axis, fold)["hold"][:-354]
         for seed in SEEDS:
             for arm in ("control", "aligned"):
@@ -61,7 +74,14 @@ def read_packet(folder: Path, axis: dict[str, list[str]]) -> dict[str, Any]:
                     atol=1e-14,
                 )
                 results[name] = j
-    return dict(axis=axis, results=results)
+    if len(pair_checks) != 9 or not all(
+        r["teacher_initial_equal"]
+        and r["model_initial_equal"]
+        and r["random_streams_equal"]
+        for r in pair_checks.values()
+    ):
+        raise ValueError("Matched source or random stream differs")
+    return dict(axis=axis, results=results, pair_checks=pair_checks)
 
 
 def interval(delta: np.ndarray) -> list[float]:
@@ -115,8 +135,21 @@ def summarize(packet: dict[str, Any]) -> dict[str, Any]:
     }
     seed_delta = paired.mean(1).tolist()
     passed = bool(min(seed_delta) > 0 and ci[0] > 0 and region["aligned"] > 0)
+    published = set(packet.get("published_fit_names", ()))
+    strata = {}
+    if published:
+        if len(published) != 733 or not published <= set(names):
+            raise ValueError("Published membership differs")
+        mask = np.asarray([name in published for name in names])
+        for key, selected in (("published_733", mask), ("additional_970", ~mask)):
+            strata[key] = {
+                arm: {k: float(v[:, selected].mean()) for k, v in metrics.items()}
+                for arm, metrics in fits.items()
+            }
     return dict(
         source_runs=runs,
+        pair_checks=packet.get("pair_checks", {}),
+        membership_strata_descriptive=strata,
         inner=inner,
         seeds=list(SEEDS),
         perturbation_count=n,
@@ -153,6 +186,10 @@ def run(root: Path, folder: Path) -> Path:
         (root / "experiments/graph_diagnostics/fit_fold_axis.json").read_text()
     )
     packet = read_packet(root / folder, axis)
+    partition = read_partition(
+        (root / "configs/inputs/txpert_partition.json").read_bytes()
+    )
+    packet["published_fit_names"] = list(partition.fit)
     source = folder / "verified_scores.json"
     (root / source).write_text(json.dumps(packet, indent=2) + "\n")
     m = measure(
