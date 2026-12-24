@@ -286,3 +286,18 @@ def test_frozen_all_treated_models_bind_saved_measurements(
         expected_mean = sum(row["HOLD"] for row in rows if row["model"] == family) / 3
         assert model["mean_HOLD_PD"] == expected_mean
         assert index["models"][family]["mean_HOLD_pearson_delta"] == expected_mean
+
+
+def test_no_root_experiment_launchers() -> None:
+    """Keep historical experiment code under archive or experiments."""
+    tracked = (
+        subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        .decode()
+        .split("\0")
+    )
+    launchers = [
+        name
+        for name in tracked
+        if name and "/" not in name and name.endswith((".py", ".sh"))
+    ]
+    assert not launchers, launchers
