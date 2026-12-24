@@ -36,13 +36,19 @@ def immediate_early_genes(context: StageContext[ImmediateEarlyGeneConfig]) -> No
     )
 
 
-@build(config=ControlProgramPanelConfig)
-def control_program_panel(context: StageContext[ControlProgramPanelConfig]) -> None:
+class ControlPanelInputs(ControlProgramPanelConfig):
+    """Permit the same pinned exclusion record used by the combined panel stage."""
+
+    exclusions: ImmediateEarlyGeneSet | None = None
+
+
+@build(config=ControlPanelInputs)
+def control_program_panel(context: StageContext[ControlPanelInputs]) -> None:
     """Rank eligible genes on selected non-targeting cells and persist the panel."""
     qc_record = CellQcRecord.model_validate_json(
         context.input_file("cell_qc").read_text()
     )
-    ieg_record = ImmediateEarlyGeneSet.model_validate_json(
+    ieg_record = context.config.exclusions or ImmediateEarlyGeneSet.model_validate_json(
         context.input_file("immediate_early_genes").read_text()
     )
     record = build_control_program_panel(

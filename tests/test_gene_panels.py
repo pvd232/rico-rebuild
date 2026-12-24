@@ -404,3 +404,18 @@ def test_complete_gene_panel_plan_downloads_then_builds(tmp_path: Path) -> None:
         "build_gene_panels",
     )
     assert selected.estimator.output_name == "response_program_panel"
+
+
+def test_rpe1_control_ranking_reuses_the_pinned_bami_exclusions() -> None:
+    """The target line needs no K562 GEARS archive to fit its control panel."""
+    raw = input("raw_atlas", path="inputs/rpe1/raw.h5ad", data_role=DataRole.TRAIN)
+    qc = input("cell_qc", path="inputs/rpe1/qc.json", data_role=DataRole.TRAIN)
+    study = declare_control_program_panel_experiment(
+        raw_atlas=raw, cell_qc=qc, cell_line="rpe1", use_bami_exclusions=True
+    )
+    assert study.experiment_id == "rpe1_control_program_panel"
+    stages = study.variants["canonical"].stages
+    assert tuple(stages) == ("build_control_program_panel",)
+    panel = stages["build_control_program_panel"].spec
+    assert isinstance(panel, ComputationDraft)
+    assert panel.inputs == {"raw_atlas": raw, "cell_qc": qc}

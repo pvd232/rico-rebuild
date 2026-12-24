@@ -23,18 +23,19 @@ from viper.roles import DataRole
 
 from rico.config import (
     Aria2Config,
-    ControlProgramPanelConfig,
     ImmediateEarlyGeneConfig,
 )
 from rico.domain.gene_panels import CORE_IMMEDIATE_EARLY_GENES, ImmediateEarlyGeneSet
 from rico.hashing import ordered_strings_sha256
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
 from rico.stages.gene_panels import (
+    ControlPanelInputs,
     PanelInputs,
     control_program_panel,
     gene_panels,
     immediate_early_genes,
 )
+from rico.types import CellLine
 
 GEARS_K562_DATAFILE_URL = "https://dataverse.harvard.edu/api/access/datafile/7458695"
 GEARS_K562_ARCHIVE_MD5 = "84eed779531de88f83d3eb16a773a261"
@@ -315,22 +316,24 @@ def declare_gene_panel_build_experiment(
     )
 
 
-def declare_control_program_panel_experiment(
+def declare_control_panel(
     *,
     raw_atlas: StageInputDraft,
     cell_qc: StageInputDraft,
-) -> ExperimentDraft:
-    """Declare IEG provenance followed by control-cell Seurat v3 ranking."""
-    ieg_source, ieg = declare_immediate_early_gene_build()
-    panel = stage(
+    immediate_early_genes: StageInputDraft | ImmediateEarlyGeneSet,
+) -> StageDraft:
+    """Declare the existing control ranking with a source-bound exclusion list."""
+    inputs = {"raw_atlas": raw_atlas, "cell_qc": cell_qc}
+    exclusions = None
+    if isinstance(immediate_early_genes, ImmediateEarlyGeneSet):
+        exclusions = immediate_early_genes
+    else:
+        inputs["immediate_early_genes"] = immediate_early_genes
+    return stage(
         control_program_panel,
         stage_id="build_control_program_panel",
-        config=ControlProgramPanelConfig(),
-        inputs={
-            "raw_atlas": raw_atlas,
-            "cell_qc": cell_qc,
-            "immediate_early_genes": ieg.outputs["immediate_early_genes"],
-        },
+        config=ControlPanelInputs(exclusions=exclusions),
+        inputs=inputs,
         outputs={
             "control_program_panel": output(
                 relative_path="control_program_gene_panel.json",
@@ -339,12 +342,35 @@ def declare_control_program_panel_experiment(
         },
         input_roots="download",
     )
+
+
+def declare_control_program_panel_experiment(
+    *,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
+    cell_line: CellLine = "k562",
+    use_bami_exclusions: bool = False,
+) -> ExperimentDraft:
+    """Declare control-cell Seurat v3 ranking for a selected atlas."""
+    if use_bami_exclusions:
+        panel = declare_control_panel(
+            raw_atlas=raw_atlas, cell_qc=cell_qc,
+            immediate_early_genes=core_exclusions(),
+        )
+        stages = (panel,)
+    else:
+        ieg_source, ieg = declare_immediate_early_gene_build()
+        panel = declare_control_panel(
+            raw_atlas=raw_atlas, cell_qc=cell_qc,
+            immediate_early_genes=ieg.outputs["immediate_early_genes"],
+        )
+        stages = (ieg_source, ieg, panel)
     return experiment(
-        experiment_id="k562_control_program_panel",
+        experiment_id=f"{cell_line}_control_program_panel",
         variants=(
             variant(
                 "canonical",
-                stages=(ieg_source, ieg, panel),
+                stages=stages,
                 estimator=panel.outputs["control_program_panel"],
             ),
         ),
