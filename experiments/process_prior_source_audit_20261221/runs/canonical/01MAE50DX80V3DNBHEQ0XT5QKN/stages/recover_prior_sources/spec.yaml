@@ -1,0 +1,115 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  inventory:
+    kind: file
+    path: experiments/process_prior_source_audit_20261221/runs/canonical/01MAE50DX80V3DNBHEQ0XT5QKN/artifacts/recover_prior_sources/inventory/source_inventory.json
+    relative_path: source_inventory.json
+    loader: null
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/priors/process_prior_audit.py
+  symbol: recover_prior_sources
+  sha256: ff3b4587c282f5736d6dc1804fa9ec9bbc3c3cfda0f72ce588c21713efb11469
+  bytes: 35887
+  dependencies:
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 4186f3677678b0fad5ef143fd7c07101a55bb98b6b5b474d3100b0274f954318
+    bytes: 49507
+    path: src/rico/priors/process_prior_audit.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  source_manifest:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/sources.json
+    data_role: benchmark
+  gocam_archive:
+    kind: external
+    source: archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/pathway_like_go_cams.ttl.tar.gz
+    data_role: benchmark
+  eclip_archive:
+    kind: external
+    source: archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/eclip_sources.tar.gz
+    data_role: benchmark
+  gocam_witnesses:
+    kind: external
+    source: archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/gocam_witnesses.jsonl.gz
+    data_role: benchmark
+  eclip_witnesses:
+    kind: external
+    source: archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/eclip_target_witnesses.jsonl.gz
+    data_role: benchmark
+  historical_mechanism_graph:
+    kind: external
+    source: archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/mechanism_graph.npz
+    data_role: benchmark
+  mechanism_source_receipt:
+    kind: external
+    source: archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/source_receipt.json
+    data_role: benchmark
+  selected_eclip_files:
+    kind: external
+    source: archive/reports/direct_mil_gap/regulatory_priors/mechanism_v1/selected_eclip_files.json
+    data_role: benchmark
+  goa_human:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/goa_human.gaf.gz
+    data_role: benchmark
+  gencode_v29:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/gencode.v29.annotation.gtf.gz
+    data_role: benchmark
+  epifactors_complexes_csv:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_complexes.csv
+    data_role: benchmark
+  epifactors_complexes_xlsx:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_complexes.xlsx
+    data_role: benchmark
+  epifactors_histones_csv:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_histones.csv
+    data_role: benchmark
+  epifactors_histones_xlsx:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_histones.xlsx
+    data_role: benchmark
+  epifactors_lncrnas_csv:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_lncrnas.csv
+    data_role: benchmark
+  epifactors_lncrnas_xlsx:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_lncrnas.xlsx
+    data_role: benchmark
+  epifactors_main_csv:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_main.csv
+    data_role: benchmark
+  epifactors_main_xlsx:
+    kind: external
+    source: experiments/process_prior_source_audit_20261221/inputs/epifactors/EpiGenes_main.xlsx
+    data_role: benchmark
+  complex_portal:
+    stage_id: recover_current_audit_inputs
+    artifact_name: complex_portal
+  depmap_relation:
+    stage_id: recover_current_audit_inputs
+    artifact_name: depmap_relation
+input_roots: any
+config:
+  schema_version: 2
