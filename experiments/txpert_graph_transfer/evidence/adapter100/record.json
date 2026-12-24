@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "original_id": "txpert/representation-adapter/2733252757120149803/bdd17abacf81ed6b9d565fd5bdbc10ec25b1eaec",
+  "source": null,
+  "seed": 1,
+  "config": {
+    "original_id": "txpert/representation-adapter/2733252757120149803/bdd17abacf81ed6b9d565fd5bdbc10ec25b1eaec",
+    "status": "succeeded",
+    "publisher_archive_sha256": "b125867e5e15a30ea3d0420b077e8ec06c3e32a950f4c706cd32d4d2dbe2aa4b",
+    "source_commit": "bdd17abacf81ed6b9d565fd5bdbc10ec25b1eaec",
+    "publisher_commit": "08d82eea86746b044cf7531f4ec8c5f60e1cb73f",
+    "representation_native_run": "01MAMJ8PW1Q0NQ2P657NEQ6DV8",
+    "runtime": {
+      "python": "3.12.3",
+      "torch": "2.6.0+cu124",
+      "pyg": "2.6.1",
+      "lightning": "2.5.1",
+      "lock_sha256": "2e2682de3e5a9d09ea3fdb506498bbc6278712f6e30bac309876322051f941bb"
+    },
+    "publisher_data_md5": "6be4c8239fd7e6b70d2ffe7b80c3c7bc",
+    "publisher_checkpoint_archive_md5": "4058d19e14882a3bd2545b1512f1acde",
+    "data_bytes": 678058077,
+    "checkpoint_archive_bytes": 291708781,
+    "projection_sha256": "275095c3e97cf77faf8436240c116b9038575bcbae5f49318bcd3ffca6c5337f",
+    "hold_selection": false,
+    "training_scope": "matched 128→64 frozen representation adapters; published FIT only",
+    "verification_scope": "Exact retained evidence bytes, split axes and independently recomputed Pearson of matched-control group-mean delta profiles; not independent cell-level inference"
+  },
+  "status": "succeeded",
+  "completed_at": null,
+  "reported_metrics": {
+    "released.tune.pearson_delta": 0.599592982768649,
+    "released.hold.pearson_delta": 0.5954940566375359,
+    "txpert_hidden.tune.pearson_delta": 0.6031388729447271,
+    "txpert_hidden.hold.pearson_delta": 0.5911228579934686,
+    "graph_off.tune.pearson_delta": 0.6196878670896517,
+    "graph_off.hold.pearson_delta": 0.5788672897855148,
+    "graph_on.tune.pearson_delta": 0.632251327721084,
+    "graph_on.hold.pearson_delta": 0.5823849387234077
+  },
+  "evidence": [
+    {
+      "sha256": "b3ccae1de8ef06bc405c724d7ba58b41771a2ae499ca7632547f29ae763aa789",
+      "bytes": 70840,
+      "path": "scores.json"
+    },
+    {
+      "sha256": "275095c3e97cf77faf8436240c116b9038575bcbae5f49318bcd3ffca6c5337f",
+      "bytes": 861687,
+      "path": "projection.json"
+    },
+    {
+      "sha256": "199f3be441d7d375bc176d5e3ead3845765b796f509c958e9c4315568bdcbbb9",
+      "bytes": 952,
+      "path": "execution.json"
+    },
+    {
+      "sha256": "7cf60e9c8f848679fbde105dd7a8df986e40394d040a4e3759c1824bb821a3fc",
+      "bytes": 52876231,
+      "path": "delta_profiles.npz"
+    }
+  ]
+}
