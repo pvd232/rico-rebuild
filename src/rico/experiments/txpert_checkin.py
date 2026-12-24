@@ -86,6 +86,20 @@ def checkin(context: StageContext[BuildConfig]) -> None:
     ):
         raise ValueError("Independent score input hash differs")
     with np.load(io.BytesIO(raw["delta_profiles.npz"]), allow_pickle=False) as data:
+        for split in SPLITS:
+            np.testing.assert_array_equal(
+                data[f"released_{split}_names"],
+                data[f"rico_gene_projection_{split}_names"],
+            )
+            np.testing.assert_array_equal(
+                data[f"released_{split}_observed"],
+                data[f"rico_gene_projection_{split}_observed"],
+            )
+            if (
+                report["scores"]["released"][split]["cells"]
+                != report["scores"]["rico_gene_projection"][split]["cells"]
+            ):
+                raise ValueError("Compared cell counts differ")
         for arm in ARMS:
             for split, count in zip(SPLITS, (82, 272), strict=True):
                 prefix = f"{arm}_{split}"
