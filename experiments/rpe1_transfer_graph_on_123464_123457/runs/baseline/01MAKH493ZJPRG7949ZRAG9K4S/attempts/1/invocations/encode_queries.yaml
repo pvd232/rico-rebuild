@@ -1,0 +1,53 @@
+implementation:
+  path: src/rico/stages/hopfield/inference.py
+  symbol: encode_queries
+  sha256: fa20ce1b8eed9e99fd71038ef4ee1f825305cf6b26225dcbbf287d96b95c7dd8
+  bytes: 5200
+  dependencies:
+  - sha256: 8434aa88a058f87e74400740e60a9f9e3a67d208f82daac4e914d0b05c343a75
+    bytes: 4381
+    path: src/rico/domain/hopfield/asymmetric/retrieval.py
+  - sha256: e4238e6ff8ce3efb67efa77a145aa14116f8c08be6a96883024de374e94f0413
+    bytes: 2910
+    path: src/rico/domain/hopfield/model.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+context:
+  schema_version: 3
+  run_id: 01MAKH493ZJPRG7949ZRAG9K4S
+  attempt_id: 1
+  stage_id: encode_queries
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: EmbedConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 5468b5c0691f3ebc5efb58a771653d58429efd2361ce2aef5a8fe47bffb43db2
+    schema_sha256: e0a574c7780810f9031460284613cb8095dc22d596c2f552222cd5083d4146a9
+  config_digest: 8337ae2cb47bb7a168840edf7103c8fa6eacd4c305d0621159ee1852b72deb3c
+  inputs:
+    model: experiments/rpe1_transfer_graph_on_123464_123457/runs/baseline/01MAKH493ZJPRG7949ZRAG9K4S/artifacts/train_hopfield/model/model.pt
+    queries: experiments/rpe1_transfer_graph_on_123464_123457/runs/baseline/01MAKH493ZJPRG7949ZRAG9K4S/artifacts/hopfield_inputs/queries/queries.pt
+  outputs:
+    encoded_queries: experiments/rpe1_transfer_graph_on_123464_123457/runs/baseline/01MAKH493ZJPRG7949ZRAG9K4S/artifacts/encode_queries/encoded_queries/queries.pt
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 0c45869c7b4392c0571edc3742ffd33430e66b4725794a621f30194cf95ba580
+started_at: '2026-12-24T08:02:51.064378Z'
+completed_at: '2026-12-24T08:02:54.592866Z'
+outcome: succeeded
+file_access:
+  schema_version: 1
+  reads:
+  - experiments/rpe1_transfer_graph_on_123464_123457/runs/baseline/01MAKH493ZJPRG7949ZRAG9K4S/artifacts/hopfield_inputs/queries/queries.pt
+  - experiments/rpe1_transfer_graph_on_123464_123457/runs/baseline/01MAKH493ZJPRG7949ZRAG9K4S/artifacts/train_hopfield/model/model.pt
+  writes:
+  - experiments/rpe1_transfer_graph_on_123464_123457/runs/baseline/01MAKH493ZJPRG7949ZRAG9K4S/artifacts/encode_queries/encoded_queries/queries.pt

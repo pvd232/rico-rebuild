@@ -1,0 +1,49 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  teacher:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123466_123457/runs/baseline/01MAKH8VKN0NKX8BYEX039036S/artifacts/response_teacher/teacher/teacher.pt
+    relative_path: teacher.pt
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/preparation.py
+  symbol: response_teacher
+  sha256: 10437b245265d51deabc8c2054fd5e7939a04d4c14d1332081189b3755435291
+  bytes: 3523
+  dependencies:
+  - sha256: 8e8768a6ae4666daa670ebd8a72a964f00a4603bbb1ee1f86e158b5571753e6b
+    bytes: 2874
+    path: src/rico/domain/hopfield/asymmetric/teacher.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/config.py
+  symbol: ResponseTeacherConfig
+  sha256: 7cd8cc60bb35d85c0697bf2482b4848f3ffa30c8442885a4272ac9812d971961
+  bytes: 5586
+  definition_sha256: 8fb3c888540dbe875a4a7de54f90161b863342ea900341afa9102df819871f10
+  schema_sha256: ae8c424f59971fc7140380a858993d3b3e0698d9f7557fbe4a7033e7b1c96e5f
+reuse: verified
+file_access: declared
+inputs:
+  fit_data:
+    stage_id: hopfield_inputs
+    artifact_name: fit_data
+input_roots: any
+objective: null
+config:
+  schema_version: 2
+  reference_temperature: 0.043
+  decoded_multiplier: 1.4
