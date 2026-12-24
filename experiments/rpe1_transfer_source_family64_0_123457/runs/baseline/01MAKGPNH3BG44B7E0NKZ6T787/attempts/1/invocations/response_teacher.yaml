@@ -1,0 +1,48 @@
+implementation:
+  path: src/rico/stages/hopfield/preparation.py
+  symbol: response_teacher
+  sha256: 10437b245265d51deabc8c2054fd5e7939a04d4c14d1332081189b3755435291
+  bytes: 3523
+  dependencies:
+  - sha256: 8e8768a6ae4666daa670ebd8a72a964f00a4603bbb1ee1f86e158b5571753e6b
+    bytes: 2874
+    path: src/rico/domain/hopfield/asymmetric/teacher.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+context:
+  schema_version: 3
+  run_id: 01MAKGPNH3BG44B7E0NKZ6T787
+  attempt_id: 1
+  stage_id: response_teacher
+  config_type:
+    owner: workspace
+    path: src/rico/stages/hopfield/config.py
+    symbol: ResponseTeacherConfig
+    sha256: 7cd8cc60bb35d85c0697bf2482b4848f3ffa30c8442885a4272ac9812d971961
+    bytes: 5586
+    definition_sha256: 8fb3c888540dbe875a4a7de54f90161b863342ea900341afa9102df819871f10
+    schema_sha256: ae8c424f59971fc7140380a858993d3b3e0698d9f7557fbe4a7033e7b1c96e5f
+  config_digest: 3e822bc666e48cddb5811e0e7d6b4e91f57f7864ff5b9aae66934d75b26d7065
+  inputs:
+    fit_data: experiments/rpe1_transfer_source_family64_0_123457/runs/baseline/01MAKGPNH3BG44B7E0NKZ6T787/artifacts/hopfield_inputs/fit_data/fit.pt
+  outputs:
+    teacher: experiments/rpe1_transfer_source_family64_0_123457/runs/baseline/01MAKGPNH3BG44B7E0NKZ6T787/artifacts/response_teacher/teacher/teacher.pt
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: eb5d9323b2c0b59a332695eb5c89830152fcb2a99a686e18a6bd54feda5ba087
+started_at: '2026-12-24T07:54:58.128073Z'
+completed_at: '2026-12-24T07:55:02.121029Z'
+outcome: succeeded
+file_access:
+  schema_version: 1
+  reads:
+  - experiments/rpe1_transfer_source_family64_0_123457/runs/baseline/01MAKGPNH3BG44B7E0NKZ6T787/artifacts/hopfield_inputs/fit_data/fit.pt
+  writes:
+  - experiments/rpe1_transfer_source_family64_0_123457/runs/baseline/01MAKGPNH3BG44B7E0NKZ6T787/artifacts/response_teacher/teacher/teacher.pt

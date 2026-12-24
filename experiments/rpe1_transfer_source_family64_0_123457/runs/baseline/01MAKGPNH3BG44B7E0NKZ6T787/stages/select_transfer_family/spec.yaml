@@ -1,0 +1,59 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  family:
+    kind: file
+    path: experiments/rpe1_transfer_source_family64_0_123457/runs/baseline/01MAKGPNH3BG44B7E0NKZ6T787/artifacts/select_transfer_family/family/family.pt
+    relative_path: family.pt
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/family.py
+  symbol: select_transfer_family
+  sha256: 6f13c51c0906d981582a37dfcfa6be0d744ee4b22d30cbade2d4aad62e902311
+  bytes: 4243
+  dependencies:
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 699edbce5570cb23b0da24a03ebdd2cdf617c6022c389dfbcaf7a9a608d5131a
+    bytes: 4593
+    path: src/rico/identifiers.py
+  - sha256: 612bb12510cb59b09d09ceb2f60a150e5a2aaae8fb8a861b67fb3cb45ca15a12
+    bytes: 4250
+    path: src/rico/priors/family_alignment.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/family.py
+  symbol: TransferQueryConfig
+  sha256: 6f13c51c0906d981582a37dfcfa6be0d744ee4b22d30cbade2d4aad62e902311
+  bytes: 4243
+  definition_sha256: f4748ee6bf460285514d72e57aed1609df82c7de336f09f808a89c898468e614
+  schema_sha256: c7609b29c8192a10158b1ed31ad36ef598bce8a1293877764e087021158582f6
+reuse: verified
+file_access: declared
+inputs:
+  family:
+    stage_id: build_hopfield_dataset
+    artifact_name: family
+  split:
+    stage_id: build_hopfield_dataset
+    artifact_name: split
+  catalog:
+    stage_id: build_hopfield_dataset
+    artifact_name: catalog
+input_roots: any
+config:
+  schema_version: 2
+  source_cell_line: k562
+  target_cell_line: rpe1
+  representation: family64
+  scale_floor: 1.0e-06

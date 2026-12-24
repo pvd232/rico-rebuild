@@ -1,0 +1,131 @@
+kind: train
+schema_version: 2
+env: null
+metric_ids:
+- hopfield_objective
+- hopfield_selection_pearson
+outputs:
+  model:
+    kind: file
+    path: experiments/rpe1_transfer_target_family64_0_123457/runs/baseline/01MAKGV7PK2AT9FX6K8VE570C9/artifacts/train_hopfield/model/model.pt
+    relative_path: model.pt
+    loader: null
+    data_role: tune
+  resume_state:
+    kind: file
+    path: experiments/rpe1_transfer_target_family64_0_123457/runs/baseline/01MAKGV7PK2AT9FX6K8VE570C9/artifacts/train_hopfield/resume_state/resume.pt
+    relative_path: resume.pt
+    loader:
+      path: src/rico/artifact_loaders/resume_state.py
+      symbol: load
+      sha256: 41318326a02d3867622f9f648a188bc939c2356e777022d65af1ce2a630c05cd
+      bytes: 486
+    data_role: tune
+  predictions:
+    kind: file
+    path: experiments/rpe1_transfer_target_family64_0_123457/runs/baseline/01MAKGV7PK2AT9FX6K8VE570C9/artifacts/train_hopfield/predictions/tune_predictions.npz
+    relative_path: tune_predictions.npz
+    loader: null
+    data_role: tune
+  selection:
+    kind: file
+    path: experiments/rpe1_transfer_target_family64_0_123457/runs/baseline/01MAKGV7PK2AT9FX6K8VE570C9/artifacts/train_hopfield/selection/selection.json
+    relative_path: selection.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/training.py
+  symbol: train_encoder
+  sha256: fdd8490a10fbbf801f9b2aabf59a877b1516e26033840485ed19f8e86433c2c7
+  bytes: 5316
+  dependencies:
+  - sha256: 8434aa88a058f87e74400740e60a9f9e3a67d208f82daac4e914d0b05c343a75
+    bytes: 4381
+    path: src/rico/domain/hopfield/asymmetric/retrieval.py
+  - sha256: 65d2846f0945245ce7599304f7670316c6d0483860eb4aa5ddb337e9d4142892
+    bytes: 9939
+    path: src/rico/domain/hopfield/asymmetric/training.py
+  - sha256: e4238e6ff8ce3efb67efa77a145aa14116f8c08be6a96883024de374e94f0413
+    bytes: 2910
+    path: src/rico/domain/hopfield/model.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 5423e3a197ab48332802d470db777b9b164d0feeabda5323d21f406b03dc877a
+    bytes: 5665
+    path: src/rico/loss/hopfield/objective.py
+  - sha256: 509d6a965de8199e8f86836707199c7581217b6b71ee86451244ab18e0a6d087
+    bytes: 2128
+    path: src/rico/metrics/hopfield/measurements.py
+  - sha256: 01fa0884ec1972b0e71e5a004d0932a70afbf27b4704b8868fc3eb1284f04e0b
+    bytes: 1428
+    path: src/rico/metrics/pearson.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/config.py
+  symbol: HopfieldTrainConfig
+  sha256: 7cd8cc60bb35d85c0697bf2482b4848f3ffa30c8442885a4272ac9812d971961
+  bytes: 5586
+  definition_sha256: c40f8c35fa485cead4e8c386b10530b8c6ad0b6702ce7c321fa02520846ae4cb
+  schema_sha256: 42f7d27060948e1c431fe284c3325ad3024cc68864afc864bb7b93bb5c89def5
+reuse: never
+file_access: declared
+inputs:
+  fit_data:
+    stage_id: hopfield_inputs
+    artifact_name: fit_data
+  queries:
+    stage_id: hopfield_inputs
+    artifact_name: queries
+  validation:
+    stage_id: build_hopfield_dataset
+    artifact_name: validation
+  keys:
+    stage_id: donor_key_geometry
+    artifact_name: keys
+  teacher:
+    stage_id: response_teacher
+    artifact_name: teacher
+  calibration:
+    stage_id: loss_calibration
+    artifact_name: calibration
+input_roots: any
+objective:
+  metric_id: hopfield_selection_pearson
+  direction: max
+config:
+  schema_version: 2
+  keys:
+    schema_version: 2
+    representation: decoded_white
+    dimensions: 64
+    scale: 0.2
+  teacher:
+    schema_version: 2
+    reference_temperature: 0.043
+    decoded_multiplier: 1.4
+  gradient_clip: 5.0
+  candidate_counts:
+  - 1600
+  temperature_rules:
+  - - fixed_070
+    - fixed: 0.07
+  tune_interval: 50
+  calibration_seed: 123457
+  mse_gradient_ratio: 0.1
+  objective: calibrated
+  fixed_mse_weight: null
+  donor_grid: standard
+  seed: 123457
+  epochs: 50
+  hidden_dim: 384
+  latent_dim: 128
+  learning_rate: 0.0002
+  weight_decay: 0.001
+  training_temperature: 0.075

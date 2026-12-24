@@ -1,0 +1,66 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  calibration:
+    kind: file
+    path: experiments/rpe1_transfer_source_family64_0_123457/runs/baseline/01MAKGPNH3BG44B7E0NKZ6T787/artifacts/loss_calibration/calibration/calibration.json
+    relative_path: calibration.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/preparation.py
+  symbol: loss_calibration
+  sha256: 10437b245265d51deabc8c2054fd5e7939a04d4c14d1332081189b3755435291
+  bytes: 3523
+  dependencies:
+  - sha256: 8434aa88a058f87e74400740e60a9f9e3a67d208f82daac4e914d0b05c343a75
+    bytes: 4381
+    path: src/rico/domain/hopfield/asymmetric/retrieval.py
+  - sha256: 65d2846f0945245ce7599304f7670316c6d0483860eb4aa5ddb337e9d4142892
+    bytes: 9939
+    path: src/rico/domain/hopfield/asymmetric/training.py
+  - sha256: e4238e6ff8ce3efb67efa77a145aa14116f8c08be6a96883024de374e94f0413
+    bytes: 2910
+    path: src/rico/domain/hopfield/model.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 5423e3a197ab48332802d470db777b9b164d0feeabda5323d21f406b03dc877a
+    bytes: 5665
+    path: src/rico/loss/hopfield/objective.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/config.py
+  symbol: HopfieldCalibrationConfig
+  sha256: 7cd8cc60bb35d85c0697bf2482b4848f3ffa30c8442885a4272ac9812d971961
+  bytes: 5586
+  definition_sha256: e0689999a72b3183e540022479daed63ffacf2702799043980c825cc8b770231
+  schema_sha256: 3c905ef4ccf22b36f591d72f7fa93fec4ee5ab016fbbdb39b5fc23c7450b7f45
+reuse: verified
+file_access: declared
+inputs:
+  fit_data:
+    stage_id: hopfield_inputs
+    artifact_name: fit_data
+  keys:
+    stage_id: donor_key_geometry
+    artifact_name: keys
+  teacher:
+    stage_id: response_teacher
+    artifact_name: teacher
+input_roots: any
+config:
+  schema_version: 2
+  calibration_seed: 123457
+  mse_gradient_ratio: 0.1
+  hidden_dim: 384
+  latent_dim: 128
+  training_temperature: 0.075
