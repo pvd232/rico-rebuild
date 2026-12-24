@@ -112,3 +112,64 @@ def adopt_frozen_graph_queries(context: StageContext[BuildConfig]) -> None:
                     )
     context.outputs["catalog"].write_bytes(context.input_file("catalog").read_bytes())
     context.outputs["record"].write_text(record.model_dump_json(indent=2) + "\n")
+
+
+@build(config=BuildConfig)
+def recover_source_family(context: StageContext[BuildConfig]) -> None:
+    """Recover the historical ridge comparator from exact K562 FIT inputs."""
+    from rico.domain.mil.serialization import load_tensor_file
+    from rico.domain.response_geometry import fit_projection
+    from rico.priors.supervised_family import fit_grouped
+
+    source = load_tensor_file(context.input_file("reference"), device="cpu")
+    catalog = load_gene_catalog(context.input_file("catalog"))
+    catalog_sha = file_sha256(context.input_file("catalog"))
+    if source["catalog_file_sha256"] != catalog_sha:
+        raise ValueError("Source graph and ridge catalog differ")
+    record = ExternalRun.model_validate_json(context.input_file("record").read_bytes())
+    record.verify_files(
+        {member.path: context.input_file(member.path) for member in record.evidence}
+    )
+    axes = load_tensor_file(context.input_file("axes"), device="cpu")
+    labels = {
+        label.casefold(): gene.hgnc_id
+        for gene in catalog.genes
+        for label in (gene.symbol, *gene.aliases)
+    }
+    ordered = [
+        labels[str(name).casefold()]
+        for split in ("fit", "tune", "hold")
+        for name in axes["perturbations"][split]
+    ]
+    if ordered != source["hgnc_ids"] or ordered[:1703] != source["fit_hgnc_ids"]:
+        raise ValueError("Original ridge and graph axes differ")
+    with (
+        context.input_file("priors").open() as stream,
+        np.load(stream, allow_pickle=False) as archive,
+    ):
+        annotations = torch.from_numpy(archive["modern_annotations"].copy())
+    memory = load_tensor_file(context.input_file("dependency"), device="cpu")["memory"]
+    if annotations.shape != (2057, 6766) or memory.shape != (1703, 128):
+        raise ValueError("Historical ridge inputs have changed")
+    family_target, _ = fit_projection(memory, 64, center=True, whiten=True)
+    family, _, _ = fit_grouped(
+        {"annotations": annotations},
+        torch.arange(1703),
+        family_target,
+        {"annotations": 1.0},
+        base_ridge=100_000.0,
+    )
+    common = {
+        "hgnc_ids": ordered,
+        "fit_hgnc_ids": ordered[:1703],
+        "catalog_file_sha256": catalog_sha,
+        "source_cell_line": "k562",
+    }
+    save_tensor_file(
+        context.outputs["family"],
+        {**common, "family": family, "representation": "family64"},
+    )
+    save_tensor_file(
+        context.outputs["annotations"], {**common, "annotations": annotations}
+    )
+    context.outputs["record"].write_text(record.model_dump_json(indent=2) + "\n")
