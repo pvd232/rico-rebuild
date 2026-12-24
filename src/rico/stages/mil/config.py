@@ -7,7 +7,7 @@ from typing import Literal, Self
 from pydantic import ConfigDict, Field, PositiveInt, field_validator, model_validator
 from viper.config import EvalConfig, TrainConfig
 
-from rico.domain.mil.config import ResponseProxy
+from rico.domain.mil.config import ProcessRouting, ResponseProxy
 from rico.domain.mil.settings import (
     PredictorLoss,
     PredictorUpdates,
@@ -41,7 +41,8 @@ class MILTrainConfig(TrainConfig):
     )
     propagation_depth: Literal[0] = 0
     initialization: Literal["response_only"] = "response_only"
-    program_fields: Literal[1] = 1
+    program_fields: Literal[1, 6] = 1
+    program_routing: ProcessRouting = "fixed"
     process_fallback: Literal["pooled"] = "pooled"
     loading_conditioner: Literal["off"] = "off"
     ag_context: Literal["affine"] = "affine"
@@ -79,6 +80,8 @@ class MILTrainConfig(TrainConfig):
     @model_validator(mode="after")
     def check_budget(self) -> Self:
         """The earliest stopping point must fit within the predictor budget."""
+        if self.program_fields == 1 and self.program_routing != "fixed":
+            raise ValueError("Adaptive process routing requires six fields")
         if self.minimum_passes > self.predictor_passes:
             raise ValueError("minimum_passes exceeds predictor_passes")
         return self

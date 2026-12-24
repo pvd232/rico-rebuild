@@ -4,12 +4,63 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from typing import override
+from typing import cast, override
 
 import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+from .config import ModelConfig, ProcessRouting
+
+PROCESS_SOURCES = (
+    "REACTOME:",
+    "CORUM:",
+    "MITOPATH:",
+    "v2:functional:",
+    "v2:machinery:",
+    "v2:rna:",
+)
+
+
+def process_sources(graph: Mapping[str, np.ndarray]) -> np.ndarray:
+    """Assign each state to exactly one of the six P7 source families."""
+    states = graph["state_ids"].astype(str)
+    matches = np.stack([np.char.startswith(states, p) for p in PROCESS_SOURCES])
+    if not np.all(matches.sum(0) == 1):
+        raise ValueError("P7 requires a known source family for every process state")
+    return matches.argmax(0)
+
+
+def validate_process_graph(graph: Mapping[str, np.ndarray]) -> None:
+    """Validate the array schema and intervention indexes before importing a P7 graph."""
+    states, ids, groups = (
+        graph[key] for key in ("state_ids", "hgnc_ids", "process_group")
+    )
+    processes = graph["process_ids"]
+    query, node, role, value = (
+        graph["seed_" + key] for key in ("query", "node", "role", "value")
+    )
+    if (
+        any(
+            x.ndim != 1 or len(np.unique(x)) != len(x) for x in (states, ids, processes)
+        )
+        or groups.shape != states.shape
+        or groups.dtype.kind not in "iu"
+        or np.any(groups < -1)
+        or not np.isin(processes, states).all()
+    ):
+        raise ValueError("Invalid process graph axes")
+    if (
+        any(x.ndim != 1 or x.shape != query.shape for x in (node, role, value))
+        or query.ndim != 1
+        or any(x.dtype.kind not in "iu" for x in (query, node, role))
+        or np.any((query < 0) | (query >= len(ids)))
+        or np.any((node < 0) | (node >= len(states)))
+        or np.any((role < 0) | (role >= 7))
+        or not np.isfinite(value).all()
+    ):
+        raise ValueError("Invalid process intervention arrays")
 
 
 def spectral(w: torch.Tensor) -> torch.Tensor:
@@ -21,7 +72,15 @@ class DirectActivities(nn.Module):
     roles: torch.Tensor
     values: torch.Tensor
 
-    def __init__(self, graph: Mapping[str, np.ndarray], device: torch.device) -> None:
+    source: torch.Tensor | None
+
+    def __init__(
+        self,
+        graph: Mapping[str, np.ndarray],
+        device: torch.device,
+        *,
+        sources: np.ndarray | None = None,
+    ) -> None:
         super().__init__()
         self.n_states = len(graph["state_ids"])
         counts = np.bincount(graph["seed_query"], minlength=len(graph["hgnc_ids"]))
@@ -43,19 +102,33 @@ class DirectActivities(nn.Module):
             self.register_buffer(
                 name, torch.as_tensor(value, device=device), persistent=False
             )
-        self.seed_logits = nn.Parameter(torch.zeros(7, device=device))
-        self.seed_logits.data[3:] = math.atanh(-0.1)
+        self.register_buffer(
+            "source",
+            None if sources is None else torch.as_tensor(sources, device=device),
+            persistent=False,
+        )
+        shape = (7,) if sources is None else (len(PROCESS_SOURCES), 7)
+        self.seed_logits = nn.Parameter(torch.zeros(shape, device=device))
+        with torch.no_grad():
+            self.seed_logits[..., 3:] = math.atanh(-0.1)
 
     @override
     def forward(self, queries: torch.Tensor) -> torch.Tensor:
         effects = torch.cat(
             (
-                -self.seed_logits[:2].sigmoid(),
-                self.seed_logits[2:3].sigmoid(),
-                self.seed_logits[3:].tanh(),
-            )
+                -self.seed_logits[..., :2].sigmoid(),
+                self.seed_logits[..., 2:3].sigmoid(),
+                self.seed_logits[..., 3:].tanh(),
+            ),
+            dim=-1,
         )
-        value = self.values[queries] * effects[self.roles[queries]]
+        roles = self.roles[queries]
+        effect = (
+            effects[roles]
+            if self.source is None
+            else effects[self.source[self.nodes[queries]], roles]
+        )
+        value = self.values[queries] * effect
         seed = value.new_zeros(len(queries), self.n_states).scatter_add(
             1, self.nodes[queries], value
         )
@@ -78,20 +151,36 @@ class ProcessProgramEncoder(nn.Module):
         depth: int = 0,
         fields: int = 1,
         fallback: str = "pooled",
+        sources: np.ndarray | None = None,
     ) -> None:
         super().__init__()
-        if depth != 0 or fields != 1 or fallback != "pooled":
+        expected = 1 if sources is None else len(PROCESS_SOURCES)
+        if depth != 0 or fields != expected or fallback != "pooled":
             raise ValueError("Unsupported process architecture")
         self.fields = fields
+        self.routing: ProcessRouting = "fixed"
         self.n_genes = len(basis)
-        self.activities_encoder = DirectActivities(graph, basis.device)
+        self.activities_encoder = DirectActivities(graph, basis.device, sources=sources)
         nodes = np.flatnonzero(
             np.isin(graph["state_ids"], graph.get("process_ids", []))
             | (graph["process_group"] >= 0)
         )
         groups = graph["process_group"][nodes].copy()
         groups[groups < 0] = int(graph["process_group"].max()) + 1
-        unique, inverse = np.unique(groups, return_inverse=True)
+        if sources is None:
+            unique, inverse = np.unique(groups, return_inverse=True)
+            self.sizes = (len(unique),)
+        else:
+            # A shared group identifier cannot merge distinct source families.
+            unique, inverse = np.unique(
+                np.stack((sources[nodes], groups), axis=1), axis=0, return_inverse=True
+            )
+            inverse = inverse.reshape(-1)
+            self.sizes = tuple(
+                int(n) for n in np.bincount(unique[:, 0], minlength=fields)
+            )
+            if len(self.sizes) != fields or min(self.sizes) == 0:
+                raise ValueError("P7 requires all six source families")
         for name, value in (
             ("process_nodes", nodes),
             ("pool_index", inverse),
@@ -101,9 +190,11 @@ class ProcessProgramEncoder(nn.Module):
                 name, torch.as_tensor(value, device=basis.device), persistent=False
             )
         self.register_buffer("basis", basis.detach().clone())
-        self.register_buffer("field_scale", basis.new_ones(()))
+        self.register_buffer(
+            "field_scale", basis.new_ones(() if fields == 1 else fields)
+        )
         self.U = nn.Parameter(basis.new_zeros(len(unique), rank))
-        self.A = nn.Parameter(basis.new_zeros(basis.shape[1], rank))
+        self.A = nn.Parameter(basis.new_zeros(basis.shape[1], fields * rank))
 
     def states(self, queries: torch.Tensor) -> torch.Tensor:
         encoder = self.activities_encoder
@@ -117,18 +208,33 @@ class ProcessProgramEncoder(nn.Module):
             )
             / self.pool_count
         )
-        return F.normalize(pooled, dim=1, eps=1e-8)
+        if self.fields == 1:
+            return F.normalize(pooled, dim=1, eps=1e-8)
+        return torch.cat(
+            [F.normalize(x, dim=1, eps=1e-8) for x in pooled.split(self.sizes, 1)],
+            dim=1,
+        )
 
     def coefficients(self, queries: torch.Tensor) -> torch.Tensor:
-        state = self.states(queries).index_select(1, self.process_nodes)
-        pooled = (
-            state.new_zeros(len(state), len(self.pool_count)).index_add(
-                1, self.pool_index, state
-            )
-            / self.pool_count
+        """One field has one coefficient vector; six fields concatenate their own."""
+        activity = self.activities(queries)
+        if self.fields == 1:
+            return activity @ self.U
+        return torch.cat(
+            [
+                a @ u
+                for a, u in zip(
+                    activity.split(self.sizes, 1),
+                    self.U.split(self.sizes, 0),
+                    strict=True,
+                )
+            ],
+            dim=1,
         )
-        z = F.normalize(pooled, dim=1, eps=1e-8) @ self.U
-        return z
+
+    def gate_logits(self, query: torch.Tensor | None) -> torch.Tensor | None:
+        """The fixed encoder never changes its global decoder gain allocation."""
+        return None
 
     def gene_basis(self) -> torch.Tensor:
         loadings = self.basis @ self.A
@@ -138,7 +244,18 @@ class ProcessProgramEncoder(nn.Module):
         self, queries: torch.Tensor, v: torch.Tensor
     ) -> torch.Tensor:
         z = self.coefficients(queries)
-        raw = (z @ v.T)[..., None]
+        if self.fields == 1:
+            raw = (z @ v.T)[..., None]
+        else:
+            raw = torch.stack(
+                [
+                    a @ b.T
+                    for a, b in zip(
+                        z.chunk(self.fields, 1), v.chunk(self.fields, 1), strict=True
+                    )
+                ],
+                dim=-1,
+            )
         rms = raw.square().mean(1, keepdim=True).clamp_min(1e-20).sqrt()
         return raw / torch.maximum(rms, self.field_scale)
 
@@ -148,5 +265,78 @@ class ProcessProgramEncoder(nn.Module):
 
     @torch.no_grad()
     def constrain(self) -> None:
-        for w in (self.U, self.A):
+        for w in (*self.U.split(self.sizes, 0), *self.A.chunk(self.fields, 1)):
             w.div_((spectral(w) / 1.5).clamp_min(1.0))
+
+
+class SourceProgramEncoder(ProcessProgramEncoder):
+    """P7: independent source pooling, role effects, rank factors and optional routing."""
+
+    def __init__(
+        self,
+        graph: Mapping[str, np.ndarray],
+        basis: torch.Tensor,
+        rank: int = 32,
+        *,
+        query_width: int = 128,
+        routing: ProcessRouting = "fixed",
+    ) -> None:
+        if rank != 32 or basis.shape[1] < rank or query_width < 1:
+            raise ValueError("P7 requires rank 32 and a valid retrieval query width")
+        validate_process_graph(graph)
+        super().__init__(
+            graph,
+            basis,
+            rank,
+            fields=len(PROCESS_SOURCES),
+            sources=process_sources(graph),
+        )
+        self.routing = routing
+        self.gate: nn.Sequential | None = None
+        if routing != "fixed":
+            self.gate = nn.Sequential(
+                nn.LayerNorm(query_width),
+                nn.Linear(query_width, 32),
+                nn.SiLU(),
+                nn.Linear(32, self.fields),
+            ).to(basis.device)
+            last = cast(nn.Linear, self.gate[-1])
+            nn.init.zeros_(last.weight)
+            # The historical replay alone retains the saturating one-sided gate.
+            nn.init.constant_(
+                last.bias, math.log(9.0) if routing == "historical_sigmoid" else 0.0
+            )
+
+    @override
+    def gate_logits(self, query: torch.Tensor | None) -> torch.Tensor | None:
+        if self.gate is None:
+            return None
+        if query is None:
+            raise ValueError("Adaptive process routing requires the retrieval query")
+        return self.gate(query)
+
+
+def program_encoder(
+    graph: Mapping[str, np.ndarray],
+    basis: torch.Tensor,
+    rank: int,
+    architecture: ModelConfig,
+    *,
+    query_width: int,
+    depth: int = 0,
+) -> ProcessProgramEncoder:
+    """Construct the declared process readout, never infer it from saved weights."""
+    architecture.validate(rank)
+    if depth != 0:
+        raise ValueError("Process encoding uses direct interventions")
+    if architecture.program_fields == len(PROCESS_SOURCES):
+        return SourceProgramEncoder(
+            graph,
+            basis,
+            rank,
+            query_width=query_width,
+            routing=architecture.program_routing,
+        )
+    return ProcessProgramEncoder(
+        graph, basis, rank, fallback=architecture.process_fallback
+    )

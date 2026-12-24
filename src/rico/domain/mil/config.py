@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil, isfinite
+from typing import Literal
+
+ProcessRouting = Literal["fixed", "relative", "historical_sigmoid"]
 
 
 @dataclass(frozen=True)
@@ -12,6 +15,7 @@ class ModelConfig:
 
     initialization: str = "response_only"
     program_fields: int = 1
+    program_routing: ProcessRouting = "fixed"
     process_fallback: str = "pooled"
     ag_context: str = "affine"
     loading_conditioner: str = "off"
@@ -35,7 +39,15 @@ class ModelConfig:
         """Require the current response graph and direct pooled program architecture."""
         if rank <= 0 or self.ag_context != "affine":
             raise ValueError("Invalid program rank or regulatory context")
-        if self != ModelConfig(ag_context=self.ag_context):
+        if self.program_fields not in (1, 6):
+            raise ValueError("Process readout requires one or six fields")
+        if self.program_routing not in ("fixed", "relative", "historical_sigmoid"):
+            raise ValueError("Unknown process routing")
+        if self.program_fields == 1 and self.program_routing != "fixed":
+            raise ValueError("Adaptive process routing requires six fields")
+        if self.program_fields == 6 and rank != 32:
+            raise ValueError("P7 uses rank 32 per source")
+        if replace(self, program_fields=1, program_routing="fixed") != ModelConfig():
             raise ValueError("Only the current MIL architecture is supported")
 
 

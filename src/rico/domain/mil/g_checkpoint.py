@@ -23,7 +23,7 @@ from .inputs import (
     load_response_data,
     read_manifest,
 )
-from .programs import ProcessProgramEncoder
+from .programs import program_encoder
 from .query import QueryBackbone
 from .retrieval import PriorWeightedDonorRetrieval
 from .serialization import file_sha256, load_tensor_file, seed_all
@@ -101,13 +101,13 @@ def restore(
     model.shared_decoder = FixedBasisDecoder(
         state["basis"], architecture.program_fields
     )
-    model.activity = ProcessProgramEncoder(
+    model.activity = program_encoder(
         env.mechanism_graph,
         state["basis"],
         checkpoint["program_rank"],
+        architecture,
+        query_width=model.response_width,
         depth=checkpoint["propagation_depth"],
-        fields=architecture.program_fields,
-        fallback=architecture.process_fallback,
     )
     for name in ("step_weight", "step_head"):
         model.register_parameter(name, nn.Parameter(torch.empty_like(weights[name])))
@@ -170,7 +170,7 @@ def predict_g(
                 query, identity, features["fit"], env.keys, env.context["memory"]
             )
             base = program_predict(
-                model, coefficients, rows + env.offsets[split], basis
+                model, coefficients, rows + env.offsets[split], basis, query=query
             )
             predictions.append(correct(base, weights, reliability, bank))
     prediction = torch.cat(predictions).cpu().numpy()

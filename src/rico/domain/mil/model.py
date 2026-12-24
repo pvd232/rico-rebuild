@@ -18,7 +18,7 @@ from .decoder import FixedBasisDecoder
 from .graph_encoder import RegulatoryGraphEncoder
 from .inference import TEMPERATURE_MULTIPLIER, coefficient_query
 from .inputs import PreparedResponseData, ResponseEnvironment
-from .programs import ProcessProgramEncoder, spectral
+from .programs import ProcessProgramEncoder, program_encoder, spectral
 from .query import QueryBackbone
 from .serialization import seed_all, state_sha256
 
@@ -37,6 +37,7 @@ def _program_rms(
     state: Mapping[str, torch.Tensor],
     coefficients: torch.Tensor,
     activity: torch.Tensor,
+    shares: torch.Tensor,
     gain: float,
 ) -> float:
     """Measure the contribution of process activities relative to the FIT response RMS.
@@ -45,8 +46,7 @@ def _program_rms(
     step leaves the calibrated gain in the model.
     """
     head.load_state_dict(state)
-    head.activity_gain.zero_()
-    head.activity_gain[0] = gain
+    head.activity_gain.copy_(shares * gain)
     head.constrain()
     return float(
         (head(coefficients, activity) - head(coefficients, torch.zeros_like(activity)))
@@ -55,6 +55,29 @@ def _program_rms(
         .sqrt()
         / head.response_rms
     )
+
+
+def _calibration_shares(
+    head: FixedBasisDecoder,
+    state: Mapping[str, torch.Tensor],
+    coefficients: torch.Tensor,
+    activity: torch.Tensor,
+    target: float,
+) -> torch.Tensor:
+    """Choose the first source allocation that can reach the declared FIT influence."""
+    if head.activity_gain.numel() == 1:
+        return head.activity_gain.new_ones(1)
+    candidates = (
+        (0.22, 0.10, 0.04, 0.56, 0.04, 0.04),
+        (0.12, 0.05, 0.01, 0.78, 0.02, 0.02),
+        (0.01, 0.01, 0.01, 0.95, 0.01, 0.01),
+        (0.0, 0.0, 0.0, 1.0, 0.0, 0.0),
+    )
+    for candidate in candidates:
+        shares = head.activity_gain.new_tensor(candidate)
+        if _program_rms(head, state, coefficients, activity, shares, 1.0) >= target:
+            return shares
+    raise ValueError("No process gain allocation reaches the calibration target")
 
 
 @torch.no_grad()
@@ -66,9 +89,11 @@ def calibrate_program(
 ) -> dict[str, float | list[float]]:
     head = model.shared_decoder
     activity = model.activity(rows)
+    if model.activity.routing == "historical_sigmoid":
+        activity = activity * 0.9
     state = copy.deepcopy(head.state_dict())
-
-    trial = partial(_program_rms, head, state, coefficients, activity)
+    shares = _calibration_shares(head, state, coefficients, activity, target)
+    trial = partial(_program_rms, head, state, coefficients, activity, shares)
     lo, hi = 0.0, 1.0
     for _ in range(20):
         mid = (lo + hi) / 2
@@ -80,6 +105,54 @@ def calibrate_program(
     if abs(achieved - target) >= 2e-5:
         raise ValueError("Program calibration could not reach the requested influence")
     return dict(target=target, achieved=achieved, gain=head.activity_gain.tolist())
+
+
+def _two_step_descent(activity: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    """Match P7's two full FIT gradient steps with the spectral step size."""
+    a, y = activity.double(), target.double()
+    rate = torch.linalg.eigvalsh(a @ a.T)[-1].reciprocal()
+    weight = rate * (a.T @ y)
+    return (weight + rate * (a.T @ (y - a @ weight))).to(activity.dtype)
+
+
+@torch.no_grad()
+def initialize_program(
+    program: ProcessProgramEncoder, fit_targets: torch.Tensor, rank: int
+) -> None:
+    """Initialize each independent process field against the same FIT response basis."""
+    device = program.basis.device
+    basis = program.basis[:, :rank]
+    rows = torch.arange(len(fit_targets), device=device)
+    activity = torch.cat([program.activities(q) for q in rows.split(128)])
+    target = (fit_targets.float() @ basis).to(activity.dtype)
+    identity = torch.eye(program.basis.shape[1], device=device)[:, :rank]
+    scales = program.field_scale.reshape(-1)
+    for i, (a, u, v) in enumerate(
+        zip(
+            activity.split(program.sizes, 1),
+            program.U.split(program.sizes, 0),
+            program.A.chunk(program.fields, 1),
+            strict=True,
+        )
+    ):
+        if program.fields == 1:
+            chol = torch.linalg.cholesky(
+                a @ a.T + ACTIVITY_RIDGE * len(a) * torch.eye(len(a), device=device)
+            )
+            w = a.T @ torch.cholesky_solve(target, chol)
+        else:
+            if not bool(a.any()):
+                raise ValueError("P7 source has no FIT process activity")
+            w = _two_step_descent(a, target)
+        u.copy_(w / spectral(w).clamp_min(1e-12))
+        v.copy_(identity)
+        loadings = program.gene_basis() if program.fields == 1 else basis
+        rms = ((a @ u) @ loadings.T).square().mean(1).sqrt()
+        positive = rms[rms > 1e-12]
+        if len(positive) == 0:
+            raise ValueError("Process field has zero FIT response")
+        scales[i].copy_(positive.median().clamp_min(1e-12))
+    program.constrain()
 
 
 def construct_model(
@@ -128,38 +201,20 @@ def construct_model(
         model.shared_decoder = FixedBasisDecoder(
             env.context["decoder"], architecture.program_fields
         )
-        model.activity = ProcessProgramEncoder(
+        model.activity = program_encoder(
             env.mechanism_graph,
             env.context["decoder"],
             program_rank,
+            architecture,
+            query_width=model.response_width,
             depth=propagation_depth,
-            fields=architecture.program_fields,
-            fallback=architecture.process_fallback,
         )
     with torch.no_grad():
         coefficients = coefficient_query(
             model, env, monitor, gene_temperature_multiplier=gene_temperature_multiplier
         )
         initialization = model.shared_decoder.initialize(coefficients)
-        program = model.activity
-        basis = model.shared_decoder.basis[:, :program_rank]
-        rows = torch.arange(len(env.keys), device=device)
-        activity = torch.cat([program.activities(q) for q in rows.split(128)])
-        target = (env.targets["fit"].float() @ basis).to(activity.dtype)
-        chol = torch.linalg.cholesky(
-            activity @ activity.T
-            + ACTIVITY_RIDGE * len(activity) * torch.eye(len(activity), device=device)
-        )
-        u = activity.T @ torch.cholesky_solve(target, chol)
-        program.U.copy_(u / spectral(u).clamp_min(1e-12))
-        program.A.copy_(
-            torch.eye(model.shared_decoder.basis.shape[1], device=device)[
-                :, :program_rank
-            ]
-        )
-        rms = ((activity @ program.U) @ program.gene_basis().T).square().mean(1).sqrt()
-        program.field_scale.copy_(rms[rms > 1e-12].median().clamp_min(1e-12))
-        program.constrain()
+        initialize_program(model.activity, env.targets["fit"], program_rank)
         program_calibration = calibrate_program(model, coefficients, monitor)
     return model, dict(
         initialization=initialization,

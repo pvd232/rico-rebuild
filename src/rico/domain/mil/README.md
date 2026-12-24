@@ -26,8 +26,31 @@ Start with [model.py](model.py), which constructs the predictor, and
 
 ModelConfig holds model choices; [MILTrainConfig](../../stages/mil/config.py)
 holds training and stage settings. Persisted architecture dictionaries describe the current response graph and
-direct pooled program readout. Alternative historical architectures are rejected;
-the installed package imports no archived implementations.
+direct pooled program readout. The existing default is one pooled process field
+with fixed global gain. Select P7 explicitly with `program_fields=6` in
+`MILTrainConfig` or `ModelConfig`. Its six source fields (Reactome, CORUM,
+MitoPath, functional, machinery and RNA) each normalize their own pooled
+activities and learn independent role effects and rank-32 response factors.
+The decoder retains one signed global gain budget. `program_routing="fixed"`
+is the default; `"relative"` redistributes that budget per query and starts
+at the fixed route. `"historical_sigmoid"` exists for component-level replay
+of the old gate, not as a recommended production configuration.
+
+P7 consumes a declared six-source process graph, not an implicit local file.
+The existing MIL source assembly uses its `process` artifact, checks HGNC
+row identity and binds all input digests in the prepared input manifest.
+See [the original prior check-in](../../../../experiments/p7_prior_checkin/README.md)
+for the exact P74 graph and its lineage. `process_interventions` in
+[process_diagnostics.py](process_diagnostics.py) reports fieldwise zeroing
+and the fixed-routing counterfactual without changing model state.
+
+The archived P7 strings also changed an experimental G projection and trainer.
+The normal source implementation does not import, mutate or replay that
+generator. Its fields, role parameters, rank factors and historical gate
+shapes match the six-source components; exact historical *full-model* parity
+requires replay with the original frozen G trainer and inputs. The native
+P7 configuration uses the current MIL training path. The installed package
+imports no archived implementations.
 
 [Viper stages](../../stages/mil/README.md) declare artifacts and metrics.
 [The MIL plan](../../plans/mil.py) connects those artifacts.

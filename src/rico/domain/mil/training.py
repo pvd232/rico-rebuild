@@ -194,7 +194,8 @@ def objective_inputs(
     )
     full = model.query(features, env.context["graph"]["fit"])
     prediction = (
-        program_predict(model, weights @ fit["memory"], rows) + env.shifts["fit"][rows]
+        program_predict(model, weights @ fit["memory"], rows, query=query)
+        + env.shifts["fit"][rows]
     )
     return ObjectiveInputs(
         coefficients=pred,

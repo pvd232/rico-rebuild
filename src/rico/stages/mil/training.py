@@ -87,6 +87,7 @@ def training_recipe(config: MILTrainConfig) -> TrainingRecipe:
         architecture=ModelConfig(
             initialization=config.initialization,
             program_fields=config.program_fields,
+            program_routing=config.program_routing,
             process_fallback=config.process_fallback,
             ag_context=config.ag_context,
             loading_conditioner=config.loading_conditioner,

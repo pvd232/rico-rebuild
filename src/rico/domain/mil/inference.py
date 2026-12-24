@@ -36,6 +36,8 @@ def program_predict(
     coefficients: torch.Tensor,
     rows: torch.Tensor,
     basis: torch.Tensor | None = None,
+    *,
+    query: torch.Tensor | None = None,
 ) -> torch.Tensor:
     basis = model.activity.gene_basis() if basis is None else basis
     if torch.is_grad_enabled():
@@ -47,13 +49,29 @@ def program_predict(
                 for q in rows.split(32)
             ]
         )
-        return checkpoint(
-            model.shared_decoder, coefficients, activity, use_reentrant=False
+    else:
+        activity = torch.cat(
+            [model.activity.forward_with_basis(q, basis) for q in rows.split(128)]
         )
-    activity = torch.cat(
-        [model.activity.forward_with_basis(q, basis) for q in rows.split(128)]
-    )
-    return model.shared_decoder(coefficients, activity)
+    logits = model.activity.gate_logits(query)
+    if model.activity.routing == "historical_sigmoid":
+        if logits is None:
+            raise ValueError("Historical P7 requires sigmoid gate logits")
+        activity = activity * logits.sigmoid()[:, None, :]
+        logits = None
+    if torch.is_grad_enabled():
+        if logits is None:
+            return checkpoint(
+                model.shared_decoder, coefficients, activity, use_reentrant=False
+            )
+        return checkpoint(
+            model.shared_decoder,
+            coefficients,
+            activity,
+            gate_logits=logits,
+            use_reentrant=False,
+        )
+    return model.shared_decoder(coefficients, activity, gate_logits=logits)
 
 
 @torch.no_grad()
@@ -113,7 +131,9 @@ def predict_split(
                     ix if split == "fit" else None,
                 )
                 prediction = (
-                    program_predict(model, coefficient, ix + env.offsets[split], basis)
+                    program_predict(
+                        model, coefficient, ix + env.offsets[split], basis, query=query
+                    )
                     + env.shifts[split][ix]
                 )
                 predictions.append(
