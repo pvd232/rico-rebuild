@@ -18,8 +18,8 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 
-SOURCE = ("fusion.py", "run.sh", "dispatch.sh", "design.json", "setup.sh", "apply.py")
-DISPATCH = "fusion_spot_1221"
+SOURCE = ("recover.py", "recover.sh", "recovery-design.json")
+DISPATCH = "fusion_recovery_1221"
 
 
 def load(value: Readable) -> bytes:
@@ -36,14 +36,7 @@ def submit(context: StageContext[BuildConfig]) -> None:
     if hashlib.sha256(archive).hexdigest() != contract["sha256"]:
         raise ValueError("Source digest mismatch")
     root = Path(contract["root"])
-    names = (
-        "fusion.py",
-        "run.sh",
-        "dispatch.sh",
-        "design.json",
-        "setup.sh",
-        "apply.py",
-    )
+    names = ("recover.py", "recover.sh", "recovery-design.json")
     if set(contract["files"]) != set(names):
         raise ValueError("Incomplete submission")
     with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
@@ -57,20 +50,20 @@ def submit(context: StageContext[BuildConfig]) -> None:
                 or hashlib.sha256(data).hexdigest() != contract["files"][name]
             ):
                 raise ValueError(name)
-    json.loads((root / "design.json").read_bytes())
-    guard = root / "controller" / "submission.lock"
+    json.loads((root / "recovery-design.json").read_bytes())
+    guard = root / "controller" / "recovery.lock"
     with guard.open("x") as out:
         out.write(contract["sha256"])
     call = subprocess.run(
-        ["/bin/bash", "dispatch.sh"],
+        ["/bin/bash", "recover.sh"],
         cwd=root,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         timeout=300,
         check=False,
     )
-    (guard.parent / "dispatch.log").write_bytes(call.stdout)
-    if call.returncode or call.stdout.splitlines().count(b"FUSION_SENT") != 1:
+    (guard.parent / "recovery-dispatch.log").write_bytes(call.stdout)
+    if call.returncode or call.stdout.splitlines().count(b"RECOVERY_SENT") != 1:
         raise ValueError(call.stdout.decode(errors="replace")[-2000:])
     context.outputs["launch"].write_bytes(call.stdout)
     context.outputs["artifact"].write_bytes(archive)
@@ -98,9 +91,9 @@ def main() -> None:
     paths = list(SOURCE) if launch else sys.argv[2:]
     if not paths or len(set(paths)) != len(paths):
         raise ValueError("Expected unique input files")
-    if launch and (root / "controller/submission.lock").exists():
+    if launch and (root / "controller/recovery.lock").exists():
         raise FileExistsError(
-            "Check controller/dispatch.log and worker before any retry"
+            "Check controller/recovery-dispatch.log and worker before any retry"
         )
     package, receipt, sha = archive_inputs(key, root, paths)
     outputs = {"artifact": package.name, "evidence": receipt.name}
@@ -127,7 +120,7 @@ def main() -> None:
     if result.status != "succeeded":
         raise ValueError(result.status)
     if launch:
-        print((root / "controller/dispatch.log").read_text(), flush=True)
+        print((root / "controller/recovery-dispatch.log").read_text(), flush=True)
     if 'destination = "local"' in Path("viper.toml").read_text():
         print("LOCAL_FIXTURE_ONLY", run)
         return
