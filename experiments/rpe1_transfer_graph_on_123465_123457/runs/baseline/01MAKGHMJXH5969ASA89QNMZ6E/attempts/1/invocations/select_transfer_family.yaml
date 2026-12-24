@@ -1,0 +1,55 @@
+implementation:
+  path: src/rico/stages/hopfield/family.py
+  symbol: select_transfer_family
+  sha256: 6f13c51c0906d981582a37dfcfa6be0d744ee4b22d30cbade2d4aad62e902311
+  bytes: 4243
+  dependencies:
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 699edbce5570cb23b0da24a03ebdd2cdf617c6022c389dfbcaf7a9a608d5131a
+    bytes: 4593
+    path: src/rico/identifiers.py
+  - sha256: 612bb12510cb59b09d09ceb2f60a150e5a2aaae8fb8a861b67fb3cb45ca15a12
+    bytes: 4250
+    path: src/rico/priors/family_alignment.py
+context:
+  schema_version: 3
+  run_id: 01MAKGHMJXH5969ASA89QNMZ6E
+  attempt_id: 1
+  stage_id: select_transfer_family
+  config_type:
+    owner: workspace
+    path: src/rico/stages/hopfield/family.py
+    symbol: TransferQueryConfig
+    sha256: 6f13c51c0906d981582a37dfcfa6be0d744ee4b22d30cbade2d4aad62e902311
+    bytes: 4243
+    definition_sha256: f4748ee6bf460285514d72e57aed1609df82c7de336f09f808a89c898468e614
+    schema_sha256: c7609b29c8192a10158b1ed31ad36ef598bce8a1293877764e087021158582f6
+  config_digest: 7f428a3eb2588303ea4be158571cfa769d36ec190b2e914d7dfb0e2e12d12232
+  inputs:
+    family: experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/build_hopfield_dataset/family/dataset/family.pt
+    split: experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/build_hopfield_dataset/split/dataset/split.json
+    catalog: experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/build_hopfield_dataset/catalog/dataset/catalog.json
+  outputs:
+    family: experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/select_transfer_family/family/family.pt
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 5233107dd9c768398b255eedd7d69aab63e1bb31aac8f98e04742144f33b4b09
+started_at: '2026-12-24T07:51:56.767241Z'
+completed_at: '2026-12-24T07:51:59.983551Z'
+outcome: succeeded
+file_access:
+  schema_version: 1
+  reads:
+  - experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/build_hopfield_dataset/catalog/dataset/catalog.json
+  - experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/build_hopfield_dataset/family/dataset/family.pt
+  - experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/build_hopfield_dataset/split/dataset/split.json
+  writes:
+  - experiments/rpe1_transfer_graph_on_123465_123457/runs/baseline/01MAKGHMJXH5969ASA89QNMZ6E/artifacts/select_transfer_family/family/family.pt

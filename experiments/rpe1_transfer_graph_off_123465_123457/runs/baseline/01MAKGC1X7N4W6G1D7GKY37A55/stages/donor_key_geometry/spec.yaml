@@ -1,0 +1,50 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  keys:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/artifacts/donor_key_geometry/keys/keys.pt
+    relative_path: keys.pt
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/preparation.py
+  symbol: donor_key_geometry
+  sha256: 10437b245265d51deabc8c2054fd5e7939a04d4c14d1332081189b3755435291
+  bytes: 3523
+  dependencies:
+  - sha256: 35ee5f8978a1b6dab4ce5ca4beb298ab814e3677ac45eb3ff27e55c86514d00d
+    bytes: 2784
+    path: src/rico/domain/hopfield/asymmetric/key_geometry.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/config.py
+  symbol: KeyGeometryConfig
+  sha256: 7cd8cc60bb35d85c0697bf2482b4848f3ffa30c8442885a4272ac9812d971961
+  bytes: 5586
+  definition_sha256: 53eae1cc225ab64aaf66b668312533f28154c3db024ff77b30bc7bcaf413952c
+  schema_sha256: 77c3e66c9670f524edebc2f1ab3fb35f3fbb28295d9cc0bee05f643bf5186139
+reuse: verified
+file_access: declared
+inputs:
+  fit_data:
+    stage_id: hopfield_inputs
+    artifact_name: fit_data
+input_roots: any
+objective: null
+config:
+  schema_version: 2
+  representation: decoded_white
+  dimensions: 64
+  scale: 0.2

@@ -1,0 +1,383 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: succeeded
+started_at: '2026-12-24T07:48:44.021657Z'
+completed_at: '2026-12-24T07:49:45.237737Z'
+resolved_stages:
+- stage_id: build_hopfield_dataset
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 4aa4c7fa7da1c3e82ea99faa488e1350d38f75e4e5eebc0ed6dab05eff017eca
+  resolved_spec:
+    sha256: d37fd0731d425cda73fdbd2bc1d9f5b2cda492f400271a4b7207057a0b0386ef
+    bytes: 16796
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/build_hopfield_dataset/resolved.yaml
+- stage_id: select_transfer_family
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 1f37dc35ba857b6e578b83641f5d8befa9c6780793560f59fc0a9a257809c0c6
+  resolved_spec:
+    sha256: f598e2579d25bc29cf4ba6c73c5e67c54f3b59a868e5bb6b0ad45c4461c11699
+    bytes: 11268
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/select_transfer_family/resolved.yaml
+- stage_id: hopfield_inputs
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: f42cf38c936be29d86953c99822b0e71ae2e494bcd24985e583a4af43570d2ef
+  resolved_spec:
+    sha256: de0db0cd896d48fa89e9add43e1de747822e07164384eacd06f66a23026b9451
+    bytes: 11568
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/hopfield_inputs/resolved.yaml
+- stage_id: donor_key_geometry
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 83e9e3dcf5f01436e05f4ca20db33afde7904eccdc83a2223de32011a69cd8df
+  resolved_spec:
+    sha256: abaf437188ce09acbbf5a8b326e5c4f5ba96af80be063a3ff85b08efddd235dd
+    bytes: 10064
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/donor_key_geometry/resolved.yaml
+- stage_id: response_teacher
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 195b75a569e36875e74719b2a207a8670fbeee5da919c9789fa0583fa4531ef1
+  resolved_spec:
+    sha256: ed8720dc23dfd9d7a5090ca7bde6aa5ed82acc1f9194af3749342b072e006045
+    bytes: 10072
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/response_teacher/resolved.yaml
+- stage_id: loss_calibration
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 26ca61c2f4ccc6df54b65e3df1f365af9df14fcc853b2fac60c39dd3a5931222
+  resolved_spec:
+    sha256: 153d6c54c9eacdab0b678d8e2d2f8cb7c7557ade1b5739ce62882ef37634ed01
+    bytes: 11243
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/loss_calibration/resolved.yaml
+- stage_id: train_hopfield
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 927b6eeca0d0c0ec167a50f9530b4a6847f91be17f6ce4d8ab172d10ee90b94e
+  resolved_spec:
+    sha256: 4ec25525a02873cdcd06b50acb1136be1de9ebf858ea09dc9f68875a84aa1f1a
+    bytes: 13955
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/train_hopfield/resolved.yaml
+- stage_id: donor_memory
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: 5ade5f90c19d9506144a656dbf4cc8e211b384371be551d83edf843bc157577c
+  resolved_spec:
+    sha256: f86bfcb2a79c84d6002b12af37996e38fded7aad0952f9fe12d1ff9e827534f2
+    bytes: 11202
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/donor_memory/resolved.yaml
+- stage_id: encode_queries
+  snapshot:
+    kind: local
+    workspace: /home/machina/projects/rico-rebuild
+    store: .viper/store
+    commit: bf9c6fbf516750dbf02cc4d1969943ec06331daa1b475919e2e11184d06b77cd
+  resolved_spec:
+    sha256: 6450c9dbf773958cafd31ea40013a7edd95194007e5cd270363396fbf03dc453
+    bytes: 10648
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/stages/encode_queries/resolved.yaml
+invocations:
+- sha256: b91cded46b65d104ec41ff6b08996f300173a55939b286b5b213b7bdb6395934
+  bytes: 3276
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: bb8d68370998d983a95de3c387e2ef23e651007d7233952b4c7070b2d8d77b17
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/build_hopfield_dataset.yaml
+  kind: stage_invocation
+- sha256: 5249987b4be84719f1c8aea97938db44e77b28b309a7c28a5c0b60b6f45986ba
+  bytes: 2976
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: b2e345a907afdc0932c72206461af6921e5f22932ae15718233b44a96fecfe71
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/select_transfer_family.yaml
+  kind: stage_invocation
+- sha256: 806c588eca2b0a0078442a02b5f3701e0d1b08527f969f15a7dbda46d9479787
+  bytes: 2930
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 0437504fd0338d5acef60699265ab83e7dd179afc69a7cb31fe1820170d119ad
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/hopfield_inputs.yaml
+  kind: stage_invocation
+- sha256: 8b1812105afc9f71221786f6b244bd684afcd2ff83a4d7c9047ad284fca020a2
+  bytes: 2176
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: a472cd958131c56545e511f9c4c4667e8b80c2198872b14afc89e95181289c56
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/donor_key_geometry.yaml
+  kind: stage_invocation
+- sha256: 4936171facba38e588cee2abef0c5131b8f71eeaf6fd55a6a31e549121f750be
+  bytes: 2182
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 5c812e80eb88f71e39d0139914a9657943d001ae9ed9be81c0e70b0992562409
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/response_teacher.yaml
+  kind: stage_invocation
+- sha256: d859ffbd4c403ab8926cb9458463eb8ddde39892dc5677995b56ee04737de544
+  bytes: 3210
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: afef2c8e1fd6a847a6815cbc910b006564c6acfd62a9ed8315c8cb344100048d
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/loss_calibration.yaml
+  kind: stage_invocation
+- sha256: 81315e14359bbc50788364321030934bb730d64317022bf1f0cca1a31605d5b2
+  bytes: 5679
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 4b68ced1eb127dc4c501d046f66fc7267453a325d617dbfb8bc89ade0b1f9729
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/train_hopfield.yaml
+  kind: stage_invocation
+- sha256: 180cdd4d915e0237eb487f034b67118c13b858360cfc4b3cff2de71be9afe39a
+  bytes: 2816
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 174106a44de9e19038a3b52d54e6cea29cdcba717b30ca65c2db587a8f214383
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/donor_memory.yaml
+  kind: stage_invocation
+- sha256: 50be39b91a85c7211cb3e33daf1b783a552a85b6f316a1da9dd2fdf590e210ab
+  bytes: 2578
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 7645429260595cfd7c6640bf9f572bff8775918b583b46f9080a8d6f827c1f58
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/invocations/encode_queries.yaml
+  kind: stage_invocation
+journal:
+  sha256: 3a711e6ec1f3fd5b0cbb9f6d6e81c29e92989dc4a41dec6ffae31b0b47e215e3
+  bytes: 4240
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files:
+- sha256: a23f5f27c1a9df38d61298de707841a7d277b583e83f6179f886fa583012f17e
+  bytes: 35772
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/measurements/train_hopfield.hopfield_objective.jsonl
+- sha256: 71106fb424b8e0ee818f7c46bd4bb36b18a175ecf7d935a47a389fb0c8734492
+  bytes: 1414
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/measurements/train_hopfield.hopfield_selection_pearson.jsonl
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/build_hopfield_dataset.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/build_hopfield_dataset.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/donor_key_geometry.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/donor_key_geometry.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/donor_memory.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/donor_memory.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/encode_queries.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/encode_queries.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/hopfield_inputs.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/hopfield_inputs.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/loss_calibration.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/loss_calibration.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/response_teacher.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/response_teacher.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/select_transfer_family.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/select_transfer_family.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/train_hopfield.stderr.log
+- sha256: ffb60558aecf8b8c61d50e1278490a511ee5454b757e682b01c149771e4d1340
+  bytes: 70
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: f6ac3c975105add1f7f7f88ae69477484bc8306ee26cba98115a348b5b8129d7
+    path: experiments/rpe1_transfer_graph_off_123465_123457/runs/baseline/01MAKGC1X7N4W6G1D7GKY37A55/attempts/1/logs/train_hopfield.stdout.log
+failure: null
