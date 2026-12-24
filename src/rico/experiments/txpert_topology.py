@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Mapping
 
 import numpy as np
@@ -19,20 +20,20 @@ def substitute_edges(
         or original.max() >= n
     ):
         raise ValueError("Unexpected publisher edge axis")
-    base = set(map(tuple, original.T.astype(int).tolist()))
+    base = list(map(tuple, original.T.astype(int).tolist()))
     mapped = set(projection["mapped"])  # type: ignore[arg-type]
     replacement = set(map(tuple, projection["edges"]))  # type: ignore[arg-type]
     if any(a not in mapped or b not in mapped or a == b for a, b in replacement):
         raise ValueError("Invalid projected edge")
-    retained = {e for e in base if e[0] not in mapped or e[1] not in mapped}
-    result = retained | replacement
+    retained = [e for e in base if e[0] not in mapped or e[1] not in mapped]
+    result = retained + sorted(replacement)
     before_degree = np.bincount([e[1] for e in base], minlength=n)
     after_degree = np.bincount([e[1] for e in result], minlength=n)
     fallback_nodes = set(
         np.flatnonzero((before_degree > 0) & (after_degree == 0)).tolist()
     )
-    fallback = {e for e in base if e[1] in fallback_nodes}
-    result |= fallback
+    fallback = [e for e in base if e[1] in fallback_nodes]
+    result += fallback
     after_degree = np.bincount([e[1] for e in result], minlength=n)
 
     def stats(nodes: list[int]) -> dict[str, object]:
@@ -48,17 +49,17 @@ def substitute_edges(
 
     report = {
         "original_edges": len(base),
-        "original_duplicate_occurrences": int(original.shape[1]) - len(base),
+        "original_duplicate_occurrences": len(base) - len(set(base)),
         "retained_outside_induced": len(retained),
-        "original_induced": len(base - retained),
+        "original_induced": len(base) - len(retained),
         "projection_edges": len(replacement),
         "fallback_nodes": len(fallback_nodes),
         "fallback_edges": len(fallback),
         "adapted_edges": len(result),
-        "original_shared": len(base & result),
-        "removed": len(base - result),
-        "added": len(result - base),
+        "original_shared": sum((Counter(base) & Counter(result)).values()),
+        "removed": sum((Counter(base) - Counter(result)).values()),
+        "added": sum((Counter(result) - Counter(base)).values()),
         "splits": {k: stats(v) for k, v in projection["split_indices"].items()},  # type: ignore[union-attr]
         "all_nodes": stats(list(range(n))),
     }
-    return np.asarray(sorted(result), dtype=np.int64).T, report
+    return np.asarray(result, dtype=np.int64).T, report
