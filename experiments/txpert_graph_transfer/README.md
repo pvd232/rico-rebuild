@@ -82,3 +82,71 @@ mean profiles; local check-in recomputes mean from per-perturbation scores
 and verifies exact compact receipt bytes. Full remote profiles/checkpoints
 are not available from the retained compact receipts. No licensed third-party
 checkpoint or cell data transferred to Mac; no public upload or push.
+
+## Learned representation transfer (matched adapters)
+
+The edge-only graph replacement above discards the learned heterogeneous graph
+semantics. This separate experiment extracts the 128-dimensional normalized
+query vector from the actual selected RICO P7 G model trained on the publisher's
+exact 733 FIT perturbations. Source training run
+`01MAM3XKBMD35ZYGKJWY4FB79T`, preparation
+`01MAM3EHP31QKVKZVRFNC6900K`, independent score
+`01MAM49X1F65451261HVQK985R`, seed 123465, selected epoch 11. The checkpoint
+and exact response bank digests are recorded in the extraction audit. Graph-on
+and graph-off share the same learned student, prior features and weights;
+graph-off removes only the graph-input injection. The graph observation row
+map and response donor keys are verified to contain exactly 733 FIT observations;
+TUNE/HOLD truth is not passed to extraction. 970 extra context-only prior
+identities contribute no extra observed response. Only the 1,087 uniquely
+HGNC-aligned evaluation/training query representations are exported.
+
+Three matched affine adapters (128→64, 8,256 trainable parameters) feed the
+unchanged published TxPert GAT basal state and decoder. The matched publisher
+control is FIT-only PCA128 of its frozen hidden pre-output state. RICO uses its
+actual graph-on and graph-off queries; all arms standardize on the same 733
+FIT rows and initialize by FIT-only ridge alignment to the released 64D
+perturbation vectors (ridge .001). All publisher weights, control embedding and
+other nodes remain frozen. Optimization uses identical AdamW .001, zero weight
+decay, grouped full-FIT MSE and official TUNE selection, then publisher HOLD
+replay only after all arms have frozen. The unadapted released model is
+re-evaluated as an exact baseline.
+
+| Frozen representation | TUNE (100) | HOLD (100) | TUNE (500) | HOLD (500) |
+|---|---:|---:|---:|---:|
+| Unadapted released GAT | .599593 | .595494 | .599593 | .595494 |
+| TxPert hidden + adapter | .603139 | .591123 | .605123 | .593242 |
+| RICO graph-off + adapter | .619688 | .578867 | .627894 | .586139 |
+| RICO graph-on + adapter | .632251 | .582385 | .640355 | .591882 |
+
+All three adapter arms selected update 100/100 with TUNE still increasing.
+This TUNE-only observation justified the predeclared extended matched limit
+500, min100/patience5 at 10-update validation intervals. The exact prior
+TUNE-only histories (no HOLD values) are hash-bound and each arm reproduces
+all 0–100 values within 2e-6 before continuing. All three selected update
+500/500; this is budget-limited, not claimed convergence. At 500, actual
+learned graph injection improves TUNE by .012461 and HOLD by .005743 relative
+to its own graph-off counterpart (146/272 HOLD perturbations improved).
+Paired descriptive perturbation bootstrap 95% HOLD interval
+[-.003433,+.015465] includes zero. Graph-on remains .003612 below the
+unadapted released model on HOLD, and .001360 below the matched TxPert
+hidden adapter. This is evidence of potentially useful graph contribution
+under matched adapters, not demonstrated superiority or a full TxPert
+heterogeneous encoder swap.
+
+Native representation extraction: `01MAMJ8PW1Q0NQ2P657NEQ6DV8`;
+local reusable representation artifact: `01MAMJH1SBZ8SSPX3RXW89HJ3F`.
+Compact user-owned query features digest:
+`22f4fd3c7400b5ed0c4a951b4e8896a10ec3199ca1a5d3291e2487ebba5d486b`.
+No model weights or evaluation outcomes are included.
+
+Remote independent native verification: 100-update `01MAMJWK0CEQ8MC8S742DMCXFB`,
+500-update `01MAMMKY2VX2Q2NJK3CA8B53F6`.
+Local compact native receipts: 100-update `01MAMK4S1WTPDGPBG7829MM2C7`,
+500-update `01MAMMNY3QR2S6JN3JAAG0Q2BC`.
+Evidence directories `evidence/representation`, `evidence/adapter100`, and
+`evidence/adapter500` contain hash-verified provenance and scores; descriptive
+paired resampling in `evidence/adapter_comparison.json`. The native remote
+checker independently verifies the publisher's matched-control group profile
+Pearsons. Mac retains only compact score/receipt records and the user-owned
+FIT-learned unlabeled query representation artifact; no third-party weights,
+checkpoints, cell data, or evaluation target arrays were transferred.
