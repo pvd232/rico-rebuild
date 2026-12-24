@@ -1,0 +1,53 @@
+implementation:
+  path: src/rico/stages/hopfield/sources.py
+  symbol: response_dictionary
+  sha256: 0230bcab0ff5d48dca3502850a05175b7c016d3cd9fc6c02fab09503430faa3c
+  bytes: 5171
+  dependencies:
+  - sha256: bfd0befeb8e1fc4292df2adf3c60defc3dcf4332bc76aefa4f53a1b10e32606e
+    bytes: 25872
+    path: src/rico/domain/control_state.py
+  - sha256: 2573793ec16f223e5d64d1ec3cb23ce112640a09e21c76ad1363706ead09b9b1
+    bytes: 2313
+    path: src/rico/domain/hopfield/dataset.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: b1424ec207a3d79876cdd014104ed759a03359d45c087ba73ff01568892a5bb9
+    bytes: 20027
+    path: src/rico/domain/response_programs.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 3ba651e4ff30ce182110f81066a787dfde13b5147c1c5ee349ca9820df4d32df
+    bytes: 2891
+    path: src/rico/solvers/ridge.py
+context:
+  schema_version: 3
+  run_id: 01MAKFF9349D1AE95EEJ0MTT5E
+  attempt_id: 1
+  stage_id: fit_hopfield_dictionary
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: ResponseProgramBankConfig
+    sha256: 0faf03df67ec171e916741c4b6b8bfd58ffd51ec1fb410010fe9f28706af865a
+    bytes: 16833
+    definition_sha256: b5e207600beaced484327ef65907ddd8f56a5c13146c0bd14a2f0bee2bf9fae0
+    schema_sha256: 2dd7ad58d82ea37f754b79d5de51d164c3b7217768d0fe5d79140270782415ae
+  config_digest: 111c19507a0216810d11c3c3d41b88bdae3e8f56bc3a79b5e85c6bf12e8e7f7a
+  inputs:
+    population_responses: .viper/workspaces/01MAKFF9349D1AE95EEJ0MTT5E/attempt-1/inputs/fit_hopfield_dictionary/population_responses/population_responses/responses/population_responses.npz
+    partitions: .viper/workspaces/01MAKFF9349D1AE95EEJ0MTT5E/attempt-1/inputs/fit_hopfield_dictionary/partitions/perturbation_splits/splits/perturbations.json
+  outputs:
+    dictionary: experiments/fit_hopfield_dictionary_01makff9349d1ae95eej0mtt5e/runs/baseline/01MAKFF9349D1AE95EEJ0MTT5E/artifacts/fit_hopfield_dictionary/dictionary/responses/dictionary.pt
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 5fcd1a3335171184325fa6b3c651706c78f66135796b9d41f95853ff46a18e6e
+started_at: '2026-12-24T07:33:11.475166Z'
+completed_at: '2026-12-24T07:33:18.245511Z'
+outcome: succeeded
+file_access: null
