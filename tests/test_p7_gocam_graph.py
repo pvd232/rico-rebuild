@@ -84,4 +84,5 @@ def test_append_old_state_seeds_groups_and_quarantine_conflict():
     )
     assert graph["edge_sign"].tolist() == [0]
     assert report["signed_pairs"] == 0
-    assert len(report["conflicting_pairs"]) == 1
+    conflicts = report["conflicting_pairs"]
+    assert isinstance(conflicts, list) and len(conflicts) == 1

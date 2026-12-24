@@ -106,3 +106,15 @@ graph-adjusted bank and proof that every other tensor/metadata field is
 content-identical. Each of the three worker arms resolves the same
 prepared manifest and process SHA. Worker publication/recovery of the
 shared bank is not yet executed at this preflight checkpoint.
+
+Final verified native-relative graph: run `01MAKWZ7BMT3BCMPQGE7BN6KR7`,
+SHA `2045048d62f430369434b9204a680b5ed5c011fee42f21910e90f45dd99d5f61`,
+audit SHA `18766bdf778dc7508a6d86e16edfd75c94d678fb980d834252a30124fc25d166`.
+The old native graph is preserved as an exact prefix (14,285 states); the
+final graph has 20,874 states, 82,379 intervention seeds, 3,296 directly
+signed edges to 2,877 targets. Grouped source sizes (2,623, 309, 51, 6,490,
+25, 72) yield 9,570 groups; identity source sizes (13,255, 881, 149, 6,492,
+25, 72) yield 20,874 coordinates. CPU preflight instantiated both modes
+and executed causal activities on two queries. Training source is local
+commit `f389ebebdce06b8da473a7fb85492983e1011d39` plus the worker graph
+enrollment helper. No public source push.
