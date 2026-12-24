@@ -173,3 +173,33 @@ to its service-status page, which returned 403. Its older VM receipt is
 known, but its archive bytes are not registered locally and VM connectors
 were unavailable. Retry only the original verified source; the target
 panel has not been published.
+
+### Verified RPE1 control-program bank (2026-12-23)
+
+Native run `01MAK1X6FHZA3HF4NWJYZK05T8` succeeded at 22:37:39 ET on
+the VP-provisioned NVIDIA L4 in asia-south1-a using RICO `25b118f1`,
+VIPER `6119f2a7` and Torch 2.14.0 CUDA. The original raw/slim bytes
+were restored to the worker with their original SHA-256 identities; all
+three bank inputs passed native download-root verification. The existing
+GPU-batched NMF and exact GPU consensus/Lean checker were used unchanged:
+12 restarts of nominal rank 30, 500 completed iterations, ten consensus
+initializations, 70% minimum restart coverage, seed 9. The resulting
+bank retains 21 programs on the 2,000-gene axis for 11,126 control cells.
+Mean reconstruction RMSE 0.3594091237, max 0.6041121483; measured
+factorization/consensus elapsed 38.9032 s, peak allocation 391,627,264
+bytes, exactly one GPU input transfer (89,008,000 bytes). The 21 stable
+clusters met the minimum coverage; nine did not. These are target-control
+fit diagnostics, not perturbation prediction or transfer scores.
+
+| Native output | Bytes | SHA-256 |
+|---|---:|---|
+| `control_program_bank` | 3,790,821 | `a042fbe18c4ebf5d1b5bd4955aea5a070f33d58a053911377f1c3da7726c4645` |
+| `control_program_bank_metadata` | 3,231 | `0f2d5f3c59791f324b55be6a2cdeba9853e5ac28c1e43a2fa7fcf7672e785c75` |
+
+Original immutable run receipt, snapshot inventories and exact compact
+outputs were preserved and independently verified in the Mac VIPER
+store. Native catalog accepted one, rejected zero; query
+`viper catalog results 01MAK1X6FHZA3HF4NWJYZK05T8 --details`.
+No model checkpoints or raw atlas were downloaded from the GPU.
+The next native control-state projection uses the same bank, normalized
+atlas and locked RPE1 split; it requires no GEARS response panel.
