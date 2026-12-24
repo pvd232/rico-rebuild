@@ -24,6 +24,54 @@ SPLITS = ("tune", "hold")
 FILES = ("scores.json", "projection.json", "execution.json", "delta_profiles.npz")
 
 
+def _verify_selection(report: dict[str, Any], tolerance: float) -> None:
+    """Verify adaptive selection and shared training protocol."""
+    if (
+        report["optimizer"]
+        != {
+            "type": "AdamW",
+            "lr": 0.001,
+            "weight_decay": 0.0,
+            "max_updates": 100,
+            "min_updates": 30,
+            "patience": 3,
+            "tune_interval": 10,
+        }
+        or report["seed"] != 1
+    ):
+        raise ValueError("Fine-tuning protocol differs")
+    if set(report["selection"]) != set(ARMS):
+        raise ValueError("Missing matched selection history")
+    frozen = set()
+    for arm in ARMS:
+        choice = report["selection"][arm]
+        history = choice["history"]
+        expected_steps = list(range(0, choice["completed_steps"] + 1, 10))
+        if [x["step"] for x in history] != expected_steps or not 30 <= choice[
+            "completed_steps"
+        ] <= 100:
+            raise ValueError("Fine-tune validation schedule differs")
+        best = max(history, key=lambda x: x["tune"])
+        if (
+            choice["selected_step"] != best["step"]
+            or abs(best["tune"] - report["scores"][arm]["tune"]["pearson_delta"])
+            > tolerance
+        ):
+            raise ValueError("Selection is not the earliest maximum TUNE score")
+        if (
+            choice["completed_steps"] < 100
+            and choice["completed_steps"] - choice["selected_step"] < 30
+        ):
+            raise ValueError("Patience stop cannot be justified")
+        frozen.add(choice["frozen_parameters_sha256"])
+    if (
+        len(frozen) != 1
+        or report["fit_groups"] <= 0
+        or report["fit_cells_with_controls"] <= 0
+    ):
+        raise ValueError("Matched frozen layers or FIT counts differ")
+
+
 def verify_scores(
     report: dict[str, Any], projection: dict[str, Any]
 ) -> dict[str, float]:
@@ -51,50 +99,7 @@ def verify_scores(
     ):
         raise ValueError("Published GAT graph-only replay contract differs")
     if fine_tune:
-        if (
-            report["optimizer"]
-            != {
-                "type": "AdamW",
-                "lr": 0.001,
-                "weight_decay": 0.0,
-                "max_updates": 100,
-                "min_updates": 30,
-                "patience": 3,
-                "tune_interval": 10,
-            }
-            or report["seed"] != 1
-        ):
-            raise ValueError("Fine-tuning protocol differs")
-        if set(report["selection"]) != set(ARMS):
-            raise ValueError("Missing matched selection history")
-        frozen = set()
-        for arm in ARMS:
-            choice = report["selection"][arm]
-            history = choice["history"]
-            expected_steps = list(range(0, choice["completed_steps"] + 1, 10))
-            if [x["step"] for x in history] != expected_steps or not 30 <= choice[
-                "completed_steps"
-            ] <= 100:
-                raise ValueError("Fine-tune validation schedule differs")
-            best = max(history, key=lambda x: x["tune"])
-            if (
-                choice["selected_step"] != best["step"]
-                or abs(best["tune"] - report["scores"][arm]["tune"]["pearson_delta"])
-                > tolerance
-            ):
-                raise ValueError("Selection is not the earliest maximum TUNE score")
-            if (
-                choice["completed_steps"] < 100
-                and choice["completed_steps"] - choice["selected_step"] < 30
-            ):
-                raise ValueError("Patience stop cannot be justified")
-            frozen.add(choice["frozen_parameters_sha256"])
-        if (
-            len(frozen) != 1
-            or report["fit_groups"] <= 0
-            or report["fit_cells_with_controls"] <= 0
-        ):
-            raise ValueError("Matched frozen layers or FIT counts differ")
+        _verify_selection(report, tolerance)
     values = {}
     for arm in ARMS:
         for split, count in zip(SPLITS, (82, 272), strict=True):
