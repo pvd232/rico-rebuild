@@ -125,9 +125,14 @@ def compare(path: Path | BinaryIO, repeats: int = 7) -> dict[str, Any]:
         node = f["X"]
         details = {
             "storage": "dense" if isinstance(node, h5py.Dataset) else "csr",
-            "shape": list(
-                node.shape if isinstance(node, h5py.Dataset) else node.attrs["shape"]
-            ),
+            "shape": [
+                int(n)
+                for n in (
+                    node.shape
+                    if isinstance(node, h5py.Dataset)
+                    else node.attrs["shape"]
+                )
+            ],
             "bytes": size,
             "chunks": list(node.chunks)
             if isinstance(node, h5py.Dataset) and node.chunks
