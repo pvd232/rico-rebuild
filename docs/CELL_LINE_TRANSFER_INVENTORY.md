@@ -203,3 +203,33 @@ store. Native catalog accepted one, rejected zero; query
 No model checkpoints or raw atlas were downloaded from the GPU.
 The next native control-state projection uses the same bank, normalized
 atlas and locked RPE1 split; it requires no GEARS response panel.
+
+### Verified RPE1 control-state projection (2026-12-23)
+
+Native CUDA run `01MAK2D4FHEWC7GBW8414RAV9E` succeeded at 22:48:21 ET
+on the same L4, using the RPE1 bank above and original slim/split
+references. The normal projection stage processed 184,260 cells:
+11,126 controls, 166,110 FIT, 7,024 TUNE, with zero HOLD rows.
+All 2,000 control-program genes are aligned to the 21-component bank.
+
+The existing float64 accelerated projected-gradient NNLS completed
+1,500/1,500 iterations, converged at tolerance 1e-5, maximum coefficient
+update 8.8817842e-15, maximum KKT violation 1.1149668e-6.
+Mean reconstruction RMSE 0.3917258, max 0.7393318. Elapsed 155.9136 s,
+peak CUDA allocation 4,089,787,392 bytes, one input transfer of
+1,474,080,000 bytes. The cell-axis digest is
+`baea86fd62f21548daf4cf84450b1b5db21ca24a8238b79897e8245fad7154ae`;
+the ordered gene digest exactly matches the cNMF bank.
+
+| Native output | Bytes | SHA-256 |
+|---|---:|---|
+| `control_state` | 10,753,686 | `25391e7658974ff19eeefe5cafaf0056e6e9fe67a02901014f562f7acb860a6d` |
+| `control_state_metadata` | 1,939 | `3cdc12c559a152a0e5d0532b4bde11d23997836c3a5a353fd5f33f58f0ddd90a` |
+
+Both compact artifacts and all new original native receipt snapshots
+were independently verified and indexed on the Mac (one accepted,
+zero rejected). Query
+`viper catalog results 01MAK2D4FHEWC7GBW8414RAV9E --details`.
+Response-population reconstruction awaits the pinned GEARS source
+archive for the verified 4,113-gene response axis. No HOLD response
+or transfer scores have been measured.
