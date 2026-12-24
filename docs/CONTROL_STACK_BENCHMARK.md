@@ -126,3 +126,34 @@ First select using TUNE only. Report KKT, reconstruction, rank/stability,
 matched-control shift, per-perturbation response norms, TUNE Pearson-delta
 and paired seed uncertainty; do not use HOLD to select any variant. Source
 K562 FIT exposure must be reported for cross-line evaluation.
+
+## Native CPU pilot result (2026-12-24)
+
+Verified run `01MAKBT48ERTSSPSE0QATQKCP8` on the arm64 Mac, 768 actual
+RPE1 cells (256 each of control, FIT, TUNE), 2,000 genes, 21 programs,
+one CPU thread, three in-memory solves. SciPy 1.18.1, PyTorch 2.14.0,
+NumPy 2.5.3. Same original bank digest
+`00577d63a77f990af1fa7cab06d208a433cdad338bd45e10d7465421845d2c75`.
+Sample ordered cell-ID digest
+`93df60daad679b1a6a37f07357099676e17540e4ab3a4dd59da392fa9badba44`.
+
+| Solver | Wall seconds (three repetitions) | Median | Mean RMSE | Maximum KKT violation |
+|---|---|---:|---:|---:|
+| SciPy active-set | 0.547860, 0.537194, 0.538985 | 0.538985 | 0.390677445106 | 1.34e-14 |
+| RICO CPU projected gradient | 0.171946, 0.105349, 0.105237 | 0.105349 | 0.390677445106 | 7.84e-7 |
+
+Median same-hardware pilot speedup: 5.12×. Both objective values agree to
+the displayed precision (119123.532597314). Maximum coefficient difference
+is 9.404e-7 and returned RICO coefficients are byte-identical to the
+corresponding saved CUDA coefficients. The RICO result converged after the
+fixed 1,500 iterations. Data loading is excluded; decoder preparation and
+solver execution are included. This is a pilot, not a large-scale or GPU
+speedup result. Operational stage wall time including input verification
+is longer than the measured solver-only interval.
+
+Two focused tests passed and the CUDA-only check was skipped on the Mac.
+Repository-wide reports in `/tmp/rico-control-stack-benchmark-validation`:
+350 active files, Ruff 215 findings and Pyrefly 275 errors/41 warnings;
+53 archived files, Ruff 629 findings and Pyrefly 621 errors/73 warnings.
+The two additional warnings are missing SciPy type stubs for the commodity
+benchmark's imports, not new type errors. No diagnostic settings changed.
