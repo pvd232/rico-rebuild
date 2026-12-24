@@ -1,0 +1,419 @@
+schema_version: 4
+kind: embed
+application:
+  sha256: f9146077584ec52ed319bbfd34f4c8759451e11c704ddff1e9dda3c91616f654
+  bytes: 1745
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: a98380e5bd33bdf2e2511b9b5398f6e0c75921472ea9d278b6deb31f2e0508c4
+    path: experiments/rpe1_transfer_graph_on_123464_123458/runs/baseline/01MAKHP219RCMGQZ2HQV48G9SW/stages/encode_queries/spec.yaml
+artifacts:
+  encoded_queries:
+    kind: file
+    relative_path: queries.pt
+    file:
+      sha256: 730f75243d00e059b118f0fb4f4df6848e40ec4849fd37c70f1f70b30ef2db4c
+      bytes: 6115165
+      path: experiments/rpe1_transfer_graph_on_123464_123458/runs/baseline/01MAKHP219RCMGQZ2HQV48G9SW/artifacts/encode_queries/encoded_queries/queries.pt
+completed_at: '2026-12-24T08:12:38.474969Z'
+completion:
+  kind: executed
+  source:
+    sha256: fa20ce1b8eed9e99fd71038ef4ee1f825305cf6b26225dcbbf287d96b95c7dd8
+    bytes: 5200
+    stored_at:
+      kind: git
+      repository: https://github.com/pvd232/rico-rebuild
+      commit: f829eb173684e17a274a01519f6ebbcd7ea5683d
+      path: src/rico/stages/hopfield/inference.py
+  env:
+    kind: local
+    compute:
+      model: NVIDIA L4
+      count: 1
+    lockfile:
+      sha256: 550e01080a2bfcee1fd7450c79afb8f8afe6ae7683f60a1094759eb110697621
+      bytes: 571191
+      stored_at:
+        kind: git
+        repository: https://github.com/pvd232/rico-rebuild
+        commit: f829eb173684e17a274a01519f6ebbcd7ea5683d
+        path: uv.lock
+    python_env:
+      python_version: 3.13.15
+      distributions:
+      - - anndata
+        - 0.12.19
+      - - annotated-types
+        - 0.8.0
+      - - anyio
+        - 4.16.0
+      - - aria2
+        - 0.0.1b0
+      - - array-api-compat
+        - 1.16.0
+      - - certifi
+        - 2026.11.20
+      - - cffi
+        - 2.1.1
+      - - charset-normalizer
+        - 3.5.3
+      - - cloudpickle
+        - 3.1.3
+      - - contourpy
+        - 1.4.0
+      - - cryptography
+        - 51.0.1
+      - - cuda-bindings
+        - 13.5.1
+      - - cuda-pathfinder
+        - 1.10.1
+      - - cuda-toolkit
+        - 13.0.3.0
+      - - cycler
+        - 0.12.1
+      - - donfig
+        - 0.8.1.post1
+      - - fast-array-utils
+        - 1.7.0
+      - - filelock
+        - 4.7.0
+      - - fonttools
+        - 4.69.1
+      - - formulaic
+        - 1.2.2
+      - - fsspec
+        - 2026.9.0
+      - - google-api-core
+        - 2.46.2
+      - - google-auth
+        - 2.63.7
+      - - google-cloud-core
+        - 2.9.2
+      - - google-cloud-storage
+        - 3.18.2
+      - - google-crc32c
+        - 1.9.1
+      - - google-resumable-media
+        - 2.11.1
+      - - googleapis-common-protos
+        - 1.76.0
+      - - h11
+        - 0.16.0
+      - - h5py
+        - 3.16.0
+      - - httpcore
+        - 1.0.9
+      - - httpx
+        - 0.28.1
+      - - idna
+        - '3.22'
+      - - interface-meta
+        - 2.0.1
+      - - jinja2
+        - 3.1.6
+      - - joblib
+        - 1.6.0
+      - - kiwisolver
+        - 1.5.1
+      - - legacy-api-wrap
+        - '1.5'
+      - - llvmlite
+        - 0.50.0
+      - - markupsafe
+        - 3.0.4
+      - - matplotlib
+        - 3.11.2
+      - - mpmath
+        - 1.3.0
+      - - msgspec
+        - 0.23.0
+      - - narwhals
+        - 2.31.0
+      - - natsort
+        - 8.4.0
+      - - networkx
+        - '3.7'
+      - - numba
+        - 0.68.1
+      - - numcodecs
+        - 0.17.1
+      - - numpy
+        - 2.5.3
+      - - nvidia-cublas
+        - 13.1.1.3
+      - - nvidia-cuda-cupti
+        - 13.0.85
+      - - nvidia-cuda-nvrtc
+        - 13.0.88
+      - - nvidia-cuda-runtime
+        - 13.0.96
+      - - nvidia-cudnn-cu13
+        - 9.24.0.43
+      - - nvidia-cufft
+        - 12.0.0.61
+      - - nvidia-cufile
+        - 1.15.1.6
+      - - nvidia-curand
+        - 10.4.0.35
+      - - nvidia-cusolver
+        - 12.0.4.66
+      - - nvidia-cusparse
+        - 12.6.3.3
+      - - nvidia-cusparselt-cu13
+        - 0.8.1
+      - - nvidia-nccl-cu13
+        - 2.30.7
+      - - nvidia-nvjitlink
+        - 13.5.79
+      - - nvidia-nvshmem-cu13
+        - 3.4.5
+      - - nvidia-nvtx
+        - 13.0.85
+      - - opentelemetry-api
+        - 1.46.2
+      - - packaging
+        - '26.4'
+      - - pandas
+        - 2.3.3
+      - - patsy
+        - 1.0.3
+      - - pillow
+        - 13.0.0
+      - - pot
+        - 0.9.7
+      - - proto-plus
+        - 1.29.0
+      - - protobuf
+        - 7.37.1
+      - - pyasn1
+        - 0.6.5
+      - - pyasn1-modules
+        - 0.4.2
+      - - pycparser
+        - '3.12'
+      - - pydantic
+        - 2.13.5
+      - - pydantic-core
+        - 2.46.5
+      - - pynndescent
+        - 0.8.2
+      - - pyparsing
+        - 3.3.4
+      - - python-dateutil
+        - 4.0.0
+      - - pytz
+        - '2026.6'
+      - - pyyaml
+        - 6.0.5
+      - - requests
+        - 2.34.2
+      - - rico
+        - 0.1.0
+      - - scanpy
+        - 1.12.4
+      - - scikit-learn
+        - 1.9.1
+      - - scikit-misc
+        - 0.5.2
+      - - scipy
+        - 1.18.1
+      - - scverse-misc
+        - 0.1.10
+      - - seaborn
+        - 0.13.2
+      - - session-info2
+        - 0.4.2
+      - - setuptools
+        - 84.2.1
+      - - statsmodels
+        - 0.15.0
+      - - sympy
+        - 1.14.0
+      - - threadpoolctl
+        - 3.8.0
+      - - torch
+        - 2.14.0
+      - - tqdm
+        - 4.70.2
+      - - triton
+        - 3.8.0
+      - - typing-extensions
+        - 4.16.0
+      - - typing-inspection
+        - 0.4.5
+      - - tzdata
+        - '2026.6'
+      - - umap-learn
+        - 0.6.1
+      - - urllib3
+        - 2.8.1
+      - - viper-provenance
+        - 0.7.6b5
+      - - wrapt
+        - 2.5.2
+      - - zarr
+        - 3.4.2
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 7.0.0-1021-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.196.07
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+      framework: torch
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      PYTHONHASHSEED: '123458'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      BLIS_NUM_THREADS: '1'
+    observed_controls:
+      backend: cuda
+      cuda:
+        linalg_library: default
+        blas_library: cublas
+        nvidia_tf32_override: null
+        torch_allow_tf32_cublas_override: null
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+      framework: torch
+    generators:
+    - family: python
+      seed: 123458
+      name: null
+      device_index: null
+      state_sha256: 2d3b810adfd801d18620b4c6abc601f35d90ae96aa92d935b15a53af148afa4f
+    - family: numpy_legacy
+      seed: 123458
+      name: null
+      device_index: null
+      state_sha256: d832277748b654105bbf652228f5ab299cbcdff12160ffa9559302af879b59b4
+    - family: torch_cpu
+      seed: 123458
+      name: null
+      device_index: null
+      state_sha256: bc6988dbeb1835f65bf6a696e2c8f9d2487ea7f02464010538ddd75f2fa44c3a
+    - family: torch_cuda
+      seed: 123458
+      name: null
+      device_index: 0
+      state_sha256: 0ae4afbb55be789911cc8044ac940a852707432b04233b626e56b6007cac9135
+  invocation:
+    sha256: 75793803d2c45101abb6545861f1d43b1539422fad7b6597cf140b587e9aa934
+    bytes: 2572
+    stored_at:
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: 5468665254f9714837160c8d37c85055e3e326579702772b7ed2e88a509fa1c0
+      path: experiments/rpe1_transfer_graph_on_123464_123458/runs/baseline/01MAKHP219RCMGQZ2HQV48G9SW/attempts/1/invocations/encode_queries.yaml
+    kind: stage_invocation
+  command:
+  - python
+  - -m
+  - viper._workers.stages
+inputs:
+  model:
+    kind: producer
+    producer:
+      stage_id: train_hopfield
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: f8b9e55b077b935dcb159b047bf3fe826bcda202d5761bcecf0465abfd469abe
+      resolved_spec:
+        sha256: 821bd719602f53e1b9bcaba09d0a9b5bc547d0960f391c5e9cd774a21bd43374
+        bytes: 13943
+        path: experiments/rpe1_transfer_graph_on_123464_123458/runs/baseline/01MAKHP219RCMGQZ2HQV48G9SW/stages/train_hopfield/resolved.yaml
+    name: model
+    pointer: null
+  queries:
+    kind: producer
+    producer:
+      stage_id: hopfield_inputs
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: eaec4f69fca8f528d26f5bfe7997c94123825046ef5240944614e03579d2d711
+      resolved_spec:
+        sha256: 9c7d75ea56fda383a73c3522cfd0aa55c8d9cdcb4c2859a4f33cef2ff837578e
+        bytes: 11561
+        path: experiments/rpe1_transfer_graph_on_123464_123458/runs/baseline/01MAKHP219RCMGQZ2HQV48G9SW/stages/hopfield_inputs/resolved.yaml
+    name: queries
+    pointer: null
+download_source_closure: null

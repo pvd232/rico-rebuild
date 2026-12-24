@@ -1,0 +1,56 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  memory:
+    kind: file
+    path: experiments/rpe1_transfer_graph_on_123464_123458/runs/baseline/01MAKHP219RCMGQZ2HQV48G9SW/artifacts/donor_memory/memory/memory.pt
+    relative_path: memory.pt
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/inference.py
+  symbol: donor_memory
+  sha256: fa20ce1b8eed9e99fd71038ef4ee1f825305cf6b26225dcbbf287d96b95c7dd8
+  bytes: 5200
+  dependencies:
+  - sha256: 8434aa88a058f87e74400740e60a9f9e3a67d208f82daac4e914d0b05c343a75
+    bytes: 4381
+    path: src/rico/domain/hopfield/asymmetric/retrieval.py
+  - sha256: e4238e6ff8ce3efb67efa77a145aa14116f8c08be6a96883024de374e94f0413
+    bytes: 2910
+    path: src/rico/domain/hopfield/model.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: EmbedConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5468b5c0691f3ebc5efb58a771653d58429efd2361ce2aef5a8fe47bffb43db2
+  schema_sha256: e0a574c7780810f9031460284613cb8095dc22d596c2f552222cd5083d4146a9
+reuse: verified
+file_access: declared
+inputs:
+  model:
+    stage_id: train_hopfield
+    artifact_name: model
+  fit_data:
+    stage_id: hopfield_inputs
+    artifact_name: fit_data
+  keys:
+    stage_id: donor_key_geometry
+    artifact_name: keys
+input_roots: any
+objective: null
+config:
+  schema_version: 2

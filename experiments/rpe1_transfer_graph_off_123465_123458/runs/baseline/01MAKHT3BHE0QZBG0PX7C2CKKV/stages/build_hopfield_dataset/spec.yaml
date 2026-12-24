@@ -1,0 +1,153 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  responses:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123465_123458/runs/baseline/01MAKHT3BHE0QZBG0PX7C2CKKV/artifacts/build_hopfield_dataset/responses/dataset/responses.pt
+    relative_path: dataset/responses.pt
+    loader: null
+    data_role: tune
+  queries:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123465_123458/runs/baseline/01MAKHT3BHE0QZBG0PX7C2CKKV/artifacts/build_hopfield_dataset/queries/dataset/queries.pt
+    relative_path: dataset/queries.pt
+    loader: null
+    data_role: tune
+  validation:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123465_123458/runs/baseline/01MAKHT3BHE0QZBG0PX7C2CKKV/artifacts/build_hopfield_dataset/validation/dataset/validation.pt
+    relative_path: dataset/validation.pt
+    loader: null
+    data_role: tune
+  split:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123465_123458/runs/baseline/01MAKHT3BHE0QZBG0PX7C2CKKV/artifacts/build_hopfield_dataset/split/dataset/split.json
+    relative_path: dataset/split.json
+    loader: null
+    data_role: tune
+  family:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123465_123458/runs/baseline/01MAKHT3BHE0QZBG0PX7C2CKKV/artifacts/build_hopfield_dataset/family/dataset/family.pt
+    relative_path: dataset/family.pt
+    loader: null
+    data_role: tune
+  catalog:
+    kind: file
+    path: experiments/rpe1_transfer_graph_off_123465_123458/runs/baseline/01MAKHT3BHE0QZBG0PX7C2CKKV/artifacts/build_hopfield_dataset/catalog/dataset/catalog.json
+    relative_path: dataset/catalog.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/sources.py
+  symbol: source_dataset
+  sha256: 0230bcab0ff5d48dca3502850a05175b7c016d3cd9fc6c02fab09503430faa3c
+  bytes: 5171
+  dependencies:
+  - sha256: bfd0befeb8e1fc4292df2adf3c60defc3dcf4332bc76aefa4f53a1b10e32606e
+    bytes: 25872
+    path: src/rico/domain/control_state.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  population_responses:
+    kind: stored
+    pointer:
+      sha256: cd326f82d527cec1bdd9414f19e3cdaace57eafad72269f2686828cba1f4ac9a
+      bytes: 544
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 414b1721a9a3fafa79468f07cd883346b399ac910f4ba5cbcd37d72aa2307ef5
+        path: .viper/pointers/8612e43d986e4f6bd6a5f936f65c9ab84ec57dd14f84efffb8283401977ee920/build_response_populations/population_responses.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/population_responses/responses/population_responses.npz
+    data_role: tune
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 342826ed03ee024e0cc7d639e8b148fc8c069557b6137b91c95fdd2d039e5baf
+      bytes: 576
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: d9a3dbfd510fd97105164c7134b55e95172d57875982bdd54b214bfa6f1ddedc
+        path: .viper/pointers/f6354da29ff8ccd1f8c10903fce3b7559538c5213a69a95090e0538020dd79e8/build_perturbation_splits/perturbation_splits.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/perturbation_splits/splits/perturbations.json
+    data_role: train
+    materialization: attempt_workspace
+  dictionary:
+    kind: stored
+    pointer:
+      sha256: cca6b5299920432f2b848375884d1d00d0a753c6fe01a89146d85bfdcb40d55f
+      bytes: 561
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: ab705d717c097a28a4e2fccf4dbef159b8e8818c2e708d58bbe04b4ecb247218
+        path: .viper/pointers/c2a47e1003e229bf1101117a3467ffe369e5c4121f165c805b158394db67ce79/fit_hopfield_dictionary/dictionary.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/dictionary/responses/dictionary.pt
+    data_role: tune
+    materialization: attempt_workspace
+  family:
+    kind: stored
+    pointer:
+      sha256: 34a6127409d2d16af1c6c2bffa87a170dcf5fb80f48688caf9068b00bf6fb163
+      bytes: 575
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 83849bb7f0fd441f7b4323b207e3cde82eebec756e878952c62e54297c399e1d
+        path: .viper/pointers/f2edc4cefd051a5c0a858a5ab7e84af59cbc4480ca290834a9178febb6a4c12c/adopt_frozen_graph_queries/graph_off_123465.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/graph_off_123465/graph_off_123465.pt
+    data_role: tune
+    materialization: attempt_workspace
+  catalog:
+    kind: stored
+    pointer:
+      sha256: 844aafae54ce7e348858473b634aad8c8377d2ecbb089b57fe134f8332bd944f
+      bytes: 566
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 713ea2dbbb5f03443ef2c549395fd262063a876a674602ebcf990de8f8094f4f
+        path: .viper/pointers/f2edc4cefd051a5c0a858a5ab7e84af59cbc4480ca290834a9178febb6a4c12c/adopt_frozen_graph_queries/catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/catalog/catalog.json
+    data_role: tune
+    materialization: attempt_workspace
+input_roots: any
+config:
+  schema_version: 2

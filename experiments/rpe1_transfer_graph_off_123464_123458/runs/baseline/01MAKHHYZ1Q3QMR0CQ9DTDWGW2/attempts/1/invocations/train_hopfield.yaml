@@ -1,0 +1,83 @@
+implementation:
+  path: src/rico/stages/hopfield/training.py
+  symbol: train_encoder
+  sha256: fdd8490a10fbbf801f9b2aabf59a877b1516e26033840485ed19f8e86433c2c7
+  bytes: 5316
+  dependencies:
+  - sha256: 8434aa88a058f87e74400740e60a9f9e3a67d208f82daac4e914d0b05c343a75
+    bytes: 4381
+    path: src/rico/domain/hopfield/asymmetric/retrieval.py
+  - sha256: 65d2846f0945245ce7599304f7670316c6d0483860eb4aa5ddb337e9d4142892
+    bytes: 9939
+    path: src/rico/domain/hopfield/asymmetric/training.py
+  - sha256: e4238e6ff8ce3efb67efa77a145aa14116f8c08be6a96883024de374e94f0413
+    bytes: 2910
+    path: src/rico/domain/hopfield/model.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 5423e3a197ab48332802d470db777b9b164d0feeabda5323d21f406b03dc877a
+    bytes: 5665
+    path: src/rico/loss/hopfield/objective.py
+  - sha256: 509d6a965de8199e8f86836707199c7581217b6b71ee86451244ab18e0a6d087
+    bytes: 2128
+    path: src/rico/metrics/hopfield/measurements.py
+  - sha256: 01fa0884ec1972b0e71e5a004d0932a70afbf27b4704b8868fc3eb1284f04e0b
+    bytes: 1428
+    path: src/rico/metrics/pearson.py
+context:
+  schema_version: 3
+  run_id: 01MAKHHYZ1Q3QMR0CQ9DTDWGW2
+  attempt_id: 1
+  stage_id: train_hopfield
+  config_type:
+    owner: workspace
+    path: src/rico/stages/hopfield/config.py
+    symbol: HopfieldTrainConfig
+    sha256: 7cd8cc60bb35d85c0697bf2482b4848f3ffa30c8442885a4272ac9812d971961
+    bytes: 5586
+    definition_sha256: c40f8c35fa485cead4e8c386b10530b8c6ad0b6702ce7c321fa02520846ae4cb
+    schema_sha256: 42f7d27060948e1c431fe284c3325ad3024cc68864afc864bb7b93bb5c89def5
+  config_digest: 0eae85fefc9b0ece9ffaafbe0f1268ba0293f0d20dc3c462f42f68c16ecfe25c
+  inputs:
+    fit_data: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/fit_data/fit.pt
+    queries: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/queries/queries.pt
+    validation: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/build_hopfield_dataset/validation/dataset/validation.pt
+    keys: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/donor_key_geometry/keys/keys.pt
+    teacher: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/response_teacher/teacher/teacher.pt
+    calibration: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/loss_calibration/calibration/calibration.json
+  outputs:
+    model: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/model/model.pt
+    resume_state: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/resume_state/resume.pt
+    predictions: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/predictions/tune_predictions.npz
+    selection: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/selection/selection.json
+  metric_ids:
+  - hopfield_objective
+  - hopfield_selection_pearson
+  numpy_generator_names: []
+context_digest: 5a8af7fb27351e544e4108087442cfb6cf1084bd2ca938d676d533250d5f7bd7
+started_at: '2026-12-24T08:10:05.159968Z'
+completed_at: '2026-12-24T08:10:11.126629Z'
+outcome: succeeded
+file_access:
+  schema_version: 1
+  reads:
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/build_hopfield_dataset/validation/dataset/validation.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/donor_key_geometry/keys/keys.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/fit_data/fit.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/queries/queries.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/loss_calibration/calibration/calibration.json
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/response_teacher/teacher/teacher.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/predictions/tune_predictions.npz
+  writes:
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/model/model.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/predictions/tune_predictions.npz
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/train_hopfield/selection/selection.json
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/attempts/1/measurements/train_hopfield.hopfield_objective.jsonl
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/attempts/1/measurements/train_hopfield.hopfield_selection_pearson.jsonl

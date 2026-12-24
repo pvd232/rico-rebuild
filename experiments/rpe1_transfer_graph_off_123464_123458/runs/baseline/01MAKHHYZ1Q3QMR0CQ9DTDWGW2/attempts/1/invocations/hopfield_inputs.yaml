@@ -1,0 +1,51 @@
+implementation:
+  path: src/rico/stages/hopfield/inputs.py
+  symbol: assemble_inputs
+  sha256: 8561e5d770cc2fbe482e612f73bb8a95598970aa50507b105f441b661d2fba89
+  bytes: 1765
+  dependencies:
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+context:
+  schema_version: 3
+  run_id: 01MAKHHYZ1Q3QMR0CQ9DTDWGW2
+  attempt_id: 1
+  stage_id: hopfield_inputs
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: BuildConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+    schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+  config_digest: 8337ae2cb47bb7a168840edf7103c8fa6eacd4c305d0621159ee1852b72deb3c
+  inputs:
+    responses: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/build_hopfield_dataset/responses/dataset/responses.pt
+    queries: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/build_hopfield_dataset/queries/dataset/queries.pt
+    family: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/select_transfer_family/family/family.pt
+  outputs:
+    fit_data: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/fit_data/fit.pt
+    queries: experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/queries/queries.pt
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: cd27896db073e0ce7ef6e15ff57310e8f6ffb46c05f2d5ab5941355d4dc677dd
+started_at: '2026-12-24T08:09:41.535435Z'
+completed_at: '2026-12-24T08:09:44.947800Z'
+outcome: succeeded
+file_access:
+  schema_version: 1
+  reads:
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/build_hopfield_dataset/queries/dataset/queries.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/build_hopfield_dataset/responses/dataset/responses.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/select_transfer_family/family/family.pt
+  writes:
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/fit_data/fit.pt
+  - experiments/rpe1_transfer_graph_off_123464_123458/runs/baseline/01MAKHHYZ1Q3QMR0CQ9DTDWGW2/artifacts/hopfield_inputs/queries/queries.pt
