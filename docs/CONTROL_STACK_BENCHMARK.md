@@ -227,6 +227,6 @@ Factorization/consensus run `01MAKJ9D2MPTQDEMVH3G8GXQGH` used 11,126 × 2,000 co
 
 RICO sequential eager is fastest at this size, but objective quality is not equivalent to sklearn; CD has lower reconstruction error. This is a fixed-iteration runtime/quality comparison, not a matched-objective speedup. Batched and compiled modes do not improve warm time here.
 
-Exact consensus, ten common starts, 360 × 2,000 candidates: sklearn median 0.01275s, RICO exact fit median 0.03571s plus separate Lean certificate median 1.81990s. Inertia differences at most 4.12e-13; each independently certified exact integer inertia. The exact method is slower at this small size; its advantage is verifiability. Lean 4.37.0 release SHA-256 verified, checker compiled from the pinned source before the native retry.
+Exact consensus, ten common starts, 360 × 2,000 candidates: sklearn median 0.01275s, RICO exact fit median 0.03571s plus separate Lean certificate median 1.81990s. All ten Lean certificates verify the exact integer inertia and the specified Lloyd execution for the represented inputs, not a globally optimal clustering. The separate sklearn floating-point inertia comparison differs by at most 4.12e-13; that difference is not an error in the exact certificate. The exact method is slower at this small size; its advantage is verifiability. Lean 4.37.0 release SHA-256 verified, checker compiled from the pinned source before the native retry.
 
 [Compact verified benchmark receipts](../experiments/rpe1_benchmark_evidence/records/commodity-benchmarks.json).

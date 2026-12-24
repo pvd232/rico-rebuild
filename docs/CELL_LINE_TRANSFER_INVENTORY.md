@@ -346,7 +346,7 @@ FIT-only target response dictionary 4,113 × 210 and coefficient bank 1,694 × 2
 
 Across 3 matched frozen source-parent pairs, mean graph-on minus graph-off TUNE is +0.003615; 3/3 changes positive. The three completed pairs share the same target optimizer seed, so they are not independent optimizer replicates. The source graph ON pilot exceeds the independently target-fitted Family64 pilot by +0.008420. No target HOLD observations were loaded or scored; 235/272 target HOLD perturbations were K562 FIT-exposed and require stratification if scored later.
 
-Verified native records: [transfer receipts](../experiments/rpe1_transfer_evidence/records/transfer-runs.json); [dictionary receipts](../experiments/rpe1_dictionary_evidence/records/dictionary-runs.json); [target ridge receipt](../experiments/rpe1_target_family_evidence/records/target-family.json). All model weights remain on licensed private storage; only compact receipts are local.
+Verified native records: [transfer receipts](../experiments/rpe1_transfer_evidence/records/transfer-runs.json); [dictionary receipts](../experiments/rpe1_dictionary_evidence/records/dictionary-runs.json); [target ridge receipt](../experiments/rpe1_target_family_evidence/records/target-family.json). All model weights remain on private cloud storage; only compact receipts are local.
 
 ### Transfer lease completion
 
@@ -359,3 +359,5 @@ The approved two-hour lease allowed 11 complete fits; further fits were not star
 | graph_off | 123465 | 123458 | 0.592616 | Pending | `01MAKHT3BHE0QZBG0PX7C2CKKV` |
 
 Four matched graph comparisons across three frozen source parents and two target optimizer seeds: OFF mean 0.592844, ON mean 0.596332, mean paired change +0.003488, 4/4 positive. The final unmatched OFF result is retained but excluded from paired means. This is an incomplete crossed design, not four independent biological replicates. All 242 original transfer snapshots and 14 source snapshots were independently verified against private cloud copy generations; [source closure](../experiments/rpe1_transfer_source_evidence/records/verified-copies.json).
+
+The VP Spot L4 and boot disk were released at approximately 03:29 ET using the exact worker name; the temporary managed NAT router was independently confirmed absent at 03:35 ET. All successful fit and benchmark snapshot generations had been verified before release. No second worker was allocated.
