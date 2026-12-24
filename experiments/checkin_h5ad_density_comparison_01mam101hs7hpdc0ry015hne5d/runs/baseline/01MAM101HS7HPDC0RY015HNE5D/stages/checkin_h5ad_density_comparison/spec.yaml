@@ -1,0 +1,58 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids:
+- actual_dense_h5ad_slice_speedup
+outputs:
+  results:
+    kind: file
+    path: experiments/checkin_h5ad_density_comparison_01mam101hs7hpdc0ry015hne5d/runs/baseline/01MAM101HS7HPDC0RY015HNE5D/artifacts/checkin_h5ad_density_comparison/results/results.json
+    relative_path: results.json
+    loader: null
+    data_role: benchmark
+  receipt:
+    kind: file
+    path: experiments/checkin_h5ad_density_comparison_01mam101hs7hpdc0ry015hne5d/runs/baseline/01MAM101HS7HPDC0RY015HNE5D/artifacts/checkin_h5ad_density_comparison/receipt/receipt.json
+    relative_path: receipt.json
+    loader: null
+    data_role: benchmark
+implementation:
+  path: src/rico/experiments/h5ad_density_benchmark.py
+  symbol: checkin_timing_result
+  sha256: 9b56db1d5752425a8a12da75f9a5941d311c41e9808192c54c98f81cea250e53
+  bytes: 14155
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: never
+file_access: declared
+inputs:
+  observed:
+    kind: external
+    source: inputs/recovered/h5ad_density_bench/checkin/results.json
+    data_role: test
+  resolved_stage:
+    kind: external
+    source: inputs/recovered/h5ad_density_bench/checkin/resolved_stage.yaml
+    data_role: test
+  invocation:
+    kind: external
+    source: inputs/recovered/h5ad_density_bench/checkin/invocation.yaml
+    data_role: test
+  attempt:
+    kind: external
+    source: inputs/recovered/h5ad_density_bench/checkin/attempt.yaml
+    data_role: test
+  terminal:
+    kind: external
+    source: inputs/recovered/h5ad_density_bench/checkin/terminal.yaml
+    data_role: test
+input_roots: any
+config:
+  schema_version: 2
