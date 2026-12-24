@@ -1,0 +1,198 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_state:
+    kind: file
+    path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_adjusted_control_state_projection/control_state/control/control_state.npz
+    relative_path: control/control_state.npz
+    loader: null
+    data_role: train
+  control_state_metadata:
+    kind: file
+    path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_adjusted_control_state_projection/control_state_metadata/control/control_state_metadata.json
+    relative_path: control/control_state_metadata.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/control_adjustment.py
+  symbol: project_adjusted_control_state
+  sha256: 8f2750a07357301e3ddae9713c3169d4fed872667541a1e7fe35e60353e62a76
+  bytes: 8054
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: 3cfa1c1c4fd6a0ca7511a4aa2f628f86f74a53bcfe873e0fccabd2ef4f678237
+    bytes: 6853
+    path: src/rico/domain/control_adjustment.py
+  - sha256: 8ecd09858e55ff1e62179974842cb7afc598a3f5191d755c9dbd0aef8b63fa9f
+    bytes: 45135
+    path: src/rico/domain/control_programs.py
+  - sha256: bfd0befeb8e1fc4292df2adf3c60defc3dcf4332bc76aefa4f53a1b10e32606e
+    bytes: 25872
+    path: src/rico/domain/control_state.py
+  - sha256: 29f7148de30407ac1caf77e35909c5076c8b70357169aafaa8f2d423d4e617b1
+    bytes: 31917
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+  - sha256: a5a88639fb3a9dd273f9c3e062b7f9c94e2c3bc99e8a087c06112b51a155fa04
+    bytes: 9158
+    path: src/rico/solvers/nnls.py
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ControlStateProjectionConfig
+  sha256: 0faf03df67ec171e916741c4b6b8bfd58ffd51ec1fb410010fe9f28706af865a
+  bytes: 16833
+  definition_sha256: 771a98d6507bdcb56ee38ed961db8632d6fb635be20b3576b37671971d34e3a3
+  schema_sha256: b3190577ddff7e812e91ffce3454632551f9b5d07ca190b82fb63fd75e288ffd
+reuse: verified
+file_access: unrestricted
+inputs:
+  slim_atlas:
+    kind: stored
+    pointer:
+      sha256: 7750ad535a22836dd840504552c504df560fe83e7602b8106280e9d6221f238b
+      bytes: 549
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 94d3f703f174bd02218f9a52655887127dc4a462b0b0d7adb80ca9e19c97ba75
+        path: .viper/pointers/8f8dd88d067212bd7802bc7d49444e005113984708bf8c4b500a3408840d31a2/build_slim_atlas/slim_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/slim_atlas/RPE1_essential_slim_log1p.h5ad
+    data_role: train
+    materialization: attempt_workspace
+  panel:
+    kind: stored
+    pointer:
+      sha256: b0a6e3f9c4fd9a8fd320d1c87152c73f5ee378b0abbd8244975ed960659245f0
+      bytes: 582
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: aea31905837d993b11c036bde307bd533e2bb51452cf016f1bf70850ad58129c
+        path: .viper/pointers/9735892a8d05219b5a7e283fe2e4d4d40b49ce6723f59551ab9e6c591c45ab1b/build_control_program_panel/control_program_panel.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_panel/control_program_gene_panel.json
+    data_role: train
+    materialization: attempt_workspace
+  residuals:
+    kind: stored
+    pointer:
+      sha256: 99a610bc34b310e82ff0458f3ef7073f19af9ab6a0ef72cbc22b5bda6b45bd53
+      bytes: 562
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: efe126c26519096a536684f626955c721a62c4e65a465988b0aff6f352eb43cd
+        path: .viper/pointers/899cb5f7c737dac3fe6fbb1e3ae532bb3f53492dc9345f093235e82d06e0733f/build_control_residuals/residuals.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/residuals/control/residuals.npz
+    data_role: train
+    materialization: attempt_workspace
+  metadata:
+    kind: stored
+    pointer:
+      sha256: c5d1134f9c07c9ba1763f8c09a48f0a77234dcc47ea1c9a6325739a8fc8347ba
+      bytes: 561
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 5dd1450fd4fe423a9fb79d1af474abb74a01e1f1b772f1be2d54fac020de2466
+        path: .viper/pointers/899cb5f7c737dac3fe6fbb1e3ae532bb3f53492dc9345f093235e82d06e0733f/build_control_residuals/metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/metadata/control/residuals.json
+    data_role: train
+    materialization: attempt_workspace
+  transform:
+    kind: stored
+    pointer:
+      sha256: a837e67d0894c3eaf8313674db714f7f90361119be8b4c7e54d14dd070966b76
+      bytes: 568
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 2749d936f03b4ded39ce58112afdb42c979a42bc951a8d451342002ce20c00a0
+        path: .viper/pointers/e42f816a26ddf2aa0230732f82f5661342283bc360ab4351bae37b82d2b9c190/recover_control_adjustment/transform.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/transform/control_adjustment.json
+    data_role: train
+    materialization: attempt_workspace
+  control_program_bank:
+    kind: stored
+    pointer:
+      sha256: f72c7cc436f3e37ea2645dc955f816d730a04a60494b8fa74d023de4e0765023
+      bytes: 577
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 49fe29abdc53dae6d49b7cf8caa36239d80b23717eda637cf4c07add2b007be5
+        path: .viper/pointers/0d1e1f877654ced542e126abedb8a43f30cd6923fdf36433065a2471468f21ac/build_control_program_bank/control_program_bank.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_bank/control/bank.npz
+    data_role: train
+    materialization: attempt_workspace
+  control_program_bank_metadata:
+    kind: stored
+    pointer:
+      sha256: 25405b456ecb69b9fa919db2e9c2e81a1cba9f7e15da17e1da4198861a0acc98
+      bytes: 586
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: c45501ad7b0491476017173ab4eabb4c0ece1ebb03e33b4a02df29f8c4bce35a
+        path: .viper/pointers/0d1e1f877654ced542e126abedb8a43f30cd6923fdf36433065a2471468f21ac/build_control_program_bank/control_program_bank_metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_program_bank_metadata/control/bank.json
+    data_role: train
+    materialization: attempt_workspace
+  perturbation_splits:
+    kind: stored
+    pointer:
+      sha256: 342826ed03ee024e0cc7d639e8b148fc8c069557b6137b91c95fdd2d039e5baf
+      bytes: 576
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: d9a3dbfd510fd97105164c7134b55e95172d57875982bdd54b214bfa6f1ddedc
+        path: .viper/pointers/f6354da29ff8ccd1f8c10903fce3b7559538c5213a69a95090e0538020dd79e8/build_perturbation_splits/perturbation_splits.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/perturbation_splits/splits/perturbations.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting
+  max_iterations: 1500
+  tolerance: 1.0e-05

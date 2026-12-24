@@ -1,0 +1,69 @@
+implementation:
+  path: src/rico/stages/control_adjustment.py
+  symbol: project_adjusted_control_state
+  sha256: 8f2750a07357301e3ddae9713c3169d4fed872667541a1e7fe35e60353e62a76
+  bytes: 8054
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: 3cfa1c1c4fd6a0ca7511a4aa2f628f86f74a53bcfe873e0fccabd2ef4f678237
+    bytes: 6853
+    path: src/rico/domain/control_adjustment.py
+  - sha256: 8ecd09858e55ff1e62179974842cb7afc598a3f5191d755c9dbd0aef8b63fa9f
+    bytes: 45135
+    path: src/rico/domain/control_programs.py
+  - sha256: bfd0befeb8e1fc4292df2adf3c60defc3dcf4332bc76aefa4f53a1b10e32606e
+    bytes: 25872
+    path: src/rico/domain/control_state.py
+  - sha256: 29f7148de30407ac1caf77e35909c5076c8b70357169aafaa8f2d423d4e617b1
+    bytes: 31917
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+  - sha256: a5a88639fb3a9dd273f9c3e062b7f9c94e2c3bc99e8a087c06112b51a155fa04
+    bytes: 9158
+    path: src/rico/solvers/nnls.py
+context:
+  schema_version: 3
+  run_id: 01MAKDSTSHVK0V0BDRFKF4FN7W
+  attempt_id: 1
+  stage_id: build_adjusted_control_state_projection
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: ControlStateProjectionConfig
+    sha256: 0faf03df67ec171e916741c4b6b8bfd58ffd51ec1fb410010fe9f28706af865a
+    bytes: 16833
+    definition_sha256: 771a98d6507bdcb56ee38ed961db8632d6fb635be20b3576b37671971d34e3a3
+    schema_sha256: b3190577ddff7e812e91ffce3454632551f9b5d07ca190b82fb63fd75e288ffd
+  config_digest: 774fca37ff8bb3e5db36431f6be12944a964c0b4a35ad9ff5c6b6f60afdd7f30
+  inputs:
+    slim_atlas: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/slim_atlas/slim_atlas/RPE1_essential_slim_log1p.h5ad
+    panel: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/panel/control_program_panel/control_program_gene_panel.json
+    residuals: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/residuals/residuals/control/residuals.npz
+    metadata: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/metadata/metadata/control/residuals.json
+    transform: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/transform/transform/control_adjustment.json
+    control_program_bank: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/control_program_bank/control_program_bank/control/bank.npz
+    control_program_bank_metadata: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/control_program_bank_metadata/control_program_bank_metadata/control/bank.json
+    perturbation_splits: .viper/workspaces/01MAKDSTSHVK0V0BDRFKF4FN7W/attempt-1/inputs/build_adjusted_control_state_projection/perturbation_splits/perturbation_splits/splits/perturbations.json
+  outputs:
+    control_state: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_adjusted_control_state_projection/control_state/control/control_state.npz
+    control_state_metadata: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_adjusted_control_state_projection/control_state_metadata/control/control_state_metadata.json
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: a4ad89fb6bf83339c221a5cbb65c6ed95d55b990d262deab07f4597a4b9a571f
+started_at: '2026-12-24T07:04:30.906503Z'
+completed_at: '2026-12-24T07:07:50.146442Z'
+outcome: succeeded
+file_access: null

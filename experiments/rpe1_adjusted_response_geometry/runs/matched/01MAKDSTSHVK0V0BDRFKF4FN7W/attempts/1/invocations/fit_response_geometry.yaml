@@ -1,0 +1,36 @@
+implementation:
+  path: src/rico/stages/response_sources.py
+  symbol: response_geometry
+  sha256: 4812374ec3cb6993c56f5dcac62706a5d606a14aa5291f08b15ea1a8024f7a78
+  bytes: 5962
+  dependencies:
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+context:
+  schema_version: 3
+  run_id: 01MAKDSTSHVK0V0BDRFKF4FN7W
+  attempt_id: 1
+  stage_id: fit_response_geometry
+  config_type:
+    owner: workspace
+    path: src/rico/stages/response_sources.py
+    symbol: GeometryConfig
+    sha256: 4812374ec3cb6993c56f5dcac62706a5d606a14aa5291f08b15ea1a8024f7a78
+    bytes: 5962
+    definition_sha256: d5a797bc5c9ece98f51fe7e0b265e311405bf57f21b68723f945bb5232c9ae45
+    schema_sha256: 4d251f3a49d2047ec2fbca17fe20b8f0b8a3e0cbce93a93c74ffd563acd610fd
+  config_digest: 466d54c1939a13225247c4a22151de0efec7806375db6c75b0e66f888f1b1843
+  inputs:
+    population_responses: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_response_populations/population_responses/responses/population_responses.npz
+    mil_cell_residuals: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_response_populations/mil_cell_residuals/responses/mil_cells.npy
+  outputs:
+    response_geometry: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/fit_response_geometry/response_geometry/responses/response_geometry.pt
+    cell_pool: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/fit_response_geometry/cell_pool/responses/cell_pool.pt
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 473e9995c0f1353b2e0348019ca21f9cc7a71fd76cf4dce4ae60ae7dbc0b2e79
+started_at: '2026-12-24T07:12:18.323521Z'
+completed_at: '2026-12-24T07:12:32.255878Z'
+outcome: succeeded
+file_access: null

@@ -1,0 +1,549 @@
+schema_version: 4
+kind: build
+application:
+  sha256: 1b25d3c57a88b19f4b73d4bab3e41c56edba5e4614112a9a3020e496d5453132
+  bytes: 30488
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/projects/rico-rebuild
+      store: .viper/store
+      commit: 77996a4bf6bdb309fb418560ea7afaa986d0ac5ced8d93cd7ea03c4cbf942726
+    path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/stages/build_response_populations/spec.yaml
+artifacts:
+  population_responses:
+    kind: file
+    relative_path: responses/population_responses.npz
+    file:
+      sha256: cec6725c5fc1db43b51df7df9725bda0f561a3981810ea00920d934328bb868e
+      bytes: 82304295
+      path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_response_populations/population_responses/responses/population_responses.npz
+  mil_cell_residuals:
+    kind: file
+    relative_path: responses/mil_cells.npy
+    file:
+      sha256: 02fd3dafd0407e47a84fc6d4caee03dece6e1e96e8990adb272edb6fac7e6b1a
+      bytes: 2732841848
+      path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/artifacts/build_response_populations/mil_cell_residuals/responses/mil_cells.npy
+completed_at: '2026-12-24T07:12:16.930971Z'
+completion:
+  kind: executed
+  source:
+    sha256: 4812374ec3cb6993c56f5dcac62706a5d606a14aa5291f08b15ea1a8024f7a78
+    bytes: 5962
+    stored_at:
+      kind: git
+      repository: https://github.com/pvd232/rico-rebuild
+      commit: c4b946f3d580a4abfd721f03acd34706dcbdd437
+      path: src/rico/stages/response_sources.py
+  env:
+    kind: local
+    compute:
+      model: NVIDIA L4
+      count: 1
+    lockfile:
+      sha256: 550e01080a2bfcee1fd7450c79afb8f8afe6ae7683f60a1094759eb110697621
+      bytes: 571191
+      stored_at:
+        kind: git
+        repository: https://github.com/pvd232/rico-rebuild
+        commit: c4b946f3d580a4abfd721f03acd34706dcbdd437
+        path: uv.lock
+    python_env:
+      python_version: 3.13.15
+      distributions:
+      - - anndata
+        - 0.12.19
+      - - annotated-types
+        - 0.8.0
+      - - anyio
+        - 4.16.0
+      - - aria2
+        - 0.0.1b0
+      - - array-api-compat
+        - 1.16.0
+      - - certifi
+        - 2026.11.20
+      - - cffi
+        - 2.1.1
+      - - charset-normalizer
+        - 3.5.3
+      - - cloudpickle
+        - 3.1.3
+      - - contourpy
+        - 1.4.0
+      - - cryptography
+        - 51.0.1
+      - - cuda-bindings
+        - 13.5.1
+      - - cuda-pathfinder
+        - 1.10.1
+      - - cuda-toolkit
+        - 13.0.3.0
+      - - cycler
+        - 0.12.1
+      - - donfig
+        - 0.8.1.post1
+      - - fast-array-utils
+        - 1.7.0
+      - - filelock
+        - 4.7.0
+      - - fonttools
+        - 4.69.1
+      - - formulaic
+        - 1.2.2
+      - - fsspec
+        - 2026.9.0
+      - - google-api-core
+        - 2.46.2
+      - - google-auth
+        - 2.63.7
+      - - google-cloud-core
+        - 2.9.2
+      - - google-cloud-storage
+        - 3.18.2
+      - - google-crc32c
+        - 1.9.1
+      - - google-resumable-media
+        - 2.11.1
+      - - googleapis-common-protos
+        - 1.76.0
+      - - h11
+        - 0.16.0
+      - - h5py
+        - 3.16.0
+      - - httpcore
+        - 1.0.9
+      - - httpx
+        - 0.28.1
+      - - idna
+        - '3.22'
+      - - interface-meta
+        - 2.0.1
+      - - jinja2
+        - 3.1.6
+      - - joblib
+        - 1.6.0
+      - - kiwisolver
+        - 1.5.1
+      - - legacy-api-wrap
+        - '1.5'
+      - - llvmlite
+        - 0.50.0
+      - - markupsafe
+        - 3.0.4
+      - - matplotlib
+        - 3.11.2
+      - - mpmath
+        - 1.3.0
+      - - msgspec
+        - 0.23.0
+      - - narwhals
+        - 2.31.0
+      - - natsort
+        - 8.4.0
+      - - networkx
+        - '3.7'
+      - - numba
+        - 0.68.1
+      - - numcodecs
+        - 0.17.1
+      - - numpy
+        - 2.5.3
+      - - nvidia-cublas
+        - 13.1.1.3
+      - - nvidia-cuda-cupti
+        - 13.0.85
+      - - nvidia-cuda-nvrtc
+        - 13.0.88
+      - - nvidia-cuda-runtime
+        - 13.0.96
+      - - nvidia-cudnn-cu13
+        - 9.24.0.43
+      - - nvidia-cufft
+        - 12.0.0.61
+      - - nvidia-cufile
+        - 1.15.1.6
+      - - nvidia-curand
+        - 10.4.0.35
+      - - nvidia-cusolver
+        - 12.0.4.66
+      - - nvidia-cusparse
+        - 12.6.3.3
+      - - nvidia-cusparselt-cu13
+        - 0.8.1
+      - - nvidia-nccl-cu13
+        - 2.30.7
+      - - nvidia-nvjitlink
+        - 13.5.79
+      - - nvidia-nvshmem-cu13
+        - 3.4.5
+      - - nvidia-nvtx
+        - 13.0.85
+      - - opentelemetry-api
+        - 1.46.2
+      - - packaging
+        - '26.4'
+      - - pandas
+        - 2.3.3
+      - - patsy
+        - 1.0.3
+      - - pillow
+        - 13.0.0
+      - - proto-plus
+        - 1.29.0
+      - - protobuf
+        - 7.37.1
+      - - pyasn1
+        - 0.6.5
+      - - pyasn1-modules
+        - 0.4.2
+      - - pycparser
+        - '3.12'
+      - - pydantic
+        - 2.13.5
+      - - pydantic-core
+        - 2.46.5
+      - - pynndescent
+        - 0.8.2
+      - - pyparsing
+        - 3.3.4
+      - - python-dateutil
+        - 4.0.0
+      - - pytz
+        - '2026.6'
+      - - pyyaml
+        - 6.0.5
+      - - requests
+        - 2.34.2
+      - - rico
+        - 0.1.0
+      - - scanpy
+        - 1.12.4
+      - - scikit-learn
+        - 1.9.1
+      - - scikit-misc
+        - 0.5.2
+      - - scipy
+        - 1.18.1
+      - - scverse-misc
+        - 0.1.10
+      - - seaborn
+        - 0.13.2
+      - - session-info2
+        - 0.4.2
+      - - setuptools
+        - 84.2.1
+      - - statsmodels
+        - 0.15.0
+      - - sympy
+        - 1.14.0
+      - - threadpoolctl
+        - 3.8.0
+      - - torch
+        - 2.14.0
+      - - tqdm
+        - 4.70.2
+      - - triton
+        - 3.8.0
+      - - typing-extensions
+        - 4.16.0
+      - - typing-inspection
+        - 0.4.5
+      - - tzdata
+        - '2026.6'
+      - - umap-learn
+        - 0.6.1
+      - - urllib3
+        - 2.8.1
+      - - viper-provenance
+        - 0.7.6b5
+      - - wrapt
+        - 2.5.2
+      - - zarr
+        - 3.4.2
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 7.0.0-1021-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.196.07
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+      framework: torch
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      PYTHONHASHSEED: '0'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      BLIS_NUM_THREADS: '1'
+    observed_controls:
+      backend: cuda
+      cuda:
+        linalg_library: default
+        blas_library: cublas
+        nvidia_tf32_override: null
+        torch_allow_tf32_cublas_override: null
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+      framework: torch
+    generators:
+    - family: python
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 908f96a0315aa4af805679793bc4df6e7956e7c5c1fb29a84d4feaa2fca4a91c
+    - family: numpy_legacy
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 8d880a0cee918de58a27298a223a2eac943649a3de9067710718d65d05563079
+    - family: torch_cpu
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 1ccf17250133dec5e96478acd63e13d728d0dbbabb30389415a302c6f872f81f
+    - family: torch_cuda
+      seed: 0
+      name: null
+      device_index: 0
+      state_sha256: 374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb
+  invocation:
+    sha256: ada8f572bd57ba6754f3f9151eb0da4773529d7e806931a6f6d1f36c425b9063
+    bytes: 3130
+    stored_at:
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: 67a24fa4fb7bbc17c185756f8a0289c2651c602be4b0dc656e8d4c3fb339bb3e
+      path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/attempts/1/invocations/build_response_populations.yaml
+    kind: stage_invocation
+  command:
+  - python
+  - -m
+  - viper._workers.stages
+inputs:
+  raw_atlas:
+    kind: producer
+    producer:
+      stage_id: download_rpe1_atlas
+      snapshot:
+        kind: local
+        workspace: /Users/machina/Developer/rico-rebuild
+        store: .viper/store
+        commit: 514b64ad1700f2c3cd007f19a9975d6b7c24a5e4ed4c49abe268ab1e09456860
+      resolved_spec:
+        sha256: 5dfac3d2992b9e259446f7e7916ea16c1c518ae8832c37ab7f7a7d24c502c269
+        bytes: 7221
+        path: experiments/download_rpe1_atlas_01majwmv7m21vx42fms48p7qxp/runs/baseline/01MAJWMV7M21VX42FMS48P7QXP/stages/download_rpe1_atlas/resolved.yaml
+    name: raw_atlas
+    pointer:
+      sha256: 720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+      bytes: 554
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 6b2314bda9649ec9f588f3d640cfa84b993920003e38ccdea0affd1f741da9e2
+        path: .viper/pointers/8cd581d3d0fc719bd38275567462a748c9ad22fe311586e90e56ae009a75bd7c/download_rpe1_atlas/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+  slim_atlas:
+    kind: producer
+    producer:
+      stage_id: build_slim_atlas
+      snapshot:
+        kind: local
+        workspace: /Users/machina/Developer/rico-rebuild
+        store: .viper/store
+        commit: 6ffd8c38fa74d4c046e63855e394318f4bebd47e8c32919d8a16e24c8b052d90
+      resolved_spec:
+        sha256: d2d8673edbd9cdea07e11969739ee88c185794963135559cb20499953c8924e6
+        bytes: 14639
+        path: experiments/build_slim_atlas_01majyf25x2hmmb8whya6v8f1c/runs/baseline/01MAJYF25X2HMMB8WHYA6V8F1C/stages/build_slim_atlas/resolved.yaml
+    name: slim_atlas
+    pointer:
+      sha256: 7750ad535a22836dd840504552c504df560fe83e7602b8106280e9d6221f238b
+      bytes: 549
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 94d3f703f174bd02218f9a52655887127dc4a462b0b0d7adb80ca9e19c97ba75
+        path: .viper/pointers/8f8dd88d067212bd7802bc7d49444e005113984708bf8c4b500a3408840d31a2/build_slim_atlas/slim_atlas.pointer.yaml
+      kind: artifact_pointer
+  control_state:
+    kind: producer
+    producer:
+      stage_id: build_adjusted_control_state_projection
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: a43f4298ac80525cc4fcf519c5043abb51ac8f2108034112ef17b6d498fb2521
+      resolved_spec:
+        sha256: fe1c5ecd2e57c861b4324fee8b4ffd25b0554d8cfeb5d8fb461189bd3a912801
+        bytes: 54031
+        path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/stages/build_adjusted_control_state_projection/resolved.yaml
+    name: control_state
+    pointer: null
+  control_state_metadata:
+    kind: producer
+    producer:
+      stage_id: build_adjusted_control_state_projection
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: a43f4298ac80525cc4fcf519c5043abb51ac8f2108034112ef17b6d498fb2521
+      resolved_spec:
+        sha256: fe1c5ecd2e57c861b4324fee8b4ffd25b0554d8cfeb5d8fb461189bd3a912801
+        bytes: 54031
+        path: experiments/rpe1_adjusted_response_geometry/runs/matched/01MAKDSTSHVK0V0BDRFKF4FN7W/stages/build_adjusted_control_state_projection/resolved.yaml
+    name: control_state_metadata
+    pointer: null
+  control_program_bank:
+    kind: producer
+    producer:
+      stage_id: build_control_program_bank
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: c2bc37aefa154749f5d4a3cd540af4eebade25bc1204a218fe0db016fc2e25e9
+      resolved_spec:
+        sha256: 0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1
+        bytes: 28788
+        path: experiments/build_control_program_bank_01mak1x6fhza3hf4nwjyzk05t8/runs/baseline/01MAK1X6FHZA3HF4NWJYZK05T8/stages/build_control_program_bank/resolved.yaml
+    name: control_program_bank
+    pointer:
+      sha256: f72c7cc436f3e37ea2645dc955f816d730a04a60494b8fa74d023de4e0765023
+      bytes: 577
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 49fe29abdc53dae6d49b7cf8caa36239d80b23717eda637cf4c07add2b007be5
+        path: .viper/pointers/0d1e1f877654ced542e126abedb8a43f30cd6923fdf36433065a2471468f21ac/build_control_program_bank/control_program_bank.pointer.yaml
+      kind: artifact_pointer
+  control_program_bank_metadata:
+    kind: producer
+    producer:
+      stage_id: build_control_program_bank
+      snapshot:
+        kind: local
+        workspace: /home/machina/projects/rico-rebuild
+        store: .viper/store
+        commit: c2bc37aefa154749f5d4a3cd540af4eebade25bc1204a218fe0db016fc2e25e9
+      resolved_spec:
+        sha256: 0a2bfc0a103df9bd96ed40712c25ab45e82a7ffec10712334b5c506be59e15f1
+        bytes: 28788
+        path: experiments/build_control_program_bank_01mak1x6fhza3hf4nwjyzk05t8/runs/baseline/01MAK1X6FHZA3HF4NWJYZK05T8/stages/build_control_program_bank/resolved.yaml
+    name: control_program_bank_metadata
+    pointer:
+      sha256: 25405b456ecb69b9fa919db2e9c2e81a1cba9f7e15da17e1da4198861a0acc98
+      bytes: 586
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: c45501ad7b0491476017173ab4eabb4c0ece1ebb03e33b4a02df29f8c4bce35a
+        path: .viper/pointers/0d1e1f877654ced542e126abedb8a43f30cd6923fdf36433065a2471468f21ac/build_control_program_bank/control_program_bank_metadata.pointer.yaml
+      kind: artifact_pointer
+  response_program_panel:
+    kind: producer
+    producer:
+      stage_id: build_response_program_panel
+      snapshot:
+        kind: local
+        workspace: /Users/machina/Developer/rico-rebuild
+        store: .viper/store
+        commit: d36672344543312feb859942f37f66521267169de5c9d4f50e2dd325037f0e47
+      resolved_spec:
+        sha256: 2d28e8b7141e4939b1df6bf69cc63e8d9648bbe705952bece2c13f531a5b992e
+        bytes: 9898
+        path: experiments/build_response_program_panel_01mak76jx2fbgk3tegcqft099z/runs/baseline/01MAK76JX2FBGK3TEGCQFT099Z/stages/build_response_program_panel/resolved.yaml
+    name: response_program_panel
+    pointer:
+      sha256: eb4ae6746709c0c1c4ab2168b948b8140ce1155a79aee9c369022238fd2751ca
+      bytes: 585
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 8d87657a9fce1eeb86fdbde503b3a0f69b680bb9116f404e386218212f75c55f
+        path: .viper/pointers/3125db7b9460c9987f2bc300984e59d98a3bd98fea258ccca7a48b64c5942c0e/build_response_program_panel/response_program_panel.pointer.yaml
+      kind: artifact_pointer
+download_source_closure: null
