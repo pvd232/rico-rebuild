@@ -18,7 +18,7 @@ RPE1 download: https://ndownloader.figshare.com/files/35775606. Use raw single-c
 - 247,914 cells × 8,749 expression genes: 236,429 perturbed cells and 11,485 non-targeting controls, across 56 GEM groups; every group has controls.
 - 2,393 non-control perturbation labels; 2,390 distinct valid Ensembl gene IDs. Three labels have missing Ensembl IDs in the source: PRSS50, RBM14-RBM4 and NEDD8-MDP1; resolve explicitly rather than discard or guess.
 - Against the existing 2,057-gene K562 STRING112 catalog, 2,048 RPE1 target labels match by exact Ensembl ID. Unique symbol/alias matching alone yields 2,055 labels; adjudicate differences before declaring common coverage. Exact-ID coverage is 85.58% of RPE1 non-control labels, 99.56% of the K562 catalog. These are catalog overlaps, not confirmed checkpoint feature coverage.
-- Read-only target QC using the existing `calculate_cell_qc` on the verified raw file: 247,555 selected cells, 11,126 retained controls (359 controls excluded), all 236,429 treated cells retained. All 56 GEM groups remain represented (108–255 controls per group). QC selection was published through the existing VIPER `select_cells` stage, run `01MAJYBM2GC0J3JGTVZF2C06YJ` (succeeded). The existing Seurat v3 control ranking also completed unmodified: 11,126 fitted controls, 8,636 eligible genes out of 8,749, 2,000 selected, ordered panel SHA-256 `34f2d1b1fc0d04a0bce411fe46b81c13a568cd00cbfa0c3c1986601d52104ada`. This was a read-only preflight, not a published panel.
+- Read-only target QC using the existing `calculate_cell_qc` on the verified raw file: 247,555 selected cells, 11,126 retained controls (359 controls excluded), all 236,429 treated cells retained. All 56 GEM groups remain represented (108–255 controls per group). QC selection was published through the existing VIPER `select_cells` stage, run `01MAJYBM2GC0J3JGTVZF2C06YJ` (succeeded). The existing Seurat v3 control ranking also completed unmodified: 11,126 fitted controls, 8,636 eligible genes out of 8,749, 2,000 selected, ordered panel SHA-256 `34f2d1b1fc0d04a0bce411fe46b81c13a568cd00cbfa0c3c1986601d52104ada`. The preflight was subsequently reproduced by the native control-panel stage; see the verified receipts below.
 - Actual frozen graph feature archive, first source seed: exact Ensembl alignment through the source catalog covers 1,694/1,703 source FIT genes, 82/82 source TUNE genes and 272/272 source HOLD genes. These are source split counts, not the target split. The target partition and response bank remain unbuilt.
 
 ## 1. Shared human source data
@@ -93,3 +93,14 @@ Next, keep the same existing stage graph rather than introducing a separate RPE1
 4. Bind the regulatory-source versions, condition, contact evidence, and channel mapping to the same cell-line context for the separately measured adapted graph. Preserve frozen K562 graph artifacts unmodified for the first transfer arm.
 
 The atlas slot is implemented; the remaining items are the downstream source-resolution work, not implemented claims.
+
+### Verified RPE1 preprocessing artifacts (2026-12-23)
+
+Both existing native VIPER stages succeeded with the pinned RPE1 atlas and QC artifact, without copying the raw data or allocating a GPU. Independently streamed SHA-256 values matched the stage receipts, and both outputs are active registry bindings with output custody.
+
+| Artifact | Native run | Bytes | SHA-256 |
+|---|---|---:|---|
+| Normalized slim atlas | `01MAJYF25X2HMMB8WHYA6V8F1C` | 2,131,622,590 | `2af675adc2370fbc5d710af78881fe73f37013afe92d4fb9e6f1533a066a72f1` |
+| Control program gene panel | `01MAJYHY5B4MXXD6W0GN8T10EP` | 2,182,958 | `ad57e1bcabc391c13e2569e10383a5235922a6a52080ec60b408f2c00c235973` |
+
+The normalized H5AD has 247,555 cells × 8,749 genes (`float32`), 11,126 non-targeting controls, and all 56 GEM groups with controls. The panel has 2,000 selected genes, fits 11,126 controls, and matches the preflight ordered gene digest exactly. Source commits: `ec9adba2` (CellLineConfig) and `f05f5036` (shared control panel). 33 focused tests passed; touched static checks are clean (unrelated repository-wide findings remain). No cNMF fit, target response bank, partition, or graph adaptation has been run yet.
