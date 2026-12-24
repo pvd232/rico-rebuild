@@ -6,6 +6,7 @@ import os
 import platform
 from statistics import median
 from time import perf_counter
+from typing import Literal
 
 import numpy as np
 import scipy
@@ -27,6 +28,7 @@ from rico.solvers.nnls import prepare_dense_nnls, solve_dense_nnls
 class NNLSBenchmarkConfig(BuildConfig):
     """Specify a fixed stratified sample and identical solver inputs."""
 
+    device: Literal["cpu", "cuda"] = "cpu"
     cells_per_split: int = Field(default=256, gt=0)
     seed: int = 20261224
     repeats: int = Field(default=3, gt=0)
@@ -146,13 +148,15 @@ def benchmark_control_nnls(context: StageContext[NNLSBenchmarkConfig]) -> None:
         rows = np.asarray([lookup[name] for name in ids], dtype=np.int64)
         values = atlas.read_selected(row_idx=rows, gene_ids=bank.gene_ids).values
 
-    report = benchmark_nnls_solvers(values, bank.programs, context.config)
+    report = benchmark_nnls_solvers(
+        values, bank.programs, context.config, device=context.config.device
+    )
     scipy_coefficients = np.asarray(report.pop("scipy_coefficients"))
     rico_coefficients = np.asarray(report.pop("rico_coefficients"))
     saved = state.coefficients[selected]
     report.update(
         {
-            "mode": "cpu_pilot",
+            "mode": f"{context.config.device}_benchmark",
             "split_sample_cells": {
                 split: context.config.cells_per_split
                 for split in ("control", "fit", "tune")
@@ -162,12 +166,15 @@ def benchmark_control_nnls(context: StageContext[NNLSBenchmarkConfig]) -> None:
             "scipy_vs_archived_gpu_max_coefficient_difference": float(
                 np.max(np.abs(scipy_coefficients - saved))
             ),
-            "rico_cpu_vs_archived_gpu_max_coefficient_difference": float(
+            f"rico_{context.config.device}_vs_archived_gpu_max_coefficient_difference": float(
                 np.max(np.abs(rico_coefficients - saved))
             ),
             "hardware": {
                 "platform": platform.platform(),
                 "logical_cpus": os.cpu_count(),
+                "gpu": torch.cuda.get_device_name(0)
+                if context.config.device == "cuda"
+                else None,
             },
             "versions": {
                 "scipy": scipy.__version__,
