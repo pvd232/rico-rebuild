@@ -26,24 +26,46 @@ ADAPTER_TRAINING = "matched frozen 128D source representation to 64D TxPert affi
 FILES = ("scores.json", "projection.json", "execution.json", "delta_profiles.npz")
 
 
-def _verify_selection(
+def _verify_selection(  # noqa: C901
     report: dict[str, Any], tolerance: float, arms: tuple[str, ...] = ARMS
 ) -> None:
     """Verify adaptive selection and shared training protocol."""
+    opt = report["optimizer"]
+    limits = (opt["max_updates"], opt["min_updates"], opt["patience"])
     if (
-        report["optimizer"]
-        != {
-            "type": "AdamW",
-            "lr": 0.001,
-            "weight_decay": 0.0,
-            "max_updates": 100,
-            "min_updates": 30,
-            "patience": 3,
-            "tune_interval": 10,
-        }
+        limits not in ((100, 30, 3), (500, 100, 5))
+        or {k: opt[k] for k in ("type", "lr", "weight_decay", "tune_interval")}
+        != {"type": "AdamW", "lr": 0.001, "weight_decay": 0.0, "tune_interval": 10}
         or report["seed"] != 1
     ):
         raise ValueError("Fine-tuning protocol differs")
+    max_updates, min_updates, patience = limits
+    if limits == (500, 100, 5):
+        prefix = report["prefix_tune"]
+        if (
+            report["training"] != ADAPTER_TRAINING
+            or hashlib.sha256(
+                (json.dumps(prefix, sort_keys=True) + "\n").encode()
+            ).hexdigest()
+            != report["prefix_tune_sha256"]
+            or set(prefix) != set(arms)
+        ):
+            raise ValueError("Invalid TUNE-only extension prefix")
+        for arm in arms:
+            prev = prefix[arm]
+            if [r["step"] for r in prev] != list(range(0, 101, 10)) or max(
+                prev, key=lambda r: r["tune"]
+            )["step"] != 100:
+                raise ValueError("Extension requires prior TUNE optimum at cap")
+            actual = report["selection"][arm]["history"][:11]
+            if [r["step"] for r in actual] != list(range(0, 101, 10)):
+                raise ValueError("Missing extended prefix")
+            np.testing.assert_allclose(
+                [r["tune"] for r in actual],
+                [r["tune"] for r in prev],
+                rtol=0,
+                atol=2e-6,
+            )
     if set(report["selection"]) != set(arms):
         raise ValueError("Missing matched selection history")
     frozen = set()
@@ -51,9 +73,9 @@ def _verify_selection(
         choice = report["selection"][arm]
         history = choice["history"]
         expected_steps = list(range(0, choice["completed_steps"] + 1, 10))
-        if [x["step"] for x in history] != expected_steps or not 30 <= choice[
+        if [x["step"] for x in history] != expected_steps or not min_updates <= choice[
             "completed_steps"
-        ] <= 100:
+        ] <= max_updates:
             raise ValueError("Fine-tune validation schedule differs")
         best = max(history, key=lambda x: x["tune"])
         if (
@@ -63,8 +85,8 @@ def _verify_selection(
         ):
             raise ValueError("Selection is not the earliest maximum TUNE score")
         if (
-            choice["completed_steps"] < 100
-            and choice["completed_steps"] - choice["selected_step"] < 30
+            choice["completed_steps"] < max_updates
+            and choice["completed_steps"] - choice["selected_step"] < 10 * patience
         ):
             raise ValueError("Patience stop cannot be justified")
         frozen.add(choice["frozen_parameters_sha256"])
@@ -283,7 +305,8 @@ def run(root: Path, location: Path) -> Path:
         checkin,
         stage_id=(
             "checkin_txpert_representation_adapter"
-            if location.name == "txpert_adapter_evidence"
+            if location.name
+            in ("txpert_adapter_evidence", "txpert_adapter_extended_evidence")
             else "checkin_txpert_graph_finetune"
             if location.name == "txpert_finetune_evidence"
             else "checkin_txpert_graph_transfer"

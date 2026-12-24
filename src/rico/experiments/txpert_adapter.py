@@ -60,7 +60,26 @@ def main() -> None:  # noqa: C901
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--representations", type=Path, required=True)
     parser.add_argument("--audit", type=Path, required=True)
+    parser.add_argument(
+        "--prefix-tune",
+        type=Path,
+        help="Verified prior 100-step TUNE history only; enables predeclared extension",
+    )
     args = parser.parse_args()
+    prefix = (
+        None if args.prefix_tune is None else json.loads(args.prefix_tune.read_text())
+    )
+    max_updates, min_updates, patience = (
+        (100, 30, 3) if prefix is None else (500, 100, 5)
+    )
+    if prefix is not None and (
+        set(prefix) != {"txpert_hidden", "graph_off", "graph_on"}
+        or any(
+            [r["step"] for r in rows] != list(range(0, 101, 10))
+            for rows in prefix.values()
+        )
+    ):
+        raise ValueError("Expected exact prior 100-update TUNE-only histories")
     # The execution controller admits only the exact checked publisher tree.
     import sys
 
@@ -379,6 +398,8 @@ def main() -> None:  # noqa: C901
                 "absolute_tolerance": 2e-6,
             }
         baseline = score(arm, "tune", z)["pearson_delta"]
+        if prefix is not None and abs(baseline - prefix[arm][0]["tune"]) > 2e-6:
+            raise ValueError("Step-zero TUNE prefix differs")
         best, best_step, stale = baseline, 0, 0
         state = {k: v.detach().cpu().clone() for k, v in adapter.state_dict().items()}
         history = [{"step": 0, "tune": best}]
@@ -393,7 +414,7 @@ def main() -> None:  # noqa: C901
             alignment,
             flush=True,
         )
-        for step in range(1, 101):
+        for step in range(1, max_updates + 1):
             t = time.monotonic()
             opt.zero_grad(set_to_none=True)
             z = embed()
@@ -426,6 +447,12 @@ def main() -> None:  # noqa: C901
                 with torch.no_grad():
                     z = embed()
                 tune = score(arm, "tune", z)["pearson_delta"]
+                if (
+                    prefix is not None
+                    and step <= 100
+                    and abs(tune - prefix[arm][step // 10]["tune"]) > 2e-6
+                ):
+                    raise ValueError("Extended repeat TUNE prefix differs")
                 history.append({"step": step, "tune": tune})
                 print("ADAPTER", arm, "step", step, "TUNE", tune, flush=True)
                 if tune > best:
@@ -436,7 +463,7 @@ def main() -> None:  # noqa: C901
                     }
                 else:
                     stale += 1
-                if step >= 30 and stale >= 3:
+                if step >= min_updates and stale >= patience:
                     break
         adapter.load_state_dict(state)
         with torch.no_grad():
@@ -501,9 +528,9 @@ def main() -> None:  # noqa: C901
             "type": "AdamW",
             "lr": 0.001,
             "weight_decay": 0.0,
-            "max_updates": 100,
-            "min_updates": 30,
-            "patience": 3,
+            "max_updates": max_updates,
+            "min_updates": min_updates,
+            "patience": patience,
             "tune_interval": 10,
         },
         "fit_groups": len(counts),
@@ -517,6 +544,14 @@ def main() -> None:  # noqa: C901
         },
         "hold_selection": False,
     }
+    if prefix is not None:
+        report["prefix_tune_sha256"] = hashlib.file_digest(
+            args.prefix_tune.open("rb"), "sha256"
+        ).hexdigest()
+        report["prefix_tune"] = prefix
+        report["extension_reason"] = (
+            "All three earlier TUNE histories peaked at update100; same protocol continued to 500 with plateau patience5"
+        )
     profiles_path = args.output.with_name("delta_profiles.npz")
     np.savez_compressed(profiles_path, **profiles)
     report["delta_profiles_sha256"] = hashlib.file_digest(
