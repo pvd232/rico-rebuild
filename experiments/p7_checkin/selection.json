@@ -1,0 +1,69 @@
+{
+  "model_id": "mil_p7_gated_six_fields_epoch16_20261223",
+  "variant": "P7",
+  "epoch": 16,
+  "selection_rule": "P7 selected by architectural preference; canonical seed selected by maximum TUNE only",
+  "canonical_seed": 123465,
+  "source_commit": "c2cdf7cb808367a0159aa5887825f69e42d0c392",
+  "driver": {
+    "path": "experiments/p7_checkin/source/seven.py",
+    "sha256": "5ba6e9d9c40b9fe8c6ce7eeb7845cdc7df70fd952b35dce4926684e03bc6725c"
+  },
+  "score_run_id": "01MAJRSW9RAXRDWQAKNXQP1JKX",
+  "score_reference": {
+    "sha256": "1649ca45887b85f98f204302ca6e39ca2afdc6e29e5a8ab552aaf0307831eb5d",
+    "bytes": 1022,
+    "stored_at": {
+      "snapshot": {
+        "kind": "local",
+        "workspace": "/Users/machina/Developer/rico-checkin-20261223",
+        "store": ".viper/store",
+        "commit": "a66ace0f4deab720a52e6ed0901886026a515e23af136c0ba65dbf274778eb2c"
+      },
+      "path": "experiments/p7_score_recovered_01majrsw9raxrdwqaknxqp1jkx/runs/baseline/01MAJRSW9RAXRDWQAKNXQP1JKX/resolved.yaml"
+    },
+    "kind": "resolved_run"
+  },
+  "mean_tune_pearson_delta": 0.6744248574369056,
+  "mean_hold_pearson_delta": 0.6337348786007481,
+  "seeds": [
+    {
+      "seed": 123464,
+      "checkin_run_id": "01MAJRN14521DM3DV5F9ZG2WPV",
+      "checkpoint_receipt": {
+        "uri": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/process_readout/checkpoints/9185c202372bb77cd697cd86058d0c3f6c6a24d14f05cd9390053220685fa340.pt",
+        "sha256": "9185c202372bb77cd697cd86058d0c3f6c6a24d14f05cd9390053220685fa340"
+      },
+      "reference_predictions_sha256": "d2c61c6eacaf2ead2200f20f6e3a1693683e53f7bf986100cb0027b9a1af12a0",
+      "tune_pearson_delta": 0.671597462849611,
+      "hold_pearson_delta": 0.6326438077004141
+    },
+    {
+      "seed": 123465,
+      "checkin_run_id": "01MAJRN48MM2070BTX5T1TVPM5",
+      "checkpoint_receipt": {
+        "uri": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/process_readout/checkpoints/f40caa9cca8f758cb4995fd5cb0c4b2cb4fa918c6707fcee3f8b0dcece6d890c.pt",
+        "sha256": "f40caa9cca8f758cb4995fd5cb0c4b2cb4fa918c6707fcee3f8b0dcece6d890c",
+        "generation": "1798018127428366",
+        "md5": "TXzmSjSl7+OAY70Nbo1YHw=="
+      },
+      "reference_predictions_sha256": "1fbe55a6f34bb2876788bf2d0101c6da0ee32bb5f4c2bea092b8f6cdccf2d1e1",
+      "tune_pearson_delta": 0.6783373705917982,
+      "hold_pearson_delta": 0.6345494203929269
+    },
+    {
+      "seed": 123466,
+      "checkin_run_id": "01MAJRN6TF3P5KJDR7FPH29RWR",
+      "checkpoint_receipt": {
+        "uri": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/process_readout/checkpoints/99661237c6e9443e97f240e4bf18550fc62cf4993ee307702ac981b0c95af445.pt",
+        "sha256": "99661237c6e9443e97f240e4bf18550fc62cf4993ee307702ac981b0c95af445",
+        "generation": "1798018036591773",
+        "md5": "DkB2/ySGgom8ubqjxh/I6A=="
+      },
+      "reference_predictions_sha256": "d2a084bb8838ef912defa03ca138fadc9125d48ad04f8b7d6ed35deffda212a4",
+      "tune_pearson_delta": 0.6733397388693079,
+      "hold_pearson_delta": 0.6340114077089032
+    }
+  ],
+  "verification": "Original prediction bytes checked and independently rescored by VIPER; remote checkpoint receipts match original training receipts. Checkpoint payloads not independently restored or replayed for promotion."
+}
