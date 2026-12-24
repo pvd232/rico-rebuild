@@ -157,3 +157,26 @@ Repository-wide reports in `/tmp/rico-control-stack-benchmark-validation`:
 53 archived files, Ruff 629 findings and Pyrefly 621 errors/73 warnings.
 The two additional warnings are missing SciPy type stubs for the commodity
 benchmark's imports, not new type errors. No diagnostic settings changed.
+
+## Native control-adjustment pilot (2026-12-24)
+
+Run `01MAKC14GCZ2DPAMNXJJPBAQRJ` recovered the frozen control-only
+adjustment and replayed all 11,126 × 2,000 source residuals bitwise exactly.
+Run `01MAKC7026HAKF5585W1EDBN7S` compared 256 cells per split using
+the identical bank and ordered cell sample as the NNLS benchmark.
+
+| Split | Mean coefficient L2 change | Median coefficient cosine | Negative adjusted expression |
+|---|---:|---:|---:|
+| Control | 7.9981 | 0.872233 | 0% |
+| FIT | 7.4569 | 0.892737 | 0.176953% |
+| TUNE | 7.6773 | 0.878465 | 0.011523% |
+
+No zero coefficient vectors in either condition. The adjusted solves all
+converged, maximum KKT violation 6.774e-7. The target expression is not
+clipped. The pilot establishes a substantial change in state coordinates,
+not a predictive improvement. Next compare the complete matched-control
+response and fixed-budget TUNE models; do not select on HOLD.
+
+The adjusted projection is opt-in (source commit `5eb01567`), with the
+baseline raw projection unchanged. Exact result SHA-256:
+`dcc8bee025b94a8bfee690a259c7b3ba9ca9768ddc2c918f35b1418a697ef506`.
