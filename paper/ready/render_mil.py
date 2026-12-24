@@ -104,7 +104,7 @@ def architecture() -> None:
     fig.subplots_adjust(left=0.005, bottom=0.005, right=0.995, top=0.995)
     ax.set(xlim=(0, 1), ylim=(0, 1))
     ax.axis("off")
-    # Three semantic columns with a common readout at the bottom.
+    # Three semantic columns with a common decoder at the bottom.
     ax.text(
         0.16,
         0.993,
@@ -128,7 +128,7 @@ def architecture() -> None:
     ax.text(
         0.84,
         0.993,
-        "MECHANISTIC READOUT",
+        "PROCESS COMPOSITION",
         ha="center",
         va="top",
         color=PURPLE,
