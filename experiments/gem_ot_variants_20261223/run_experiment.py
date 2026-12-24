@@ -376,6 +376,7 @@ def main() -> None:
             viper_input("ot_base", path=str(ot_local), data_role=DataRole.TEST),
         ),
         outputs={"summary": output(relative_path="summary.json", data_role=DataRole.TEST)},
+        computations=(pearson_delta_metric,),
         reuse="verified",
     )
     study = experiment(
