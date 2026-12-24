@@ -21,10 +21,14 @@ from viper.storage import workflow
 PROJECTION_SHA = "275095c3e97cf77faf8436240c116b9038575bcbae5f49318bcd3ffca6c5337f"
 ARMS = ("released", "rico_gene_projection")
 SPLITS = ("tune", "hold")
+ADAPTER_ARMS = ("released", "txpert_hidden", "graph_off", "graph_on")
+ADAPTER_TRAINING = "matched frozen 128D source representation to 64D TxPert affine adapters; FIT-only alignment and MSE; all publisher weights frozen"
 FILES = ("scores.json", "projection.json", "execution.json", "delta_profiles.npz")
 
 
-def _verify_selection(report: dict[str, Any], tolerance: float) -> None:
+def _verify_selection(
+    report: dict[str, Any], tolerance: float, arms: tuple[str, ...] = ARMS
+) -> None:
     """Verify adaptive selection and shared training protocol."""
     if (
         report["optimizer"]
@@ -40,10 +44,10 @@ def _verify_selection(report: dict[str, Any], tolerance: float) -> None:
         or report["seed"] != 1
     ):
         raise ValueError("Fine-tuning protocol differs")
-    if set(report["selection"]) != set(ARMS):
+    if set(report["selection"]) != set(arms):
         raise ValueError("Missing matched selection history")
     frozen = set()
-    for arm in ARMS:
+    for arm in arms:
         choice = report["selection"][arm]
         history = choice["history"]
         expected_steps = list(range(0, choice["completed_steps"] + 1, 10))
@@ -72,7 +76,50 @@ def _verify_selection(report: dict[str, Any], tolerance: float) -> None:
         raise ValueError("Matched frozen layers or FIT counts differ")
 
 
-def verify_scores(
+def _verify_adapter(report: dict[str, Any], tolerance: float) -> None:
+    """Require exact restricted lineage, matched fit and the frozen baseline."""
+    audit = report["representation_audit"]
+    if (
+        report["checkpoint_sha256"]
+        != "f533fb0771b9b7eaa1989cc9a6d056d0c4a69700b33c3573ad84b6bc7268fabb"
+        or report["same_checkpoint_weights_sha256"]
+        != "5aeb9ccc9a33fe46ddf0d7f99669bed8ffe6dae675f14332634d32f18ea5f06b"
+        or audit["source_training_run"] != "01MAM3XKBMD35ZYGKJWY4FB79T"
+        or audit["source_preparation_run"] != "01MAM3EHP31QKVKZVRFNC6900K"
+        or audit["source_sha256"]["model"]
+        != "d3e5f0bd29ae451283293be35a49ebe6a055e51ede2b2d73195363c70b2e6461"
+        or audit["source_sha256"]["manifest"]
+        != "ca14c73a3626500fa0348043c66df3b38894abd0cd3b91a483c65d653590834c"
+        or audit["tune_hold_targets_loaded"] is not False
+        or audit["fit_graph_observations"] != 733
+        or audit["query_width"] != 128
+        or (report["fit_groups"], report["fit_cells_with_controls"]) != (30008, 111770)
+    ):
+        raise ValueError("Restricted representation or publisher lineage differs")
+    align = report["fit_alignment"]
+    if (align["ridge"], align["fit_rows"], align["width"], align["target_width"]) != (
+        0.001,
+        733,
+        128,
+        64,
+    ):
+        raise ValueError("Adapter alignment protocol differs")
+    if any(
+        v["trainable_parameters"] != 8256
+        or v["frozen_parameters_sha256"] != report["same_checkpoint_weights_sha256"]
+        for v in report["selection"].values()
+    ):
+        raise ValueError("Adapter capacity or frozen weights differ")
+    for split, expected in (("tune", 0.5995929837226868), ("hold", 0.5954940319061279)):
+        if (
+            abs(report["scores"]["released"][split]["pearson_delta"] - expected)
+            > tolerance
+        ):
+            raise ValueError("Frozen publisher replay differs")
+    _verify_selection(report, tolerance, ADAPTER_ARMS[1:])
+
+
+def verify_scores(  # noqa: C901
     report: dict[str, Any], projection: dict[str, Any]
 ) -> dict[str, float]:
     """Verify sealed graph-only scope, peer axes and reported mean arithmetic."""
@@ -81,17 +128,20 @@ def verify_scores(
         training
         == "matched graph-only fine-tuning, identical released weights, all FIT cells, frozen basal and decoder, dropout off"
     )
-    tolerance = 2e-6 if fine_tune else 1e-6
+    adapter = training == ADAPTER_TRAINING
+    arms = ADAPTER_ARMS if adapter else ARMS
+    tolerance = 2e-6 if fine_tune or adapter else 1e-6
     if (
         report["publisher_commit"] != "08d82eea86746b044cf7531f4ec8c5f60e1cb73f"
         or report["projection_sha256"] != PROJECTION_SHA
         or not report["torch"].startswith("2.6.0")
         or (
             not fine_tune
+            and not adapter
             and training != "none; one released checkpoint, unchanged weights"
         )
         or report["hold_selection"] is not False
-        or set(report["scores"]) != set(ARMS)
+        or set(report["scores"]) != set(arms)
         or not all(
             v["passed"] and v["max_abs"] <= v["absolute_tolerance"] == tolerance
             for v in report["cached_prediction_parity"].values()
@@ -100,8 +150,10 @@ def verify_scores(
         raise ValueError("Published GAT graph-only replay contract differs")
     if fine_tune:
         _verify_selection(report, tolerance)
+    if adapter:
+        _verify_adapter(report, tolerance)
     values = {}
-    for arm in ARMS:
+    for arm in arms:
         for split, count in zip(SPLITS, (82, 272), strict=True):
             item = report["scores"][arm][split]
             per = item["per_perturbation"]
@@ -117,18 +169,21 @@ def verify_scores(
             mean = float(scores.mean())
             np.testing.assert_allclose(mean, item["pearson_delta"], atol=2e-7, rtol=0)
             values[f"{arm}.{split}.pearson_delta"] = mean
-    coverage = report["graph_coverage"]
-    if coverage["all_nodes"]["nodes"] != 9854 or any(
-        item["mapped"] != item["nodes"]
-        or item["adapted_incoming"] < item["original_incoming"]
-        for key, item in coverage["splits"].items()
+    coverage = report.get("graph_coverage")
+    if not adapter and (
+        coverage["all_nodes"]["nodes"] != 9854
+        or any(
+            item["mapped"] != item["nodes"]
+            or item["adapted_incoming"] < item["original_incoming"]
+            for key, item in coverage["splits"].items()
+        )
     ):
         raise ValueError("Projection remapping dropped publisher evaluation support")
     return values
 
 
 @build(config=BuildConfig)
-def checkin(context: StageContext[BuildConfig]) -> None:
+def checkin(context: StageContext[BuildConfig]) -> None:  # noqa: C901
     files = {name: context.input_file(Path(name).stem) for name in FILES}
     raw = {name: item.read_bytes() for name, item in files.items()}
     if hashlib.sha256(raw["projection.json"]).hexdigest() != PROJECTION_SHA:
@@ -144,22 +199,22 @@ def checkin(context: StageContext[BuildConfig]) -> None:
         != report["delta_profiles_sha256"]
     ):
         raise ValueError("Independent score input hash differs")
+    arms = ADAPTER_ARMS if report["training"] == ADAPTER_TRAINING else ARMS
     with np.load(io.BytesIO(raw["delta_profiles.npz"]), allow_pickle=False) as data:
         for split in SPLITS:
-            np.testing.assert_array_equal(
-                data[f"released_{split}_names"],
-                data[f"rico_gene_projection_{split}_names"],
-            )
-            np.testing.assert_array_equal(
-                data[f"released_{split}_observed"],
-                data[f"rico_gene_projection_{split}_observed"],
-            )
-            if (
-                report["scores"]["released"][split]["cells"]
-                != report["scores"]["rico_gene_projection"][split]["cells"]
-            ):
-                raise ValueError("Compared cell counts differ")
-        for arm in ARMS:
+            for arm in arms[1:]:
+                np.testing.assert_array_equal(
+                    data[f"released_{split}_names"], data[f"{arm}_{split}_names"]
+                )
+                np.testing.assert_array_equal(
+                    data[f"released_{split}_observed"], data[f"{arm}_{split}_observed"]
+                )
+                if (
+                    report["scores"]["released"][split]["cells"]
+                    != report["scores"][arm][split]["cells"]
+                ):
+                    raise ValueError("Compared cell counts differ")
+        for arm in arms:
             for split, count in zip(SPLITS, (82, 272), strict=True):
                 prefix = f"{arm}_{split}"
                 names = data[prefix + "_names"].tolist()
@@ -227,7 +282,9 @@ def run(root: Path, location: Path) -> Path:
     declaration = stage(
         checkin,
         stage_id=(
-            "checkin_txpert_graph_finetune"
+            "checkin_txpert_representation_adapter"
+            if location.name == "txpert_adapter_evidence"
+            else "checkin_txpert_graph_finetune"
             if location.name == "txpert_finetune_evidence"
             else "checkin_txpert_graph_transfer"
         ),
