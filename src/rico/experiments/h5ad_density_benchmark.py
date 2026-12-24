@@ -10,7 +10,7 @@ from importlib.metadata import version
 from pathlib import Path
 from statistics import median
 from time import perf_counter
-from typing import Any, cast
+from typing import Any, BinaryIO, cast
 
 import anndata as ad
 import h5py
@@ -115,9 +115,12 @@ def dense_array(value: object) -> np.ndarray:
     return np.asarray(value, dtype=np.float32)
 
 
-def compare(path: Path, repeats: int = 7) -> dict[str, Any]:
+def compare(path: Path | BinaryIO, repeats: int = 7) -> dict[str, Any]:
     """Compare explicit-index and contiguous-slice AnnData against the same Fast query."""
     rows = np.arange(START, STOP, dtype=np.int64)
+    size = path.stat().st_size if isinstance(path, Path) else path.seek(0, 2)
+    if not isinstance(path, Path):
+        path.seek(0)
     with h5py.File(path, "r") as f:
         node = f["X"]
         details = {
@@ -125,12 +128,13 @@ def compare(path: Path, repeats: int = 7) -> dict[str, Any]:
             "shape": list(
                 node.shape if isinstance(node, h5py.Dataset) else node.attrs["shape"]
             ),
-            "bytes": path.stat().st_size,
+            "bytes": size,
             "chunks": list(node.chunks)
             if isinstance(node, h5py.Dataset) and node.chunks
             else None,
         }
-    a = ad.read_h5ad(path, backed="r")
+    # AnnData forwards its input to h5py; both readers use the same checked stream backend.
+    a = ad.read_h5ad(cast(Path, path), backed="r")
     try:
         with FastH5ADLoader(path) as fast:
 
@@ -202,8 +206,7 @@ def benchmark(context: StageContext[BuildConfig]) -> None:
     results = {}
     for name in CASES:
         with context.input_file(name).open() as stream:
-            path = Path(stream.name)
-            results[name] = compare(path)
+            results[name] = compare(stream)
         print(name, json.dumps(results[name]), flush=True)
     payload = {
         "metadata": metadata,
