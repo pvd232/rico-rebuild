@@ -166,6 +166,8 @@ def main() -> None:
             "prepared_family_enabled",
             "learned_g_locked_zero",
             "learned_g_enabled",
+            "go_identity_baseline",
+            "go_identity_shared",
         ),
     )
     args = parser.parse_args()

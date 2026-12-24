@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from functools import partial
 from typing import cast
 
@@ -18,6 +19,7 @@ from viper.resume import (
 from viper.stages import StageContext, train
 
 from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.go_prototypes import attach_membership
 from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
@@ -156,6 +158,13 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         )
         data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
     recipe = training_recipe(context.config)
+    if "go_membership" in context.inputs:
+        data.mechanism_graph = attach_membership(
+            data.mechanism_graph, context.input_file("go_membership")
+        )
+        recipe = replace(
+            recipe, architecture=replace(recipe.architecture, go_prototype=True)
+        )
     teacher_checkpoint = load_teacher_checkpoint(
         {name: context.input_file(name) for name in context.inputs},
         learned=g_features is not None,

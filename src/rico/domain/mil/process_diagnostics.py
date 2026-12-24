@@ -6,6 +6,8 @@ import torch
 
 from rico.metrics.pearson import pearson_rows
 
+from .go_prototypes import GOPrototypeEncoder
+from .programs import spectral
 from .retrieval import PriorWeightedDonorRetrieval
 
 
@@ -158,13 +160,25 @@ def fit_state_support(
         [
             torch.stack([effective_rank(u), effective_rank(a)])
             for u, a in zip(
-                program.U.split(program.sizes, 0),
+                program.factors().split(program.sizes, 0),
                 program.A.chunk(program.fields, 1),
                 strict=True,
             )
         ]
     )
+    prototype = (
+        {
+            "prototype_norm": float(program.C.norm()),
+            "prototype_shared_norm": float(program.shared().norm()),
+            "prototype_effective_spectral": [
+                float(spectral(u)) for u in program.factors().split(program.sizes, 0)
+            ],
+        }
+        if isinstance(program, GOPrototypeEncoder)
+        else {}
+    )
     return dict(
+        **prototype,
         fit_state_support_columns=["supported", "rare_1_or_2", "unseen"],
         fit_state_support=torch.stack(summaries).cpu().tolist(),
         factor_rank_columns=["U", "A"],

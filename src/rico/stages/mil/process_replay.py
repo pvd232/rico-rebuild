@@ -11,6 +11,7 @@ import torch
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
+from rico.domain.mil.go_prototypes import GOPrototypeEncoder, attach_membership
 from rico.domain.mil.inference import predict_split, prepare
 from rico.domain.mil.inputs import (
     ResponseEnvironment,
@@ -66,6 +67,25 @@ def tune_diagnostics(
                 env.targets["tune"],
                 residual,
             )
+            prototype_score = None
+            if isinstance(model.activity, GOPrototypeEncoder):
+                saved_prototype = model.activity.C.clone()
+                try:
+                    model.activity.C.zero_()
+                    prototype_score = (
+                        process_interventions(
+                            model,
+                            coefficients,
+                            rows + env.offsets["tune"],
+                            query,
+                            env.targets["tune"],
+                            residual,
+                        )
+                        .score.cpu()
+                        .tolist()
+                    )
+                finally:
+                    model.activity.C.copy_(saved_prototype)
     finally:
         model.log_temperature.copy_(saved)
     fit_mean = env.targets["fit"].mean(0)
@@ -75,6 +95,11 @@ def tune_diagnostics(
         [] if propagator is None else hop_diagnostics(propagator, seed)
     )
     return dict(
+        **(
+            {"tune_without_prototype": prototype_score}
+            if prototype_score is not None
+            else {}
+        ),
         perts=env.context["perts"]["tune"],
         tune_raw=audit.score.cpu().tolist(),
         tune_without_field=audit.without.cpu().tolist(),
@@ -129,6 +154,16 @@ def replay_p7_selection(context: StageContext[BuildConfig]) -> None:
         if "g_features" in context.inputs
         else None
     )
+    if bool(saved["architecture"].get("go_prototype", False)) != (
+        "go_membership" in context.inputs
+    ):
+        raise ValueError(
+            "Prototype checkpoint requires its declared membership artifact"
+        )
+    if "go_membership" in context.inputs:
+        data.mechanism_graph = attach_membership(
+            data.mechanism_graph, context.input_file("go_membership")
+        )
     multiplier = saved["gene_temperature_multiplier"]
     model, env = restore_selected_model(data, saved, features)
     diagnostics = tune_diagnostics(model, env, multiplier)

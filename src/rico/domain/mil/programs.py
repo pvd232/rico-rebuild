@@ -250,17 +250,21 @@ class ProcessProgramEncoder(nn.Module):
             dim=1,
         )
 
+    def factors(self) -> torch.Tensor:
+        """Return the effective per-state factors of the declared encoder."""
+        return self.U
+
     def coefficients(self, queries: torch.Tensor) -> torch.Tensor:
         """One field has one coefficient vector; six fields concatenate their own."""
         activity = self.activities(queries)
         if self.fields == 1:
-            return activity @ self.U
+            return activity @ self.factors()
         return torch.cat(
             [
                 a @ u
                 for a, u in zip(
                     activity.split(self.sizes, 1),
-                    self.U.split(self.sizes, 0),
+                    self.factors().split(self.sizes, 0),
                     strict=True,
                 )
             ],
@@ -365,6 +369,10 @@ def program_encoder(
 ) -> ProcessProgramEncoder:
     """Construct the declared process readout, never infer it from saved weights."""
     architecture.validate(rank, depth)
+    if architecture.go_prototype:
+        from .go_prototypes import GOPrototypeEncoder
+
+        return GOPrototypeEncoder(graph, basis, rank, query_width=query_width)
     if architecture.program_fields == len(PROCESS_SOURCES):
         return SourceProgramEncoder(
             graph,

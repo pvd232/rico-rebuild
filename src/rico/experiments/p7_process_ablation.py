@@ -201,7 +201,13 @@ def run_arm(
         inputs={
             **{
                 k: prepared[k]
-                for k in ("response_data", "manifest", "tune_truth", "g_features")
+                for k in (
+                    "response_data",
+                    "manifest",
+                    "tune_truth",
+                    "g_features",
+                    "go_membership",
+                )
                 if k in prepared
             },
             "model": training.outputs["model"],
@@ -245,6 +251,11 @@ def run_arm(
                     ).pointer
                 }
                 if "g_features" in prepared
+                else {}
+            ),
+            **(
+                {"go_membership": inputs["go_membership"].pointer}
+                if "go_membership" in inputs
                 else {}
             ),
             "training_record": result.outputs["training_record"].pointer,

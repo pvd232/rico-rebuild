@@ -24,6 +24,7 @@ class ModelConfig:
     ag_context: str = "affine"
     loading_conditioner: str = "off"
     program_enabled: bool = True
+    go_prototype: bool = False
     heterograph_enabled: bool = True
     identity_encoder: str = "prepared_family"
     corum_annotation: str = "off"
@@ -55,6 +56,14 @@ class ModelConfig:
             self.program_fields != 6 or self.program_routing != "fixed"
         ):
             raise ValueError("Locked-zero process control requires fixed six-field P7")
+        if self.go_prototype and (
+            self.process_representation != "identity"
+            or self.program_fields != 6
+            or self.program_routing != "fixed"
+            or depth
+            or not self.program_enabled
+        ):
+            raise ValueError("GO prototypes require enabled fixed individual-state P7")
         self._validate_process(depth)
         if self.identity_encoder not in ("prepared_family", "learned_g"):
             raise ValueError("Unknown identity encoder")
@@ -67,6 +76,7 @@ class ModelConfig:
                 propagation_alpha=0.5,
                 identity_encoder="prepared_family",
                 program_enabled=True,
+                go_prototype=False,
             )
             != ModelConfig()
         ):
