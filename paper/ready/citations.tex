@@ -1,0 +1,24 @@
+\newcommand{\viperitem}[1]{%
+  \ifcsname viperitem:#1\endcsname%
+    \csname viperitem:#1\endcsname%
+  \else\PackageError{viper}{Unknown citation #1}{Compile citations first}\fi%
+}
+\newcommand{\vpcite}[2]{%
+  \ifcsname vpcite:#1:#2\endcsname%
+    \csname vpcite:#1:#2\endcsname~\cite{#1}%
+  \else\PackageError{viper}{Unknown value #1 #2}{Compile first}\fi%
+}
+\expandafter\def\csname viperitem:transfer.hopfield.graph.hold.pearson_delta\endcsname{\bibitem{transfer.hopfield.graph.hold.pearson_delta}VIPER. \emph{reported pearson delta: transfer.hopfield.graph.hold.pearson delta}. Experiment record, 2026. Recorded value: 0.6208218140441177. Run \texttt{01MAJW0GMS0ECFF58WPMDE7PNS}.}
+\expandafter\def\csname viperitem:transfer.hopfield.ridge.hold.pearson_delta\endcsname{\bibitem{transfer.hopfield.ridge.hold.pearson_delta}VIPER. \emph{reported pearson delta: transfer.hopfield.ridge.hold.pearson delta}. Experiment record, 2026. Recorded value: 0.6070765131617647. Run \texttt{01MAJW0GMS0ECFF58WPMDE7PNS}.}
+\expandafter\def\csname viperitem:transfer.hopfield.graph_off.hold.pearson_delta\endcsname{\bibitem{transfer.hopfield.graph_off.hold.pearson_delta}VIPER. \emph{reported pearson delta: transfer.hopfield.graph off.hold.pearson delta}. Experiment record, 2026. Recorded value: 0.6129133679779413. Run \texttt{01MAJW0GMS0ECFF58WPMDE7PNS}.}
+\expandafter\def\csname viperitem:mil.model_g.mean.tune.pearson_delta\endcsname{\bibitem{mil.model_g.mean.tune.pearson_delta}VIPER. \emph{reported pearson delta: mil.model g.mean.tune.pearson delta}. Experiment record, 2026. Recorded value: 0.673264116470916. Run \texttt{01MAJW0GMS0ECFF58WPMDE7PNS}.}
+\expandafter\def\csname viperitem:mil.model_g.mean.hold.pearson_delta\endcsname{\bibitem{mil.model_g.mean.hold.pearson_delta}VIPER. \emph{reported pearson delta: mil.model g.mean.hold.pearson delta}. Experiment record, 2026. Recorded value: 0.6340712059710977. Run \texttt{01MAJW0GMS0ECFF58WPMDE7PNS}.}
+\expandafter\def\csname viperitem:p7.tune.pearson_delta\endcsname{\bibitem{p7.tune.pearson_delta}VIPER. \emph{pearson delta: mean tune}. Experiment record, 2026. Recorded value: 0.6744248574369056. Run \texttt{01MAJRSW9RAXRDWQAKNXQP1JKX}.}
+\expandafter\def\csname viperitem:p7.hold.pearson_delta\endcsname{\bibitem{p7.hold.pearson_delta}VIPER. \emph{pearson delta: mean hold}. Experiment record, 2026. Recorded value: 0.6337348786007481. Run \texttt{01MAJRSW9RAXRDWQAKNXQP1JKX}.}
+\expandafter\def\csname vpcite:transfer.hopfield.graph.hold.pearson_delta:.4f\endcsname{0.6208}
+\expandafter\def\csname vpcite:transfer.hopfield.ridge.hold.pearson_delta:.4f\endcsname{0.6071}
+\expandafter\def\csname vpcite:transfer.hopfield.graph_off.hold.pearson_delta:.4f\endcsname{0.6129}
+\expandafter\def\csname vpcite:mil.model_g.mean.tune.pearson_delta:.4f\endcsname{0.6733}
+\expandafter\def\csname vpcite:mil.model_g.mean.hold.pearson_delta:.4f\endcsname{0.6341}
+\expandafter\def\csname vpcite:p7.tune.pearson_delta:.4f\endcsname{0.6744}
+\expandafter\def\csname vpcite:p7.hold.pearson_delta:.4f\endcsname{0.6337}

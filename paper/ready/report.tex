@@ -1,0 +1,142 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,microtype,hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\input{metrics.tex}
+\input{citations.tex}
+\title{Learning Transferable Perturbation Representations from Heterogeneous Biological Priors}
+\author{Peter Driscoll}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Predicting the transcriptional consequences of an unmeasured genetic perturbation requires more than recovering a gene's identity: a predictor must identify observed perturbations with related functional responses. We investigate whether learned perturbation representations can be reused independently of the prediction architecture. We construct control-state-matched responses from genome-scale Perturb-seq and compare two models: an asymmetric associative-memory predictor and a cell-bag multiple-instance learner with a heterogeneous biological graph. In K562, the frozen graph-conditioned representation improves mean held-out Pearson delta from 0.6071 to 0.6208 when transferred into a freshly trained associative-memory readout. A same-width message-zeroing intervention distinguishes a contribution from the graph itself. Transfer to RPE1, where response memory and the readout are fitted anew, improves validation performance in all four completed matched graph comparisons. Control matching and sample-efficiency ablations distinguish response construction from measured donor diversity. The evidence supports representation transfer across readouts and provisionally cell lines, not a universal causal model.
+\end{abstract}
+
+\section{Introduction}
+Targeted CRISPR interference combined with single-cell RNA sequencing measures transcriptional phenotypes of genetic interventions at scale \citep{replogle2022}. Yet a large perturbation screen only observes a subset of possible interventions and cellular contexts. Generalization to an unmeasured perturbation requires integrating measured phenotypes with information that is available before intervention, such as biological annotations and relationships between genes. Graph-enhanced perturbation prediction has established the utility of such priors \citep{roohani2024}; this work asks whether the learned representation is useful beyond the model that originally learned it.
+
+We separate three questions. First, can representations learned from response relationships transfer to independent readouts? Second, does a cell-level teacher require information beyond the perturbation mean? Third, does matching controls in cellular-state space improve the response targets used for learning? Rather than interpret a single leaderboard score as evidence for all three claims, we use paired interventions on the representations, cell bags and response construction. Our principal experiment is the transfer of a frozen graph representation from a multiple-instance learning (MIL) model into an asymmetric Hopfield-style readout.
+
+\section{Data and response construction}
+We use two human cell lines from Replogle et al.\ \citep{replogle2022}. The K562 study contains 2,057 single-gene perturbations on the common 5,000-gene evaluation surface, partitioned into 1,703 FIT, 82 TUNE and 272 HOLD perturbations. The rebuilt K562 atlas retains 310,156 of 310,385 input cells after control-only quality screening; the historical comparisons retain their original scoring surface. We normalize library totals to 10,000 and apply \(\log(1+x)\). The perturbation descriptors include 6,766 HGNC/UniProt annotation features and the model's 112-coordinate direct STRING block. Data normalization, control bank, response axes and split identities are versioned in the run records. TUNE selects the configuration; the historical HOLD surface has informed earlier model development and is not represented as a pristine test set.
+
+\paragraph{Control-state programs.}
+To distinguish variation attributable to cell state from the intervention, we fit nonnegative programs to control expression only, inspired by consensus NMF \citep{kotliar2019}. Twelve independent fits with 30 programs each produce 360 candidates on a 2,000-gene panel. We cluster candidates into 30 consensus groups and retain a group when at least 9 of the 12 restarts contribute a candidate. In K562, 19 programs survive; six occur in all restarts, and mean coverage among the retained programs is 90.4\%. We project each cell onto these programs with a nonnegative least-squares solve and whiten the coordinates using control-cell statistics only.
+
+\paragraph{State-matched responses.}
+Let \(x_i\in\mathbb{R}^D\) denote the normalized expression of a treated cell and \(z_i\) its whitened control-program coordinates. For treated cells \(i\) of perturbation \(p\) and controls \(j\), construct \(C_{ij}=\lVert z_i-z_j\rVert_2^2\). We solve the entropy-regularized unbalanced transport problem with marginal KL penalties:
+\[
+  \min_{\Pi\geq0}\ \langle C,\Pi\rangle+
+  \epsilon\sum_{ij}\Pi_{ij}(\log \Pi_{ij}-1)+
+  \rho\left[\mathrm{KL}(\Pi\mathbf 1\Vert a)+
+  \mathrm{KL}(\Pi^\top\mathbf 1\Vert b)\right],
+\]
+where \(a,b\) are uniform masses and \((\epsilon,\rho)=(0.5,1)\).
+Normalize each nonzero row of \(\Pi\) and subtract the corresponding weighted control expression, averaging over treated cells to obtain \(r_p\). Global-control subtraction uses the same pooled control mean for every cell. All compared predictors are scored against the fixed globally centered target surface. Reported Pearson delta is the average, over evaluation perturbations, of the per-perturbation Pearson correlation across response genes.
+
+\section{Model and evaluation design}
+
+\paragraph{Asymmetric associative memory.}
+The memory contains measured FIT responses \(r_j\) and response-derived 64-dimensional keys \(k_j\) from a FIT-only dictionary. A query is a biological feature vector \(f_p\), which can be a ridge projection of annotations or a frozen nonlinear graph representation. Distinct query/key blocks are packed into a shared encoder \(g_\theta\) with normalized outputs. This differs from using a response as the query itself: no measured response of a query is required at inference. Inspired by modern Hopfield retrieval \citep{ramsauer2021}, the prediction is
+\[
+ \widehat r_p=\sum_{j\in\mathcal N_k(p)}w_{pj}r_j,\qquad
+ w_{pj}=\frac{\exp(s_{pj}/\tau)}{\sum_{\ell\in\mathcal N_k(p)}\exp(s_{p\ell}/\tau)},
+ \qquad s_{pj}=g_\theta(f_p)^\top g_\theta(k_j).
+\]
+The training loss combines KL divergence from a FIT response-similarity teacher with MSE of the retrieved response, excluding self-donors. The auxiliary MSE weight is calibrated to contribute one tenth of the initial KL gradient norm. This formulation tests the quality of a query representation while keeping the donor memory and response decoder fixed.
+
+\paragraph{Cell-bag MIL and graph representation.}
+The second architecture learns a teacher key from the projected bag of measured FIT cells and a student query from gene descriptors. Measured FIT responses supply the donor values. The student combines 256 annotation coordinates with 112 corrected STRING features and a 64-dimensional heterogeneous graph message injected into its first hidden layer. Regulatory, region, DepMap and dynamic proxy relationships remain available; direct STRING features are retained while its graph-message path is off. In model G the starting annotation projection is trained to predict FIT response principal coordinates, then the model is trained with masked reconstruction. Prior-only evaluation neighbors can occur in the graph, but their measured evaluation responses are not used for initialization. These design choices are specified in the graph replication protocol.
+
+\paragraph{Experimental comparisons.}
+For transfer, freeze the original G query vectors from three source checkpoints; fit a new associative-memory encoder from scratch, exchanging only the query source. Compare the full representation with the same graph-trained encoder with message injection zeroed, and with an annotation ridge Family64 prior. This isolates the forward-use contribution of the message path, not the effect of retraining without graph inputs. The K562 experiment crosses three source graph parents with three fresh readout seeds, with three shared ridge comparators. The RPE1 experiment uses an independently partitioned 2,048-gene common perturbation catalog (1,694 FIT, 82 TUNE, 272 HOLD), 4,113 measured response genes, RPE1 control programs, dictionary and FIT donor values. Align frozen source descriptors by gene identity, standardize on target FIT and train new readouts for 50 updates, fixed \(k=1600\), \(\tau=0.07\). RPE1 HOLD remains sealed.
+
+\section{Results}
+
+\paragraph{Representations transfer across readouts.}
+The strongest direct evidence for transfer is the paired K562 comparison in Table~\ref{tab:transfer}. The full representation improves upon ridge by 0.013745 HOLD Pearson delta (9/9 matched comparisons positive; perturbation-resampling interval [0.006019, 0.022343]). It also improves upon the same-width message-zeroed representation by 0.007908 [0.002706, 0.013546]. Removing the five largest per-perturbation improvements leaves a positive mean gain of 0.007114. These intervals condition on fitted models and the observed perturbations, and the nine fits share three ridge comparators. Cross-readout linear and kNN probes provide convergent evidence, but do not establish superiority for every readout. The source graph contains measured FIT information: compared with ridge, the result reflects both the nonlinear representation and its training signal.
+
+\begin{table}[ht]
+\centering\small
+\caption{K562 frozen representation transfer, mean Pearson delta. Hopfield results average the nine graph/readout fits or the corresponding three ridge fits. Linear and kNN are separate frozen readout probes; HOLD has informed development.}
+\label{tab:transfer}
+\begin{tabular}{lrrrr}
+\toprule
+Representation & Hopfield TUNE & HOLD & Linear HOLD & kNN HOLD \\
+\midrule
+Ridge Family64 & 0.6574 & 0.6071 & 0.5703 & 0.5849 \\
+Graph-trained, messages off & 0.6567 & 0.6129 & 0.5615 & 0.5887 \\
+Full heterograph & 0.6642 & 0.6208 & 0.5751 & 0.6031 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The graph-conditioned Hopfield mean is \vpcite{transfer.hopfield.graph.hold.pearson_delta}{.4f}, versus \vpcite{transfer.hopfield.ridge.hold.pearson_delta}{.4f} for ridge and \vpcite{transfer.hopfield.graph_off.hold.pearson_delta}{.4f} for the same-width off variant. The full production MIL model G attains mean \vpcite{mil.model_g.mean.tune.pearson_delta}{.4f} TUNE and \vpcite{mil.model_g.mean.hold.pearson_delta}{.4f} HOLD across its three seeds; this is a different architecture and is not a controlled comparison of just its teacher. The final pinned six-field gated P7 architecture gives mean \vpcite{p7.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.hold.pearson_delta}{.4f} HOLD; its canonical seed 123465 was chosen by maximum TUNE (0.6783 TUNE, 0.6345 HOLD). P7 was chosen for its architecture, not a demonstrated improvement over G on HOLD. The P7 predictions were independently rescored; historical transfer readouts were authenticated check-ins, not new native training runs.
+
+\paragraph{Cross-cell-line transfer.}
+The native RPE1 pilot yields 0.5832 TUNE with frozen K562 Family64, 0.5877 with target-native Family64, 0.5939 for frozen graph-off and 0.5961 for graph-on (one target seed, source parent 123465). Across four completed pairs spanning three source parents and two target optimizer seeds, the mean graph-on minus graph-off improvement is 0.003488, all four positive. One unmatched off-only run is retained but excluded from this mean. The target response bank and readout are freshly trained; this is not zero-shot prediction of a new cell line. Figure~\ref{fig:transfer} shows the three source-parent pairs at one common target seed. All 11 fits are native, and their exact archived receipts are retained. HOLD is not yet evaluated; 235 of the 272 target HOLD perturbations appeared in K562 FIT, so eventual evaluation must stratify by source exposure.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{hopfield_transfer_illustration.pdf}
+\caption{Asymmetric cross-cell-line retrieval with frozen identity features and a newly fitted RPE1 response memory. Each colored line compares the same source graph parent at target optimizer seed 123457. Dashed lines are single matched ridge pilot fits, not replicated estimates.}
+\label{fig:transfer}
+\end{figure}
+
+\paragraph{Control matching is useful, but technical grouping is not a sufficient proxy.}
+The matched three-seed current-model comparison (Table~\ref{tab:control}) changes the response construction and refits corresponding geometry/memory while keeping the scoring target fixed. Unrestricted OT improves HOLD by 0.004580 over repeated pooled-global subtraction. Within-GEM OT is slightly higher (0.633727 versus 0.632899); this variant also rewhitens within lanes, so the difference cannot be assigned solely to enforcing the lane. Hard same-GEM mean matching without state transport is worse than unrestricted OT (0.6270 versus 0.6332 HOLD). The published partial soft-GEM sweep does not establish that a positive penalty reliably outperforms lambda zero. These are small effects, measured on the same fixed evaluation surface.
+
+\begin{table}[ht]
+\centering\small
+\caption{Matched control-response construction, repeated three-seed mean. The within-GEM OT condition also uses lane-specific whitening.}
+\label{tab:control}
+\begin{tabular}{lrr}
+\toprule
+Control construction & TUNE & HOLD \\
+\midrule
+Pooled global & 0.6731 & 0.6283 \\
+Unrestricted OT & 0.6738 & 0.6329 \\
+Within-GEM OT & 0.6753 & 0.6337 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What is learned from response geometry and cell heterogeneity?}
+A historical three-seed objective ablation finds HOLD 0.6048 for calibrated KL+MSE, 0.6044 for KL-only, 0.6015 for equally weighted initial gradients and 0.5948 for MSE-only. The results support neighborhood-distribution supervision over direct reconstruction alone; they do not prove that MSE is unnecessary. In the freshly refitted Hopfield sample-size sweep, reducing FIT perturbations from 1,703 to 426 lowers HOLD from 0.6097 to 0.5524. Conditional donor-bank truncation with a frozen graph prior shows that 852 donors can approach full ridge performance (0.6082 vs 0.6071 HOLD), but the interval includes zero and the upstream prior learned from all FIT data. This is not evidence for parity at half the total experimental cost.
+
+Cell-bag inference interventions reveal a complementary limitation. Replacing cells by repeated copies of their exact within-bag mean changes the keys but has little impact on performance (0.6335 versus 0.6330 HOLD on the single G parent); independently shuffling projected coordinates gives 0.6329. The observed interval for repeated-mean minus original is [-0.000277, 0.001355]. A single-cell donor bag gives 0.6090 HOLD, compared with 0.6324 at up to 64 cells. These interventions are consistent with a role for reducing sampling noise. Because upstream weights and measured response targets remain fixed, they do not exclude a benefit from cell heterogeneity during training.
+
+\section{Discussion}
+The central finding is not that one graph topology is optimal, but that the graph-conditioned query representation is useful beyond its original prediction architecture. Matching biological identities across cell lines while rebuilding the target response bank provides a stronger diagnostic than directly transferring a source decoder, although the RPE1 evidence is presently limited to validation scores on an incomplete crossed design. The graph-off ablation reuses the same trained parent; an information-matched graph-free retraining baseline is needed to isolate representational capacity from training exposure.
+
+The response construction matters independently of the model. State-matched OT gives a consistent advantage over pooled subtraction in the current matched comparison, while hard capture-group matching alone underperforms. Cell-bag ablations suggest that sampling variation may explain much of the apparent inference benefit, rather than demonstrating that the model uses higher-order joint cell structure.
+
+\paragraph{Reproducibility and limitations.}
+K562 HOLD has informed development, and reported scores should not be interpreted as untouched prospective evaluation. The RPE1 HOLD surface is not scored. The compact historical evidence index holds 350 derived numerical fields and source mappings; the new cross-line fits and solver benchmarks have separately verified native run receipts. Code and reproduction instructions are in \url{https://github.com/pvd232/rico-rebuild}; the paper evidence ledger, source manifests and solver benchmark report identify the actual artifacts and seeds. No clinical or causal intervention claims beyond the observed experimental setting are made.
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem[Replogle et al.(2022)]{replogle2022}
+J. M. Replogle et al. Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq. \emph{Cell}, 185(14):2559--2575.e28, 2022. \href{https://doi.org/10.1016/j.cell.2022.05.013}{doi:10.1016/j.cell.2022.05.013}.
+\bibitem[Roohani et al.(2024)]{roohani2024}
+Y. Roohani, K. Huang, and J. Leskovec. Predicting transcriptional outcomes of novel multigene perturbations with GEARS. \emph{Nature Biotechnology}, 42:927--935, 2024. \href{https://doi.org/10.1038/s41587-023-01905-6}{doi:10.1038/s41587-023-01905-6}.
+\bibitem[Kotliar et al.(2019)]{kotliar2019}
+D. Kotliar et al. Identifying gene expression programs of cell-type identity and cellular activity with single-cell RNA-Seq. \emph{eLife}, 8:e43803, 2019. \href{https://doi.org/10.7554/eLife.43803}{doi:10.7554/eLife.43803}.
+\bibitem[Ramsauer et al.(2021)]{ramsauer2021}
+H. Ramsauer et al. Hopfield networks is all you need. \emph{ICLR}, 2021. \url{https://openreview.net/forum?id=tL89RnzIiCd}.
+\viperitem{transfer.hopfield.graph.hold.pearson_delta}
+\viperitem{transfer.hopfield.ridge.hold.pearson_delta}
+\viperitem{transfer.hopfield.graph_off.hold.pearson_delta}
+\viperitem{mil.model_g.mean.tune.pearson_delta}
+\viperitem{mil.model_g.mean.hold.pearson_delta}
+\viperitem{p7.tune.pearson_delta}
+\viperitem{p7.hold.pearson_delta}
+\end{thebibliography}
+\clearpage\appendix\section{Systems benchmark}
+
+The control pipeline also supports efficient and auditable numerical execution. At 12,288 cells, RICO's L4 NNLS solve was 13.0 times faster than SciPy CPU with equal RMSE and coefficient differences below \(10^{-6}\). On the same L4, the specialized transport solver used 17.1 ms versus POT's 57.3 ms for a 128-by-11,126 cost matrix with the same 60 iterations. This compares runtime at numerical agreement, not exact arithmetic or end-to-end throughput. All ten exact consensus certificates for the represented input values passed the Lean checker. The exact consensus routine itself is slower than the floating-point baseline on this small candidate matrix: median exact fit 35.7 ms plus 1.82 s certificate verification, versus 12.8 ms for sklearn. NMF's warm sequential L4 solve takes 0.315 s for four restarts versus 16.23 s for sklearn multiplicative updates on four CPU threads at the same 100-iteration budget; the RICO objective is higher (1.543M versus 1.511M), so this is a speed/quality comparison, not an equal-quality speedup. These systems findings support reproducibility, not claims of globally optimal clustering or universally faster solvers.
+
+\begin{figure}[ht]\centering\includegraphics[width=0.65\linewidth]{rpe1_nnls_scaling.pdf}\caption{Median NNLS solve time for the same RPE1 cells and identical control decoder, measured over three repetitions. Input loading is excluded.}\end{figure}
+\end{document}
