@@ -26,8 +26,10 @@ from rico.domain.atlas import (
 )
 from rico.http import ARIA2_EXECUTABLE, _aria2_command
 from rico.plans.atlas_foundation import (
+    CELL_LINES,
     K562_GWPS_POLICY,
     K562_GWPS_REQUEST,
+    RPE1_REQUEST,
     declare_atlas_build_experiment,
     declare_atlas_download_experiment,
     declare_atlas_experiment,
@@ -411,3 +413,57 @@ def test_qc_never_filters_treated_cells_or_uses_them_to_fit_bounds(
     treated.write_h5ad(path)
     with pytest.raises(ValueError, match="requires non-targeting"):
         calculate_cell_qc(path)
+
+
+def test_rpe1_uses_same_atlas_pipeline_with_its_own_source() -> None:
+    """Select a cell line without changing the QC or normalization algorithm."""
+    stages = declare_atlas_pipeline("rpe1")
+    assert tuple(stages) == ("download_rpe1_atlas", "select_cells", "build_slim_atlas")
+    download = stages["download_rpe1_atlas"]
+    assert isinstance(download.spec, DownloadSpecDraft)
+    assert download.spec.inputs["raw_atlas"] == RPE1_REQUEST
+    assert RPE1_REQUEST.expected_body_bytes == 8_700_873_216
+    assert RPE1_REQUEST.expected_body_sha256 == (
+        "9b05ef1f81526216fa008d677e9e0d03dce9a2f7a95499a4fb81e505e9d88ef1"
+    )
+    qc = stages["select_cells"].spec
+    slim = stages["build_slim_atlas"].spec
+    assert isinstance(qc, ComputationDraft)
+    assert isinstance(slim, ComputationDraft)
+    assert isinstance(slim.config, SlimAtlasConfig)
+    assert "gem_group" in slim.config.obs_fields
+    assert slim.config.target_sum == 10_000.0
+    assert tuple(declare_atlas_download_experiment("rpe1").variants) == (
+        "figshare_35775606",
+    )
+
+
+def test_rpe1_can_reuse_the_verified_raw_atlas_and_qc() -> None:
+    """Reused artifacts must retain the selected cell line's metadata policy."""
+    raw_atlas = input("raw_atlas", path="inputs/rpe1/raw.h5ad", data_role=DataRole.TRAIN)
+    cell_qc = input("cell_qc", path="inputs/rpe1/qc.json", data_role=DataRole.TRAIN)
+    study = declare_atlas_build_experiment(raw_atlas, cell_line="rpe1")
+    assert study.experiment_id == "rpe1_atlas_slim_build"
+    assert tuple(study.variants["canonical"].stages) == (
+        "select_cells",
+        "build_slim_atlas",
+    )
+    materialize = declare_slim_atlas_materialization_experiment(
+        raw_atlas=raw_atlas, cell_qc=cell_qc, cell_line="rpe1"
+    )
+    assert materialize.experiment_id == "rpe1_atlas_slim_materialization"
+    slim = materialize.variants["canonical"].stages["build_slim_atlas"].spec
+    assert isinstance(slim, ComputationDraft)
+    assert isinstance(slim.config, SlimAtlasConfig)
+    assert "gem_group" in slim.config.obs_fields
+    assert slim.inputs == {"raw_atlas": raw_atlas, "cell_qc": cell_qc}
+
+
+def test_cell_line_config_requires_a_verified_atlas() -> None:
+    """A declared cell line cannot silently accept an unverified source."""
+    config = CELL_LINES["rpe1"]
+    assert config.cell_line == "rpe1"
+    payload = config.model_dump(mode="json")
+    payload["atlas_request"]["expected_body_sha256"] = None
+    with pytest.raises(ValueError, match="requires an exact byte count and SHA-256"):
+        type(config).model_validate(payload)

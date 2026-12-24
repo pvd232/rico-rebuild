@@ -4,15 +4,16 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from viper.config import (
     BuildConfig as ViperBuildConfig,
 )
 from viper.config import (
     HttpConfig as ViperHttpConfig,
 )
+from viper.http import HttpRequestSpec, HttpRetrievalPolicy
 
-from rico.types import RefitScope
+from rico.types import CellLine, RefitScope
 
 
 class Aria2Config(ViperHttpConfig):
@@ -103,6 +104,29 @@ class SlimAtlasConfig(ViperBuildConfig):
         default=("gene_name",),
         description="Ordered gene identifiers retained in the canonical slim H5AD.",
     )
+
+
+class CellLineConfig(BaseModel):
+    """Bind a biological context to its verified atlas and metadata policy."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    cell_line: CellLine
+    atlas_stage_id: str = Field(min_length=1)
+    atlas_filename: str = Field(min_length=1)
+    atlas_request: HttpRequestSpec
+    atlas_policy: HttpRetrievalPolicy
+    slim_atlas: SlimAtlasConfig
+
+    @model_validator(mode="after")
+    def require_pinned_atlas(self) -> Self:
+        """Reject unpinned downloads or an insufficient transport bound."""
+        size = self.atlas_request.expected_body_bytes
+        if size is None or self.atlas_request.expected_body_sha256 is None:
+            raise ValueError("cell-line atlas requires an exact byte count and SHA-256")
+        if size > self.atlas_policy.max_body_bytes:
+            raise ValueError("atlas download exceeds the declared retrieval bound")
+        return self
 
 
 class ImmediateEarlyGeneConfig(ViperBuildConfig):

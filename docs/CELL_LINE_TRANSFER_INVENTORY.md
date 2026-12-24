@@ -1,0 +1,95 @@
+# K562 → RPE1 transfer: input inventory
+
+2026-12-23. Scope: the frozen G → Hopfield experiment in `paper/evidence/overnight/sources/transfer.md` (encoder source `7edde8ee`), and the source reconstruction needed for an RPE1-native model. This is an inventory and experimental design, not a result.
+
+## Original observation source
+
+Replogle and Weissman (2022), [Figshare+ v1](https://doi.org/10.25452/figshare.plus.20029387.v1), [publisher file metadata](https://api.figshare.com/v2/articles/20029387).
+
+| Screen | File | Bytes | Publisher MD5 |
+|---|---|---:|---|
+| K562 essential, day 6 | `K562_essential_raw_singlecell_01.h5ad` (35773219) | 10,661,879,995 | `4f1122ce1c7f13299a68df6459a266d3` |
+| RPE1 essential, day 7 | `rpe1_raw_singlecell_01.h5ad` (35775606) | 8,700,873,216 | `6a2a9d0d2bf4ec147f4d1104043b268c` |
+
+RPE1 download: https://ndownloader.figshare.com/files/35775606. Use raw single-cell counts, not scPerturb, raw pseudobulk, or Z-normalized data. The K562 internal `gwps` name is misleading: the actual pinned bytes are the essential-scale screen. Compute SHA-256 and verify byte count and publisher MD5 before adopting the download. RPE1 counts, axes, perturbation coverage, and controls must be inspected rather than inferred from K562. Acquisition run: `01MAJWMV7M21VX42FMS48P7QXP` (succeeded, 2026-12-23 21:12:47 ET). Verified native receipt and registered local output: 8,700,873,216 bytes; MD5 `6a2a9d0d2bf4ec147f4d1104043b268c` matches Figshare; SHA-256 `9b05ef1f81526216fa008d677e9e0d03dce9a2f7a95499a4fb81e505e9d88ef1` matches VIPER. No duplicate cloud or local copy was made.
+
+### Backed metadata audit (before QC)
+
+- 247,914 cells × 8,749 expression genes: 236,429 perturbed cells and 11,485 non-targeting controls, across 56 GEM groups; every group has controls.
+- 2,393 non-control perturbation labels; 2,390 distinct valid Ensembl gene IDs. Three labels have missing Ensembl IDs in the source: PRSS50, RBM14-RBM4 and NEDD8-MDP1; resolve explicitly rather than discard or guess.
+- Against the existing 2,057-gene K562 STRING112 catalog, 2,048 RPE1 target labels match by exact Ensembl ID. Unique symbol/alias matching alone yields 2,055 labels; adjudicate differences before declaring common coverage. Exact-ID coverage is 85.58% of RPE1 non-control labels, 99.56% of the K562 catalog. These are catalog overlaps, not confirmed checkpoint feature coverage.
+- Read-only target QC using the existing `calculate_cell_qc` on the verified raw file: 247,555 selected cells, 11,126 retained controls (359 controls excluded), all 236,429 treated cells retained. All 56 GEM groups remain represented (108–255 controls per group). QC selection was published through the existing VIPER `select_cells` stage, run `01MAJYBM2GC0J3JGTVZF2C06YJ` (succeeded). The existing Seurat v3 control ranking also completed unmodified: 11,126 fitted controls, 8,636 eligible genes out of 8,749, 2,000 selected, ordered panel SHA-256 `34f2d1b1fc0d04a0bce411fe46b81c13a568cd00cbfa0c3c1986601d52104ada`. This was a read-only preflight, not a published panel.
+- Actual frozen graph feature archive, first source seed: exact Ensembl alignment through the source catalog covers 1,694/1,703 source FIT genes, 82/82 source TUNE genes and 272/272 source HOLD genes. These are source split counts, not the target split. The target partition and response bank remain unbuilt.
+
+## 1. Shared human source data
+
+Reuse the exact versioned source artifacts, not necessarily the compiled K562 tensors. The gene and region axes must be resolved for the target universe.
+
+| Source | Existing use | RPE1 action |
+|---|---|---|
+| HGNC, Ensembl, UniProt | Canonical gene identifiers; 6,766 binary HGNC groups/GO/keyword features in the December transfer design | Resolve RPE1 genes by stable identifiers; preserve source feature semantics; extend the catalog without silently mapping ambiguous names. |
+| GenePT | External text embeddings; FIT-fitted 64D PCA | Reuse raw gene embeddings; produce a source-frozen projection for weight transfer or an RPE1 FIT projection for a target-native model. |
+| STRING v12.0 | Associations, top-four graph neighbors; 112D interaction features | Reuse raw human edges; align gene IDs; preserve source PCA columns and scale for frozen transfer. Refit on RPE1 FIT only for the native arm. |
+| APID, BioGRID, IntAct, HuRI, Complex Portal, ComPPI, CORUM | Physical interaction and complex sources for the separate control predictor | Reuse human records; rebuild target coverage/compression. |
+| DoRothEA / CollecTRI | Signed and unsigned regulator–target edges, forward and reverse message relations | Reuse curated human records; distinguish prior evidence from RPE1-confirmed activity. |
+| DepMap 24Q4 | Across-cell-line coessentiality graph | Reuse pinned pan-cell-line data with declared policy; if target-independent prior is claimed, audit the RPE1 line's inclusion. |
+| Reactome, MitoCarta, CORUM, Ensembl transcript-parent lookups | Process roles and memberships; separate process readout | Reuse memberships; recompute target FIT-dependent process support/grouping and the readout if training target MIL. |
+| Genome coordinates, reference sequence | Region/promoter coordinate identity | Regenerate for the target gene universe from the same assembly/annotation release; no K562 coverage-mask assumption. |
+
+GO-CAM, EpiFactors, and K562 eCLIP were acquired for the later process-graph expansion, not demonstrated active in the frozen G transfer parent. eCLIP is cell-line-specific if used. No exact `eSIG` input or independent eSIG consumer was found in the audited source. Do not add it without identifying its artifact. Historical protein/domain and other unused priors are not required merely because they exist in the repository.
+
+## 2. Cell-line-specific regulatory evidence
+
+Active G graph is a two-layer gene/region graph with eight gene relations and four regulatory relations: occupancy→region, region→regulator, region→gene, gene→region. The following are separate from the shared human graph.
+
+| Source or feature | K562 implementation | RPE1 requirement |
+|---|---|---|
+| ABC enhancer–gene topology | ENCODE `ENCFF431MXT`; ABC.Score, distances, promoter flags, normalized DHS and H3K27ac and `hic_contact` | Source RPE1-specific enhancer links or derive compatible links using RPE1-matched data. Keep promoter fallback with an explicit unavailable flag. |
+| cCRE | ENCODE `ENCFF286VQG`; interval overlap support | Source RPE1-specific support or declare shared registry vs line-specific support explicitly. Do not interpret K562 marks as RPE1 marks. |
+| AlphaGenome predicted accessibility and binding | archived `region_profiles.npz`; `K562_metadata.json`; `K562_binding_mapping.json`; 317 channels (1 ATAC, 10 histone, 306 TF), element and context, 16 bins each | Resolve condition and assay metadata; verify available tracks and regulator identities; recompute region windows, profiles, occupancy, coverage, channel mapping. Existing code hardcodes names, digests, order and dimensions. |
+| Regulatory gates | Occupancy thresholds on FIT regions, marks, element/context and per-edge features; measured vs prediction availability flags | Same semantics; source-frozen transform only if channel identities agree. For target native arm fit statistics with RPE1 FIT-linked regions and retain explicit missingness. |
+| Contact | `hic_contact` and contact-present from published ABC edge table | RPE1 direct Hi-C exists: [ENCODE ENCSR846DUS](https://www.encodeproject.org/experiments/ENCSR846DUS/). Verify assembly, conditions, resolution and output format; use compatible contact definition. A separate raw 2D contact-map tensor is not consumed by this G checkpoint. |
+| RNA | AlphaGenome RNA appears in older full-track experimental records; current `load_aligned_cache` loads only `atac`, `chip_histone`, `chip_tf`. Target expression observations used elsewhere are real Perturb-seq. | Do not require predicted RNA for faithful G reproduction. If added as a new modality, treat it as a separate ablation; use only unperturbed RPE1 conditioning. |
+
+The archived AlphaGenome cache is K562-specific, not universal sequence annotation. Check [provider output metadata](https://www.alphagenomedocs.com/exploring_model_metadata.html) for exact RPE1 coverage. AlphaGenome 2 provides expression conditioning ([docs](https://www.alphagenomedocs.com/getting_started.html)); if used, only target control cells, and regenerate K562 with the same model version for a matched experiment. Do not assume v1 and v2 channels are numerically or semantically interchangeable. Missing chromatin modalities must be marked and reported, never backfilled from K562 as if observed in RPE1.
+
+## 3. Cell-line-specific perturbation evidence and fitted artifacts
+
+| Artifact | Required RPE1-native action |
+|---|---|
+| Raw atlas, cell QC, normalization, GEM groups | Same declared policy applied to RPE1; independent control QC and CP10K-log1p; preserve GEM identity. |
+| Gene axes (`catalog`, `partitions`) | Rebuild canonical target perturbation identities; define FIT/TUNE/HOLD once independently of scores; lock the response axis using target training/control data. No K562 TxPert split, GEARS target panel, or 2,057-row assumption. |
+| Control panel and bank | Select RPE1 control genes; fit target cNMF programs, correction covariates, coordinate transforms, control population, and matching. |
+| `population_responses`, `cell_pool` | Construct RPE1 FIT/TUNE matched population residuals, control-anchored truth, and per-cell OT residuals. Use RPE1 controls for all comparisons. |
+| `response_geometry`, `dictionary` | Fit target response bases, response scaling and donor coordinates using RPE1 FIT only. Never use K562 decoder for RPE1 predictions. |
+| `family`, `control_components` | Family64 ridge weights are response-supervised, not cell-line-agnostic despite generic annotations. Freeze source Family64 for transfer; fit a separate RPE1 Family64 as target-native baseline. Control conditioning and correction require RPE1-specific fit; Hopfield uses zero additive shift in the prior comparison. |
+| Graph `graph_values`, proxy responses, `roots`, templates | Graph initial gene states draw on measured K562 FIT responses or proxies (query excluded). Frozen source representation therefore contains source response information; keep these source-fixed for direct transfer. A target-conditioned graph needs new RPE1 graph values in compatible coordinates, proxy bank, neighborhoods and fitted transforms; it is a different experiment. |
+| Hopfield `fit_data`, `queries`, `validation`, `keys`, `teacher`, `calibration` | New RPE1 response bank, basis, keys, teacher, training targets and loss calibration per arm. FIT-standardize transferred query vectors using only target FIT. Train fresh Hopfield with matched seed/budget. |
+| `benchmark_split`, `benchmark_truth` | Lock RPE1 HOLD labels and isolated truth; evaluate only after protocol lock. Report source FIT/TUNE/excluded overlap explicitly. |
+
+## 4. Two separate transfer questions
+
+1. **Representation transfer (first):** frozen K562 Family64 vs frozen K562 G injection-off vs injection-on (source identities, transforms, graph/cell-line evidence and weights kept exactly as trained). Train a fresh RPE1 Hopfield with a target-only memory and teacher, three optimizer seeds crossed with three source graph parents. Evaluate a common, exactly aligned gene set across all arms. Report coverage and stratify RPE1 HOLD by K562 FIT exposure; genes absent from source query coverage are not silently substituted. Add a target FIT Family64 baseline to distinguish source-transfer gains from a simple native fit. Hold RPE1 TUNE/HOLD outside fitting and score all arms identically.
+2. **Cell-line-conditioned graph adaptation (second):** rebuild RPE1-specific regulatory evidence and observation-derived graph inputs using explicit biological context. Reuse shared human raw priors, not arbitrary fitted transforms; any frozen weight transfer must preserve channel/coordinate meaning. Compare source-frozen features, target-conditioned features, and target-trained graph on matched target data, with source and missing-modality controls. These are not the same estimand as the first experiment.
+
+The existing source requires exact gene-set equality (`source_inputs._rows`), fixed source FIT IDs, hardcoded K562 names/hashes, and an exact 317×16 profile shape. Do not weaken these guards: replace the implicit K562 assumption with declared dataset identity, gene axes, biological condition, source versions and fitted-statistics identity. Keep the existing K562 reproduction unchanged. Begin with acquisition and target coverage; no training has been launched.
+
+## Code evidence
+
+- `src/rico/plans/atlas_foundation.py`, `src/rico/config.py`, `src/rico/domain/identifiers.py`, `src/rico/plans/gene_panels.py`: K562 atlas, partition/catalog and GEARS response axis assumptions.
+- `configs/priors/source_catalog.json`, `configs/inputs/regulatory_evidence_sources.json`, `configs/inputs/process_sources.json`, `configs/inputs/depmap_source.json`, `configs/inputs/genept_source.json`: source inventory.
+- `src/rico/priors/regulatory_profiles.py`, `src/rico/priors/regulatory_evidence.py`, `tools/mil_regulatory_promoters.py`: condition-specific cache, exact coordinates, normalized DHS/H3K27ac, contact, cCRE, occupancy and normalization.
+- `7edde8ee:src/rico/domain/mil/source_inputs.py`, `graph_encoder.py`, `src/rico/domain/regulatory_response_graph.py`: assembly, graph and query proxies. `docs/MODEL_INPUT_INVENTORY.md` and `docs/MODEL_INPUT_SEMANTICS.md` describe the older complete 21-input pipeline; the December transfer report records the actual frozen G extraction.
+
+
+## 5. Cell-line slot implementation
+
+`rico.plans.atlas_foundation.declare_atlas_pipeline(cell_line="rpe1")` selects the original Figshare file, verified source pin, and target slim-atlas metadata from the `CELL_LINES` registry of validated `CellLineConfig` records. The QC and CP10K-log1p implementations are unchanged. Existing K562 declarations retain their stage IDs and metadata policy; RPE1 additionally retains the measured GEM-group field.
+
+Next, keep the same existing stage graph rather than introducing a separate RPE1 pipeline:
+1. Bind the source identity resolver and reviewed exceptions to the selected atlas. The present K562 identity map requires exactly 2,057 targets and the K562-specific overrides. RPE1 has missing IDs and cannot pass these guards unchanged.
+2. Use the existing control-panel ranking and cNMF stages, with the target raw/QC/slim artifacts. Replace the hardwired GEARS K562 response-axis input with a declared, target-compatible expression panel; lock the common response axis and target partitions before training.
+3. Feed the selected panel, bank, and partition to the existing response-source and Hopfield stages. These already consume explicit artifacts rather than requiring K562 in the numerical kernels.
+4. Bind the regulatory-source versions, condition, contact evidence, and channel mapping to the same cell-line context for the separately measured adapted graph. Preserve frozen K562 graph artifacts unmodified for the first transfer arm.
+
+The atlas slot is implemented; the remaining items are the downstream source-resolution work, not implemented claims.

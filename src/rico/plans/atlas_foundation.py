@@ -1,4 +1,4 @@
-"""Connect the pinned K562 source to its canonical atlas build stages."""
+"""Connect a pinned cell-line source to the canonical atlas build stages."""
 
 from __future__ import annotations
 
@@ -16,9 +16,10 @@ from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import output
 from viper.roles import DataRole
 
-from rico.config import Aria2Config, CellQcConfig, SlimAtlasConfig
+from rico.config import Aria2Config, CellLineConfig, CellQcConfig, SlimAtlasConfig
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
 from rico.stages.atlas import select_cells, slim_atlas
+from rico.types import CellLine
 
 K562_GWPS_ARTICLE_URL = (
     "https://plus.figshare.com/articles/dataset/"
@@ -48,17 +49,47 @@ K562_GWPS_POLICY = HttpRetrievalPolicy(
 )
 
 
-def declare_atlas_download() -> StageDraft:
-    """Declare the verified retrieval of the pinned raw K562 atlas."""
-    raw_atlas = output(
-        relative_path="K562_essential_raw_singlecell_01.h5ad",
-        data_role=DataRole.TRAIN,
-    )
+RPE1_REQUEST = HttpRequestSpec.model_validate(
+    {
+        "url": "https://ndownloader.figshare.com/files/35775606",
+        "version": "figshare-article-20029387-v1-file-35775606",
+        "expected_body_sha256": (
+            "9b05ef1f81526216fa008d677e9e0d03dce9a2f7a95499a4fb81e505e9d88ef1"
+        ),
+        "expected_body_bytes": 8_700_873_216,
+    }
+)
+CELL_LINES: dict[CellLine, CellLineConfig] = {
+    "k562": CellLineConfig(
+        cell_line="k562",
+        atlas_stage_id="download_k562_gwps",
+        atlas_filename="K562_essential_raw_singlecell_01.h5ad",
+        atlas_request=K562_GWPS_REQUEST,
+        atlas_policy=K562_GWPS_POLICY,
+        slim_atlas=SlimAtlasConfig(),
+    ),
+    "rpe1": CellLineConfig(
+        cell_line="rpe1",
+        atlas_stage_id="download_rpe1_atlas",
+        atlas_filename="rpe1_raw_singlecell_01.h5ad",
+        atlas_request=RPE1_REQUEST,
+        atlas_policy=K562_GWPS_POLICY.model_copy(update={"max_body_bytes": 8_700_873_216}),
+        slim_atlas=SlimAtlasConfig(
+            obs_fields=(*SlimAtlasConfig().obs_fields, "gem_group"),
+        ),
+    ),
+}
+
+
+def declare_atlas_download(cell_line: CellLine = "k562") -> StageDraft:
+    """Declare the verified retrieval of the selected raw atlas."""
+    source = CELL_LINES[cell_line]
+    raw_atlas = output(relative_path=source.atlas_filename, data_role=DataRole.TRAIN)
     return download(
-        stage_id="download_k562_gwps",
-        inputs={"raw_atlas": K562_GWPS_REQUEST},
+        stage_id=source.atlas_stage_id,
+        inputs={"raw_atlas": source.atlas_request},
         outputs={"raw_atlas": raw_atlas},
-        policy=K562_GWPS_POLICY,
+        policy=source.atlas_policy,
         http=CustomHttpDraft(
             implementation=transfer_with_aria2,
             config=Aria2Config(),
@@ -69,6 +100,8 @@ def declare_atlas_download() -> StageDraft:
 
 def declare_atlas_build_pipeline(
     raw_atlas: StageInputDraft,
+    *,
+    cell_line: CellLine = "k562",
 ) -> dict[str, StageDraft]:
     """Declare one QC mask and one canonical slim atlas from verified raw bytes."""
     quality_control = stage(
@@ -87,6 +120,7 @@ def declare_atlas_build_pipeline(
     slim = _declare_slim_atlas_stage(
         raw_atlas=raw_atlas,
         cell_qc=quality_control.outputs["cell_qc"],
+        cell_line=cell_line,
     )
     return {
         "select_cells": quality_control,
@@ -98,19 +132,20 @@ def _declare_slim_atlas_stage(
     *,
     raw_atlas: StageInputDraft,
     cell_qc: StageInputDraft,
+    cell_line: CellLine = "k562",
 ) -> StageDraft:
     """Build the canonical slim atlas from one already-selected cell set."""
     return stage(
         slim_atlas,
         stage_id="build_slim_atlas",
-        config=SlimAtlasConfig(),
+        config=CELL_LINES[cell_line].slim_atlas,
         inputs={
             "raw_atlas": raw_atlas,
             "cell_qc": cell_qc,
         },
         outputs={
             "slim_atlas": output(
-                relative_path="K562_essential_slim_log1p.h5ad",
+                relative_path=f"{cell_line.upper()}_essential_slim_log1p.h5ad",
                 data_role=DataRole.TRAIN,
             )
         },
@@ -118,23 +153,31 @@ def _declare_slim_atlas_stage(
     )
 
 
-def declare_atlas_pipeline() -> dict[str, StageDraft]:
+def declare_atlas_pipeline(cell_line: CellLine = "k562") -> dict[str, StageDraft]:
     """Declare pinned acquisition, one QC mask, and one canonical slim atlas."""
-    acquisition = declare_atlas_download()
+    acquisition = declare_atlas_download(cell_line)
     return {
-        "download_k562_gwps": acquisition,
-        **declare_atlas_build_pipeline(acquisition.outputs["raw_atlas"]),
+        CELL_LINES[cell_line].atlas_stage_id: acquisition,
+        **declare_atlas_build_pipeline(
+            acquisition.outputs["raw_atlas"], cell_line=cell_line
+        ),
     }
 
 
-def declare_atlas_download_experiment() -> ExperimentDraft:
+def declare_atlas_download_experiment(
+    cell_line: CellLine = "k562",
+) -> ExperimentDraft:
     """Declare a download-only run whose result is the verified raw atlas."""
-    acquisition = declare_atlas_download()
+    acquisition = declare_atlas_download(cell_line)
+    path = CELL_LINES[cell_line].atlas_request.url.path
+    if not path:
+        raise ValueError("The atlas request must identify a publisher file")
+    file_id = path.rsplit("/", 1)[-1]
     return experiment(
-        experiment_id="k562_atlas_download",
+        experiment_id=f"{cell_line}_atlas_download",
         variants=(
             variant(
-                "figshare_35773219",
+                f"figshare_{file_id}",
                 stages=(acquisition,),
                 estimator=acquisition.outputs["raw_atlas"],
             ),
@@ -143,12 +186,12 @@ def declare_atlas_download_experiment() -> ExperimentDraft:
     )
 
 
-def declare_atlas_experiment() -> ExperimentDraft:
+def declare_atlas_experiment(cell_line: CellLine = "k562") -> ExperimentDraft:
     """Declare the executable raw-source-to-slim-atlas VIPER experiment."""
-    stages = declare_atlas_pipeline()
+    stages = declare_atlas_pipeline(cell_line)
     slim = stages["build_slim_atlas"]
     return experiment(
-        experiment_id="k562_atlas_foundation",
+        experiment_id=f"{cell_line}_atlas_foundation",
         variants=(
             variant(
                 "canonical",
@@ -160,12 +203,14 @@ def declare_atlas_experiment() -> ExperimentDraft:
     )
 
 
-def declare_atlas_build_experiment(raw_atlas: StageInputDraft) -> ExperimentDraft:
+def declare_atlas_build_experiment(
+    raw_atlas: StageInputDraft, *, cell_line: CellLine = "k562"
+) -> ExperimentDraft:
     """Declare the QC and slim build from one completed acquisition run."""
-    stages = declare_atlas_build_pipeline(raw_atlas)
+    stages = declare_atlas_build_pipeline(raw_atlas, cell_line=cell_line)
     slim = stages["build_slim_atlas"]
     return experiment(
-        experiment_id="k562_atlas_slim_build",
+        experiment_id=f"{cell_line}_atlas_slim_build",
         variants=(
             variant(
                 "canonical",
@@ -181,11 +226,14 @@ def declare_slim_atlas_materialization_experiment(
     *,
     raw_atlas: StageInputDraft,
     cell_qc: StageInputDraft,
+    cell_line: CellLine = "k562",
 ) -> ExperimentDraft:
     """Materialize the canonical slim atlas from an accepted QC artifact."""
-    slim = _declare_slim_atlas_stage(raw_atlas=raw_atlas, cell_qc=cell_qc)
+    slim = _declare_slim_atlas_stage(
+        raw_atlas=raw_atlas, cell_qc=cell_qc, cell_line=cell_line
+    )
     return experiment(
-        experiment_id="k562_atlas_slim_materialization",
+        experiment_id=f"{cell_line}_atlas_slim_materialization",
         variants=(
             variant(
                 "canonical",

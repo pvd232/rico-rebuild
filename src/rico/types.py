@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Literal, TypeAlias
 
+CellLine: TypeAlias = Literal["k562", "rpe1"]
+
 RefitScope: TypeAlias = Literal["fit_only", "fit_and_tune"]
 
 FIT_SPLITS: tuple[Literal["fit"], ...] = ("fit",)
