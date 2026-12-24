@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -26,9 +27,15 @@ def main() -> None:
     parser.add_argument("instance")
     parser.add_argument("deadline", type=int)
     args = parser.parse_args()
+    gcloud = shutil.which("gcloud")
+    if gcloud is None:
+        sdk = Path.home() / "google-cloud-sdk/bin/gcloud"
+        if not sdk.is_file():
+            raise RuntimeError("gcloud unavailable: worker left under its VP lease")
+        gcloud = str(sdk)
     DATA.mkdir(parents=True, exist_ok=True)
     command = [
-        "gcloud",
+        gcloud,
         "compute",
         "ssh",
         args.vm,
@@ -51,65 +58,80 @@ def main() -> None:
     def ssh(script: str, timeout: int = 60) -> bytes:
         return subprocess.check_output(command + [prefix + script], timeout=timeout)
 
-    status = None
-    try:
-        while time.time() < args.deadline - 90:
-            try:
-                raw = (
-                    ssh(
-                        "if test -s tune/status; then cat tune/status; "
-                        'elif test -e tune.pid && kill -0 "$(cat tune.pid)" 2>/dev/null; then echo ACTIVE; '
-                        "else echo LAUNCH_FAILED; fi"
-                    )
-                    .decode()
-                    .strip()
+    packet = DATA / "packet.tar"
+    while time.time() < args.deadline - 90:
+        try:
+            status = (
+                ssh(
+                    "if test -s tune/status; then cat tune/status; "
+                    'elif test -e tune.pid && kill -0 "$(cat tune.pid)" 2>/dev/null; then echo ACTIVE; '
+                    "else echo UNKNOWN; fi"
                 )
-            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-                print("Transient status error", exc, flush=True)
-                time.sleep(30)
-                continue
-            if raw != "ACTIVE":
-                status = raw
-                break
-            print(
-                "ACTIVE", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), flush=True
+                .decode()
+                .strip()
             )
-            time.sleep(30)
-        if status != "0":
-            try:
+            if status == "0":
+                temp = packet.with_suffix(".tmp")
+                with temp.open("wb") as out:
+                    subprocess.run(
+                        command
+                        + [prefix + "test -f tune/packet.tar; cat tune/packet.tar"],
+                        stdout=out,
+                        check=True,
+                        timeout=180,
+                    )
+                with temp.open("rb") as stream:
+                    evidence = read_packet(stream)
+                receipt = hashes(evidence["receipt.sha"])
+                if any(
+                    sha(evidence[name]) != digest for name, digest in receipt.items()
+                ):
+                    raise ValueError("packet digest mismatch")
+                temp.replace(packet)
+                print("PACKET", packet, sha(packet.read_bytes()), flush=True)
+                break
+            if status.isdecimal():
                 with (DATA / "failure.log").open("wb") as log:
                     log.write(ssh("tail -100 g/hydrate.log; tail -120 tune.log; true"))
-            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-                pass
-            raise RuntimeError(f"Remote benchmark did not complete: {status}")
-        packet = DATA / "packet.tar"
-        temp = packet.with_suffix(".tmp")
-        with temp.open("wb") as out:
-            subprocess.run(
-                command + [prefix + "test -f tune/packet.tar; cat tune/packet.tar"],
-                stdout=out,
-                check=True,
-                timeout=180,
+                release(args.vm)
+                raise RuntimeError(f"Verified terminal benchmark failure: {status}")
+            print(
+                status, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), flush=True
             )
-        with temp.open("rb") as stream:
-            evidence = read_packet(stream)
-        receipt = hashes(evidence["receipt.sha"])
-        if any(sha(evidence[name]) != digest for name, digest in receipt.items()):
-            raise ValueError("packet digest mismatch")
-        temp.replace(packet)
-        print("PACKET", packet, sha(packet.read_bytes()), flush=True)
-    finally:
-        # Bare worker contains only hydrated inputs and generated outputs; the
-        # successful packet binds the selected independently verified remote
-        # checkpoint. A failed attempt's logs are retained, not its checkpoint.
-        result = subprocess.run(
-            [str(Path.home() / ".local/bin/vp"), "release", args.vm, "--discard"],
-            check=False,
-            timeout=240,
+        except (
+            OSError,
+            ValueError,
+            subprocess.CalledProcessError,
+            subprocess.TimeoutExpired,
+        ) as exc:
+            # Unknown remote state, local tool failure, or unverified evidence is
+            # NEVER permission to discard the owned worker.
+            print("Monitoring/collection error; worker retained:", exc, flush=True)
+        time.sleep(30)
+    else:
+        raise RuntimeError(
+            "No verified terminal result. VP lease bounds worker; verify cleanup separately."
         )
-        if result.returncode:
-            print("Release failed; VP lease still bounds worker", flush=True)
+    release(args.vm)
     publish()
+
+
+def release(vm: str) -> None:
+    """Release only after confirmed terminal status and verified evidence or logs."""
+    result = subprocess.run(
+        [
+            str(Path.home() / ".local/bin/vp"),
+            "release",
+            vm,
+            "--account",
+            "work",
+            "--discard",
+        ],
+        check=False,
+        timeout=240,
+    )
+    if result.returncode:
+        print("Release failed; VP lease still bounds worker", flush=True)
 
 
 def publish() -> None:

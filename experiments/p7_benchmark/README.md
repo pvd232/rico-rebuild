@@ -23,3 +23,20 @@ supervised initialization also uses every FIT row. A valid fold must rebuild
 each response-dependent input and freeze its held-out perturbation identities
 before fitting. No conditional diagnostic is reported as independent
 fold-validation.
+
+## Interrupted first attempt (2026-12-24)
+
+The Toronto worker ran the selected driver through pass 11. The best observed
+intermediate TUNE score was 0.6759734135930381 at pass 10; this is not a final
+selected checkpoint or a HOLD result. The original local supervisor stopped.
+When restarted through a different shell, its PATH did not contain gcloud:
+`FileNotFoundError: [Errno 2] No such file or directory: 'gcloud'`.
+The old controller released the worker in a `finally` block before verified
+completion, deleting its boot disk. No compact evidence packet arrived.
+
+The revised controller resolves the installed gcloud executable before monitoring.
+Unknown state, local monitoring errors and incomplete evidence cannot authorize
+release. Only confirmed terminal failure with retained logs or a complete,
+digest-verified packet permit explicit release. The VP lease independently
+bounds spending. Offline regression checks cover missing gcloud and ambiguous
+worker state; no cloud resources are used in these tests.
