@@ -1,7 +1,9 @@
 # P7 process identity and causal transport: matched ablation
 
-Status: native grouped reference finished and independently scored. Identity
-and causal arms are pending. All arms use the same verified prepared bank.
+Status: all three arms finished and independently scored. These results
+are matched exploratory comparisons of the older fixed Family64+STRING112
+backbone, **not the learned G/P7 identity architecture**. All arms use the
+same verified prepared bank.
 
 ## Three arms
 
@@ -129,8 +131,8 @@ The actual shared manifest SHA is
 | Arm | Native training run | Selected/completed passes | TUNE | HOLD |
 |---|---|---:|---:|---:|
 | grouped | `01MAKXV4KH3D5PPVVGAEZ91TZ6` | 8/13 | 0.671165315 | 0.635249095 |
-| identity | pending | — | — | — |
-| causal | pending | — | — | — |
+| identity | `01MAKYCE9VA9JH5WR79VA3K5M9` | 13/18 | 0.671209391 | 0.636240112 |
+| causal | `01MAKYE0XYPYXAR8XGJ6ECYQMZ` | 10/15 | 0.671102333 | 0.636357938 |
 
 The frozen grouped model was scored on CPU by verified VIPER run
 `01MAKYHFM9E8F04RZK92FMQAXD` (`p7_hold_pearson_delta`; one verified
@@ -150,3 +152,27 @@ within-checkpoint intervention, not independently retrained no-process
 performance. Field effects, effective ranks, and gradients are retained
 in the training and TUNE diagnostics JSON. This is a new matched native
 reference; it must not be presented as an exact historical P74 replay.
+
+## Completed older-backbone exploration
+
+The identity and causal HOLD scorer runs `01MAKZ592EYGAJR73E6CF5E6FK`
+and `01MAKZ5MYDYMHSSZCVJTXXQSRP` passed native `verify_run` with one
+measurement each. The exact pinned TUNE truth values and HOLD evaluation
+axes were independently checked for all three. Teacher initialization,
+common predictor core, and prepared bank hashes match all arms.
+
+Identity improved HOLD by +0.000991017 over grouping (TUNE +0.000044076).
+Causal improved HOLD by +0.000117825 over identity (TUNE -0.000107058).
+Causal selected TUNE propagation activated nine additional query-state
+pairs at hop one and two at hop two. The message-to-seed RMS ratios were
+0.03633 and 0.00747. Coverage is too limited and one seed insufficient to
+make a general causal-effect claim.
+
+**Architecture audit:** the native fixed Family64+STRING112 path used for
+these runs reproduces neither historical G nor learned P7: G used FIT-only
+annotation PCA256 for fixed teacher covariates and learned response-PC256
+student identity, dynamic masked graph proxies, direct reconstruction,
+masked-proxy reconstruction, corrected missing STRING rows and PPI messages
+off. The three scores are retained only as exploratory results for the old
+backbone. Comparisons of the learned architecture require separate frozen
+matched runs, not reinterpretation of these receipts. No new run authorized.

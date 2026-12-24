@@ -1,0 +1,47 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- p7_hold_pearson_delta
+outputs:
+  score:
+    kind: file
+    path: experiments/score_p7_causal_hold_01makz5mydymhsszcvjtxxqsrp/runs/baseline/01MAKZ5MYDYMHSSZCVJTXXQSRP/artifacts/score_p7_causal_hold/score/score.json
+    relative_path: score.json
+    loader: null
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/mil/hold_scoring.py
+  symbol: score_hold_predictions
+  sha256: 7ead16f9684bc395437a21a413af0643eb8b0aa8cf201c9e9082db72f41b23e6
+  bytes: 2344
+  dependencies:
+  - sha256: 01fa0884ec1972b0e71e5a004d0932a70afbf27b4704b8868fc3eb1284f04e0b
+    bytes: 1428
+    path: src/rico/metrics/pearson.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  predictions:
+    kind: external
+    source: inputs/recovered/p7_native_scores/causal/hold_predictions.npz
+    data_role: test
+  truth:
+    kind: external
+    source: inputs/recovered/p7_benchmark/hold.npz
+    data_role: benchmark
+  split:
+    kind: external
+    source: inputs/recovered/p7_native_scores/split.npz
+    data_role: benchmark
+input_roots: any
+config:
+  schema_version: 2
