@@ -157,6 +157,15 @@ def replay(root: Path, seed: int, target: Path) -> None:
         "fit_ids": np.asarray(data.perturbations["fit"]),
     }
 
+    # The dynamic root imputation is TUNE-query prior similarity over the
+    # exact FIT donor set; it is not the learned final retrieval distribution.
+    proxy = env.episodes.proxy
+    if proxy.neighbors != 16 or proxy.temperature != 0.18:
+        raise ValueError("Root proxy configuration differs")
+    pv, pi = core.step_similarity[roots].topk(16, dim=1)
+    result["root_proxy_donor_indices"] = pi.cpu().numpy()
+    result["root_proxy_weights"] = (pv / proxy.temperature).softmax(1).cpu().numpy()
+
     def predict(name: str) -> None:
         q = model.query(identity, graph)
         coef, weights = model.retrieve(
