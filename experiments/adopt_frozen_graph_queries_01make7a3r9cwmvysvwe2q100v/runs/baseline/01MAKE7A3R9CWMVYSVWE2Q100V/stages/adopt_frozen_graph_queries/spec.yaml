@@ -1,0 +1,105 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  graph_on_123464:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/graph_on_123464/graph_on_123464.pt
+    relative_path: graph_on_123464.pt
+    loader: null
+    data_role: tune
+  graph_on_123465:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/graph_on_123465/graph_on_123465.pt
+    relative_path: graph_on_123465.pt
+    loader: null
+    data_role: tune
+  graph_on_123466:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/graph_on_123466/graph_on_123466.pt
+    relative_path: graph_on_123466.pt
+    loader: null
+    data_role: tune
+  graph_off_123464:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/graph_off_123464/graph_off_123464.pt
+    relative_path: graph_off_123464.pt
+    loader: null
+    data_role: tune
+  graph_off_123465:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/graph_off_123465/graph_off_123465.pt
+    relative_path: graph_off_123465.pt
+    loader: null
+    data_role: tune
+  graph_off_123466:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/graph_off_123466/graph_off_123466.pt
+    relative_path: graph_off_123466.pt
+    loader: null
+    data_role: tune
+  record:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/record/external_run.json
+    relative_path: external_run.json
+    loader: null
+    data_role: tune
+  catalog:
+    kind: file
+    path: experiments/adopt_frozen_graph_queries_01make7a3r9cwmvysvwe2q100v/runs/baseline/01MAKE7A3R9CWMVYSVWE2Q100V/artifacts/adopt_frozen_graph_queries/catalog/catalog.json
+    relative_path: catalog.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/hopfield/transfer_sources.py
+  symbol: adopt_frozen_graph_queries
+  sha256: e6e4e64252b0360ae7b9f20a25b2125e272553cc9c10af09ff62939750ae6d5e
+  bytes: 5069
+  dependencies:
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 699edbce5570cb23b0da24a03ebdd2cdf617c6022c389dfbcaf7a9a608d5131a
+    bytes: 4593
+    path: src/rico/identifiers.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  record:
+    kind: external
+    source: configs/inputs/rpe1_transfer_graph_sources.json
+    data_role: tune
+  archive:
+    kind: external
+    source: experiments/knn_crossfit_20261223/graph_features.tgz
+    data_role: tune
+  log:
+    kind: external
+    source: experiments/knn_crossfit_20261223/graph.out
+    data_role: tune
+  lock:
+    kind: external
+    source: experiments/gnn_neighborhood_verified/replication/lock.json
+    data_role: tune
+  catalog:
+    kind: external
+    source: experiments/string_interactions_20261006/records/string112/catalog.json
+    data_role: tune
+input_roots: any
+config:
+  schema_version: 2
