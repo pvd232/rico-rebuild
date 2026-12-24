@@ -12,7 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from viper import execution
 from viper.artifacts import artifact
 
-from rico.commands import publish_hopfield_benchmark, publish_mil_benchmark
+from rico.commands import (
+    publish_hopfield_benchmark,
+    publish_mil_benchmark,
+    registered_mil,
+)
 from rico.commands.model_prediction import evaluate, predict, smoke
 from rico.commands.rebuild_models import ReconstructionConfig, build_inputs
 from rico.files import write_json_atomic
@@ -130,7 +134,8 @@ def training_settings(
     """Resolve every seed against the original recipe before any fit starts."""
     pointer_name = "direct_mil" if model == "mil" else "asymmetric_hopfield"
     pointer = json.loads((root / "models" / (pointer_name + ".json")).read_bytes())
-    source = pointer["configuration"]
+    # Paper reconstruction owns a separate, independently certified training recipe.
+    source = pointer.get("paper_configuration", pointer["configuration"])
     settings = json.loads((root / source).read_bytes())[model + "_config"]
     seeds = study.mil_seeds if model == "mil" else study.hopfield_seeds
     overrides = study.mil if model == "mil" else study.hopfield
@@ -302,14 +307,24 @@ def main() -> None:
     )
     reconstruction.add_argument("--resume", action="store_true")
     reconstruction.add_argument("--refit-control-programs", action="store_true")
-    inference = commands.add_parser(
-        "predict", help="Reload one saved checkpoint using its inference index"
+    acquisition = commands.add_parser(
+        "fetch", help="Fetch the registered G inference files"
     )
-    inference.add_argument(
+    acquisition.add_argument(
+        "--reference", action="store_true", help="Include smoke-test predictions"
+    )
+    inference = commands.add_parser(
+        "predict",
+        help="Predict with production G or an explicit confirmed inference index",
+    )
+    selection = inference.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--seed", type=int, help="Registered G seed (default: release canonical seed)"
+    )
+    selection.add_argument(
         "--run",
         type=Path,
-        required=True,
-        help="Generated <model>_<seed>_inference.json",
+        help="Generated <model>_<seed>_inference.json (default: registered G)",
     )
     inference.add_argument("--output", type=Path, required=True)
     inference.add_argument("--split", choices=("tune", "hold"), default="hold")
@@ -317,7 +332,8 @@ def main() -> None:
     scoring.add_argument("--predictions", type=Path, required=True)
     scoring.add_argument("--truth", type=Path)
     inspection = commands.add_parser(
-        "smoke", help="Check the frozen checkpoints and re-score saved outputs on CPU"
+        "smoke",
+        help="Replay G on the reference GPU or check saved Hopfield scores on CPU",
     )
     inspection.add_argument(
         "--model", choices=("mil", "hopfield", "both"), default="both"
@@ -343,8 +359,17 @@ def main() -> None:
                 refit_control_programs=args.refit_control_programs,
             )
         )
+    elif args.command == "fetch":
+        registered_mil.fetch_release(args.root, reference=args.reference)
     elif args.command == "predict":
-        print(predict(args.run, args.output, args.split, root=args.root))
+        if args.run is None:
+            print(
+                registered_mil.predict_registered(
+                    args.root, args.output, args.split, args.seed
+                )
+            )
+        else:
+            print(predict(args.run, args.output, args.split, root=args.root))
     elif args.command == "evaluate":
         print(json.dumps({"pearson_delta": evaluate(args.predictions, args.truth)}))
     else:

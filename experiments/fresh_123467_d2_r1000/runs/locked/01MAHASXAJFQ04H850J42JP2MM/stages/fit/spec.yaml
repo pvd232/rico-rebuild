@@ -1,0 +1,41 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  packet:
+    kind: file
+    path: experiments/fresh_123467_d2_r1000/runs/locked/01MAHASXAJFQ04H850J42JP2MM/artifacts/fit/packet/packet.tar
+    relative_path: packet.tar
+    loader: null
+    data_role: test
+  receipt:
+    kind: file
+    path: experiments/fresh_123467_d2_r1000/runs/locked/01MAHASXAJFQ04H850J42JP2MM/artifacts/fit/receipt/receipt.json
+    relative_path: receipt.json
+    loader: null
+    data_role: tune
+implementation:
+  path: experiments/gnn_neighborhood_verified/replicate_g.py
+  symbol: measure
+  sha256: 98a14491ceab3a5a388e6477066f51369d0da8563841b5632ce81ac9286a8def
+  bytes: 7822
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: unrestricted
+inputs:
+  recipe:
+    kind: external
+    source: inputs/fresh_123467_d2_r1000.json
+    data_role: tune
+input_roots: any
+config:
+  schema_version: 2

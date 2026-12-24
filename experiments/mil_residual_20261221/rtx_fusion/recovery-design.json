@@ -1,0 +1,8 @@
+{
+ "question":"Can other relations recover missing STRING edges when the query has no STRING input?",
+ "population":"Five outer folds of all 1703 FIT nodes, assignment independent of edges. Score only queries with at least one visible positive, report excluded counts. No TUNE or HOLD nodes, no response outcomes.",
+ "train":"Within each outer training set form four inner folds. Exclude each query fold from both axes of the message graph. Train listwise ranking over the remaining visible nodes. 3 fixed seeds, 160 updates each, shared direct and degree features for learned arms.",
+ "targets":"Positive raw STRING entries, no PCA. Macro tie-aware average precision, expected precision and recall at four, zero-degree counts. Repeat without directly supported physical pairs and stratify by visible positive count.",
+ "models":["degree","annotation cosine","physical evidence","fixed diffusion","MLP without messages","typed graph neural network","GNN messages removed at inference"],
+ "scope":"Reconstruction diagnostic only. Positive controls are artificial deletions. STRING and physical sources may share evidence. Genuine missing rows have unknown edges. This experiment does not measure response prediction."
+}

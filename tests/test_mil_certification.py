@@ -17,10 +17,12 @@ from rico.plans.model_inputs import DATASET_FILES
 from rico.priors.sources import PrimitiveSourceFile
 
 
-def test_current_download_catalogue_identifies_selected_checkpoint() -> None:
+def test_string112_download_catalogue_identifies_selected_checkpoint() -> None:
     """Use the verified checkpoint with unchanged prepared-input download identities."""
     root = Path(__file__).resolve().parents[1]
-    model = json.loads((root / "models/direct_mil.json").read_text())
+    model = json.loads(
+        (root / "models/archive/direct_mil_string112_20261007.json").read_text()
+    )
     inputs = json.loads((root / model["model_inputs"]).read_text())
     current = FrozenMILBundle.model_validate_json(
         (root / inputs["storage"]["frozen_download_catalogue"]).read_bytes()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import statistics
 from pathlib import Path
 
 import pytest
@@ -93,7 +94,17 @@ def test_current_benchmark_index_matches_saved_measurements() -> None:
         assert entry["independently_verified"] == pointer["independently_verified"]
         assert entry["independently_verified"] is True
         assert entry["verification"] == pointer["verification"]
-        assert entry["native_confirmation"] == pointer["native_confirmation"]
+        if entry.get("trial") == "G":
+            assert entry["native_candidate"] == pointer["native_candidate"]
+            assert [result["seed"] for result in rows] == [
+                record["canonical_seed"] for record in pointer["seeds"]
+            ]
+            for split in ("TUNE", "HOLD"):
+                assert entry[f"mean_{split}_pearson_delta"] == statistics.mean(
+                    result[split] for result in rows
+                ) == pointer[f"mean_{split}_PD"]
+        else:
+            assert entry["native_confirmation"] == pointer["native_confirmation"]
     assert not any(
         p.name.startswith("cluster64") for p in (ROOT / "benchmarks").iterdir()
     )

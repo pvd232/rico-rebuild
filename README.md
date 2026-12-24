@@ -1,33 +1,37 @@
-# Frozen MIL and Hopfield models
+# RICO · G and Hopfield
 
-Both models rebuild their inputs from original Atlas, GEARS and prior downloads.
-They use **1,703 FIT / 82 TUNE / 272 HOLD perturbation genes**, all original
-treated cells and QC-selected controls. Both final models exclude Joung and use
-**zero added expression correction**. MIL retains learned control conditioning;
-Hopfield uses Family64 queries and the FIT response bank.
+**G is the default MIL prediction checkpoint.** It uses a 256-coordinate student,
+corrected STRING112 features, the v2 heterograph and a reliability-weighted FIT
+residual. The [release selection](experiments/mil_g_20261223/epoch12-selection.json)
+fixes epoch 12. The split contains 1,703 FIT, 82 TUNE and 272 HOLD perturbations.
+
+On a configured RTX PRO 6000 with the project environment and private storage access:
+
+```sh
+python -m rico.commands.model_pipeline fetch --reference
+python -m rico.commands.model_pipeline smoke --model mil
+python -m rico.commands.model_pipeline predict --split hold --output g_hold.npz
+```
 
 | Model | Seed | TUNE Pearson delta | HOLD Pearson delta |
 |---|---:|---:|---:|
-| MIL · STRING112 | 123464 | 0.6628920543 | 0.6245667841 |
+| MIL · G (default) | 123467 | 0.6726125513 | 0.6347575581 |
+| MIL · G | 123468 | 0.6737902914 | 0.6335860685 |
+| MIL · G | 123469 | 0.6733895067 | 0.6338699913 |
+| MIL · G mean | | 0.6732641165 | 0.6340712060 |
 | Hopfield | 123457 | 0.6510025397 | 0.6029312756 |
 | Hopfield | 123458 | 0.6483377789 | 0.6037712136 |
 | Hopfield | 123459 | 0.6527180537 | 0.6077985935 |
 
-Mean Hopfield HOLD: **0.6048336942**. Both models use all original FIT/TUNE
-cells for OT anchoring against the same 10,576 QC-selected controls, with zero
-added expression correction. MIL uses STRING functional associations compressed
-to 112 coordinates and a separate control Family64 fitted to the shared
-all-treated response target. The [MIL model record](models/direct_mil.json)
-and [Hopfield model record](models/asymmetric_hopfield.json)
-identify the selected checkpoints and measurements. MIL and all three Hopfield
-seeds passed Viper independent confirmation. The current checkpoints are those
-confirmed native runs; separate checkpoint inference matches their saved
-predictions exactly. See the [MIL benchmark](docs/STRING112_CERTIFICATION.md)
-and [Hopfield benchmarks](docs/HOPFIELD_CERTIFICATION.md).
+Mean Hopfield HOLD: **0.6048336942**. See the [G release](docs/G_RELEASE.md),
+[historical STRING112 certification](docs/STRING112_CERTIFICATION.md) and
+[Hopfield benchmarks](docs/HOPFIELD_CERTIFICATION.md). The paper reconstruction
+and training command retains the historical paper recipe.
 HOLD has informed development; these are development scores.
 
 [Methods and results](docs/ORIGINAL_SOURCE_MODELS.md) ·
 [Input inventory](docs/MODEL_INPUT_INVENTORY.md) ·
+[Release model file map](docs/MODEL_FILE_MAP.md) ·
 [MIL model](models/direct_mil.json) ·
 [Hopfield model](models/asymmetric_hopfield.json) ·
 [Current benchmarks](benchmarks/current.json) ·

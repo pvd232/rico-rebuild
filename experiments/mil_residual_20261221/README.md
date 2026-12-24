@@ -1,5 +1,17 @@
 # RICO MIL residual recovery
 
+[RTX missing-node diagnostics](rtx_fusion/README.md) · Graph messages improved average precision for 1,509 artificially hidden STRING profiles from 0.5515 to 0.7060. The seven genuinely missing evaluation queries showed mixed response changes.
+
+[PPI in donor retrieval](RETRIEVAL.md) · Halving the retrieval weight raised mean HOLD from **0.622722** to **0.624197** across three rebuilt checkpoints. TUNE changed by **+0.000004**. The eight selected queries still averaged **252.7** effective donors.
+
+[Dynamic graph and stronger process supervision](GAIN.md) · Raising the process weight to 0.30 raised the median sampled process-to-MIL gradient ratio to **65.36%**. HOLD reached **0.626170** against **0.626227** for masked reconstruction alone. Both stronger weights beat their matching shuffled means. The paired intervals include zero.
+
+[Shared annotation encoder and fixed graph](SHARED.md) · Across nine fits, masked reconstruction with fixed similarities reached **0.625835** HOLD against **0.626227** with refreshed similarities. Real process supervision scored **0.625828** and shuffled supervision **0.625841**.
+
+[Process membership and donor weights](PROCESS_PROBE.md) · Adding a bounded process similarity to the existing regulatory graph donors moved the frozen masked model from **0.626227** to **0.626358** on HOLD. The paired interval includes zero.
+
+[Longer training and masked graph donors](WIDE.md) · At epoch 16, masked SVD256 reached **0.626227** on HOLD, Control64 **0.627295** and Response64 **0.629416**. The masked objective improved the learned graph across all three seeds.
+
 [Removing supervised identity initialization](ANNOTATIONS.md) · Across 33 new fits, trainable annotation SVD256 scored **0.624379** on HOLD. At width 64, routing annotations through the graph alone in the student scored **0.620785** against **0.620727** with both paths.
 
 [Matched graph and identity comparisons](FINAL.md) · At epoch nine, frozen Response64 scored **0.630340** on HOLD, trainable Response64 scored **0.630275** and frozen Control64 scored **0.626490**. Includes both two-step Hopfield fits.

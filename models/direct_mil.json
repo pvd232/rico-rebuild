@@ -1,6 +1,12 @@
 {
-  "schema": "rico.model-pointer.v1",
+  "schema": "rico.model-pointer.v2",
   "status": "FROZEN",
+  "model_id": "mil_g_response256_epoch12_20261223",
+  "trial": "G",
+  "canonical_seed": 123467,
+  "selected_pass": 12,
+  "completed_passes": 12,
+  "termination_reason": "matched_epoch",
   "split": {
     "fit": 1703,
     "tune": 82,
@@ -8,168 +14,143 @@
     "unit": "perturbation genes",
     "response_genes": 5000
   },
-  "main_response_population": "All original treated cells; QC-selected controls",
-  "prior_fitting_population": "Current 1703-gene FIT partition",
-  "main_Joung_inputs": false,
-  "family64": {
-    "input_columns": 6757,
-    "output_columns": 64,
-    "sources": [
-      "HGNC groups",
-      "GO MF",
-      "GO BP",
-      "GO CC",
-      "UniProt keywords"
-    ],
-    "corum_source_columns": 0,
-    "consumers": [
-      "MIL teacher",
-      "MIL student",
-      "canonical proxies",
-      "Hopfield queries"
-    ]
-  },
-  "control_state_predictor": "Separate annotation/PPI/CORUM Family64 fitted to the shared all-treated response target; existing control clusters retained; learned MIL conditioning with zero expression correction",
-  "methods": "docs/ORIGINAL_SOURCE_MODELS.md",
-  "development_limitation": "HOLD has informed model development; these scores are development results.",
-  "control_prior_blocks": [
-    "annotation",
-    "ppi",
-    "corum"
-  ],
-  "control_Joung_inputs": false,
-  "control_correction": "zero",
-  "model_id": "direct_mil_all_treated_control_aligned_string112_20261006",
-  "configuration": "experiments/string_interactions_20261006/sources.json",
-  "configuration_key": "mil_config",
-  "model_inputs": "configs/inputs/mil.json",
-  "source_commit": "a2ee9be44bc6a0595676a349f78449fbd38df09b",
-  "runtime": "experiments/mil_string112_certification_20261006/runtime.json",
-  "canonical_seed": 123464,
-  "ot_treated_population": "All original FIT and TUNE treated cells",
-  "ot_treated_cells": 253188,
-  "ot_control_cells": 10576,
-  "measurement": "experiments/mil_string112_certification_20261006/results.json",
-  "artifact_index": "experiments/mil_string112_certification_20261006/artifact_index.json",
-  "input_comparison": "experiments/control_target_repair_20261006/input_comparison.json",
-  "independently_verified": true,
-  "frozen_on": "2026-10-06",
-  "selection_reason": "User selected the independently confirmed native checkpoint for all-treated OT, aligned control Family64 and STRING112.",
-  "checkpoint_storage": "Local copy and verified Google Cloud Storage reference; immutable run snapshots retained in the cloud archive.",
-  "canonical_TUNE_PD": 0.6628920542935494,
-  "canonical_HOLD_PD": 0.6245667841450133,
-  "selected_checkpoint": {
-    "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt",
-    "sha256": "ecab7488f695bd74ae92784d69c1a0f612711d748cf1912e92d28a0a21c886ba",
-    "bytes": 64009065,
-    "remote_path": "/home/machina/rico-string112-viper-20261006/experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt",
-    "stored_at": {
-      "kind": "gcs",
-      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-      "prefix": "viper",
-      "owner": "pvd232",
-      "workspace": "rico_rebuild",
-      "revision": "68183632a90414c72c0fd7b5cabc059ea7f44b870426b886ec3bc0f7e86f19fe",
-      "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt"
-    }
-  },
-  "selected_pass": 6,
-  "completed_passes": 7,
-  "termination_reason": "tune_plateau",
-  "training_record": "experiments/mil_string112_certification_20261006/records/training.json",
-  "tune_predictions": {
-    "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/selection_predictions/training/tune_predictions.npz",
-    "sha256": "0001d3f51aed1532c10838ac618faafbf05482ab06197ec9c995703203b581fe",
-    "bytes": 3089064,
-    "remote_path": "/home/machina/rico-string112-viper-20261006/experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/selection_predictions/training/tune_predictions.npz",
-    "stored_at": {
-      "kind": "gcs",
-      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-      "prefix": "viper",
-      "owner": "pvd232",
-      "workspace": "rico_rebuild",
-      "revision": "68183632a90414c72c0fd7b5cabc059ea7f44b870426b886ec3bc0f7e86f19fe",
-      "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/selection_predictions/training/tune_predictions.npz"
-    }
-  },
-  "hold_predictions": {
-    "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/evaluate_response/predictions/evaluation/predictions.npz",
-    "sha256": "462ce49c113b289e83b1a895dbefd3fdb9033efa30c93e8eaacc380ba7e7bf1a",
-    "bytes": 10186207,
-    "remote_path": "/home/machina/rico-string112-viper-20261006/experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/evaluate_response/predictions/evaluation/predictions.npz",
-    "stored_at": {
-      "kind": "gcs",
-      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-      "prefix": "viper",
-      "owner": "pvd232",
-      "workspace": "rico_rebuild",
-      "revision": "68183632a90414c72c0fd7b5cabc059ea7f44b870426b886ec3bc0f7e86f19fe",
-      "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/evaluate_response/predictions/evaluation/predictions.npz"
-    }
-  },
-  "trial": "string112",
-  "verification_status": "Viper candidate and independent full-pipeline confirmation passed with exact model and HOLD-prediction agreement.",
-  "interaction_prior": {
-    "source": "STRING",
-    "version": "12.0",
-    "network": "human functional combined-score",
-    "minimum_score": 700,
-    "coordinates": 112,
-    "fusion": false,
-    "coverage": "experiments/string_interactions_20261006/graph/string.json",
-    "parser": "tools.run_string_interactions:string_matrix"
-  },
-  "native_benchmark": {
-    "status": "verified",
-    "independently_verified": true,
-    "seed": 123464,
-    "candidate": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml",
-    "confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml",
-    "verification": "experiments/mil_string112_certification_20261006/verification.json",
-    "measurement": "experiments/mil_string112_certification_20261006/results.json",
-    "checkpoint": {
-      "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt",
-      "sha256": "ecab7488f695bd74ae92784d69c1a0f612711d748cf1912e92d28a0a21c886ba",
-      "bytes": 64009065
-    },
-    "TUNE_pearson_delta": 0.6628920542935494,
-    "HOLD_pearson_delta": 0.6245667841450133,
-    "exact_training_reproduction_of_original": false,
-    "scope": "Prepared-input downloads, native training and independent full-pipeline confirmation. Original-source reconstruction retained separately.",
-    "cloud_run": {
-      "sha256": "7221feea1f9ec1fd62b127fab665909684d3c4657e14a85460c49170b575fd91",
-      "bytes": 1545,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "2eaa74a42a4b48235b43168ebf99c4f6bea5180157e51829e763933697b0c8b1",
-        "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml"
-      },
-      "kind": "resolved_run"
-    },
-    "cloud_checkpoint": {
-      "sha256": "ecab7488f695bd74ae92784d69c1a0f612711d748cf1912e92d28a0a21c886ba",
-      "bytes": 64009065,
-      "stored_at": {
-        "kind": "gcs",
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "prefix": "viper",
-        "owner": "pvd232",
-        "workspace": "rico_rebuild",
-        "revision": "68183632a90414c72c0fd7b5cabc059ea7f44b870426b886ec3bc0f7e86f19fe",
-        "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt"
-      }
-    },
-    "publication": "experiments/mil_string112_certification_20261006/publication.json",
-    "snapshot_archive": "experiments/mil_string112_certification_20261006/snapshot_archive.json"
-  },
   "source_repository": "https://github.com/pvd232/rico-rebuild.git",
-  "native_candidate": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml",
-  "native_confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml",
-  "verification": "experiments/mil_string112_certification_20261006/verification.json",
-  "previous_checkpoint": "models/archive/direct_mil_string112_direct_20261006.json",
-  "selected_on": "2026-10-07"
+  "source_commit": "54a37d99241558c3beb19869721750679e2e3921",
+  "configuration": "experiments/mil_g_20261223/123467-spec.json",
+  "configuration_key": "config",
+  "paper_configuration": "experiments/string_interactions_20261006/sources.json",
+  "model_inputs": "configs/inputs/mil_g.json",
+  "selected_checkpoint": {
+    "path": "inputs/g/epoch12/123467/model.pt",
+    "sha256": "22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
+    "bytes": 77736133,
+    "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
+    "stored_at": {
+      "kind": "gcs",
+      "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+      "path": "rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d"
+    }
+  },
+  "reference_predictions": {
+    "path": "inputs/g/epoch12/123467/predictions.npz",
+    "sha256": "3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+    "bytes": 14172502,
+    "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+    "stored_at": {
+      "kind": "gcs",
+      "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+      "path": "rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00"
+    }
+  },
+  "training_record": "experiments/mil_g_20261223/123467-training.json",
+  "selection": "experiments/mil_g_20261223/epoch12-selection.json",
+  "previous_checkpoint": "models/archive/direct_mil_string112_20261007.json",
+  "methods": "docs/G_RELEASE.md",
+  "development_limitation": "HOLD has informed model development; these scores are development results.",
+  "control_correction": "zero",
+  "canonical_TUNE_PD": 0.6726125513095705,
+  "canonical_HOLD_PD": 0.6347575581199751,
+  "independently_verified": true,
+  "mean_TUNE_PD": 0.673264116470916,
+  "mean_HOLD_PD": 0.6340712059710977,
+  "measurement": "experiments/mil_g_20261223/epoch12-results.json",
+  "artifact_index": "experiments/mil_g_20261223/publication.json",
+  "native_candidate": "experiments/fresh_123467_d2_r1000/runs/locked/01MAHASXAJFQ04H850J42JP2MM/resolved.yaml",
+  "verification": "experiments/mil_g_20261223/epoch12-replay.json",
+  "seeds": [
+    {
+      "canonical_seed": 123467,
+      "selected_checkpoint": {
+        "path": "inputs/g/epoch12/123467/model.pt",
+        "sha256": "22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
+        "bytes": 77736133,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/22281fdbc8fd0a3bf039970d974155759b7baba7668cf2c745147f8b7d6d555d"
+        }
+      },
+      "reference_predictions": {
+        "path": "inputs/g/epoch12/123467/predictions.npz",
+        "sha256": "3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+        "bytes": 14172502,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/3c4594fcda38e19a350d4317dfa9f3291e86f8e102c2c94f2239c77b4b79fe00"
+        }
+      },
+      "configuration": "experiments/mil_g_20261223/123467-spec.json",
+      "training_record": "experiments/mil_g_20261223/123467-training.json",
+      "training_receipt": "experiments/mil_g_20261223/123467-receipt.sha",
+      "native_candidate": "experiments/fresh_123467_d2_r1000/runs/locked/01MAHASXAJFQ04H850J42JP2MM/resolved.yaml",
+      "canonical_TUNE_PD": 0.6726125513095705,
+      "canonical_HOLD_PD": 0.6347575581199751
+    },
+    {
+      "canonical_seed": 123468,
+      "selected_checkpoint": {
+        "path": "inputs/g/epoch12/123468/model.pt",
+        "sha256": "bd52289f4550efd0f5c579ace7ce4a83f6029415f7a13a8774ce027c5ee69910",
+        "bytes": 77736133,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/bd52289f4550efd0f5c579ace7ce4a83f6029415f7a13a8774ce027c5ee69910",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/bd52289f4550efd0f5c579ace7ce4a83f6029415f7a13a8774ce027c5ee69910"
+        }
+      },
+      "reference_predictions": {
+        "path": "inputs/g/epoch12/123468/predictions.npz",
+        "sha256": "0a7a3aaa96b7c3729a197a3f1831fff26b3ec6991b8131871b4937c44457be65",
+        "bytes": 14172502,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/0a7a3aaa96b7c3729a197a3f1831fff26b3ec6991b8131871b4937c44457be65",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/0a7a3aaa96b7c3729a197a3f1831fff26b3ec6991b8131871b4937c44457be65"
+        }
+      },
+      "configuration": "experiments/mil_g_20261223/123468-spec.json",
+      "training_record": "experiments/mil_g_20261223/123468-training.json",
+      "training_receipt": "experiments/mil_g_20261223/123468-receipt.sha",
+      "native_candidate": "experiments/fresh_123468_d2_r1000/runs/locked/01MAHAVCK5GSCYRNG8D2JC4S2Z/resolved.yaml",
+      "canonical_TUNE_PD": 0.6737902914005218,
+      "canonical_HOLD_PD": 0.6335860685349537
+    },
+    {
+      "canonical_seed": 123469,
+      "selected_checkpoint": {
+        "path": "inputs/g/epoch12/123469/model.pt",
+        "sha256": "1390d4858fd8ba2daa02b947f5b19d6c89cabacc2bdc825ed228deeecc990f92",
+        "bytes": 77736133,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/1390d4858fd8ba2daa02b947f5b19d6c89cabacc2bdc825ed228deeecc990f92",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/1390d4858fd8ba2daa02b947f5b19d6c89cabacc2bdc825ed228deeecc990f92"
+        }
+      },
+      "reference_predictions": {
+        "path": "inputs/g/epoch12/123469/predictions.npz",
+        "sha256": "a7626286ddf9e0821e8f13073a8e1d14b1256066c4ebcce4d01430e654c7a709",
+        "bytes": 14172502,
+        "remote_path": "gs://vp-7abedf2190d7f262fa7880e6b27ab921/rico-rebuild/production/g-epoch12/a7626286ddf9e0821e8f13073a8e1d14b1256066c4ebcce4d01430e654c7a709",
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+          "path": "rico-rebuild/production/g-epoch12/a7626286ddf9e0821e8f13073a8e1d14b1256066c4ebcce4d01430e654c7a709"
+        }
+      },
+      "configuration": "experiments/mil_g_20261223/123469-spec.json",
+      "training_record": "experiments/mil_g_20261223/123469-training.json",
+      "training_receipt": "experiments/mil_g_20261223/123469-receipt.sha",
+      "native_candidate": "experiments/fresh_123469_d2_r1000/runs/locked/01MAHAVCK5M3PRRNREFV64KD4X/resolved.yaml",
+      "canonical_TUNE_PD": 0.6733895067026556,
+      "canonical_HOLD_PD": 0.6338699912583641
+    }
+  ],
+  "verification_scope": "native_inference"
 }

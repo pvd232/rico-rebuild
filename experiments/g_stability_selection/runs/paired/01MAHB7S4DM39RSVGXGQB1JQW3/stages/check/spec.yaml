@@ -1,0 +1,42 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  report:
+    kind: file
+    path: experiments/g_stability_selection/runs/paired/01MAHB7S4DM39RSVGXGQB1JQW3/artifacts/check/report/result.json
+    relative_path: result.json
+    loader: null
+    data_role: tune
+implementation:
+  path: experiments/gnn_neighborhood_verified/selection_stability.py
+  symbol: check
+  sha256: bfac4fc6eb9d99ff75669096d3a06d1b85b57353a4910de8c5cef306be9a4f03
+  bytes: 8219
+  dependencies:
+  - sha256: 85b1e425544a6d89e0d59df7150ebed5999dd5ab25b55cd11ad352197e299938
+    bytes: 10526
+    path: experiments/gnn_neighborhood_verified/held_scores.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  mode:
+    kind: external
+    source: inputs/g_stability/selection/mode.txt
+    data_role: train
+  curves:
+    kind: external
+    source: inputs/g_stability/selection/rows.json
+    data_role: tune
+input_roots: any
+config:
+  schema_version: 2

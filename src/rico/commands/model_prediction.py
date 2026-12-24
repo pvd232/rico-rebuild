@@ -165,11 +165,18 @@ def evaluate(predictions: Path, truth: Path | None = None) -> float:
 
 
 def smoke(root: Path, models: tuple[str, ...]) -> dict[str, Any]:
-    """Check saved checkpoint hashes and re-score existing predictions without fitting."""
+    """Verify G by inference and historical releases by saved-prediction scoring."""
     report: dict[str, Any] = {}
     for model in models:
         pointer = "direct_mil" if model == "mil" else "asymmetric_hopfield"
         record = json.loads((root / "models" / (pointer + ".json")).read_bytes())
+        if model == "mil" and record.get("trial") == "G":
+            from rico.commands.registered_mil import smoke_registered
+
+            report[model] = [
+                smoke_registered(root, r["canonical_seed"]) for r in record["seeds"]
+            ]
+            continue
         entries = [record] if model == "mil" else record["seeds"]
         measurements = []
         for entry in entries:
@@ -199,6 +206,6 @@ def smoke(root: Path, models: tuple[str, ...]) -> dict[str, Any]:
             measurements.append({"seed": entry["canonical_seed"], "HOLD": score})
         report[model] = measurements
     return {
-        "scope": "CPU checkpoint loading and saved-prediction scoring; no new forward passes",
+        "scope": "Registered G inference parity and/or historical checkpoint and score checks",
         "models": report,
     }

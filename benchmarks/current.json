@@ -4,69 +4,24 @@
   "status": "FROZEN",
   "ot_treated_population": "all original FIT and TUNE cells",
   "control_correction": "zero",
-  "selection_reason": "User selected independently confirmed MIL and Hopfield checkpoints using all-treated OT and zero added expression correction. HOLD scores are development results.",
+  "selection_reason": "G uses the fixed control recipe at the scheduled epoch selected on TUNE. Hopfield retains its independently confirmed checkpoint. HOLD scores are development results.",
   "models": {
     "mil": {
-      "model_id": "direct_mil_all_treated_control_aligned_string112_20261006",
-      "configuration": "experiments/string_interactions_20261006/sources.json",
-      "model_inputs": "configs/inputs/mil.json",
-      "measurement": "experiments/mil_string112_certification_20261006/results.json",
-      "independently_verified": true,
+      "model_id": "mil_g_response256_epoch12_20261223",
+      "configuration": "experiments/mil_g_20261223/123467-spec.json",
+      "model_inputs": "configs/inputs/mil_g.json",
+      "measurement": "experiments/mil_g_20261223/epoch12-results.json",
       "model_pointer": "models/direct_mil.json",
-      "HOLD_pearson_delta": 0.6245667841450133,
-      "TUNE_pearson_delta": 0.6628920542935494,
-      "trial": "string112",
-      "verification_status": "Viper candidate and independent full-pipeline confirmation passed with exact model and HOLD-prediction agreement.",
-      "native_benchmark": {
-        "status": "verified",
-        "independently_verified": true,
-        "seed": 123464,
-        "candidate": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml",
-        "confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml",
-        "verification": "experiments/mil_string112_certification_20261006/verification.json",
-        "measurement": "experiments/mil_string112_certification_20261006/results.json",
-        "checkpoint": {
-          "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt",
-          "sha256": "ecab7488f695bd74ae92784d69c1a0f612711d748cf1912e92d28a0a21c886ba",
-          "bytes": 64009065
-        },
-        "TUNE_pearson_delta": 0.6628920542935494,
-        "HOLD_pearson_delta": 0.6245667841450133,
-        "exact_training_reproduction_of_original": false,
-        "scope": "Prepared-input downloads, native training and independent full-pipeline confirmation. Original-source reconstruction retained separately.",
-        "cloud_run": {
-          "sha256": "7221feea1f9ec1fd62b127fab665909684d3c4657e14a85460c49170b575fd91",
-          "bytes": 1545,
-          "stored_at": {
-            "kind": "gcs",
-            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-            "prefix": "viper",
-            "owner": "pvd232",
-            "workspace": "rico_rebuild",
-            "revision": "2eaa74a42a4b48235b43168ebf99c4f6bea5180157e51829e763933697b0c8b1",
-            "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml"
-          },
-          "kind": "resolved_run"
-        },
-        "cloud_checkpoint": {
-          "sha256": "ecab7488f695bd74ae92784d69c1a0f612711d748cf1912e92d28a0a21c886ba",
-          "bytes": 64009065,
-          "stored_at": {
-            "kind": "gcs",
-            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-            "prefix": "viper",
-            "owner": "pvd232",
-            "workspace": "rico_rebuild",
-            "revision": "68183632a90414c72c0fd7b5cabc059ea7f44b870426b886ec3bc0f7e86f19fe",
-            "path": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/artifacts/train_shared_program/model/training/model.pt"
-          }
-        },
-        "publication": "experiments/mil_string112_certification_20261006/publication.json",
-        "snapshot_archive": "experiments/mil_string112_certification_20261006/snapshot_archive.json"
-      },
-      "verification": "experiments/mil_string112_certification_20261006/verification.json",
-      "native_candidate": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/resolved.yaml",
-      "native_confirmation": "experiments/mil_string112_certification_20261006/runs/mil_string112_certification_20261006/01M49ZW4M1H2RX8QM447KP45C7/benchmark.result.yaml"
+      "trial": "G",
+      "independently_verified": true,
+      "verification": "experiments/mil_g_20261223/epoch12-replay.json",
+      "native_candidate": "experiments/fresh_123467_d2_r1000/runs/locked/01MAHASXAJFQ04H850J42JP2MM/resolved.yaml",
+      "TUNE_pearson_delta": 0.6726125513095705,
+      "HOLD_pearson_delta": 0.6347575581199751,
+      "mean_TUNE_pearson_delta": 0.673264116470916,
+      "mean_HOLD_pearson_delta": 0.6340712059710977,
+      "verification_status": "Separate native inference reproduced both saved adjusted prediction arrays exactly for all three seeds.",
+      "verification_scope": "native_inference"
     },
     "hopfield": {
       "model_id": "asymmetric_hopfield_all_treated_ot_20261007",
