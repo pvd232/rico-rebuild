@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Self
 
 import numpy as np
@@ -14,7 +15,8 @@ from rico.domain.control_programs import (
     ControlResiduals,
     _ControlResidualSource,
 )
-from rico.hashing import typed_array_sha256
+from rico.hashing import sha256_bytes, typed_array_sha256
+from rico.serialization import model_json_bytes
 
 
 class ControlCovariateTransform(ControlProgramRecord):
@@ -43,6 +45,32 @@ class ControlCovariateTransform(ControlProgramRecord):
         if self.replay_exact != (self.replay_sha256 == self.source_residuals_sha256):
             raise ValueError("control replay identity flag differs from its digests")
         return self
+
+
+@dataclass(frozen=True)
+class ControlAdjustmentBinding:
+    """Bind the recovered scalers to the original, validated regression arrays."""
+
+    transform: ControlCovariateTransform
+    residuals: ControlResiduals
+
+    def __post_init__(self) -> None:
+        transform = self.transform
+        metadata = self.residuals.metadata
+        for field in (
+            "control_cell_ids_sha256",
+            "control_gene_ids_sha256",
+            "regression_coefficients_sha256",
+            "gene_shifts_sha256",
+        ):
+            if getattr(transform, field) != getattr(metadata, field):
+                raise ValueError(f"control adjustment binding differs: {field}")
+        if transform.source_residuals_sha256 != metadata.residuals_sha256:
+            raise ValueError("control adjustment source residuals differ")
+
+    @property
+    def sha256(self) -> str:
+        return sha256_bytes(model_json_bytes(self.transform))
 
 
 def _fit_scaler(values: np.ndarray) -> tuple[float, float]:

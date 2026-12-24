@@ -14,8 +14,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from rico.config import ControlStateProjectionConfig
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.atlas import SlimAtlasMetadata, read_slim_atlas_metadata
+from rico.domain.control_adjustment import (
+    ControlAdjustmentBinding,
+    apply_control_adjustment,
+)
 from rico.domain.control_programs import (
     ControlProgramBankMetadata,
+    _ieg_score,
     write_deterministic_npz,
 )
 from rico.files import BinaryInput, FileSource, open_binary, write_bytes_atomic
@@ -157,7 +162,14 @@ class ControlStateMetadata(ControlStateRecord):
     """Bind control coefficients to their source axes and solver execution."""
 
     schema_version: Literal[1] = 1
-    expression_surface: Literal["log1p_cp10k"] = "log1p_cp10k"
+    expression_surface: Literal["log1p_cp10k", "control_adjusted_log1p_cp10k"] = (
+        "log1p_cp10k"
+    )
+    adjustment_transform_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+        description="Identity of an explicitly applied control-fitted covariate transform.",
+    )
     control_label: str = Field(
         description="Perturbation label identifying projected control cells."
     )
@@ -232,6 +244,12 @@ class ControlStateMetadata(ControlStateRecord):
     @model_validator(mode="after")
     def validate_cell_partition(self) -> Self:
         """Require control, fit, and tune counts to cover every projected cell."""
+        if (self.expression_surface == "control_adjusted_log1p_cp10k") != (
+            self.adjustment_transform_sha256 is not None
+        ):
+            raise ValueError(
+                "projection expression surface and control transform differ"
+            )
         covered = self.control_cell_count + self.fit_cell_count + self.tune_cell_count
         if covered != self.cell_count:
             raise ValueError(
@@ -434,6 +452,7 @@ def _project_selected_cells(
     bank: _ProgramBank,
     kernel: DenseNNLSKernel,
     config: ControlStateProjectionConfig,
+    adjustment: ControlAdjustmentBinding | None = None,
 ) -> _ProjectionExecution:
     """Read, upload, and project the complete selected expression surface once."""
     selected_expression = atlas.read_selected(
@@ -445,11 +464,31 @@ def _project_selected_cells(
             "slim atlas lacks control-program genes: "
             f"{selected_expression.missing_gene_ids[:8]}"
         )
-    expression = torch.as_tensor(
-        selected_expression.values,
-        dtype=torch.float32,
-        device=kernel.basis.device,
-    )
+    if adjustment is None:
+        expression = torch.as_tensor(
+            selected_expression.values, dtype=torch.float32, device=kernel.basis.device
+        )
+    else:
+        transform = adjustment.transform
+        residuals = adjustment.residuals
+        ieg, present, missing = _ieg_score(
+            atlas, selected.rows, residuals.metadata.immediate_early_genes_present
+        )
+        if missing or present != residuals.metadata.immediate_early_genes_present:
+            raise ValueError(
+                "projection IEG covariate differs from the control transform"
+            )
+        mito = atlas.read_obs_column("mitopercent")[selected.rows].astype(np.float32)
+        expression = apply_control_adjustment(
+            selected_expression.values,
+            mito,
+            ieg,
+            transform.means,
+            transform.scales,
+            residuals.regression_coefficients,
+            residuals.gene_shifts,
+            device=str(kernel.basis.device),
+        )
     result = solve_dense_nnls_tensor(
         expression,
         kernel,
@@ -526,9 +565,16 @@ def _build_projection_metadata(
     splits: PerturbationSplitOrder,
     config: ControlStateProjectionConfig,
     solver: ControlStateSolverDiagnostics,
+    adjustment: ControlAdjustmentBinding | None = None,
 ) -> ControlStateMetadata:
     """Bind the projected arrays to their ordered source axes."""
     return ControlStateMetadata(
+        expression_surface="control_adjusted_log1p_cp10k"
+        if adjustment is not None
+        else "log1p_cp10k",
+        adjustment_transform_sha256=adjustment.sha256
+        if adjustment is not None
+        else None,
         control_label=config.control_label,
         cell_count=int(execution.coefficients.shape[0]),
         gene_count=len(bank.gene_ids),
@@ -562,6 +608,7 @@ def build_control_state_projection(
     config: ControlStateProjectionConfig,
     *,
     device: str = "cuda",
+    adjustment: ControlAdjustmentBinding | None = None,
 ) -> ControlStateProjection:
     """Estimate nonnegative program weights for controls and FIT/TUNE cells.
 
@@ -571,6 +618,13 @@ def build_control_state_projection(
     """
     atlas_metadata = _read_canonical_atlas_metadata(slim_h5ad)
     bank = _load_program_bank(bank_path, bank_metadata_path)
+    if adjustment is not None and (
+        adjustment.transform.control_cell_ids_sha256
+        != bank.metadata.control_cell_ids_sha256
+        or adjustment.transform.control_gene_ids_sha256
+        != bank.metadata.control_gene_ids_sha256
+    ):
+        raise ValueError("control adjustment was not fitted on the bank's control axes")
     splits = read_perturbation_split_order(split_path)
     kernel = _prepare_projection_kernel(bank, device)
 
@@ -589,6 +643,7 @@ def build_control_state_projection(
             bank,
             kernel,
             config,
+            adjustment,
         )
 
     solver = _build_solver_diagnostics(
@@ -604,6 +659,7 @@ def build_control_state_projection(
         splits,
         config,
         solver,
+        adjustment,
     )
     return ControlStateProjection(
         coefficients=execution.coefficients,
@@ -631,7 +687,13 @@ def write_control_state_projection(
         perturbation_labels=projection.perturbation_labels,
         split_labels=projection.split_labels,
     )
-    write_bytes_atomic(
-        metadata_destination,
-        model_json_bytes(projection.metadata),
-    )
+    metadata = projection.metadata
+    if metadata.adjustment_transform_sha256 is None:
+        # Preserve the original raw projection record's bytes and schema.
+        payload = (
+            metadata.model_dump_json(indent=2, exclude={"adjustment_transform_sha256"})
+            + "\n"
+        ).encode("utf-8")
+    else:
+        payload = model_json_bytes(metadata)
+    write_bytes_atomic(metadata_destination, payload)
