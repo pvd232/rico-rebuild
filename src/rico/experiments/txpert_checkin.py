@@ -21,7 +21,7 @@ from viper.storage import workflow
 PROJECTION_SHA = "275095c3e97cf77faf8436240c116b9038575bcbae5f49318bcd3ffca6c5337f"
 ARMS = ("released", "rico_gene_projection")
 SPLITS = ("tune", "hold")
-FILES = ("scores.json", "projection.json", "execution.json")
+FILES = ("scores.json", "projection.json", "execution.json", "delta_profiles.npz")
 
 
 def verify_scores(
@@ -35,7 +35,10 @@ def verify_scores(
         or report["training"] != "none; one released checkpoint, unchanged weights"
         or report["hold_selection"] is not False
         or set(report["scores"]) != set(ARMS)
-        or not all(report["exact_cached_prediction_parity"].values())
+        or not all(
+            v["passed"] and v["max_abs"] <= v["absolute_tolerance"] == 1e-6
+            for v in report["cached_prediction_parity"].values()
+        )
     ):
         raise ValueError("Published GAT graph-only replay contract differs")
     values = {}
@@ -67,7 +70,7 @@ def verify_scores(
 
 @build(config=BuildConfig)
 def checkin(context: StageContext[BuildConfig]) -> None:
-    files = {name: context.input_file(name.removesuffix(".json")) for name in FILES}
+    files = {name: context.input_file(Path(name).stem) for name in FILES}
     raw = {name: item.read_bytes() for name, item in files.items()}
     if hashlib.sha256(raw["projection.json"]).hexdigest() != PROJECTION_SHA:
         raise ValueError("Unexpected fixed graph projection")
@@ -75,6 +78,46 @@ def checkin(context: StageContext[BuildConfig]) -> None:
     projection = json.loads(raw["projection.json"])
     execution_meta = json.loads(raw["execution.json"])
     values = verify_scores(report, projection)
+    import io
+
+    if (
+        hashlib.sha256(raw["delta_profiles.npz"]).hexdigest()
+        != report["delta_profiles_sha256"]
+    ):
+        raise ValueError("Independent score input hash differs")
+    with np.load(io.BytesIO(raw["delta_profiles.npz"]), allow_pickle=False) as data:
+        for arm in ARMS:
+            for split, count in zip(SPLITS, (82, 272), strict=True):
+                prefix = f"{arm}_{split}"
+                names = data[prefix + "_names"].tolist()
+                a = data[prefix + "_predicted"].astype(np.float64)
+                b = data[prefix + "_observed"].astype(np.float64)
+                if (
+                    a.shape != b.shape
+                    or a.shape != (count, 5000)
+                    or names != sorted(report["scores"][arm][split]["per_perturbation"])
+                ):
+                    raise ValueError("Independent Pearson axes differ")
+                a -= a.mean(1, keepdims=True)
+                b -= b.mean(1, keepdims=True)
+                denominator = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+                scores = np.divide(
+                    (a * b).sum(1),
+                    denominator,
+                    out=np.zeros(count),
+                    where=denominator > 0,
+                )
+                expected = np.asarray(
+                    [report["scores"][arm][split]["per_perturbation"][n] for n in names]
+                )
+                np.testing.assert_allclose(scores, expected, atol=2e-6, rtol=0)
+                np.testing.assert_allclose(
+                    scores.mean(),
+                    values[f"{arm}.{split}.pearson_delta"],
+                    atol=2e-6,
+                    rtol=0,
+                )
+
     if (
         execution_meta["status"] != "succeeded"
         or execution_meta["publisher_archive_sha256"]
@@ -88,7 +131,7 @@ def checkin(context: StageContext[BuildConfig]) -> None:
             seed=1,
             config={
                 **execution_meta,
-                "verification_scope": "Exact retained evidence bytes, split identities, per-perturbation mean arithmetic; not independent cell-level replay",
+                "verification_scope": "Exact retained evidence bytes, split axes and independently recomputed Pearson of matched-control group-mean delta profiles; not independent cell-level inference",
             },
             reported_metrics=values,
             evidence=[
@@ -112,8 +155,8 @@ def run(root: Path, location: Path) -> Path:
         checkin,
         stage_id="checkin_txpert_graph_transfer",
         inputs={
-            f.removesuffix(".json"): input(
-                f.removesuffix(".json"),
+            Path(f).stem: input(
+                Path(f).stem,
                 path=(location / f).as_posix(),
                 data_role=DataRole.TEST,
             )

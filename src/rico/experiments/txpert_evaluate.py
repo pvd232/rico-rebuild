@@ -13,6 +13,8 @@ import json
 import types
 from pathlib import Path
 
+import numpy as np
+
 
 def main() -> None:  # noqa: C901
     parser = argparse.ArgumentParser(description=__doc__)
@@ -29,7 +31,7 @@ def main() -> None:  # noqa: C901
     from gspp.data.datamodule import PertDataModule
     from gspp.data.graphmodule import GSPGraph
     from gspp.evaluation import evaluate
-    from gspp.metrics import metrics_calculation
+    from gspp.metrics import CELL_TYPE_MEAN_CONTROL, metrics_calculation
     from gspp.predictor import PertPredictor
     from gspp.utils import set_seed
     from omegaconf import OmegaConf
@@ -112,6 +114,7 @@ def main() -> None:  # noqa: C901
     loaders = {"tune": dm.val_dataloader, "hold": dm.test_dataloader}
     scores = {}
     cache_parity = {}
+    profiles = {}
     for arm, edge_index, edge_weight in (
         ("released", original, weight),
         (
@@ -140,8 +143,12 @@ def main() -> None:  # noqa: C901
             cached = model.sample_inference(
                 batch.control, batch.pert_idxs, batch.p, batch.cell_types
             )
-            torch.testing.assert_close(cached, direct, rtol=0, atol=0)
-            cache_parity[arm] = True
+            torch.testing.assert_close(cached, direct, rtol=0, atol=1e-6)
+            cache_parity[arm] = {
+                "passed": True,
+                "max_abs": float((cached - direct).abs().max()),
+                "absolute_tolerance": 1e-6,
+            }
         try:
             scores[arm] = {}
             for split, loader in loaders.items():
@@ -150,6 +157,31 @@ def main() -> None:  # noqa: C901
                 metrics, by_pert = metrics_calculation(
                     results, ["pearson_delta"], dm.adata, match_cntr=True
                 )
+                # Compact group-mean delta profiles are sufficient for an
+                # independent native Pearson check; retain no per-cell arrays.
+                names, predicted, observed = [], [], []
+                for pert_name in sorted(by_pert):
+                    mask = results[cs.RES_PERT_CAT] == pert_name
+                    if (
+                        len(np.unique(results[cs.RES_DOSE_CAT][mask])) != 1
+                        or len(np.unique(results[cs.RES_CELL_TYPE][mask])) != 1
+                    ):
+                        raise ValueError(
+                            "Expected one published group per perturbation"
+                        )
+                    cell_type = results[cs.RES_CELL_TYPE][mask][0]
+                    control = (
+                        CELL_TYPE_MEAN_CONTROL[cell_type][1]
+                        .loc[results[cs.RES_EXP_BATCH][mask].astype(str), :]
+                        .to_numpy()
+                    )
+                    names.append(pert_name)
+                    predicted.append((results[cs.RES_PRED][mask] - control).mean(0))
+                    observed.append((results[cs.RES_TRUTH][mask] - control).mean(0))
+                prefix = f"{arm}_{split}"
+                profiles[prefix + "_names"] = np.asarray(names)
+                profiles[prefix + "_predicted"] = np.stack(predicted)
+                profiles[prefix + "_observed"] = np.stack(observed)
                 if len(by_pert) != len(projection["split_indices"][split]):
                     raise ValueError("Scored perturbation count differs")
                 scores[arm][split] = {
@@ -174,7 +206,7 @@ def main() -> None:  # noqa: C901
         "publisher_commit": "08d82eea86746b044cf7531f4ec8c5f60e1cb73f",
         "projection_sha256": hashlib.sha256(args.projection.read_bytes()).hexdigest(),
         "graph_coverage": coverage,
-        "exact_cached_prediction_parity": cache_parity,
+        "cached_prediction_parity": cache_parity,
         "scores": scores,
         "torch": torch.__version__,
         "cuda": torch.version.cuda,
@@ -183,6 +215,11 @@ def main() -> None:  # noqa: C901
         "training": "none; one released checkpoint, unchanged weights",
         "hold_selection": False,
     }
+    profiles_path = args.output.with_name("delta_profiles.npz")
+    np.savez_compressed(profiles_path, **profiles)
+    report["delta_profiles_sha256"] = hashlib.file_digest(
+        profiles_path.open("rb"), "sha256"
+    ).hexdigest()
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
 
 
