@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "original_id": "txpert/representation-adapter-extended/2733252757120149803/e99542e926ba3b79621828ff41c00fb65786581c",
+  "source": null,
+  "seed": 1,
+  "config": {
+    "original_id": "txpert/representation-adapter-extended/2733252757120149803/e99542e926ba3b79621828ff41c00fb65786581c",
+    "status": "succeeded",
+    "publisher_archive_sha256": "b125867e5e15a30ea3d0420b077e8ec06c3e32a950f4c706cd32d4d2dbe2aa4b",
+    "source_commit": "e99542e926ba3b79621828ff41c00fb65786581c",
+    "publisher_commit": "08d82eea86746b044cf7531f4ec8c5f60e1cb73f",
+    "representation_native_run": "01MAMJ8PW1Q0NQ2P657NEQ6DV8",
+    "prior_native_run": "01MAMJWK0CEQ8MC8S742DMCXFB",
+    "prior_tune_prefix_sha256": "a3c725736af1542ec5e342a11485fef673f1e893a5bc4ca296d66f60ef388f75",
+    "runtime": {
+      "python": "3.12.3",
+      "torch": "2.6.0+cu124",
+      "pyg": "2.6.1",
+      "lightning": "2.5.1",
+      "lock_sha256": "2e2682de3e5a9d09ea3fdb506498bbc6278712f6e30bac309876322051f941bb"
+    },
+    "publisher_data_md5": "6be4c8239fd7e6b70d2ffe7b80c3c7bc",
+    "publisher_checkpoint_archive_md5": "4058d19e14882a3bd2545b1512f1acde",
+    "data_bytes": 678058077,
+    "checkpoint_archive_bytes": 291708781,
+    "projection_sha256": "275095c3e97cf77faf8436240c116b9038575bcbae5f49318bcd3ffca6c5337f",
+    "hold_selection": false,
+    "training_scope": "matched 128→64 frozen representation adapters; exact TUNE-only prefix; cap500/min100/patience5",
+    "verification_scope": "Exact retained evidence bytes, split axes and independently recomputed Pearson of matched-control group-mean delta profiles; not independent cell-level inference"
+  },
+  "status": "succeeded",
+  "completed_at": null,
+  "reported_metrics": {
+    "released.tune.pearson_delta": 0.5995929825869275,
+    "released.hold.pearson_delta": 0.5954940560109475,
+    "txpert_hidden.tune.pearson_delta": 0.6051234165888008,
+    "txpert_hidden.hold.pearson_delta": 0.5932423955459586,
+    "graph_off.tune.pearson_delta": 0.627894163268005,
+    "graph_off.hold.pearson_delta": 0.58613936516785,
+    "graph_on.tune.pearson_delta": 0.6403553403527816,
+    "graph_on.hold.pearson_delta": 0.5918821543900241
+  },
+  "evidence": [
+    {
+      "sha256": "49dec9440c765717ede894810f3c4d6c1182dae0207ae78ac722e8aa373ee389",
+      "bytes": 83227,
+      "path": "scores.json"
+    },
+    {
+      "sha256": "275095c3e97cf77faf8436240c116b9038575bcbae5f49318bcd3ffca6c5337f",
+      "bytes": 861687,
+      "path": "projection.json"
+    },
+    {
+      "sha256": "16b29dc88a310779b36841269ae299268113b57401c378eb3bf058637e760d6e",
+      "bytes": 1132,
+      "path": "execution.json"
+    },
+    {
+      "sha256": "469d49491227abd0c18d8cca5df33819e8c545fb940827a133f9b40602f9bed0",
+      "bytes": 52886798,
+      "path": "delta_profiles.npz"
+    }
+  ]
+}
