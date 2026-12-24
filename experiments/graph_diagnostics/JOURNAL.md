@@ -102,3 +102,49 @@ define new subgroups from the test results as a selection criterion.
 TUNE is subsequent confirmation, HOLD remains sealed until model and
 selection frozen. This is a hypothesis for testing, not evidence that
 the intervention works.
+
+### Prospective execution declaration (before any fold scores)
+
+Source `563710fd0855626b408c3b97f49a1d3b777f407c`; canonical learned-G
+backbone with fixed six-field process gain locked at zero in both arms,
+not a claim of byte-identical historical G training. Auxiliary weight
+0.1 versus 0; phenotype target softmax temperature 0.2, masked to exactly
+the same visible FIT donors (self excluded), compared with reliability-
+adjusted production donor probabilities. Add auxiliary gradients only to
+both region-to-gene attention operators and their relation-10 gate rows;
+all other parameters receive only the original loss gradient. Seeds
+123464, 123465, 123466.
+
+All 1,703 original FIT queries partition deterministically into three
+outer folds of 568/568/567; 82 disjoint inner selection queries per fold
+are drawn by a second outcome-blind name hash from the complement.
+Development FIT counts 1053/1053/1054. The immutable name axis
+`fit_fold_axis.json` and exact split digests in `fit_folds.py` verify
+membership. Original TUNE/HOLD are prior-only context, their outcomes
+not input to these fold runs. Refit basis, cell geometry, reliability,
+observed donor responses, teacher, annotation normalization and loss
+scale using development FIT only; outer prediction scoring is a separate
+diagnostic stage after inner FIT-selected checkpoint is frozen. Each
+query appears exactly once in outer scoring per seed. Normal 25 initial
+teacher epochs, min8 / patience5 / max32 predictor passes.
+
+Primary aggregate is paired outer-FIT Pearson delta over every original
+FIT query, averaging matched seeds before perturbation bootstrap (20,000
+draws, seed 123465). The treatment advances only if all three aggregate
+seed differences are positive, pooled lower 95% paired bootstrap bound
+is positive, and its mean region-on minus region-off remains positive.
+Secondary donor quality, donor mixture, effective donors and decoder
+base contributions are interpreted diagnostically, not used for
+selection of new subgroups or tuning weights. If criterion fails,
+retain zero auxiliary and report that the intervention did not pass;
+no TUNE/HOLD-driven rescue. If it passes, refit the same fixed comparison
+on full FIT, perform checkpoint selection on TUNE alone, and then score
+sealed HOLD from the frozen predictions. No new fixed-weight search.
+
+Leakage guard: synthetic responses on the actual ordered identity axis
+with one outer response mutated leave the three selected FIT training
+arrays and inner-selection target byte-identical; only its independent
+outer target changes. All source/donor identities match, and the
+recompiled graph has its FIT observation rows and values replaced.
+This checks the producer and membership interfaces, not an expensive
+second end-to-end refit.
