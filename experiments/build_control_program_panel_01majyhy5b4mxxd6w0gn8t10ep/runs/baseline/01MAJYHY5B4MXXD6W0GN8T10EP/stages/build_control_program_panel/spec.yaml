@@ -1,0 +1,104 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_program_panel:
+    kind: file
+    path: experiments/build_control_program_panel_01majyhy5b4mxxd6w0gn8t10ep/runs/baseline/01MAJYHY5B4MXXD6W0GN8T10EP/artifacts/build_control_program_panel/control_program_panel/control_program_gene_panel.json
+    relative_path: control_program_gene_panel.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/stages/gene_panels.py
+  symbol: control_program_panel
+  sha256: e4f336b7482f3847daac635ca2a048de7b20cf964fea7a9f0187e7f4c7227158
+  bytes: 3307
+  dependencies:
+  - sha256: 97c558603ef178aae93b2d2ca129c02faecb46054c1dd29482a8e2f753bf2ba5
+    bytes: 19175
+    path: src/rico/data/fast_h5ad.py
+  - sha256: aed0b2addee6e5e36d8fa25eed47163828b2a9a6ebb4f6b139a21f61223949dd
+    bytes: 13830
+    path: src/rico/domain/atlas.py
+  - sha256: 0d2a81f92270eb08c88e8c92b26bbde07484330c60e2a707bc3ebc0e9eb8f5d5
+    bytes: 27908
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+    path: src/rico/serialization.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/gene_panels.py
+  symbol: ControlPanelInputs
+  sha256: e4f336b7482f3847daac635ca2a048de7b20cf964fea7a9f0187e7f4c7227158
+  bytes: 3307
+  definition_sha256: df737055c567ef953cafacc48a2ca7cf9d9bac5eb8044c7032c8432dfbc9cac0
+  schema_sha256: 137653928eeeddfd3f45b1655d92e7f11e66803ddb6d8cd3f55d5957a9907268
+reuse: verified
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 720c3c848613bbc8d008a4557c4c250199b2d32ff04455db0c54b0779cf47fc9
+      bytes: 554
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: 6b2314bda9649ec9f588f3d640cfa84b993920003e38ccdea0affd1f741da9e2
+        path: .viper/pointers/8cd581d3d0fc719bd38275567462a748c9ad22fe311586e90e56ae009a75bd7c/download_rpe1_atlas/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/raw_atlas/rpe1_raw_singlecell_01.h5ad
+    data_role: train
+    materialization: attempt_workspace
+  cell_qc:
+    kind: stored
+    pointer:
+      sha256: d9e4e9c07408a00bf1a4dd48f3d7f5ce49afb3e54bdbf44bae81cb022daf3164
+      bytes: 537
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /Users/machina/Developer/rico-rebuild
+          store: .viper/store
+          commit: 1043f8fb6dcaf164b4acde5ac28b531efb9e171c8bb7ba49790650321464749d
+        path: .viper/pointers/99e34f8d93856bfd5c496ac1c89a628b76d8a7af6920f4fb717e735efc626762/select_cells/cell_qc.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/cell_qc/cell_qc.json
+    data_role: train
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting
+  n_top_genes: 2000
+  span: 0.3
+  exclusions:
+    symbols:
+    - FOS
+    - FOSB
+    - JUN
+    - JUNB
+    - JUND
+    - ATF3
+    - EGR1
+    - EGR2
+    - IER2
+    - IER3
+    - IER5
+    - DDIT3
+    source_repository: https://github.com/pvd232/bami.git
+    source_commit: c75e01006ffbee2110b04f7bb823a5e0d60c15e4
+    source_path: config/immediate_early_genes.json
+    source_sha256: bad8747ab6090c13eaa53175b4f43c0260d4131a2363123067696634895398bc
+    source_bytes: 216
+    symbols_sha256: 916e9ac98d31377935687fab0bbfaf1c7257b70e1ce4f6f6c172d3e01e0175fd
