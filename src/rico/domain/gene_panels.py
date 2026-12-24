@@ -206,6 +206,33 @@ class ControlProgramPanel(GenePanelRecord):
         return self
 
 
+class RecoveredAxisSource(GenePanelRecord):
+    """Identify the exact metadata member extracted from a retained K562 artifact."""
+
+    artifact_path: str
+    artifact_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    member: str
+    member_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class RecoveredResponseAxis(GenePanelRecord):
+    """Ordered reference IDs without expression values or unverified GEARS symbols."""
+
+    source: RecoveredAxisSource
+    gene_ids: tuple[str, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_axis(self) -> Self:
+        if len(set(self.gene_ids)) != len(self.gene_ids):
+            raise ValueError("recovered response axis contains duplicate identifiers")
+        if ordered_strings_sha256(self.gene_ids) != self.source.gene_ids_sha256:
+            raise ValueError(
+                "recovered response axis digest differs from its identifiers"
+            )
+        return self
+
+
 class ResponseGene(GenePanelRecord):
     """Map one ordered GEARS response slot to the raw Figshare atlas."""
 
@@ -217,9 +244,9 @@ class ResponseGene(GenePanelRecord):
         pattern=r"^ENSG\d{11}$",
         description="Ensembl gene identifier used for the cross-source join.",
     )
-    gears_symbol: str = Field(
+    gears_symbol: str | None = Field(
         min_length=1,
-        description="Gene symbol stored by the official GEARS benchmark.",
+        description="Official GEARS symbol, or None when only its ordered IDs were recovered.",
     )
     atlas_index: int = Field(
         ge=0,
@@ -229,9 +256,9 @@ class ResponseGene(GenePanelRecord):
         min_length=1,
         description="Gene symbol stored by the raw Figshare atlas.",
     )
-    symbol_occurrences: int = Field(
+    symbol_occurrences: int | None = Field(
         gt=0,
-        description="Occurrences of the GEARS symbol on the response axis.",
+        description="Occurrences of the verified GEARS symbol; None if unavailable.",
     )
 
 
@@ -248,7 +275,7 @@ class ResponseProgramPanel(GenePanelRecord):
     )
     source_archive_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
-        description="SHA-256 of the downloaded GEARS archive.",
+        description="Pinned original GEARS archive digest; recovered_axis_source identifies a metadata-only recovery.",
     )
     source_member: str = Field(
         min_length=1,
@@ -283,6 +310,11 @@ class ResponseProgramPanel(GenePanelRecord):
     control_program_overlap_gene_ids_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
         description="Digest of the ordered control-to-response overlap.",
+    )
+
+    recovered_axis_source: RecoveredAxisSource | None = Field(
+        default=None,
+        description="Provenance of a recovered ID-only reference axis, if used.",
     )
 
     @model_validator(mode="after")
@@ -627,6 +659,45 @@ def build_response_program_panel(
 ) -> ResponseProgramPanel:
     """Rebuild the ordered GEARS axis and join it to Figshare by Ensembl ID."""
     gene_ids, gears_symbols = _read_gears_axis(gears_archive, config.archive_member)
+    return _join_response_axis(
+        gene_ids,
+        gears_symbols,
+        raw_h5ad,
+        immediate_early_gene_set,
+        control_program_panel,
+        config,
+    )
+
+
+def build_response_program_panel_from_axis(
+    reference: RecoveredResponseAxis,
+    raw_h5ad: FileSource,
+    immediate_early_gene_set: ImmediateEarlyGeneSet,
+    control_program_panel: ControlProgramPanel,
+    config: GenePanelConfig,
+) -> ResponseProgramPanel:
+    """Join a recovered reference whose complete ordered ID digest matches GEARS."""
+    return _join_response_axis(
+        reference.gene_ids,
+        None,
+        raw_h5ad,
+        immediate_early_gene_set,
+        control_program_panel,
+        config,
+        recovered_axis_source=reference.source,
+    )
+
+
+def _join_response_axis(
+    gene_ids: tuple[str, ...],
+    gears_symbols: tuple[str, ...] | None,
+    raw_h5ad: FileSource,
+    immediate_early_gene_set: ImmediateEarlyGeneSet,
+    control_program_panel: ControlProgramPanel,
+    config: GenePanelConfig,
+    *,
+    recovered_axis_source: RecoveredAxisSource | None = None,
+) -> ResponseProgramPanel:
     if len(gene_ids) != config.expected_gene_count:
         raise ValueError(
             "GEARS benchmark has "
@@ -656,14 +727,18 @@ def build_response_program_panel(
                 )
         else:
             retained = tuple(
-                (gene_id, symbol)
-                for gene_id, symbol in zip(gene_ids, gears_symbols, strict=True)
+                index
+                for index, gene_id in enumerate(gene_ids)
                 if gene_id in atlas_by_id
             )
             if not retained:
                 raise ValueError("GEARS and atlas have no shared response genes")
-            gene_ids = tuple(gene_id for gene_id, _ in retained)
-            gears_symbols = tuple(symbol for _, symbol in retained)
+            gene_ids = tuple(gene_ids[index] for index in retained)
+            gears_symbols = (
+                tuple(gears_symbols[index] for index in retained)
+                if gears_symbols is not None
+                else None
+            )
             observed_digest = ordered_strings_sha256(gene_ids)
             if observed_digest != config.expected_intersection_sha256:
                 raise ValueError(
@@ -671,20 +746,35 @@ def build_response_program_panel(
                 )
             selection_rule += " intersected with the target atlas by Ensembl identifier"
 
-        symbol_counts = Counter(gears_symbols)
+        if recovered_axis_source is not None:
+            selection_rule += (
+                " (recovered ordered IDs; target atlas symbols for IEG annotation)"
+            )
+        symbol_counts = Counter(gears_symbols or ())
+        verified_symbols = (
+            gears_symbols if gears_symbols is not None else (None,) * len(gene_ids)
+        )
         genes = tuple(
             ResponseGene(
                 response_index=index,
                 ensembl_gene_id=gene_id,
-                gears_symbol=gears_symbols[index],
+                gears_symbol=symbol,
                 atlas_index=atlas_by_id[gene_id][0],
                 atlas_symbol=atlas_by_id[gene_id][1],
-                symbol_occurrences=symbol_counts[gears_symbols[index]],
+                symbol_occurrences=symbol_counts[symbol]
+                if symbol is not None
+                else None,
             )
-            for index, gene_id in enumerate(gene_ids)
+            for index, (gene_id, symbol) in enumerate(
+                zip(gene_ids, verified_symbols, strict=True)
+            )
         )
         response_ids = frozenset(gene_ids)
-        response_symbols = frozenset(gears_symbols)
+        response_symbols = frozenset(
+            gears_symbols
+            if gears_symbols is not None
+            else (gene.atlas_symbol for gene in genes)
+        )
         retained_iegs = tuple(
             symbol
             for symbol in immediate_early_gene_set.symbols
@@ -709,4 +799,5 @@ def build_response_program_panel(
             core_immediate_early_genes_present=retained_iegs,
             control_program_overlap_gene_ids=overlap,
             control_program_overlap_gene_ids_sha256=ordered_strings_sha256(overlap),
+            recovered_axis_source=recovered_axis_source,
         )

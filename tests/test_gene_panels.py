@@ -20,9 +20,12 @@ from rico.domain.atlas import CellQcRecord
 from rico.domain.gene_panels import (
     CORE_IMMEDIATE_EARLY_GENES,
     ImmediateEarlyGeneSet,
+    RecoveredAxisSource,
+    RecoveredResponseAxis,
     build_control_program_panel,
     build_immediate_early_gene_set,
     build_response_program_panel,
+    build_response_program_panel_from_axis,
 )
 from rico.hashing import ordered_strings_sha256
 from rico.plans.gene_panels import (
@@ -458,6 +461,65 @@ def test_response_panel_requires_explicit_pinned_intersection(tmp_path: Path) ->
     assert result.source_gene_count == len(retained)
     with pytest.raises(ValueError, match="intersection differs"):
         build_response_program_panel(
+            reference,
+            target,
+            ieg,
+            control,
+            config.model_copy(update={"expected_intersection_sha256": "0" * 64}),
+        )
+
+
+def test_recovered_reference_axis_keeps_ids_and_provenance(tmp_path: Path) -> None:
+    raw = tmp_path / "raw.h5ad"
+    qc = _write_panel_atlas(raw)
+    ieg = _build_ieg(tmp_path)
+    source = tmp_path / "gears.zip"
+    ids = _write_gears_archive(source, raw, (8, 6, 12, 7, 15))
+    original = ad.read_h5ad(raw)
+    target = tmp_path / "target.h5ad"
+    original[
+        :, [str(name) for name in original.var_names if name != ids[2]]
+    ].copy().write_h5ad(target)
+    control = build_control_program_panel(
+        target, qc, ieg, ControlProgramPanelConfig(n_top_genes=5)
+    )
+    retained = ids[:2] + ids[3:]
+    reference = RecoveredResponseAxis(
+        source=RecoveredAxisSource(
+            artifact_path="prior/hold.npz",
+            artifact_sha256="a" * 64,
+            member="genes.npy",
+            member_sha256="b" * 64,
+            gene_ids_sha256=ordered_strings_sha256(ids),
+        ),
+        gene_ids=ids,
+    )
+    config = GenePanelConfig(
+        expected_gene_count=len(ids),
+        expected_gene_ids_sha256=ordered_strings_sha256(ids),
+        source_archive_sha256="c" * 64,
+        expected_intersection_sha256=ordered_strings_sha256(retained),
+    )
+    panel = build_response_program_panel_from_axis(
+        reference, target, ieg, control, config
+    )
+    assert tuple(g.ensembl_gene_id for g in panel.genes) == retained
+    assert panel.gene_ids_sha256 == ordered_strings_sha256(retained)
+    assert panel.recovered_axis_source == reference.source
+    assert all(
+        g.gears_symbol is None and g.symbol_occurrences is None for g in panel.genes
+    )
+    assert panel.core_immediate_early_genes_present == ("FOS", "JUNB")
+    with pytest.raises(ValueError, match="pinned axis"):
+        build_response_program_panel_from_axis(
+            reference,
+            target,
+            ieg,
+            control,
+            config.model_copy(update={"expected_gene_ids_sha256": "0" * 64}),
+        )
+    with pytest.raises(ValueError, match="intersection differs"):
+        build_response_program_panel_from_axis(
             reference,
             target,
             ieg,

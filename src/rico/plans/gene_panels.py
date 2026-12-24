@@ -386,10 +386,20 @@ def declare_response_panel(
     *,
     raw_atlas: StageInputDraft,
     control_program_panel: StageInputDraft,
-    gears_archive: StageInputDraft,
+    gears_archive: StageInputDraft | None = None,
+    recovered_axis: StageInputDraft | None = None,
     cell_line: CellLine = "k562",
 ) -> StageDraft:
     """Join the reference response axis to a selected atlas and its existing control panel."""
+    if (gears_archive is None) == (recovered_axis is None):
+        raise ValueError(
+            "declare exactly one GEARS archive or recovered reference axis"
+        )
+    inputs = {"raw_atlas": raw_atlas, "control_program_panel": control_program_panel}
+    if recovered_axis is not None:
+        inputs["recovered_axis"] = recovered_axis
+    elif gears_archive is not None:
+        inputs["gears_archive"] = gears_archive
     return stage(
         response_program_panel,
         stage_id="build_response_program_panel",
@@ -400,16 +410,12 @@ def declare_response_panel(
             ].response_intersection_sha256,
             exclusions=core_exclusions(),
         ),
-        inputs={
-            "raw_atlas": raw_atlas,
-            "control_program_panel": control_program_panel,
-            "gears_archive": gears_archive,
-        },
+        inputs=inputs,
         outputs={
             "response_program_panel": output(
                 relative_path="response_program_gene_panel.json",
                 data_role=DataRole.TRAIN,
             ),
         },
-        input_roots="download",
+        input_roots="any" if recovered_axis is not None else "download",
     )

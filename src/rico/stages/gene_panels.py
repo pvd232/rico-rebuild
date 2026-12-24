@@ -15,10 +15,12 @@ from rico.domain.atlas import CellQcRecord
 from rico.domain.gene_panels import (
     ControlProgramPanel,
     ImmediateEarlyGeneSet,
+    RecoveredResponseAxis,
     ResponseProgramPanel,
     build_control_program_panel,
     build_immediate_early_gene_set,
     build_response_program_panel,
+    build_response_program_panel_from_axis,
 )
 from rico.files import write_bytes_atomic
 from rico.serialization import model_json_bytes
@@ -77,13 +79,25 @@ def response_program_panel(context: StageContext[PanelInputs]) -> None:
     exclusions = context.config.exclusions or ImmediateEarlyGeneSet.model_validate_json(
         context.input_file("immediate_early_genes").read_text()
     )
-    response = build_response_program_panel(
-        context.input_file("gears_archive"),
-        context.input_file("raw_atlas"),
-        exclusions,
-        control,
-        context.config,
-    )
+    if "recovered_axis" in context.inputs:
+        reference = RecoveredResponseAxis.model_validate_json(
+            context.input_file("recovered_axis").read_text()
+        )
+        response = build_response_program_panel_from_axis(
+            reference,
+            context.input_file("raw_atlas"),
+            exclusions,
+            control,
+            context.config,
+        )
+    else:
+        response = build_response_program_panel(
+            context.input_file("gears_archive"),
+            context.input_file("raw_atlas"),
+            exclusions,
+            control,
+            context.config,
+        )
     _write_panel(context.outputs["response_program_panel"], response)
 
 
@@ -118,4 +132,10 @@ def _write_panel(
     panel: ControlProgramPanel | ResponseProgramPanel,
 ) -> None:
     """Write one immutable panel model to its declared stage output."""
-    write_bytes_atomic(destination, model_json_bytes(panel))
+    if isinstance(panel, ResponseProgramPanel) and panel.recovered_axis_source is None:
+        payload = (
+            panel.model_dump_json(indent=2, exclude={"recovered_axis_source"}) + "\n"
+        ).encode("utf-8")
+    else:
+        payload = model_json_bytes(panel)
+    write_bytes_atomic(destination, payload)
