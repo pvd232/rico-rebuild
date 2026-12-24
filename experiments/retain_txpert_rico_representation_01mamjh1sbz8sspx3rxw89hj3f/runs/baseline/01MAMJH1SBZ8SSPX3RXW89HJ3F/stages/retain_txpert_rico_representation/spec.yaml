@@ -1,0 +1,67 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  representations:
+    kind: file
+    path: experiments/retain_txpert_rico_representation_01mamjh1sbz8sspx3rxw89hj3f/runs/baseline/01MAMJH1SBZ8SSPX3RXW89HJ3F/artifacts/retain_txpert_rico_representation/representations/representations.npz
+    relative_path: representations.npz
+    loader: null
+    data_role: train
+  audit:
+    kind: file
+    path: experiments/retain_txpert_rico_representation_01mamjh1sbz8sspx3rxw89hj3f/runs/baseline/01MAMJH1SBZ8SSPX3RXW89HJ3F/artifacts/retain_txpert_rico_representation/audit/audit.json
+    relative_path: audit.json
+    loader: null
+    data_role: train
+  record:
+    kind: file
+    path: experiments/retain_txpert_rico_representation_01mamjh1sbz8sspx3rxw89hj3f/runs/baseline/01MAMJH1SBZ8SSPX3RXW89HJ3F/artifacts/retain_txpert_rico_representation/record/record.json
+    relative_path: record.json
+    loader: null
+    data_role: train
+implementation:
+  path: src/rico/experiments/txpert_retain_representation.py
+  symbol: retain
+  sha256: 40b58f7b36027ccb757ecbdc0dbcb7fc5b42bd18a8c9626c111b58795d8eb479
+  bytes: 6233
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: declared
+inputs:
+  representations:
+    kind: external
+    source: inputs/recovered/txpert_representation_result/representations.npz
+    data_role: train
+  audit:
+    kind: external
+    source: inputs/recovered/txpert_representation_result/audit.json
+    data_role: train
+  result:
+    kind: external
+    source: inputs/recovered/txpert_representation_result/result.json
+    data_role: train
+  resolved:
+    kind: external
+    source: inputs/recovered/txpert_representation_result/resolved.yaml
+    data_role: train
+  checksums:
+    kind: external
+    source: inputs/recovered/txpert_representation_result/SHA256SUMS
+    data_role: train
+  projection:
+    kind: external
+    source: inputs/recovered/txpert_graph_transfer/projection.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
