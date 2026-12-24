@@ -1,0 +1,59 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-23T11:15:58.530062Z'
+completed_at: '2026-12-23T11:16:08.282271Z'
+resolved_stages: []
+invocations:
+- sha256: 739d1e7f40f2a80163565ff0e90176f2d4bee0c6298605737dc4045ce83f7777
+  bytes: 1305
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-p7-influence
+      store: .viper/store
+      commit: e33e4b8fc78eaacd8a33f67ef3b65f3b26ce00ee144cb47326edb626618f4556
+    path: experiments/p7_influence_10_123464/runs/matched/01MAH9TWFW192JJBYK6SMKV1KJ/attempts/1/invocations/fit.yaml
+  kind: stage_invocation
+journal:
+  sha256: 71e6d421b9ee320e2b7d57430f3bc82cdb5ddbba2389cec523338dcb6de0d241
+  bytes: 1141
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-p7-influence
+      store: .viper/store
+      commit: fcc71a8453c0dd6cbdd03855fb9cf2366156e259df1f23b9c0a7360d38876ad9
+    path: experiments/p7_influence_10_123464/runs/matched/01MAH9TWFW192JJBYK6SMKV1KJ/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: 931017b5e79cd014fe343bff6ec9adbfa22655cb5ddde32b0ca2484295d0a9b4
+  bytes: 1220
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-p7-influence
+      store: .viper/store
+      commit: fcc71a8453c0dd6cbdd03855fb9cf2366156e259df1f23b9c0a7360d38876ad9
+    path: experiments/p7_influence_10_123464/runs/matched/01MAH9TWFW192JJBYK6SMKV1KJ/attempts/1/logs/fit.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-p7-influence
+      store: .viper/store
+      commit: fcc71a8453c0dd6cbdd03855fb9cf2366156e259df1f23b9c0a7360d38876ad9
+    path: experiments/p7_influence_10_123464/runs/matched/01MAH9TWFW192JJBYK6SMKV1KJ/attempts/1/logs/fit.stdout.log
+failure:
+  code: execution_failed
+  stage_id: fit
+  message: 'stage command exited with status 1: CalledProcessError: Command ''[''gcloud'',
+    ''compute'', ''ssh'', ''vp-gpu-1798024295-42864829527926'', ''--configuration=work'',
+    ''--project=jep-casanare-03'', ''--zone=us-central1-a'', ''--tunnel-through-iap'',
+    ''--quiet'', ''--ssh-flag=-T'', ''--command'', ''test $(hostname -s) = vp-gpu-1798024295-42864829527926
+    && cd influence && bash -s -- 123464 10'']'' returned non-zero exit status 1.'
+  occurred_at: '2026-12-23T11:16:08.273381Z'
