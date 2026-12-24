@@ -192,3 +192,14 @@ Same real RPE1 cells, source bank, 2,000 genes and 21 programs; one CPU thread, 
 | 12,288 | 6.4511 | 5.0318 | 0.4966 | 12.99× | 9.53e-07 |
 
 All six native runs converged with equal RMSE to SciPy. Full timings (including cold CUDA runs) and independently verified cloud copy receipts: [native evidence](../experiments/rpe1_nnls_benchmarks/records/nnls-benchmarks.json). GPU median is based on three repetitions and includes decoder preparation; no claim of end-to-end pipeline speedup.
+
+## Full native matched-control adjustment comparison (2026-12-24)
+
+The adjusted projection and response geometry run `01MAKDSTSHVK0V0BDRFKF4FN7W` converged for all 184,260 control/FIT/TUNE cells and all 1,776 perturbation-local transport fits. Solver-only adjusted projection time 166.59 s; peak 4.46 GB. The native paired comparison `01MAKG4XMJKP7GYNKYP8H44DS5` verified bitwise-identical global scoring truth and matching axes.
+
+| Split | Perturbations | Median cosine | Mean L2 change | Raw mean norm | Adjusted mean norm |
+|---|---:|---:|---:|---:|---:|
+| FIT | 1694 | 0.999217 | 0.282700 | 6.466610 | 6.589603 |
+| TUNE | 82 | 0.999200 | 0.279346 | 6.388533 | 6.517375 |
+
+Despite substantial coordinate changes in the control-adjustment pilot, response directions remain nearly identical. Norms rise modestly. This does not establish a predictive benefit; matched predictive ablation remains pending. [Native comparison evidence](../experiments/rpe1_benchmark_evidence/records/01MAKG4XMJKP7GYNKYP8H44DS5-results.json).

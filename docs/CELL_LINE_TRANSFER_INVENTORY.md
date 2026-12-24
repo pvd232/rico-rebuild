@@ -328,3 +328,22 @@ changes were committed or pushed.
 The VP worker and boot disk were released after all eight snapshot copies
 were durable (00:49 ET). The temporary managed NAT/router was automatically
 removed; at 00:57 ET the exact instance, disk and router were absent.
+
+### Native RPE1 cross-cell-line transfer (2026-12-24)
+
+FIT-only target response dictionary 4,113 × 210 and coefficient bank 1,694 × 210, independently fitted for raw and adjusted response surfaces. Baseline dictionary run `01MAKFC2BBVQHQAW6EXJM30YJG`, adjusted `01MAKFF9349D1AE95EEJ0MTT5E`. Target-native Family64 run `01MAKG8MN59JPGJAYSGB8JA1AS`. The frozen K562 query representations use the exact HGNC-aligned source artifacts; RPE1 donor keys, teacher and decoder are target-fitted. All four pilot arms use the same raw-projection response surface, 50 updates, optimizer seed 123457, candidate k=1600, temperature .07; selection on TUNE only.
+
+| Representation | Source parent | Optimizer seed | TUNE Pearson delta | HOLD | Native run |
+|---|---:|---:|---:|---|---|
+| graph_off | 123465 | 123457 | 0.593879 | Pending | `01MAKGC1X7N4W6G1D7GKY37A55` |
+| graph_on | 123465 | 123457 | 0.596147 | Pending | `01MAKGHMJXH5969ASA89QNMZ6E` |
+| source_family64 | — | 123457 | 0.583176 | Pending | `01MAKGPNH3BG44B7E0NKZ6T787` |
+| target_family64 | — | 123457 | 0.587727 | Pending | `01MAKGV7PK2AT9FX6K8VE570C9` |
+| graph_off | 123464 | 123457 | 0.593741 | Pending | `01MAKGZRVAX3G87RNR8FYPF8BA` |
+| graph_on | 123464 | 123457 | 0.597244 | Pending | `01MAKH493ZJPRG7949ZRAG9K4S` |
+| graph_off | 123466 | 123457 | 0.592582 | Pending | `01MAKH8VKN0NKX8BYEX039036S` |
+| graph_on | 123466 | 123457 | 0.597657 | Pending | `01MAKHDDSWZR3TWEXH84Z7QV94` |
+
+Across 3 matched frozen source-parent pairs, mean graph-on minus graph-off TUNE is +0.003615; 3/3 changes positive. The three completed pairs share the same target optimizer seed, so they are not independent optimizer replicates. The source graph ON pilot exceeds the independently target-fitted Family64 pilot by +0.008420. No target HOLD observations were loaded or scored; 235/272 target HOLD perturbations were K562 FIT-exposed and require stratification if scored later.
+
+Verified native records: [transfer receipts](../experiments/rpe1_transfer_evidence/records/transfer-runs.json); [dictionary receipts](../experiments/rpe1_dictionary_evidence/records/dictionary-runs.json); [target ridge receipt](../experiments/rpe1_target_family_evidence/records/target-family.json). All model weights remain on licensed private storage; only compact receipts are local.
