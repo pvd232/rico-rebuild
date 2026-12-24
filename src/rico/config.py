@@ -117,6 +117,11 @@ class CellLineConfig(BaseModel):
     atlas_request: HttpRequestSpec
     atlas_policy: HttpRetrievalPolicy
     slim_atlas: SlimAtlasConfig
+    response_intersection_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+        description="Expected ordered GEARS intersection with the selected atlas; None requires complete coverage.",
+    )
 
     @model_validator(mode="after")
     def require_pinned_atlas(self) -> Self:
@@ -201,6 +206,11 @@ class GenePanelConfig(ControlProgramPanelConfig):
     source_archive_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
         description="SHA-256 required from the official GEARS source archive.",
+    )
+    expected_intersection_sha256: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-f]{64}$",
+        description="Expected ordered intersection of GEARS and atlas Ensembl identifiers; None requires every source gene.",
     )
 
 

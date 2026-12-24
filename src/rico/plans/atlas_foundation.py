@@ -73,7 +73,10 @@ CELL_LINES: dict[CellLine, CellLineConfig] = {
         atlas_stage_id="download_rpe1_atlas",
         atlas_filename="rpe1_raw_singlecell_01.h5ad",
         atlas_request=RPE1_REQUEST,
-        atlas_policy=K562_GWPS_POLICY.model_copy(update={"max_body_bytes": 8_700_873_216}),
+        response_intersection_sha256="3eb06e490a48693d2a161aa654ba777f4b41fb1b8a8792dd17d9f8a699bde217",
+        atlas_policy=K562_GWPS_POLICY.model_copy(
+            update={"max_body_bytes": 8_700_873_216}
+        ),
         slim_atlas=SlimAtlasConfig(
             obs_fields=(*SlimAtlasConfig().obs_fields, "gem_group"),
         ),

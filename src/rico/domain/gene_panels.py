@@ -256,7 +256,7 @@ class ResponseProgramPanel(GenePanelRecord):
     )
     source_gene_count: int = Field(
         gt=0,
-        description="Number of genes on the official GEARS benchmark axis.",
+        description="Number of selected genes from the official GEARS benchmark axis.",
     )
     raw_atlas_gene_count: int = Field(
         gt=0,
@@ -648,10 +648,28 @@ def build_response_program_panel(
             for index, gene_id in enumerate(atlas_ids)
         }
         missing = tuple(gene_id for gene_id in gene_ids if gene_id not in atlas_by_id)
-        if missing:
-            raise ValueError(
-                f"raw atlas lacks {len(missing)} GEARS Ensembl identifiers: {missing[:5]}"
+        selection_rule = "official GEARS replogle_k562_essential benchmark axis"
+        if config.expected_intersection_sha256 is None:
+            if missing:
+                raise ValueError(
+                    f"raw atlas lacks {len(missing)} GEARS Ensembl identifiers: {missing[:5]}"
+                )
+        else:
+            retained = tuple(
+                (gene_id, symbol)
+                for gene_id, symbol in zip(gene_ids, gears_symbols, strict=True)
+                if gene_id in atlas_by_id
             )
+            if not retained:
+                raise ValueError("GEARS and atlas have no shared response genes")
+            gene_ids = tuple(gene_id for gene_id, _ in retained)
+            gears_symbols = tuple(symbol for _, symbol in retained)
+            observed_digest = ordered_strings_sha256(gene_ids)
+            if observed_digest != config.expected_intersection_sha256:
+                raise ValueError(
+                    "ordered GEARS-atlas intersection differs from the pinned axis"
+                )
+            selection_rule += " intersected with the target atlas by Ensembl identifier"
 
         symbol_counts = Counter(gears_symbols)
         genes = tuple(
@@ -678,7 +696,7 @@ def build_response_program_panel(
             if gene_id in response_ids
         )
         return ResponseProgramPanel(
-            selection_rule="official GEARS replogle_k562_essential benchmark axis",
+            selection_rule=selection_rule,
             source_url="https://dataverse.harvard.edu/api/access/datafile/7458695",
             source_datafile_id=7_458_695,
             source_archive_sha256=config.source_archive_sha256,

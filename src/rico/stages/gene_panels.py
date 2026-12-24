@@ -69,6 +69,25 @@ class PanelInputs(GenePanelConfig):
 
 
 @build(config=PanelInputs)
+def response_program_panel(context: StageContext[PanelInputs]) -> None:
+    """Join the declared response axis to the atlas, reusing the fitted control panel."""
+    control = ControlProgramPanel.model_validate_json(
+        context.input_file("control_program_panel").read_text()
+    )
+    exclusions = context.config.exclusions or ImmediateEarlyGeneSet.model_validate_json(
+        context.input_file("immediate_early_genes").read_text()
+    )
+    response = build_response_program_panel(
+        context.input_file("gears_archive"),
+        context.input_file("raw_atlas"),
+        exclusions,
+        control,
+        context.config,
+    )
+    _write_panel(context.outputs["response_program_panel"], response)
+
+
+@build(config=PanelInputs)
 def gene_panels(context: StageContext[PanelInputs]) -> None:
     """Build distinct control 2K and ordered GEARS 5K panel records."""
     qc_record = CellQcRecord.model_validate_json(

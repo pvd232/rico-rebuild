@@ -28,12 +28,14 @@ from rico.config import (
 from rico.domain.gene_panels import CORE_IMMEDIATE_EARLY_GENES, ImmediateEarlyGeneSet
 from rico.hashing import ordered_strings_sha256
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
+from rico.plans.atlas_foundation import CELL_LINES
 from rico.stages.gene_panels import (
     ControlPanelInputs,
     PanelInputs,
     control_program_panel,
     gene_panels,
     immediate_early_genes,
+    response_program_panel,
 )
 from rico.types import CellLine
 
@@ -354,14 +356,16 @@ def declare_control_program_panel_experiment(
     """Declare control-cell Seurat v3 ranking for a selected atlas."""
     if use_bami_exclusions:
         panel = declare_control_panel(
-            raw_atlas=raw_atlas, cell_qc=cell_qc,
+            raw_atlas=raw_atlas,
+            cell_qc=cell_qc,
             immediate_early_genes=core_exclusions(),
         )
         stages = (panel,)
     else:
         ieg_source, ieg = declare_immediate_early_gene_build()
         panel = declare_control_panel(
-            raw_atlas=raw_atlas, cell_qc=cell_qc,
+            raw_atlas=raw_atlas,
+            cell_qc=cell_qc,
             immediate_early_genes=ieg.outputs["immediate_early_genes"],
         )
         stages = (ieg_source, ieg, panel)
@@ -375,4 +379,37 @@ def declare_control_program_panel_experiment(
             ),
         ),
         replicates=(replicate(seed=0),),
+    )
+
+
+def declare_response_panel(
+    *,
+    raw_atlas: StageInputDraft,
+    control_program_panel: StageInputDraft,
+    gears_archive: StageInputDraft,
+    cell_line: CellLine = "k562",
+) -> StageDraft:
+    """Join the reference response axis to a selected atlas and its existing control panel."""
+    return stage(
+        response_program_panel,
+        stage_id="build_response_program_panel",
+        config=PanelInputs(
+            source_archive_sha256=GEARS_K562_ARCHIVE_SHA256,
+            expected_intersection_sha256=CELL_LINES[
+                cell_line
+            ].response_intersection_sha256,
+            exclusions=core_exclusions(),
+        ),
+        inputs={
+            "raw_atlas": raw_atlas,
+            "control_program_panel": control_program_panel,
+            "gears_archive": gears_archive,
+        },
+        outputs={
+            "response_program_panel": output(
+                relative_path="response_program_gene_panel.json",
+                data_role=DataRole.TRAIN,
+            ),
+        },
+        input_roots="download",
     )

@@ -419,3 +419,48 @@ def test_rpe1_control_ranking_reuses_the_pinned_bami_exclusions() -> None:
     panel = stages["build_control_program_panel"].spec
     assert isinstance(panel, ComputationDraft)
     assert panel.inputs == {"raw_atlas": raw, "cell_qc": qc}
+
+
+def test_response_panel_requires_explicit_pinned_intersection(tmp_path: Path) -> None:
+    """A target missing reference genes must declare the exact retained axis."""
+    raw = tmp_path / "raw.h5ad"
+    qc_record = _write_panel_atlas(raw)
+    ieg = _build_ieg(tmp_path)
+    reference = tmp_path / "gears.zip"
+    ids = _write_gears_archive(reference, raw, (8, 6, 12, 7, 15))
+    original = ad.read_h5ad(raw)
+    target = tmp_path / "target.h5ad"
+    original[
+        :, [str(name) for name in original.var_names if name != ids[2]]
+    ].copy().write_h5ad(target)
+    control = build_control_program_panel(
+        target, qc_record, ieg, ControlProgramPanelConfig(n_top_genes=5)
+    )
+    retained = ids[:2] + ids[3:]
+    config = GenePanelConfig(
+        expected_gene_count=len(ids),
+        expected_gene_ids_sha256=ordered_strings_sha256(ids),
+        source_archive_sha256="a" * 64,
+    )
+    with pytest.raises(ValueError, match="raw atlas lacks"):
+        build_response_program_panel(reference, target, ieg, control, config)
+    result = build_response_program_panel(
+        reference,
+        target,
+        ieg,
+        control,
+        config.model_copy(
+            update={"expected_intersection_sha256": ordered_strings_sha256(retained)}
+        ),
+    )
+    assert tuple(g.ensembl_gene_id for g in result.genes) == retained
+    assert result.gene_ids_sha256 == ordered_strings_sha256(retained)
+    assert result.source_gene_count == len(retained)
+    with pytest.raises(ValueError, match="intersection differs"):
+        build_response_program_panel(
+            reference,
+            target,
+            ieg,
+            control,
+            config.model_copy(update={"expected_intersection_sha256": "0" * 64}),
+        )
