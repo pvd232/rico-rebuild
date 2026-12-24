@@ -152,3 +152,24 @@ has yet been produced. Do not read the source HOLD expression values to
 select this panel. Keep the complete GEARS source-axis check and declare
 the target intersection explicitly. The target cNMF and response stages
 require CUDA; no running GPU was found at 21:54 ET.
+
+Response-axis support is implemented in `12e97413`: the cell-line config
+declares the expected intersection digest, the existing GEARS builder verifies
+the complete source axis first and then the explicit target intersection, and
+the separate response-panel stage consumes the previously fitted control panel.
+The default K562 policy still rejects any missing benchmark gene. Targeted
+panel, source-foundation and atlas tests: 34 passed. Entire active and archive
+Ruff/Pyrefly reports are retained in `/tmp/rico-rpe1-response-validation`;
+active 348 files (215 Ruff findings, 275 Pyrefly errors/39 warnings), archive
+53 files (629 Ruff findings, 621 Pyrefly errors/73 warnings); all exit 1,
+with no new findings in changed code. The four additional active files
+compared with the previous inventory scan are pre-existing untracked KNN
+cross-fit scripts. Two pre-existing Pyrefly findings in gene panel ranking
+are unchanged.
+
+The pinned reference archive re-acquisition attempt
+`01MAJZT7TH0RSYE1RDNEAJN3FZ` failed at 21:59 ET: Dataverse redirected
+to its service-status page, which returned 403. Its older VM receipt is
+known, but its archive bytes are not registered locally and VM connectors
+were unavailable. Retry only the original verified source; the target
+panel has not been published.
