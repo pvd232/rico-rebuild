@@ -277,3 +277,50 @@ not a download root, so the RPE1 transfer's dependent stage declarations
 must explicitly accept this verified external metadata ancestry without
 relaxing the original K562 reconstruction's download-root policy.
 No new GPU was created or target HOLD value inspected.
+
+### Verified RPE1 response populations and geometry (2026-12-24)
+
+On the single VP Spot L4 in asia-south1-b, original 64 native input snapshots
+and 104 object identities were restored without refitting the preceding stages.
+RICO source commit `f4cfe728` and VIPER `6119f2a7` were used with Torch
+2.14.0+cu130. The new population/geometry plan consumes the sealed projection
+and pinned recovered response axis. All 43 focused tests passed (eight
+response-source tests passed again after the explicit-input test correction).
+Full static reports at `/tmp/rico-rpe1-populations-validation` retain the
+unchanged active/archive finding counts.
+
+Run `01MAK8N6RC8WD5QVGKRX4WGCAX` succeeded at 00:37:58 ET.
+Population execution took approximately 190.5 seconds and geometry
+16.5 seconds. All 1,776 perturbation-local matched-OT fits converged
+(maximum recorded final scaling update 0); the residual means are finite
+and have shape 1,776 × 4,113 (1,694 FIT, 82 TUNE).
+The MIL residual matrix has 166,110 FIT cells. The FIT-only response basis
+is 4,113 × 128, trained on 1,694 FIT perturbations. No target HOLD rows or
+scores were computed.
+
+| Native output | Bytes | SHA-256 |
+|---|---|---|
+| `mil_cell_residuals` | 2,732,841,848 | `89183c316058ee9064c14ae1336b53f1c08c434be814583b24fa28fd971fd8e0` |
+| `population_responses` | 82,304,035 | `0a719835064fe9176c44b93b70cbf5b1f77efd0fae7cefd747f66fedb6a17899` |
+| `cell_pool` | 44,063,927 | `bc62849f7a5bc6106357f0aef5795e098da754c0badb02c29bc7da42651c4071` |
+| `response_geometry` | 8,397,095 | `fa9a4a23bb8aa25b717cdbbfb316fb49f508b36f6778b0d411fb9c2abae25f9c` |
+
+All eight original native run snapshots were published and independently
+reverified in the existing private VP bucket
+`gs://vp-7abedf2190d7f262fa7880e6b27ab921/viper/rpe1-transfer`,
+workspace `pvd232/rico_rpe1_transfer`. The Mac independently matched every
+cloud generation against the worker's verified SHA-256 generation proof and
+registered the original native backings. The original worker's catalog
+listed the successful run and all four exact output identities. The Mac
+received only compact metadata, not response payloads or checkpoints;
+a full local catalog index would require local materialization of the
+2.73 GB residual file, so it was not automatically run. Use the verified
+original artifact pointers in
+`experiments/rpe1_response_geometry/records/output-pointers.json`.
+The corresponding exact copy and generation proofs, eight inventories,
+terminal reference, and compact numerical summary accompany those pointers.
+
+Git stage check-ins: `57a90071` (populations) and `9b6280ab` (geometry and
+terminal evidence). The preceding nine successful RPE1 stage manifests were
+also checked in individually before launch. No unrelated working-tree
+changes were committed or pushed.
