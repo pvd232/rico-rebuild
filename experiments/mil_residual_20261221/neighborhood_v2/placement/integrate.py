@@ -55,7 +55,7 @@ def install(mil: Path, hashes: dict[str, Any]) -> None:
     edit(
         t,
         "        total.backward()",
-        "        total,before=v2.augment(model,env,rows,hidden,parts,total,optimizer,gain_optimizer)\n        total.backward()",
+        "        total,before=v2.augment(model,env,rows,hidden,parts,total,optimizer,gain_optimizer)\n        if total is not None: total.backward()",
     )
     edit(
         t,
@@ -94,6 +94,8 @@ def install(mil: Path, hashes: dict[str, Any]) -> None:
         Path(__file__),
         Path(__file__).with_name("neighbors.py"),
         Path(__file__).with_name("hooks.py"),
+        Path(__file__).with_name("continuous.py"),
+        Path(__file__).with_name("visible.py"),
     ]:
         compile(p.read_text(), str(p), "exec")
         hashes[p.stem] = digest(p)
