@@ -27,7 +27,7 @@ from rico.stages.mil.published_fit import read_partition
 def read_packet(folder: Path, axis: dict[str, list[str]]) -> dict[str, Any]:
     """Verify compact receipt/score and ordered held-fold membership."""
     results = {}
-    pair_checks = {}
+    pair_checks: dict[str, Any] = {}
     for fold in range(3):
         fold_folder = folder / f"fold{fold}-evidence"
         for line in (fold_folder / "fold_receipt.sha").read_text().splitlines():
