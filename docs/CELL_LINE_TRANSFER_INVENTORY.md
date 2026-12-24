@@ -233,3 +233,47 @@ zero rejected). Query
 Response-population reconstruction awaits the pinned GEARS source
 archive for the verified 4,113-gene response axis. No HOLD response
 or transfer scores have been measured.
+
+### Verified recovered-axis response panel (2026-12-24)
+
+The original 5,000-ID reference was recovered from the metadata member
+`genes.npy` of the retained K562 `experiments/gem_ot_variants_20261223/inputs/hold.npz`,
+whose file SHA-256 is
+`574cda0b0d8f38dd2d47135819a3623ab3239ce3457e309b104e5937ab530ff8`.
+The exact 300,128-byte member SHA-256 is
+`ff36d19d0e3ce4917512228628214f980e2398ac4c3147d9590dd1b20efb1d40`.
+Only this metadata member was decoded; no HOLD expression values were read.
+The ordered Ensembl digest matches the original GEARS pin
+`af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a`.
+
+The tracked reference `experiments/reference_axes/k562_gears_axis.json`
+(115,416 bytes, SHA-256
+`05d3d1b83c72d2530bf58f38d0d6d5ef8342e5618da1e79d53de58ca78b9aee9`)
+is the native stage's explicitly declared metadata-only input.
+The full GEARS ZIP was not recovered; original GEARS symbols and occurrence
+counts are null, and the retained IEG annotations use the target atlas symbols.
+The original archive-source mode still requires the strict download-rooted
+reference input. The recovered-axis mode explicitly declares the external
+metadata source and verifies the complete ordered digest and target intersection.
+
+Native run `01MAK76JX2FBGK3TEGCQFT099Z` succeeded at 00:08:44 ET, producing
+4,113 ordered RPE1 genes, including 1,086 control-panel genes and eight
+atlas-annotated IEGs. The ordered intersection digest is
+`3eb06e490a48693d2a161aa654ba777f4b41fb1b8a8792dd17d9f8a699bde217`.
+The 873,646-byte panel SHA-256 is
+`1d5af7d4671773596f1bbfe837aae7027ede4d28e9dda02a464dabf1eccaf8eb`.
+The artifact was independently resolved and verified via VIPER, and appears
+in `viper catalog results 01MAK76JX2FBGK3TEGCQFT099Z --details`.
+Code and the isolated reference are committed locally at `e853ab6c`.
+The 35 focused tests passed; complete active and archived Ruff/Pyrefly
+reports are retained under `/tmp/rico-rpe1-recovered-axis-validation`.
+All four repository-wide checks exit 1 on unchanged baseline counts (active:
+348 files, 215 Ruff findings and 275 Pyrefly errors/39 warnings; archive:
+53 files, 629 Ruff findings and 621 Pyrefly errors/73 warnings).
+
+Next: response-population stage with the already-verified native RPE1
+projection, control bank, and response panel. The alternate reference is
+not a download root, so the RPE1 transfer's dependent stage declarations
+must explicitly accept this verified external metadata ancestry without
+relaxing the original K562 reconstruction's download-root policy.
+No new GPU was created or target HOLD value inspected.
