@@ -10,7 +10,7 @@ from typing import cast
 
 import torch
 
-from rico.loss.mil.objective import ObjectiveInputs, compute_objective
+from rico.loss.mil.objective import ObjectiveInputs, ObjectiveResult, compute_objective
 from rico.loss.mil.teacher import teacher_terms
 from rico.metrics.pearson import pearson_delta_torch
 from rico.metrics.training import LogScalar
@@ -18,6 +18,15 @@ from rico.metrics.training import LogScalar
 from .config import ModelConfig
 from .inference import predict_split, prepare, program_predict
 from .inputs import PreparedResponseData, ResponseEnvironment
+from .learned_identity import (
+    G_WIDTH,
+    GFeatures,
+    IdentityView,
+    LearnedIdentity,
+    identity_view,
+    masked_proxy_loss,
+    response_projection,
+)
 from .model import construct_model
 from .optimization import constrain, optimizers, schedule_rates
 from .process_diagnostics import field_factor_stats, fit_state_support
@@ -165,9 +174,11 @@ def objective_inputs(
     settings: PredictorUpdates,
     *,
     family_noise_std: torch.Tensor | None = None,
+    view: IdentityView | None = None,
 ) -> ObjectiveInputs:
     """Retrieve FIT responses for the coefficient and gene prediction losses."""
-    features, fit = env.context["student_features"]["fit"], env.fit
+    view = view or identity_view(model.learned_identity, env)
+    features, fit = view.features["fit"], env.fit
     identity = features[rows]
     if model.training:
         noise_std = family_noise_std
@@ -180,7 +191,7 @@ def objective_inputs(
             torch.randn_like(identity[:, :width]) * noise_std * settings.family_noise
         )
         identity = torch.cat((identity[:, :width] + noise, identity[:, width:]), 1)
-    query = model.query(identity, prepared)
+    query = model.query(identity, view.graph(prepared))
     pred, weights = model.retrieve(
         query,
         identity,
@@ -195,7 +206,7 @@ def objective_inputs(
         weights.detach().masked_fill(~hidden[None], 0).abs().amax() == 0,
         "Withheld donors received retrieval weight",
     )
-    full = model.query(features, env.context["graph"]["fit"])
+    full = model.query(features, view.graph(env.context["graph"]["fit"]))
     prediction = (
         program_predict(model, weights @ fit["memory"], rows, query=query)
         + env.shifts["fit"][rows]
@@ -263,6 +274,33 @@ def initial_process_report(
     )
 
 
+def predictor_objective(
+    model: PriorWeightedDonorRetrieval,
+    batch: ObjectiveInputs,
+    recipe: TrainingRecipe,
+    view: IdentityView,
+    env: ResponseEnvironment,
+    rows: torch.Tensor,
+    hidden: torch.Tensor,
+) -> ObjectiveResult:
+    if model.learned_identity is None:
+        return compute_objective(batch, recipe.loss)
+    if view.similarity is None:
+        raise ValueError("Missing live G proxy geometry")
+    return compute_objective(
+        batch,
+        recipe.loss,
+        direct_head=model.learned_identity.reconstruction,
+        proxy_penalty=masked_proxy_loss(
+            view.similarity,
+            env.episodes.roots["fit"],
+            env.episodes.values,
+            rows,
+            hidden,
+        ),
+    )
+
+
 def predictor_pass(
     data: PreparedResponseData,
     model: PriorWeightedDonorRetrieval,
@@ -295,7 +333,7 @@ def predictor_pass(
     torch.cuda.manual_seed(PREDICTOR_NOISE_SEED + epoch)
     gain = model.shared_decoder.activity_gain
     gain_sum = torch.zeros_like(gain)
-    # Identity features are frozen for the complete predictor pass.
+    # Noise remains calibrated to the fixed teacher identity for learned G.
     noise_std = predictor_noise_std(model, env)
     loss_names: tuple[str, ...] | None = None
     steps: list[torch.Tensor] = []
@@ -306,6 +344,7 @@ def predictor_pass(
         optimizer.zero_grad(set_to_none=True)
         gain_optimizer.zero_grad(set_to_none=True)
         with model.core.reuse_evidence():
+            view = identity_view(model.learned_identity, env)
             prepared = prepare(env.episodes, env.episodes.roots["fit"][rows], hidden)
             batch = objective_inputs(
                 data,
@@ -316,8 +355,9 @@ def predictor_pass(
                 hidden,
                 settings,
                 family_noise_std=noise_std,
+                view=view,
             )
-            result = compute_objective(batch, recipe.loss)
+            result = predictor_objective(model, batch, recipe, view, env, rows, hidden)
         if log_loss is not None:
             step = (epoch - 1) * len(batches) + batch_number
             log_loss(result.total.detach(), epoch=epoch, step=step)
@@ -438,6 +478,30 @@ def restore_teacher(
     return teacher, optimizer
 
 
+def learned_identity_report(learned: LearnedIdentity | None) -> dict[str, object]:
+    return (
+        {}
+        if learned is None
+        else {"learned_identity_sha256": tensor_sha256(learned.projection)}
+    )
+
+
+def initialize_learned_g(
+    data: PreparedResponseData, env: ResponseEnvironment, g_features: GFeatures | None
+) -> LearnedIdentity | None:
+    if g_features is None:
+        return None
+    fit = data.split_rows["fit"]
+    x = g_features["annotations"]
+    weight = response_projection(x[fit], env.targets["fit"], G_WIDTH)
+    return LearnedIdentity(x, fit, weight, env.keys.shape[1], len(data.gene_ids))
+
+
+def validate_learned_g(recipe: TrainingRecipe, features: GFeatures | None) -> None:
+    if (recipe.architecture.identity_encoder == "learned_g") != (features is not None):
+        raise ValueError("G training requires exact declared identity source")
+
+
 def train(
     data: PreparedResponseData,
     state: DependencyState,
@@ -450,6 +514,7 @@ def train(
     log_selection: LogScalar | None = None,
     teacher_progress: Callable[[Mapping[str, object]], None] | None = None,
     teacher_checkpoint: TeacherCheckpoint | None = None,
+    g_features: GFeatures | None = None,
 ) -> tuple[dict[str, object], TrainingSnapshot]:
     """Fit the predictor on FIT and choose the epoch with the best TUNE score.
 
@@ -461,6 +526,7 @@ def train(
         raise ValueError(
             "Training requires untrained response dependencies and TUNE targets"
         )
+    validate_learned_g(recipe, g_features)
     origin = tensor_sha256(state["basis"])
     if teacher_checkpoint is None:
         teacher_checkpoint = initialize_teacher(
@@ -472,6 +538,7 @@ def train(
     initial_teacher = teacher_checkpoint["initial_sha256"]
     teacher_history = list(teacher_checkpoint["history"])
     env = data.environment(state)
+    learned = initialize_learned_g(data, env, g_features)
     model, initialization = construct_model(
         data,
         env,
@@ -480,7 +547,9 @@ def train(
         recipe.propagation_depth,
         recipe.architecture,
         gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
+        learned_identity=learned,
     )
+    initialization.update(learned_identity_report(learned))
     initialization.update(initial_process_report(model, len(env.keys)))
     optimizer, gain_optimizer = optimizers(model, recipe.predictor)
     best, selected_epoch = -float("inf"), None

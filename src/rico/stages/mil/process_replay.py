@@ -11,14 +11,14 @@ import torch
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inference import predict_split, prepare
 from rico.domain.mil.inputs import (
     ResponseEnvironment,
     load_response_data,
     read_manifest,
 )
-from rico.domain.mil.model import construct_model
+from rico.domain.mil.learned_identity import GFeatures, identity_view
+from rico.domain.mil.model import restore_selected_model
 from rico.domain.mil.process_diagnostics import fit_state_support, process_interventions
 from rico.domain.mil.process_propagation import hop_diagnostics
 from rico.domain.mil.response64 import correct
@@ -37,18 +37,20 @@ def tune_diagnostics(
     rows = torch.arange(
         len(env.context["student_features"]["tune"]), device=env.keys.device
     )
-    identity = env.context["student_features"]["tune"][rows]
+    view = identity_view(model.learned_identity, env)
+    identity = view.features["tune"][rows]
     saved = model.log_temperature.clone()
     try:
         model.log_temperature.add_(math.log(multiplier))
         with model.core.reuse_evidence():
             query = model.query(
-                identity, prepare(env.episodes, env.episodes.roots["tune"][rows])
+                identity,
+                view.graph(prepare(env.episodes, env.episodes.roots["tune"][rows])),
             )
             coefficients, weights = model.retrieve(
                 query,
                 identity,
-                env.context["student_features"]["fit"],
+                view.features["fit"],
                 env.keys,
                 env.context["memory"],
             )
@@ -120,18 +122,15 @@ def replay_p7_selection(context: StageContext[BuildConfig]) -> None:
         )
         data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
     seed_all(saved["seed"])
-    env = data.environment(saved["dependency"])
-    multiplier = saved["gene_temperature_multiplier"]
-    model, _ = construct_model(
-        data,
-        env,
-        saved["seed"],
-        saved["program_rank"],
-        saved["propagation_depth"],
-        ModelConfig(**saved["architecture"]),
-        gene_temperature_multiplier=multiplier,
+    features = (
+        cast(
+            GFeatures, load_tensor_file(context.input_file("g_features"), device="cuda")
+        )
+        if "g_features" in context.inputs
+        else None
     )
-    model.load_state_dict(saved["model"], strict=True)
+    multiplier = saved["gene_temperature_multiplier"]
+    model, env = restore_selected_model(data, saved, features)
     diagnostics = tune_diagnostics(model, env, multiplier)
     with (
         open_binary(context.input_file("selection_predictions")) as stream,

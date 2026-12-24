@@ -45,7 +45,11 @@ class ObjectiveResult:
 
 
 def compute_objective(
-    batch: ObjectiveInputs, settings: PredictorLoss = PredictorLoss()
+    batch: ObjectiveInputs,
+    settings: PredictorLoss = PredictorLoss(),
+    *,
+    direct_head: torch.Tensor | None = None,
+    proxy_penalty: torch.Tensor | None = None,
 ) -> ObjectiveResult:
     """Weight each loss and return its contribution alongside the total.
 
@@ -112,10 +116,15 @@ def compute_objective(
             * (1 - F.cosine_similarity(batch.query, batch.teacher_keys.detach(), dim=1))
         ).mean()
     )
-    parts["reconstruction"] = settings.reconstruction * fixed_target_varpro(
-        batch.full_queries,
-        batch.reconstruction_target,
-        ridge=settings.reconstruction_ridge,
+    parts["reconstruction"] = (
+        batch.full_queries.sum() * 0.0
+        if direct_head is not None
+        else settings.reconstruction
+        * fixed_target_varpro(
+            batch.full_queries,
+            batch.reconstruction_target,
+            ridge=settings.reconstruction_ridge,
+        )
     )
     total = sum(parts.values())
     loss = (
@@ -127,4 +136,29 @@ def compute_objective(
     )
     total = total - parts["gene_correlation"] + loss
     parts["gene_correlation"] = loss
+    total = learned_objective_terms(batch, total, parts, direct_head, proxy_penalty)
     return ObjectiveResult(total, parts)
+
+
+def learned_objective_terms(
+    batch: ObjectiveInputs,
+    total: torch.Tensor,
+    parts: dict[str, torch.Tensor],
+    direct_head: torch.Tensor | None,
+    proxy_penalty: torch.Tensor | None,
+) -> torch.Tensor:
+    if direct_head is not None:
+        if proxy_penalty is None:
+            raise ValueError("G requires masked proxy reconstruction")
+        aux = (
+            0.1
+            * (batch.full_queries @ direct_head - batch.reconstruction_target)
+            .square()
+            .mean()
+        )
+        total = total + aux + 0.1 * proxy_penalty
+        parts["reconstruction"] = aux
+        parts["masked_proxy"] = proxy_penalty
+    elif proxy_penalty is not None:
+        raise ValueError("Proxy loss is specific to learned G identity")
+    return total

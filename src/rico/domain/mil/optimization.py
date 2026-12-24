@@ -65,6 +65,15 @@ def optimizers(
             role="backbone",
         )
     )
+    if model.learned_identity is not None:
+        groups.append(
+            dict(
+                params=list(model.learned_identity.parameters()),
+                weight_decay=0.0,
+                lr=settings.learning_rate,
+                role="backbone",
+            )
+        )
     optimizer = torch.optim.AdamW(groups, fused=True)
     gain_optimizer = torch.optim.Adam(
         [model.shared_decoder.activity_gain], lr=settings.gain_rate
@@ -94,3 +103,11 @@ def constrain(model: PriorWeightedDonorRetrieval) -> None:
     project_spectral_ball_(evidence_maps(model.core), 1.0)
     model.shared_decoder.constrain()
     model.activity.constrain()
+    if model.learned_identity is not None:
+        torch.ops.aten._assert_async.msg(
+            model.learned_identity.projection[
+                model.learned_identity.inactive
+            ].count_nonzero()
+            == 0,
+            "Excluded annotation moved",
+        )

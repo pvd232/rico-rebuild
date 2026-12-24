@@ -21,7 +21,11 @@ from viper.outputs import OutputDraft, output
 from viper.roles import DataRole
 
 from rico.artifact_loaders.resume_state import load as load_resume
-from rico.metrics.mil.measurements import MILObjectiveConfig, mil_objective
+from rico.metrics.mil.measurements import (
+    MILObjectiveConfig,
+    learned_g_objective,
+    mil_objective,
+)
 from rico.metrics.pearson_delta import pearson_delta, saved_pearson_delta
 from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil import (
@@ -31,6 +35,7 @@ from rico.stages.mil import (
 )
 from rico.stages.mil.config import CellTeacherConfig, MILTrainConfig
 from rico.stages.mil.control import predict_control_state
+from rico.stages.mil.learned_identity import prepare_learned_identity
 from rico.stages.mil.preparation import (
     canonical_proxy_geometry,
 )
@@ -59,53 +64,88 @@ def declare_training_pipeline(
     roots: Literal["any", "download"] = (
         "any" if config.program_fields == 6 else "download"
     )
-    component_inputs = {
-        k: inputs[k] for k in ("response_data", "dependency", "manifest")
-    }
-    response = stage(
-        response_coordinates,
-        stage_id="response_coordinates",
-        inputs=component_inputs,
-        outputs={
-            "response_components": artifact("response_components.pt", "validation")
-        },
-        file_access="declared",
-        input_roots=roots,
-        reuse="verified",
-    )
-    controls = stage(
-        predict_control_state,
-        stage_id="predict_control_state",
-        inputs=component_inputs,
-        outputs={"control_components": artifact("control_components.pt", "validation")},
-        file_access="declared",
-        input_roots=roots,
-        reuse="verified",
-    )
-    stages = [response, controls]
-    inputs = {
-        **inputs,
-        "response_components": response.outputs["response_components"],
-        "control_components": controls.outputs["control_components"],
-    }
-    geometry = stage(
-        canonical_proxy_geometry,
-        stage_id="canonical_proxy_geometry",
-        inputs={
-            k: inputs[k]
-            for k in (
-                "response_data",
-                "dependency",
-                "manifest",
-                "response_components",
+    learned = config.identity_encoder == "learned_g"
+    if learned:
+        if not {"annotations", "string_availability"} <= inputs.keys():
+            raise ValueError(
+                "G training requires authenticated annotation and STRING availability sources"
             )
-            if k in inputs
-        },
-        outputs={"geometry": artifact("proxy_geometry.pt", "validation")},
-        file_access="declared",
-        input_roots=roots,
-        reuse="verified",
-    )
+        features = stage(
+            prepare_learned_identity,
+            stage_id="prepare_learned_g_identity",
+            inputs={
+                k: inputs[k]
+                for k in (
+                    "response_data",
+                    "manifest",
+                    "annotations",
+                    "string_availability",
+                )
+            },
+            outputs={"features": artifact("g_features.pt", "validation")},
+            file_access="declared",
+            input_roots=roots,
+            reuse="verified",
+        )
+        stages = [features]
+        inputs = {
+            k: v
+            for k, v in inputs.items()
+            if k not in ("annotations", "string_availability")
+        }
+        inputs["g_features"] = features.outputs["features"]
+    else:
+        component_inputs = {
+            k: inputs[k] for k in ("response_data", "dependency", "manifest")
+        }
+        response = stage(
+            response_coordinates,
+            stage_id="response_coordinates",
+            inputs=component_inputs,
+            outputs={
+                "response_components": artifact("response_components.pt", "validation")
+            },
+            file_access="declared",
+            input_roots=roots,
+            reuse="verified",
+        )
+        controls = stage(
+            predict_control_state,
+            stage_id="predict_control_state",
+            inputs=component_inputs,
+            outputs={
+                "control_components": artifact("control_components.pt", "validation")
+            },
+            file_access="declared",
+            input_roots=roots,
+            reuse="verified",
+        )
+        stages = [response, controls]
+        inputs = {
+            **inputs,
+            "response_components": response.outputs["response_components"],
+            "control_components": controls.outputs["control_components"],
+        }
+        geometry = stage(
+            canonical_proxy_geometry,
+            stage_id="canonical_proxy_geometry",
+            inputs={
+                k: inputs[k]
+                for k in (
+                    "response_data",
+                    "dependency",
+                    "manifest",
+                    "response_components",
+                )
+                if k in inputs
+            },
+            outputs={"geometry": artifact("proxy_geometry.pt", "validation")},
+            file_access="declared",
+            input_roots=roots,
+            reuse="verified",
+        )
+        stages.append(geometry)
+        inputs = {**inputs, "proxy_geometry": geometry.outputs["geometry"]}
     teacher_metric = measure(reconstruction_mse)
     teacher = stage(
         initialize_cell_teacher,
@@ -114,6 +154,7 @@ def declare_training_pipeline(
             seed=config.seed,
             epochs=config.teacher_initial_epochs,
             teacher=config.teacher,
+            identity_encoder=config.identity_encoder,
         ),
         inputs={
             k: inputs[k]
@@ -124,7 +165,9 @@ def declare_training_pipeline(
                 "manifest",
                 "response_components",
                 "control_components",
+                "g_features",
             )
+            if k in inputs
         },
         outputs={
             "model": artifact("teacher.pt", "validation"),
@@ -141,13 +184,12 @@ def declare_training_pipeline(
         input_roots=roots,
         reuse="verified",
     )
-    stages.extend((geometry, teacher))
-    inputs = {
-        **inputs,
-        "teacher": teacher.outputs["model"],
-        "proxy_geometry": geometry.outputs["geometry"],
-    }
-    loss = measure(mil_objective, config=MILObjectiveConfig(loss=config.loss))
+    stages.append(teacher)
+    inputs = {**inputs, "teacher": teacher.outputs["model"]}
+    loss = measure(
+        learned_g_objective if learned else mil_objective,
+        config=MILObjectiveConfig(loss=config.loss),
+    )
     selection = measure(pearson_delta)
     training = stage(
         train_mil,
@@ -200,7 +242,11 @@ def declare_mil(
         eval_id="response_hold",
         config=ResponseEvalConfig(split="hold"),
         inputs={
-            **{k: prepared[k] for k in ("response_data", "manifest")},
+            **{
+                k: prepared[k]
+                for k in ("response_data", "manifest", "g_features")
+                if k in prepared
+            },
             "model": training.outputs["model"],
             "test": test,
             "scoring_truth": truth,

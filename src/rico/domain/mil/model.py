@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Mapping
 from functools import partial
-from typing import cast
+from typing import Any, cast
 
 import torch
 from torch import nn
@@ -18,6 +18,7 @@ from .decoder import FixedBasisDecoder
 from .graph_encoder import RegulatoryGraphEncoder
 from .inference import TEMPERATURE_MULTIPLIER, coefficient_query
 from .inputs import PreparedResponseData, ResponseEnvironment
+from .learned_identity import GFeatures, LearnedIdentity, install_features
 from .programs import ProcessProgramEncoder, program_encoder, spectral
 from .query import QueryBackbone
 from .serialization import seed_all, state_sha256
@@ -164,12 +165,17 @@ def construct_model(
     architecture: ModelConfig | None = None,
     *,
     gene_temperature_multiplier: float = TEMPERATURE_MULTIPLIER,
+    learned_identity: LearnedIdentity | None = None,
 ) -> tuple[PriorWeightedDonorRetrieval, dict[str, object]]:
     """Fresh predictor with fixed response basis and explicit process readout."""
     device = env.context["decoder"].device
     rng_devices: list[int] = [device.index or 0] if device.type == "cuda" else []
     architecture = architecture or ModelConfig()
     architecture.validate(program_rank, propagation_depth)
+    if (architecture.identity_encoder == "learned_g") != (learned_identity is not None):
+        raise ValueError("G identity requires its authenticated learned source")
+    if learned_identity is not None and env.layout.identity != 368:
+        raise ValueError("G requires 256 annotation and 112 STRING coordinates")
     if program_rank > env.context["decoder"].shape[1]:
         raise ValueError("Program rank exceeds the fitted response basis")
     seed_all(seed + BACKBONE_SEED_OFFSET)
@@ -189,6 +195,12 @@ def construct_model(
     )
     model = PriorWeightedDonorRetrieval(core)
     configure_context(core, architecture.ag_context)
+    if learned_identity is not None:
+        from rico.domain.joint_response_graph import RELATIONS
+
+        if RELATIONS[0] != "interaction":
+            raise ValueError("G PPI relation identity differs")
+        core.active[0] = False
     monitor = torch.randperm(
         len(env.keys),
         device=device,
@@ -216,6 +228,8 @@ def construct_model(
         initialization = model.shared_decoder.initialize(coefficients)
         initialize_program(model.activity, env.targets["fit"], program_rank)
         program_calibration = calibrate_program(model, coefficients, monitor)
+    # The archived G student was attached only after decoder calibration.
+    model.learned_identity = learned_identity
     return model, dict(
         initialization=initialization,
         calibration=program_calibration,
@@ -223,3 +237,42 @@ def construct_model(
         terminal_channels_constructed=initialization["terminal_channels"],
         common_core_sha256=state_sha256(model.core.state_dict().items()),
     )
+
+
+def restore_selected_model(
+    data: PreparedResponseData,
+    saved: dict[str, Any],
+    g_features: GFeatures | None = None,
+) -> tuple[PriorWeightedDonorRetrieval, ResponseEnvironment]:
+    """Restore the exact selected native route from its separately declared features."""
+    architecture = ModelConfig(**saved["architecture"])
+    state = saved["dependency"]
+    learned = None
+    if architecture.identity_encoder == "learned_g":
+        if g_features is None:
+            raise ValueError("G checkpoint requires its authenticated features")
+        state = install_features(data, state, g_features)
+        learned = LearnedIdentity(
+            g_features["annotations"],
+            data.split_rows["fit"],
+            saved["model"]["learned_identity.projection"],
+            state["keys"].shape[1],
+            len(data.gene_ids),
+        )
+    elif g_features is not None:
+        raise ValueError("Unexpected G features for a fixed-Family checkpoint")
+    env = data.environment(state)
+    model, _ = construct_model(
+        data,
+        env,
+        saved["seed"],
+        saved["program_rank"],
+        saved["propagation_depth"],
+        architecture,
+        gene_temperature_multiplier=saved.get(
+            "gene_temperature_multiplier", TEMPERATURE_MULTIPLIER
+        ),
+        learned_identity=learned,
+    )
+    model.load_state_dict(saved["model"], strict=True)
+    return model, env

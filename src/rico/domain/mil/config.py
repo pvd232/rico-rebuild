@@ -8,6 +8,7 @@ from typing import Literal
 
 ProcessRouting = Literal["fixed", "relative", "historical_sigmoid"]
 ProcessRepresentation = Literal["grouped", "identity"]
+IdentityEncoder = Literal["prepared_family", "learned_g"]
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,8 @@ class ModelConfig:
         if self.program_fields == 6 and rank != 32:
             raise ValueError("P7 uses rank 32 per source")
         self._validate_process(depth)
+        if self.identity_encoder not in ("prepared_family", "learned_g"):
+            raise ValueError("Unknown identity encoder")
         if (
             replace(
                 self,
@@ -58,6 +61,7 @@ class ModelConfig:
                 program_routing="fixed",
                 process_representation="grouped",
                 propagation_alpha=0.5,
+                identity_encoder="prepared_family",
             )
             != ModelConfig()
         ):

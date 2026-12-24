@@ -23,7 +23,7 @@ from tests.test_p7_native import graph
 
 
 @pytest.mark.parametrize("dtype", [torch.int64, torch.float32, torch.bfloat16])
-def test_fingerprint_matches_logical_values_for_strided_tensor(dtype):
+def test_fingerprint_matches_logical_values_for_strided_tensor(dtype: torch.dtype):
     original = torch.tensor([3], dtype=dtype)
     singleton = original.expand(2)[:1]
     assert singleton.stride() == (0,)

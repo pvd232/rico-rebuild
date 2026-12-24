@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "arm": "causal",
+  "architecture": "learned_g",
+  "config": {
+    "schema_version": 2,
+    "seed": 123465,
+    "predictor_passes": 32,
+    "teacher_initial_epochs": 25,
+    "program_rank": 32,
+    "proxy": {
+      "neighbors": 16,
+      "temperature": 0.18,
+      "hidden_fraction": 0.2
+    },
+    "propagation_depth": 2,
+    "propagation_alpha": 0.5,
+    "process_representation": "identity",
+    "initialization": "response_only",
+    "program_fields": 6,
+    "program_routing": "fixed",
+    "process_fallback": "pooled",
+    "loading_conditioner": "off",
+    "ag_context": "affine",
+    "program_enabled": true,
+    "heterograph_enabled": true,
+    "identity_encoder": "learned_g",
+    "corum_annotation": "off",
+    "graph_annotation": "off",
+    "minimum_passes": 8,
+    "plateau_patience": 5,
+    "negative_margin": 0.003,
+    "reference_curve": [],
+    "predictor": {
+      "learning_rate": 0.001,
+      "weight_decay": 0.0001,
+      "matrix_multiplier": 0.3,
+      "temperature_multiplier": 0.1,
+      "interaction_multiplier": 30.0,
+      "gain_rate": 0.05,
+      "batch_size": 128,
+      "gradient_clip": 5.0,
+      "family_noise": 0.6,
+      "gene_temperature_multiplier": 0.975,
+      "constant_passes": 8,
+      "final_rate_fraction": 0.1
+    },
+    "teacher": {
+      "learning_rate": 0.001,
+      "weight_decay": 0.0001,
+      "batch_size": 128,
+      "gradient_clip": 5.0,
+      "sampling": "farthest",
+      "retrieval_temperature": 0.1,
+      "retrieval_correlation": 0.2,
+      "direct_correlation": 0.2,
+      "fade_start": 5,
+      "fade_end": 15,
+      "final_anchor_weight": 0.1
+    },
+    "teacher_refresh_epochs": 1,
+    "loss": {
+      "coefficient": 0.1,
+      "metric_regularization": 0.1,
+      "alignment": 1.0,
+      "reconstruction": 0.1,
+      "gene_correlation": 0.2,
+      "reconstruction_ridge": 0.01
+    },
+    "thresholds": {
+      "reference_window": 4,
+      "reference_improvement": 0.0002,
+      "plateau_improvement": 0.0001
+    },
+    "selection_metric": "pearson_delta",
+    "selection_split": "tune"
+  },
+  "source": {
+    "manifest_sha256": "a559ab98998eade81de9e7180dfb0b3d6392944f3421e73c6ed1905781016bf8",
+    "graph_sha256": "2045048d62f430369434b9204a680b5ed5c011fee42f21910e90f45dd99d5f61",
+    "bank_sha256": {
+      "response_data": "98183eb810769c3db433ce7ec647b76b3e211ee14c8462c35c7b462bad6d4e96",
+      "dependency": "8b3c6ad5518d937a3a0789a092bb82a3392921eb9beb3747edae147da5d423fa",
+      "cell_pool": "f5f75f42c3e950649c6b7b81d0d125206a21b5731d1dadb0dffcb1f43dd9819b",
+      "tune_truth": "f30203e556c7fef4f01e24d6635870518f25777e0488d6b72e9d286c7d1b125d"
+    },
+    "annotation_sha256": "112f962344d880ee80acf1e623aa5c7374a9560956fedda9be207e6536a8ff94",
+    "string_availability_sha256": "ff6c1db3f024c9b7b5b0455f46ad739b3f36781090688a9f796d2a37b6d92ea9",
+    "corrected_string_sha256": "41d34620f5e67618fa0011b35d847fb589318f9d54fcedd33b1a86dc461e5421"
+  },
+  "axes": {
+    "fit": 1703,
+    "tune": 82,
+    "hold": 272,
+    "genes": 5000,
+    "annotation": 6766,
+    "identity": 256,
+    "string": 112,
+    "missing_string": [
+      168,
+      2,
+      5
+    ],
+    "inactive_annotation": 403
+  },
+  "semantics": {
+    "teacher": "fixed_fit_annotation_pca",
+    "control": false,
+    "zero_shifts": true,
+    "student": "learned_response_pc_two_step",
+    "dynamic_masked_proxy": true,
+    "proxy_neighbors": 16,
+    "proxy_temperature": 0.18,
+    "masked_proxy_weight": 0.1,
+    "reconstruction": "learned_direct_head",
+    "reconstruction_weight": 0.1,
+    "gene_mse_scale": 12.667215347290039,
+    "ppi_graph_messages": false,
+    "direct_string": true,
+    "hold_outcomes": false,
+    "selection": "tune_only"
+  }
+}

@@ -6,7 +6,7 @@ import json
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import torch
@@ -15,10 +15,10 @@ from viper.artifacts import artifact, artifact_reference
 
 from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
 from rico.domain.hopfield.model import configure_reproducible_torch, restore_encoder
-from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
-from rico.domain.mil.model import construct_model
+from rico.domain.mil.learned_identity import GFeatures
+from rico.domain.mil.model import restore_selected_model
 from rico.domain.mil.serialization import file_sha256, load_tensor_file, seed_all
 from rico.files import FileSource
 from rico.metrics.pearson import pearson_delta_torch
@@ -37,18 +37,13 @@ def mil_prediction(
     ):
         raise ValueError("Model and declared prepared inputs differ")
     seed_all(saved["seed"])
-    env = data.environment(saved["dependency"])
-    multiplier = saved.get("gene_temperature_multiplier", TEMPERATURE_MULTIPLIER)
-    model, _ = construct_model(
-        data,
-        env,
-        saved["seed"],
-        saved["program_rank"],
-        saved["propagation_depth"],
-        ModelConfig(**saved["architecture"]),
-        gene_temperature_multiplier=multiplier,
+    features = (
+        cast(GFeatures, load_tensor_file(files["g_features"], device="cuda"))
+        if "g_features" in files
+        else None
     )
-    model.load_state_dict(saved["model"], strict=True)
+    multiplier = saved.get("gene_temperature_multiplier", TEMPERATURE_MULTIPLIER)
+    model, env = restore_selected_model(data, saved, features)
     return {
         "prediction": predict_split(
             model, env, split, gene_temperature_multiplier=multiplier

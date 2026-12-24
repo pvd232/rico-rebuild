@@ -117,12 +117,25 @@ class CellResponseTeacher(nn.Module):
         ):
             raise ValueError("Expected one cell bag per FIT perturbation")
         controls = state["control"]
-        if controls["fit"].ndim != 2 or controls["fit"].shape[1] < 2:
-            raise ValueError("Expected at least two control clusters")
-        clusters = controls["fit"].shape[1]
-        for split, rows in data.split_rows.items():
-            if controls[split].shape != (len(rows), clusters):
-                raise ValueError("Control features must share the fitted cluster axis")
+        if state.get("identity_encoder") == "learned_g":
+            if (
+                set(controls) != {"fit"}
+                or controls["fit"].shape != (n, 0)
+                or data.feature_layout(state).identity != 368
+            ):
+                raise ValueError(
+                    "G teacher requires fixed 256+112 identity and no control features"
+                )
+            clusters = 0
+        else:
+            if controls["fit"].ndim != 2 or controls["fit"].shape[1] < 2:
+                raise ValueError("Expected at least two control clusters")
+            clusters = controls["fit"].shape[1]
+            for split, rows in data.split_rows.items():
+                if controls[split].shape != (len(rows), clusters):
+                    raise ValueError(
+                        "Control features must share the fitted cluster axis"
+                    )
         return cls(
             layout=data.feature_layout(state),
             cell_width=pool.values.shape[1],

@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import torch
 from viper.stages import StageContext, eval
 
-from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
 from rico.domain.mil.inputs import load_response_data, read_manifest
-from rico.domain.mil.model import construct_model
+from rico.domain.mil.learned_identity import GFeatures
+from rico.domain.mil.model import restore_selected_model
 from rico.domain.mil.serialization import file_sha256, load_tensor_file, seed_all
 from rico.files import open_binary
 from rico.stages.mil.config import ResponseEvalConfig
@@ -28,18 +30,15 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
     ):
         raise ValueError("Model and declared prepared inputs differ")
     seed_all(saved["seed"])
-    env = data.environment(saved["dependency"])
-    multiplier = saved.get("gene_temperature_multiplier", TEMPERATURE_MULTIPLIER)
-    model, _ = construct_model(
-        data,
-        env,
-        saved["seed"],
-        saved["program_rank"],
-        saved["propagation_depth"],
-        ModelConfig(**saved["architecture"]),
-        gene_temperature_multiplier=multiplier,
+    features = (
+        cast(
+            GFeatures, load_tensor_file(context.input_file("g_features"), device=device)
+        )
+        if "g_features" in context.inputs
+        else None
     )
-    model.load_state_dict(saved["model"], strict=True)
+    multiplier = saved.get("gene_temperature_multiplier", TEMPERATURE_MULTIPLIER)
+    model, env = restore_selected_model(data, saved, features)
     split = context.config.split
     with (
         open_binary(context.input_file("test")) as stream,

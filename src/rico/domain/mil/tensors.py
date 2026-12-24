@@ -55,6 +55,7 @@ class GraphDescriptor(TypedDict):
     values: NotRequired[Tensor | None]
     pack_chunk: NotRequired[int]
     packs: NotRequired[list[GraphPack]]
+    similarity: NotRequired[Tensor]
 
 
 class ProxyGeometry(TypedDict):
@@ -72,6 +73,7 @@ class ProxySettings(TypedDict):
 
 
 class DependencyState(TypedDict):
+    identity_encoder: NotRequired[str]
     off_basis: NotRequired[dict[str, Tensor] | None]
     proxy_settings: NotRequired[ProxySettings]
     basis: Tensor

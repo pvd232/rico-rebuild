@@ -19,6 +19,8 @@ from rico.domain.typed_regulatory_response_graph import (
     masked_softmax,
 )
 
+from .graph_neighborhoods import RegulatoryNeighborhoods
+from .learned_identity import dynamic_seeds
 from .tensors import GraphDescriptor, GraphPack, PackedEdges
 
 
@@ -239,17 +241,38 @@ class RegulatoryGraphEncoder(TypedRegulatoryResponseCore):
         )
         packs = graph.get("packs")
         chunk = graph.get("pack_chunk", self.chunk) if fixed else self.chunk
+        episode = cast(RegulatoryNeighborhoods, self.episode)
+        similarity = graph.get("similarity")
+        hidden = graph.get("hidden")
+        ranking = (
+            None
+            if similarity is None
+            else (
+                similarity
+                if hidden is None
+                else similarity.masked_fill(hidden[None], -torch.inf)
+            ).topk(episode.proxy.candidates, dim=1)
+        )
+        prepare_pack = episode.prepare if ranking is None else episode.prepare_dynamic
         results = []
         for i, start in enumerate(range(0, len(identity), chunk)):
             pack = (
                 packs[i]
                 if fixed and packs is not None
-                else self.episode.prepare(
+                else prepare_pack(
                     graph["roots"][start : start + self.chunk],
                     graph.get("hidden"),
                     graph.get("values"),
                 )
             )
+            if ranking is not None:
+                pack = dynamic_seeds(
+                    episode,
+                    pack,
+                    graph["roots"][start : start + chunk],
+                    hidden,
+                    ranking,
+                )
             capture = self.capture_remaining > 0
             if capture:
                 self.capture_remaining -= 1

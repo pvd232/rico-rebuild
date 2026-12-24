@@ -64,6 +64,52 @@ def mil_objective(
     )
 
 
+@metric(metric_id="learned_g_objective")
+def learned_g_objective(
+    *,
+    coefficients: torch.Tensor,
+    response_basis: torch.Tensor,
+    matched_response: torch.Tensor,
+    gene_prediction: torch.Tensor,
+    gene_target: torch.Tensor,
+    reliability: torch.Tensor,
+    gene_mse_scale: torch.Tensor,
+    query: torch.Tensor,
+    teacher_keys: torch.Tensor,
+    retrieval_matrix: torch.Tensor,
+    full_queries: torch.Tensor,
+    reconstruction_target: torch.Tensor,
+    direct_head: torch.Tensor,
+    proxy_penalty: torch.Tensor,
+    config: MILObjectiveConfig = MILObjectiveConfig(),
+) -> float:
+    """G's direct reconstruction and masked proxy loss augment the native objective."""
+    batch = ObjectiveInputs(
+        coefficients,
+        response_basis,
+        matched_response,
+        gene_prediction,
+        gene_target,
+        reliability,
+        gene_mse_scale,
+        query,
+        teacher_keys,
+        retrieval_matrix,
+        full_queries,
+        reconstruction_target,
+    )
+    with torch.no_grad():
+        value = compute_objective(
+            batch.detached(),
+            config.loss,
+            direct_head=direct_head.detach(),
+            proxy_penalty=proxy_penalty.detach(),
+        ).total
+    if not bool(torch.isfinite(value)):
+        raise ValueError("Nonfinite learned G objective")
+    return float(value.cpu())
+
+
 def recompute_mil_objective(
     batch: ObjectiveInputs | Mapping[str, torch.Tensor],
     settings: PredictorLoss = PredictorLoss(),

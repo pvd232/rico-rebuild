@@ -8,6 +8,7 @@ from pydantic import ConfigDict, Field, PositiveInt, field_validator, model_vali
 from viper.config import EvalConfig, TrainConfig
 
 from rico.domain.mil.config import (
+    IdentityEncoder,
     ModelConfig,
     ProcessRepresentation,
     ProcessRouting,
@@ -55,7 +56,7 @@ class MILTrainConfig(TrainConfig):
     ag_context: Literal["affine"] = "affine"
     program_enabled: Literal[True] = True
     heterograph_enabled: Literal[True] = True
-    identity_encoder: Literal["prepared_family"] = "prepared_family"
+    identity_encoder: IdentityEncoder = "prepared_family"
     corum_annotation: Literal["off"] = "off"
     graph_annotation: Literal["off"] = "off"
     minimum_passes: int = Field(
@@ -92,6 +93,7 @@ class MILTrainConfig(TrainConfig):
             program_routing=self.program_routing,
             process_representation=self.process_representation,
             propagation_alpha=self.propagation_alpha,
+            identity_encoder=self.identity_encoder,
         ).validate(self.program_rank, self.propagation_depth)
         if self.minimum_passes > self.predictor_passes:
             raise ValueError("minimum_passes exceeds predictor_passes")
@@ -109,3 +111,4 @@ class CellTeacherConfig(TrainConfig):
     seed: int = 123464
     epochs: Literal[25] = 25
     teacher: TeacherUpdates = TeacherUpdates()
+    identity_encoder: IdentityEncoder = "prepared_family"

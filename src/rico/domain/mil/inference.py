@@ -9,6 +9,7 @@ from torch.utils.checkpoint import checkpoint
 
 from .graph_neighborhoods import RegulatoryNeighborhoods
 from .inputs import ResponseEnvironment
+from .learned_identity import identity_view
 from .response64 import correct
 from .retrieval import PriorWeightedDonorRetrieval
 from .settings import TEMPERATURE_MULTIPLIER as TEMPERATURE_MULTIPLIER
@@ -111,6 +112,7 @@ def predict_split(
         rows = torch.arange(
             len(env.context["student_features"][split]), device=env.keys.device
         )
+    view = identity_view(model.learned_identity, env)
     saved = model.log_temperature.clone()
     try:
         model.log_temperature.add_(math.log(gene_temperature_multiplier))
@@ -118,14 +120,15 @@ def predict_split(
             basis = model.activity.gene_basis()
             predictions = []
             for ix in rows.split(128):
-                identity = env.context["student_features"][split][ix]
+                identity = view.features[split][ix]
                 query = model.query(
-                    identity, prepare(env.episodes, env.episodes.roots[split][ix])
+                    identity,
+                    view.graph(prepare(env.episodes, env.episodes.roots[split][ix])),
                 )
                 coefficient, weights = model.retrieve(
                     query,
                     identity,
-                    env.context["student_features"]["fit"],
+                    view.features["fit"],
                     env.keys,
                     env.context["memory"],
                     ix if split == "fit" else None,

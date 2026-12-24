@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 from viper.randomness import capture_main_process_rng
 from viper.resume import (
@@ -17,7 +19,12 @@ from rico.domain.mil.inputs import (
     load_tensor_input,
     read_manifest,
 )
-from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.learned_identity import GFeatures, install_features
+from rico.domain.mil.serialization import (
+    file_sha256,
+    load_tensor_file,
+    save_tensor_file,
+)
 from rico.domain.mil.teacher import ResidentCellPool, cell_bank
 from rico.domain.mil.training import (
     TrainingRecipe,
@@ -37,6 +44,13 @@ def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
     if "keys" in state:
         raise ValueError("Expected untrained response dependencies")
     state = apply_components(state, context)
+    if context.config.identity_encoder == "learned_g":
+        features = cast(
+            GFeatures, load_tensor_file(context.input_file("g_features"), device="cuda")
+        )
+        state = install_features(data, state, features)
+    elif "g_features" in context.inputs:
+        raise ValueError("Undeclared learned G features")
     pool = ResidentCellPool.from_payload(
         load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)
     )

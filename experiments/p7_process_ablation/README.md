@@ -176,3 +176,72 @@ masked-proxy reconstruction, corrected missing STRING rows and PPI messages
 off. The three scores are retained only as exploratory results for the old
 backbone. Comparisons of the learned architecture require separate frozen
 matched runs, not reinterpretation of these receipts. No new run authorized.
+
+## Learned-G source correction and launch contract
+
+The next matched experiment uses `identity_encoder=learned_g` explicitly.
+The old fixed Family configuration cannot enter this launcher. The exact
+new run intent lives in `intent/grouped.json`, `intent/identity.json`, and
+`intent/causal.json`, containing the shared verified manifest, all four
+bank blob identities, causal graph identity, prior/availability identities,
+model and selection settings, and split/support counts. These are scientific
+intent records, **not authorization to provision hardware**.
+
+Exact historical source anchors: `raw_fit.py` SHA `ead972d18767c61eb011cc60ad38f36cf6ce2759d3b7aa86b475580bf2739c3d`,
+`step_layers.py` SHA `6f2198da439f7e8512f084e59775fee1d87dfbc07d35db88fb95603f7c15bb33`,
+`wide.py` SHA `2c481ad67473013b8b2a8a6d7c6c9647a468b86295988fe669a67a714af775a0`,
+`response_init.py` SHA `8228d7eef1c5bd6a2617ff2c4049319a9ebade1b72ca4eaf0525e91cf690553b`.
+The historical corrected STRING tensor SHA is
+`41d34620f5e67618fa0011b35d847fb589318f9d54fcedd33b1a86dc461e5421`.
+The source bank is derived from the original STRING112 manifest
+`58def60f1bd821a2acb341e14ab7ef1e9b0698a8676718a89d98805d3301a8e6`.
+
+The native `prepare_learned_g_identity` stage verifies exact source bytes,
+HGNC identity and FIT/TUNE/HOLD axes, removes the old Family block and
+requires the exact historical corrected STRING tensor. It builds fixed
+teacher annotation PCA256 from FIT alone. Teacher controls are explicitly
+zero-width. The student is initialized with the historical FIT response-PC
+256 two-step projection and learns its full active annotation matrix with
+zero weight decay. The teacher and student input widths are 368 (256+112),
+query/key width 128, and graph message width 64. Dynamic proxy rankings
+use the current projection and select 16 FIT donors after masking, with
+retained score gradients. Direct reconstruction head and normalized proxy
+MSE each have weight 0.1. Gene MSE scale is 12.667215347290039. PPI graph
+messages are off; direct STRING features remain. The same FIT residual
+basis is checked against the saved bank; shifts must be zero. Selection
+uses TUNE only. The selected learned model replays the same dynamic feature
+and graph path before any sealed scorer sees HOLD predictions.
+
+Actual CPU verification: the source annotation and availability archive
+hashes matched; 2,057 HGNC identifiers exactly match the merged graph query
+axis; unsupported STRING counts are 168 FIT, 2 TUNE, 5 HOLD. On the actual
+pinned 2,057×6,766 annotation matrix, FIT PCA produced 6,766×256 loadings,
+2,057×256 fixed teacher features, 403 inactive columns, and FIT scale error
+at most 1.19e-7. CPU teacher digest
+`5ac97f162559766da2d22c4053abc8fb29dada8f931f5e0b1b9138451f1edeb1` is
+not asserted equal to a CUDA reduction. 84 focused CPU tests passed, including
+bit-exact response-projection parity with the exact archived source on a
+small fixture, gradient paths, old-intent rejection before execution, and
+zero-control teacher forward. Full scans: active 540 Python files,
+Ruff 215 and Pyrefly 275 existing findings; archive 102 files, Ruff 645 and
+Pyrefly 668 existing findings. All four scans exit 1; no new findings.
+Reports retained locally in `logs/p7_learned_g_validation/`.
+
+The approved private worker source and seven-pointer `model_inputs.json`
+map must contain `response_data`, `dependency`, `cell_pool`, `tune_truth`,
+`manifest`, `annotations`, and `string_availability`. On the controller,
+run each exact command with `--preflight` first; only a separately approved
+hardware launch may remove that switch:
+
+```sh
+python -m rico.experiments.p7_process_ablation grouped --model-inputs <seven-pointer-map> --intent experiments/p7_process_ablation/intent/grouped.json --preflight
+python -m rico.experiments.p7_process_ablation identity --model-inputs <seven-pointer-map> --intent experiments/p7_process_ablation/intent/identity.json --preflight
+python -m rico.experiments.p7_process_ablation causal --model-inputs <seven-pointer-map> --intent experiments/p7_process_ablation/intent/causal.json --preflight
+```
+
+The controller validates bank artifact content-addresses without fetching
+multi-GB payloads. The worker feature stage must still verify the actual
+STRING tensor and residual-bank arithmetic before a teacher update. No
+full learned-G CUDA training or archived end-to-end score parity has been
+established at this source checkpoint. Do not present the earlier scores
+as learned-G results.

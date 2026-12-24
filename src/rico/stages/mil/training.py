@@ -23,6 +23,7 @@ from rico.domain.mil.inputs import (
     load_tensor_input,
     read_manifest,
 )
+from rico.domain.mil.learned_identity import GFeatures, install_features
 from rico.domain.mil.serialization import (
     file_sha256,
     json_dumps,
@@ -35,7 +36,7 @@ from rico.domain.mil.tensors import ProxyGeometry, TeacherCheckpoint
 from rico.domain.mil.training import PREDICTOR_NOISE_SEED, TrainingRecipe
 from rico.domain.mil.training import train as fit_model
 from rico.files import FileSource, open_binary
-from rico.metrics.mil.measurements import mil_objective
+from rico.metrics.mil.measurements import learned_g_objective, mil_objective
 from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.mil.components import apply_components
 from rico.stages.mil.config import MILTrainConfig
@@ -43,6 +44,8 @@ from rico.stages.mil.config import MILTrainConfig
 
 def load_teacher_checkpoint(
     inputs: Mapping[str, FileSource],
+    *,
+    learned: bool = False,
 ) -> TeacherCheckpoint | None:
     checkpoint: TeacherCheckpoint | None = None
     if "teacher" in inputs:
@@ -51,14 +54,23 @@ def load_teacher_checkpoint(
             load_tensor_file(inputs["teacher"], device="cuda"),
         )
         input_hashes = checkpoint.get("input_sha256")
-        if not input_hashes or set(input_hashes) != {
+        expected = {
             "response_data",
             "dependency",
             "cell_pool",
             "manifest",
             "response_components",
             "control_components",
-        }:
+        }
+        if learned:
+            expected = {
+                "response_data",
+                "dependency",
+                "cell_pool",
+                "manifest",
+                "g_features",
+            }
+        if not input_hashes or set(input_hashes) != expected:
             raise ValueError("Teacher initialization lacks input identities")
         for name, expected in input_hashes.items():
             if file_sha256(inputs[name]) != expected:
@@ -112,6 +124,14 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
     data = load_response_data(context.input_file("response_data"), manifest)
     state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
     state = apply_components(state, context)
+    g_features = None
+    if context.config.identity_encoder == "learned_g":
+        g_features = cast(
+            GFeatures, load_tensor_file(context.input_file("g_features"), device="cuda")
+        )
+        state = install_features(data, state, g_features)
+    elif "g_features" in context.inputs:
+        raise ValueError("Undeclared learned G features")
     proxy = context.config.proxy
     proxy.check_batch(len(data.split_rows["fit"]), context.config.predictor.batch_size)
     state["proxy_settings"] = dict(
@@ -137,7 +157,8 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
     recipe = training_recipe(context.config)
     teacher_checkpoint = load_teacher_checkpoint(
-        {name: context.input_file(name) for name in context.inputs}
+        {name: context.input_file(name) for name in context.inputs},
+        learned=g_features is not None,
     )
     if "proxy_geometry" in context.inputs:
         geometry = load_tensor_file(context.input_file("proxy_geometry"), device="cuda")
@@ -162,7 +183,10 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         accept=save_selected,
         progress=_report_epoch,
         teacher_checkpoint=teacher_checkpoint,
-        log_loss=context.metrics[mil_objective].log,
+        g_features=g_features,
+        log_loss=context.metrics[
+            learned_g_objective if g_features is not None else mil_objective
+        ].log,
         log_selection=context.metrics[pearson_delta].log,
     )
     save_tensor_file(context.outputs["training_snapshot"], snapshot)

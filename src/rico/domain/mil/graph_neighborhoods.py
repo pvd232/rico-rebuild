@@ -146,13 +146,32 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         local = torch.arange(len(owner), device=roots.device) - starts[owner]
         return pointer[roots][owner] + local, owner, starts
 
-    @torch.no_grad()
     @override
     def prepare(
         self,
         roots: torch.Tensor,
         hidden: torch.Tensor | None = None,
         values: torch.Tensor | None = None,
+    ) -> GraphPack:
+        return self._prepare(roots, hidden, values, dynamic=False)
+
+    def prepare_dynamic(
+        self,
+        roots: torch.Tensor,
+        hidden: torch.Tensor | None = None,
+        values: torch.Tensor | None = None,
+    ) -> GraphPack:
+        """Pack only observed seeds; live differentiable reweighting supplies the rest."""
+        return self._prepare(roots, hidden, values, dynamic=True)
+
+    @torch.no_grad()
+    def _prepare(
+        self,
+        roots: torch.Tensor,
+        hidden: torch.Tensor | None,
+        values: torch.Tensor | None,
+        *,
+        dynamic: bool,
     ) -> GraphPack:
         values = self.values if values is None else values
         ni, owner, node_offset = self.gather_rows(self.node_table, roots)
@@ -189,8 +208,12 @@ class RegulatoryNeighborhoods(RegulatoryEpisodes):
         gp = torch.nonzero(nodes < self.gene_count).flatten()
         gn = nodes[gp]
         qr = self.row[roots][owner[gp]]
-        proxy = proxy_responses(
-            self.ranked_responses(hidden), gn, qr, values, self.proxy
+        proxy = (
+            0.0
+            if dynamic
+            else proxy_responses(
+                self.ranked_responses(hidden), gn, qr, values, self.proxy
+            )
         )
         row = self.row[gn]
         observed = (row >= 0) & (row != qr)
