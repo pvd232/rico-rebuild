@@ -1,0 +1,47 @@
+implementation:
+  path: src/rico/stages/response_sources.py
+  symbol: response_populations
+  sha256: 4812374ec3cb6993c56f5dcac62706a5d606a14aa5291f08b15ea1a8024f7a78
+  bytes: 5962
+  dependencies:
+  - sha256: e43b0e8ceba67c125afb7ea2d62a3b6c3482a9118a5c9d411675127300e19bd1
+    bytes: 44750
+    path: src/rico/domain/control_programs.py
+  - sha256: 29f7148de30407ac1caf77e35909c5076c8b70357169aafaa8f2d423d4e617b1
+    bytes: 31917
+    path: src/rico/domain/gene_panels.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+context:
+  schema_version: 3
+  run_id: 01MAK8N6RC8WD5QVGKRX4WGCAX
+  attempt_id: 1
+  stage_id: build_response_populations
+  config_type:
+    owner: workspace
+    path: src/rico/stages/response_sources.py
+    symbol: PopulationConfig
+    sha256: 4812374ec3cb6993c56f5dcac62706a5d606a14aa5291f08b15ea1a8024f7a78
+    bytes: 5962
+    definition_sha256: 1fcf0e3542b6a5ab06c1edbf216f7cf6e8f9e7e551185d3ca707d78e7c2778ae
+    schema_sha256: a4cb891f8012ecca79662b2bcb7ff8d48196f04c5dfaa1a174067bb07ff3f9c9
+  config_digest: 35a2797dfdb7539cc157f3b93904be5147080423540264248293b6e29569021f
+  inputs:
+    raw_atlas: .viper/workspaces/01MAK8N6RC8WD5QVGKRX4WGCAX/attempt-1/inputs/build_response_populations/raw_atlas/raw_atlas/rpe1_raw_singlecell_01.h5ad
+    slim_atlas: .viper/workspaces/01MAK8N6RC8WD5QVGKRX4WGCAX/attempt-1/inputs/build_response_populations/slim_atlas/slim_atlas/RPE1_essential_slim_log1p.h5ad
+    control_state: .viper/workspaces/01MAK8N6RC8WD5QVGKRX4WGCAX/attempt-1/inputs/build_response_populations/control_state/control_state/control/control_state.npz
+    control_state_metadata: .viper/workspaces/01MAK8N6RC8WD5QVGKRX4WGCAX/attempt-1/inputs/build_response_populations/control_state_metadata/control_state_metadata/control/control_state.json
+    control_program_bank: .viper/workspaces/01MAK8N6RC8WD5QVGKRX4WGCAX/attempt-1/inputs/build_response_populations/control_program_bank/control_program_bank/control/bank.npz
+    control_program_bank_metadata: .viper/workspaces/01MAK8N6RC8WD5QVGKRX4WGCAX/attempt-1/inputs/build_response_populations/control_program_bank_metadata/control_program_bank_metadata/control/bank.json
+    response_program_panel: .viper/workspaces/01MAK8N6RC8WD5QVGKRX4WGCAX/attempt-1/inputs/build_response_populations/response_program_panel/response_program_panel/response_program_gene_panel.json
+  outputs:
+    population_responses: experiments/rpe1_response_geometry/runs/matched/01MAK8N6RC8WD5QVGKRX4WGCAX/artifacts/build_response_populations/population_responses/responses/population_responses.npz
+    mil_cell_residuals: experiments/rpe1_response_geometry/runs/matched/01MAK8N6RC8WD5QVGKRX4WGCAX/artifacts/build_response_populations/mil_cell_residuals/responses/mil_cells.npy
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: af4f6a257783a65fbfd9dd65aa05d37c420ef142e25d4d7be8837045daa4cc35
+started_at: '2026-12-24T05:34:31.814151Z'
+completed_at: '2026-12-24T05:37:30.662435Z'
+outcome: succeeded
+file_access: null
