@@ -301,6 +301,34 @@ def predictor_objective(
     )
 
 
+def accumulate_program_gain(
+    gain: torch.Tensor, total: torch.Tensor, batch_size: int, enabled: bool
+) -> None:
+    """Exclude locked-zero gain gradients from both optimization and clipping."""
+    if not enabled:
+        gain.grad = None
+    elif gain.grad is not None:
+        total.add_(gain.grad.detach(), alpha=batch_size)
+
+
+def finish_program_gain(
+    model: PriorWeightedDonorRetrieval,
+    optimizer: torch.optim.Optimizer,
+    gradient: torch.Tensor,
+    clip: float,
+    enabled: bool,
+) -> None:
+    """Apply the normal gain step, or verify the matched control stayed zero."""
+    gain = model.shared_decoder.activity_gain
+    if enabled:
+        gain.grad = gradient
+        torch.nn.utils.clip_grad_norm_([gain], clip, error_if_nonfinite=True)
+        optimizer.step()
+    constrain(model)
+    if not enabled and bool(gain.count_nonzero()):
+        raise RuntimeError("Locked-zero process gain changed")
+
+
 def predictor_pass(
     data: PreparedResponseData,
     model: PriorWeightedDonorRetrieval,
@@ -365,8 +393,9 @@ def predictor_pass(
         total.backward()
         if model.activity.fields == 6 and batch_number == 1:
             sampled_grad = field_factor_stats(model, gradients=True)
-        if gain.grad is not None:
-            gain_sum.add_(gain.grad.detach(), alpha=len(rows))
+        accumulate_program_gain(
+            gain, gain_sum, len(rows), recipe.architecture.program_enabled
+        )
         torch.nn.utils.clip_grad_norm_(
             model.parameters(), settings.gradient_clip, error_if_nonfinite=True
         )
@@ -380,12 +409,13 @@ def predictor_pass(
         draws.append((rows, hidden))
     if loss_names is None:
         raise ValueError("Empty predictor pass")
-    gain.grad = gain_sum / n
-    torch.nn.utils.clip_grad_norm_(
-        [gain], settings.gradient_clip, error_if_nonfinite=True
+    finish_program_gain(
+        model,
+        gain_optimizer,
+        gain_sum / n,
+        settings.gradient_clip,
+        recipe.architecture.program_enabled,
     )
-    gain_optimizer.step()
-    constrain(model)
     losses, stream_sha256 = summarize_predictor_steps(loss_names, steps, draws)
     record = PredictorEpoch(
         losses={name: value / n for name, value in losses.items()},

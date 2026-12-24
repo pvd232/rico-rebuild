@@ -51,6 +51,10 @@ class ModelConfig:
             raise ValueError("Adaptive process routing requires six fields")
         if self.program_fields == 6 and rank != 32:
             raise ValueError("P7 uses rank 32 per source")
+        if not self.program_enabled and (
+            self.program_fields != 6 or self.program_routing != "fixed"
+        ):
+            raise ValueError("Locked-zero process control requires fixed six-field P7")
         self._validate_process(depth)
         if self.identity_encoder not in ("prepared_family", "learned_g"):
             raise ValueError("Unknown identity encoder")
@@ -62,6 +66,7 @@ class ModelConfig:
                 process_representation="grouped",
                 propagation_alpha=0.5,
                 identity_encoder="prepared_family",
+                program_enabled=True,
             )
             != ModelConfig()
         ):

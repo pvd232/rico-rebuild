@@ -54,7 +54,10 @@ class MILTrainConfig(TrainConfig):
     process_fallback: Literal["pooled"] = "pooled"
     loading_conditioner: Literal["off"] = "off"
     ag_context: Literal["affine"] = "affine"
-    program_enabled: Literal[True] = True
+    program_enabled: bool = Field(
+        default=True,
+        description="Fixed P7 may lock process gain to zero for a matched control.",
+    )
     heterograph_enabled: Literal[True] = True
     identity_encoder: IdentityEncoder = "prepared_family"
     corum_annotation: Literal["off"] = "off"
@@ -94,6 +97,7 @@ class MILTrainConfig(TrainConfig):
             process_representation=self.process_representation,
             propagation_alpha=self.propagation_alpha,
             identity_encoder=self.identity_encoder,
+            program_enabled=self.program_enabled,
         ).validate(self.program_rank, self.propagation_depth)
         if self.minimum_passes > self.predictor_passes:
             raise ValueError("minimum_passes exceeds predictor_passes")

@@ -228,6 +228,14 @@ def construct_model(
         initialization = model.shared_decoder.initialize(coefficients)
         initialize_program(model.activity, env.targets["fit"], program_rank)
         program_calibration = calibrate_program(model, coefficients, monitor)
+        if not architecture.program_enabled:
+            # Preserve the complete calibrated initialization; lock only its gain.
+            model.shared_decoder.activity_gain.zero_()
+            program_calibration = dict(
+                target=0.0,
+                achieved=0.0,
+                gain=model.shared_decoder.activity_gain.tolist(),
+            )
     # The archived G student was attached only after decoder calibration.
     model.learned_identity = learned_identity
     return model, dict(

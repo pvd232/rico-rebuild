@@ -193,7 +193,7 @@ def run_arm(
     *,
     experiment_id: str | None = None,
 ) -> Path:
-    """Run the already verified learned-G bank using the shared architecture."""
+    """Run the verified bank with the declared learned or fixed identity path."""
     stages, training, prepared = declare_training_pipeline(inputs, config)
     replay = stage(
         replay_p7_selection,
@@ -202,6 +202,7 @@ def run_arm(
             **{
                 k: prepared[k]
                 for k in ("response_data", "manifest", "tune_truth", "g_features")
+                if k in prepared
             },
             "model": training.outputs["model"],
             "selection_predictions": training.outputs["selection_predictions"],
@@ -234,12 +235,18 @@ def run_arm(
             ).pointer,
             "response_data": inputs["response_data"].pointer,
             "manifest": inputs["manifest"].pointer,
-            "g_features": artifact(
-                result.reference,
-                "features",
-                stage="prepare_learned_g_identity",
-                root=root,
-            ).pointer,
+            **(
+                {
+                    "g_features": artifact(
+                        result.reference,
+                        "features",
+                        stage="prepare_learned_g_identity",
+                        root=root,
+                    ).pointer
+                }
+                if "g_features" in prepared
+                else {}
+            ),
             "training_record": result.outputs["training_record"].pointer,
             "hold_predictions": result.outputs["hold_predictions"].pointer,
             "tune_diagnostics": result.outputs["tune_diagnostics"].pointer,
