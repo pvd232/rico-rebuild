@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import io
-import os
 import json
 import shlex
 import subprocess
@@ -14,8 +13,8 @@ from pathlib import Path
 
 import numpy as np
 from viper import api, execution
-from viper.authoring import experiment, input as viper_input
-from viper.authoring import plan, replicate, stage, variant
+from viper.authoring import experiment, plan, replicate, stage, variant
+from viper.authoring import input as viper_input
 from viper.config import BuildConfig
 from viper.metrics import metric
 from viper.outputs import output
