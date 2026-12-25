@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("fold", range(3))
-def test_filter_membership(fold):
+def test_filter_membership(fold: int) -> None:
     axis = json.loads(
         (ROOT / "experiments/graph_diagnostics/fit_fold_axis.json").read_text()
     )
