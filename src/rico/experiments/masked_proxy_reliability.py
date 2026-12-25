@@ -5,14 +5,24 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any, Literal, cast
 
 from viper import api, execution
 from viper.artifact_values import Artifact, ArtifactPointer, Readable
 from viper.artifacts import artifact, artifact_reference
-from viper.authoring import experiment, input, plan, replicate, stage, variant
+from viper.authoring import (
+    StageInputDraft,
+    experiment,
+    input,
+    plan,
+    replicate,
+    stage,
+    variant,
+)
 from viper.cloud import PublicationTarget
 from viper.metrics import FloatComparator, MetricDependency, measure, metric
 from viper.outputs import output
@@ -21,7 +31,7 @@ from viper.roles import DataRole
 from viper.storage import ArtifactStore, load_storage_settings, workflow
 
 from rico.commands.compute import GPU, run_study
-from rico.domain.mil.fit_folds import SEEDS
+from rico.domain.mil.fit_folds import OUTER_COUNTS, SEEDS
 from rico.experiments.region_alignment import alignment_config, verified_bindings
 from rico.plans.mil import declare_training_pipeline
 from rico.plans.model_inputs import read_references
@@ -262,7 +272,124 @@ def train(
 def _train(
     root: Path, refs: Path, fold: int, seed: int, weighted: bool, scores: Path
 ) -> None:
-    inputs = verified_bindings(root, refs, fold)
+    run_fold_training(
+        root, dict(verified_bindings(root, refs, fold)), fold, seed, weighted, scores
+    )
+
+
+def local_fold_inputs(root: Path, refs: Path, fold: int) -> dict[str, StageInputDraft]:
+    """Enroll only verified fold-specific payloads, never traverse old dependencies."""
+    receipt = json.loads(refs.read_text())
+    keys = {
+        "response_data",
+        "dependency",
+        "cell_pool",
+        "tune_truth",
+        "manifest",
+        "outer_truth",
+        "annotations",
+        "string_availability",
+    }
+    if set(receipt) != keys | {"manifest_data"}:
+        raise ValueError("Unexpected native fold receipt members")
+    manifest = receipt["manifest_data"]
+    scope = manifest["scope"]
+    count = OUTER_COUNTS[fold]
+    if (
+        (
+            scope.get("fit_fold"),
+            scope.get("fit"),
+            scope.get("tune"),
+            scope.get("scored_hold"),
+            scope.get("context_only"),
+        )
+        != (fold, 1703 - count - 82, 82, count, 354)
+        or scope["original_tune_hold_outcomes_access"] is not False
+        or scope["hold_outcomes_in_training_inputs"] is not False
+    ):
+        raise ValueError("Fold scope differs")
+    directory = root / f".viper/repair/masked_proxy_verified/fold{fold}"
+    directory.mkdir(parents=True, exist_ok=True)
+    base = "gs://vp-7abedf2190d7f262fa7880e6b27ab921/viper/pvd232/rico_rebuild/blobs/"
+    bindings: dict[str, StageInputDraft] = {}
+    sources = read_references(root / EVIDENCE / f"fold{fold}/fold_refs.json")
+    formats = {
+        "manifest": ".json",
+        "outer_truth": ".npz",
+        "tune_truth": ".npz",
+        "annotations": ".npz",
+        "string_availability": ".json",
+    }
+    for key in sorted(keys):
+        proof = receipt[key]
+        pointer = ArtifactPointer.model_validate(proof["pointer"])
+        if pointer != sources[key] or proof["role"] != (
+            "test"
+            if key == "outer_truth"
+            else "train"
+            if key in ("annotations", "string_availability")
+            else "tune"
+        ):
+            raise ValueError("Verified native pointer or role differs: " + key)
+        digest = proof["sha256"]
+        if key in manifest["files"] and (digest, proof["bytes"]) != (
+            manifest["files"][key]["sha256"],
+            manifest["files"][key]["bytes"],
+        ):
+            raise ValueError("Manifest input identity differs: " + key)
+        path = directory / (key + formats.get(key, ".pt"))
+        source = root / f".viper/store/objects/{digest[:2]}/{digest}"
+        if not path.exists():
+            # Reuse exact bytes already fetched by the audit or incoming native verification.
+            candidate = root / f".viper/repair/masked_proxy_audit/{key}-{digest}"
+            if candidate.is_file():
+                source = candidate
+            if source.is_file():
+                os.link(source, path)
+            else:
+                subprocess.run(
+                    ["gcloud", "storage", "cp", base + digest, str(path)], check=True
+                )
+        with path.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        if actual != digest or path.stat().st_size != proof["bytes"]:
+            raise ValueError("Selected fold payload differs: " + key)
+        role = DataRole(proof["role"])
+        bindings[key] = input(
+            key, path=path.relative_to(root).as_posix(), data_role=role
+        )
+        print("VERIFIED_FOLD_INPUT", fold, key, digest, proof["bytes"], flush=True)
+    receipt_path = directory / "native_sources.json"
+    receipt_path.write_text(json.dumps(receipt, indent=2) + "\n")
+    bindings["native_sources"] = input(
+        "native_sources",
+        path=receipt_path.relative_to(root).as_posix(),
+        data_role=DataRole.TUNE,
+    )
+    return bindings
+
+
+def train_local(
+    root: Path, refs: Path, fold: int, seed: int, weighted: bool, scores: Path
+) -> None:
+    target = PublicationTarget(
+        repository=load_storage_settings(root).repository,
+        destination=dict(owner="pvd232", workspace="rico_rebuild"),
+    )
+    with workflow(root, targets=(target,)):
+        run_fold_training(
+            root, local_fold_inputs(root, refs, fold), fold, seed, weighted, scores
+        )
+
+
+def run_fold_training(
+    root: Path,
+    inputs: dict[str, StageInputDraft],
+    fold: int,
+    seed: int,
+    weighted: bool,
+    scores: Path,
+) -> None:
     outer = inputs.pop("outer_truth")
     config = proxy_config(seed, weighted)
     stages, training, prepared = declare_training_pipeline(inputs, config)
@@ -364,7 +491,7 @@ def _train(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("audit", "train"))
+    parser.add_argument("mode", choices=("audit", "train", "train-local"))
     parser.add_argument("--fold", type=int, choices=(0, 1, 2), required=True)
     parser.add_argument("--seed", type=int, choices=SEEDS, required=True)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
@@ -380,4 +507,7 @@ if __name__ == "__main__":
     else:
         if args.refs is None:
             parser.error("--refs required for train")
-        train(Path.cwd(), args.refs, args.fold, args.seed, args.weighted, args.output)
+        operation = train_local if args.mode == "train-local" else train
+        operation(
+            Path.cwd(), args.refs, args.fold, args.seed, args.weighted, args.output
+        )
