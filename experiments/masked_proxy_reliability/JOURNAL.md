@@ -111,3 +111,56 @@ The treatment runner records per-pair basis, initial teacher, initial
 predictor, FIT scope, overlapping random streams, scorer axes and selection
 checks; a failed check requires a newly matched control, not comparison by
 assumption. No original TUNE/HOLD outcomes were accessed.
+
+## Full CUDA gradient audit and matched FIT-only results
+
+All three frozen CUDA audits verified; seed 123464, one per outer fold.
+The direct-loss gradient is 2.24–5.70% of the remaining objective norm
+on graph parameters and 2.34–5.50% on query parameters. The unweighted
+masked-proxy contribution is 25.32–40.13% of the remaining objective
+norm on learned identity, and exactly zero directly on query and graph
+parameters. The arithmetic mean weighted/unweighted cohort gradient norm
+ratios are 1.192227 (published) and 0.683341 (additional). These are gradient
+norm ratios, not additive percentages of the total gradient.
+
+Exact full gradient run IDs and report hashes:
+- fold0: 01MANHZPJQD9QBCJBHV6RVP2AA / b43b9177715df28f38d24a9dc8bbbb9afa4ab85e675c33dc93247f6c14333115
+- fold1: 01MANHZP9DNWH9D0MGTMVSQQ58 / fc9cc0214a2c152a6138fda31795836c206198bf9d8438a14ad9a961bca45568
+- fold2: 01MANHZNQKYESRCYSVWEHBRC4R / 1f6215d0b028f67a394e8589f8807b491e21729a2566e40772a4532d1b7191b8
+
+The first native full-audit attempt rejected frozen parameters; the corrected
+audit includes only trainable tensors. The initial broad producer closure
+was stopped before training; exact fold-only source checksums and roles
+were retained. Two initial weighted fits failed final file-access validation
+because the declared receipt was unused; the corrected training stage
+validates that receipt against its exact manifest and training inputs.
+The Europe Spot instance was preempted; its replacement in India completed
+the third fold. All nine final weighted runs verified and passed exact
+historical control matching. No treatment or stopping rule changed.
+
+| Fold | Seed | Control outer-FIT | Weighted outer-FIT | Weighted run |
+|---:|---:|---:|---:|---|
+| 0 | 123464 | 0.371344630 | 0.371348615 | 01MANJH63W5JJHBF722S94Z0DT |
+| 0 | 123465 | 0.368942997 | 0.369004055 | 01MANJXJ9T0BTDD4KWMY54A09H |
+| 0 | 123466 | 0.370310888 | 0.370324747 | 01MANKC3DST79ZQZXYSRH6DAA1 |
+| 1 | 123464 | 0.367787583 | 0.367802005 | 01MANJH8Z28XXG1D78SSG9AV5E |
+| 1 | 123465 | 0.367727454 | 0.367731118 | 01MANJXF2FKJM3TRVQY9A70CFN |
+| 1 | 123466 | 0.366966724 | 0.366971507 | 01MANK9304Y6D33B43JKP49435 |
+| 2 | 123464 | 0.362880589 | 0.362917496 | 01MANK8T1R6W9E792EWQXTZQZH |
+| 2 | 123465 | 0.363132033 | 0.363137837 | 01MANKSFREM9T5D25Z46ECY83S |
+| 2 | 123466 | 0.363285903 | 0.363397029 | 01MANM7ASYJR3N2YN7Z2EF0576 |
+
+Aggregate: 0.366933228 → 0.366961615; paired delta +0.000028388.
+Paired 95% interval [+0.000001994, +0.000056282].
+Seed mean deltas: +0.000018427, +0.000023519, +0.000043216.
+Published cohort delta +0.000056798; additional cohort delta +0.000006918.
+The prespecified statistical advancement rule passes. The magnitude is
+negligible relative to the desired predictive gains; no production
+accuracy claim or additional original TUNE/HOLD fit is made here.
+Original TUNE/HOLD outcomes remain sealed.
+
+Native aggregate: 01MANN4P6MVT95WN52ZP8JTJRZ, report SHA-256
+`b9e15c93963307baa30b9cc8bad7df385a1c0b63621a1b9d2899165fefe58d55`.
+The compact result receipts are in `evidence/`; full score packets and
+training records are retained in the private VIPER recovery snapshot.
+Source commit `c1fa7bcb8a14d65cdc0b52e9571e841f1b8bb880`.

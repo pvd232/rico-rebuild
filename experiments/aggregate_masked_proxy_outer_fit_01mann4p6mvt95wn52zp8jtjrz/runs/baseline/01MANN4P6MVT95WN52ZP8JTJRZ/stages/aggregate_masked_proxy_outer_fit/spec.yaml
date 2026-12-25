@@ -1,0 +1,39 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- masked_proxy_outer_fit_paired_delta
+outputs:
+  report:
+    kind: file
+    path: experiments/aggregate_masked_proxy_outer_fit_01mann4p6mvt95wn52zp8jtjrz/runs/baseline/01MANN4P6MVT95WN52ZP8JTJRZ/artifacts/aggregate_masked_proxy_outer_fit/report/report.json
+    relative_path: report.json
+    loader: null
+    data_role: test
+implementation:
+  path: src/rico/experiments/masked_proxy_reliability_summary.py
+  symbol: aggregate
+  sha256: 94496f2f2b9cb3a5663377b0285276e89151b0bf5615e1ae036c531e7bebe5d1
+  bytes: 9536
+  dependencies:
+  - sha256: 387748a5b99ff3d943f6a9eaabccf4b4462d8c7d282707fe6766dd68d68dc450
+    bytes: 9563
+    path: src/rico/experiments/region_alignment_summary.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  packet:
+    kind: external
+    source: .viper/repair/masked_proxy_aggregate.json
+    data_role: test
+input_roots: any
+config:
+  schema_version: 2
