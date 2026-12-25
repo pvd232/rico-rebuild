@@ -1,0 +1,54 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  svg:
+    kind: file
+    path: experiments/fit_reliability_visualization_01mantvbm2a562gpag11375xkz/runs/baseline/01MANTVBM2A562GPAG11375XKZ/artifacts/fit_reliability_visualization/svg/fit_reliability.svg
+    relative_path: fit_reliability.svg
+    loader: null
+    data_role: test
+  pdf:
+    kind: file
+    path: experiments/fit_reliability_visualization_01mantvbm2a562gpag11375xkz/runs/baseline/01MANTVBM2A562GPAG11375XKZ/artifacts/fit_reliability_visualization/pdf/fit_reliability.pdf
+    relative_path: fit_reliability.pdf
+    loader: null
+    data_role: test
+  png:
+    kind: file
+    path: experiments/fit_reliability_visualization_01mantvbm2a562gpag11375xkz/runs/baseline/01MANTVBM2A562GPAG11375XKZ/artifacts/fit_reliability_visualization/png/fit_reliability.png
+    relative_path: fit_reliability.png
+    loader: null
+    data_role: test
+implementation:
+  path: src/rico/experiments/fit_reliability_visualization.py
+  symbol: visualize
+  sha256: 5d77cc1f0d09b54eaa8975ffc70c5be10064d589f7fdf7d7c040324d3bd6f197
+  bytes: 16406
+  dependencies:
+  - sha256: 63abe6e82cad060981dd1b7554121dc7c1fab5bb09c762ea3d2a42faadd7ce90
+    bytes: 8963
+    path: src/rico/visualization.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  report:
+    kind: external
+    source: .viper/repair/fit_strata/final-reader/objects/e7/e7ca83ef126e25f694f4b2e9033bdf381b3845a1970f3002a1290514edaf2231
+    data_role: test
+  membership:
+    kind: external
+    source: configs/inputs/txpert_partition.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
