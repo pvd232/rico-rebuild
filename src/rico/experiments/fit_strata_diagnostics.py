@@ -226,7 +226,7 @@ def diagnose(context: StageContext[DiagnosticConfig]) -> None:
     counts = np.zeros(len(names))
     counts[mapping] = np.diff(offsets)
     columns["count"] = counts
-    with context.input_dir("cells")["responses/mil_cells.npy"].open() as stream:
+    with context.input_file("cells").open() as stream:
         reliable = cell_reliability(stream, offsets)
     for key, v in reliable.items():
         columns[key] = np.full(len(names), np.nan)
