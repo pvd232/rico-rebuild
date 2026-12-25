@@ -6,7 +6,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from viper import api, execution
@@ -21,10 +21,13 @@ from viper.storage import workflow
 
 from rico.domain.mil.fit_folds import SEEDS, fold_partition
 from rico.experiments.fit_reliability_visualization import retention_figure, save_vector
-from rico.experiments.fit_retention import ARMS, Arm, retained_membership
-from rico.experiments.masked_proxy_reliability import AXIS, EVIDENCE, control_packet
 from rico.experiments.region_alignment_summary import interval
-from rico.stages.mil.published_fit import read_partition
+
+
+if TYPE_CHECKING:
+    from rico.experiments.fit_retention import Arm
+
+ARMS: tuple[Arm, ...] = ("published", "top_half", "random_half")
 
 
 def exact_blob(path: Path, proof: dict[str, Any]) -> dict[str, Any]:
@@ -46,6 +49,8 @@ def read_treatment(
     control: dict[str, Any],
     original: dict[str, Any],
 ) -> dict[str, Any]:
+    from rico.experiments.fit_retention import retained_membership
+
     stem = f"fold{fold}_{arm}_{seed}"
     score = json.loads((scores / f"{stem}_score.json").read_text())
     receipt = json.loads((scores / f"{stem}_receipt.json").read_text())
@@ -99,6 +104,14 @@ def read_treatment(
 
 
 def read_packet(root: Path, scores: Path, selections: Path) -> dict[str, Any]:
+    # These training modules configure CUDA at import. Keep the NumPy
+    # aggregate stage's startup free of Torch-specific environment changes.
+    from rico.experiments.fit_retention import ARMS as TRAINING_ARMS
+    from rico.experiments.masked_proxy_reliability import AXIS, EVIDENCE, control_packet
+    from rico.stages.mil.published_fit import read_partition
+
+    if ARMS != TRAINING_ARMS:
+        raise ValueError("Aggregation arms differ from the training protocol")
     axis = json.loads((root / AXIS).read_text())
     published = set(
         read_partition((root / "configs/inputs/txpert_partition.json").read_bytes()).fit
