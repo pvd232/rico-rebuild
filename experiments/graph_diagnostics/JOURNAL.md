@@ -241,3 +241,50 @@ NAT/router resources independently confirmed absent from GCP (last Zurich
 router 404 at 2026-12-25 00:17:35Z). Exact release and cleanup receipts
 retained per fold. No further training, scoring on original TUNE/HOLD,
 or allocation performed.
+
+### FIT strata: response strength, donor support and measured repeatability
+
+Native CPU diagnostic `01MANASZY2W4QSMGM0FS8Z2FZ3` verified, report
+`prospective/fit_strata_diagnostic.json` SHA-256
+`e7ca83ef126e25f694f4b2e9033bdf381b3845a1970f3002a1290514edaf2231`.
+Only original FIT outcomes from the three previously frozen outer folds were
+used; neither original TUNE nor HOLD outcomes were accessed. Seed-averaged
+query medians for published733 versus additional970: centered target RMS
+.064538/.036203, best measured development-FIT donor Pearson .664299/.210152,
+actual model .641252/.154617, adjusted donor mixture .626429/.151182, effective
+donors 12.50382/32.24773. The best donor uses outcome information solely as a
+descriptive oracle; it is not an attainable bound on all predictors.
+
+On the exact original FIT-only OT-residual cell artifact (239,844 × 5,000;
+SHA-256 2ae8ba5a28f9938450cbd967f4f42bd6e5075341735c3d7eb24437f03ce44175),
+five disjoint random split-half replicates, averaged per perturbation, give
+median Pearson .538099/.094854 at all available cells, .177798/.019675 at
+20 cells, .295955/.034865 at 40, and .448230/.055119 at 80. Eligible counts
+are 733/970, 733/934, 712/861, and 576/660 respectively. Median cell count
+132/110.5; cell count–score rank correlation .143, but all-cell repeatability–
+score correlation .813. This measures reproducibility of OT residuals, not
+independent repeatability of the global-control target. At the same centered
+RMS .04–.05 the two strata still differ in mean score .500/.203 and oracle
+.539/.254; equal 40-cell repeatability .1–.3 likewise .499/.330 and .558/.397.
+Thus count, response strength and repeatability alone do not explain the gap.
+
+The existing mean-normalized batch reliability already measures projected
+signal minus estimated sampling noise, and weights coefficient, alignment
+and gene-correlation terms. The exact original full-FIT bank's raw training
+reliability median is .967217/.697577 (normalized 1.224890/.883417); it ranks
+almost identically to the new all-cell split-half measure (Spearman .967693
+overall). Do not stack redundant weights. The existing separate off-basis
+donor correction reliability median .134644/.050000 is distinct. See
+`prospective/current_reliability_weights.json` for exact verified source
+references and descriptive correlations using the full bank, not fold-specific
+weights. A prospective test, if authorized, would apply the existing FIT-only
+mean-normalized reliability to the currently unweighted direct reconstruction
+and masked proxy losses while leaving existing losses, retrieval correction,
+architecture and matched fold protocol unchanged. No retraining or additional
+TUNE/HOLD evaluation was performed.
+
+Private compact recovery snapshot f0fe552304ec5f2f63c787ff069354d5119fbf0d54f2c632c1a75e55b8b41581
+contains verified report, source, receipt, and incremental Git bundle;
+each byte independently re-read from the approved private publication target
+with foreign-local access disabled. This compact recovery does not claim an
+entire native dependency closure was republished.
