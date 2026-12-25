@@ -269,37 +269,51 @@ def cohort_figure(report: Mapping[str, Any], membership: Sequence[str]) -> Figur
         return fig
 
 
+RETENTION_ORDER = ("published", "random_half", "top_half", "full")
+RETENTION_FRACTIONS = dict(zip(RETENTION_ORDER, (0.0, 0.5, 0.5, 1.0)))
+RETENTION_LABELS = ("Published only", "Random half", "Top-ranked half", "Full")
+
+
 def retention_arms(
     rows: Sequence[Mapping[str, Any]], baseline_rows: Sequence[Mapping[str, Any]]
-) -> dict[float, dict[tuple[int, int], Mapping[str, Any]]]:
-    """Each retention fraction must contain the same matched fold/seed pairs."""
-    base = {(int(r["fold"]), int(r["seed"])): r for r in baseline_rows}
-    if not base or len(base) != len(baseline_rows):
-        raise ValueError("Duplicate or missing baseline pairs")
-    arms: dict[float, dict[tuple[int, int], Mapping[str, Any]]] = {1.0: base}
-    for row in rows:
-        fraction = float(row["retained_fraction"])
+) -> dict[str, dict[tuple[int, int], Mapping[str, Any]]]:
+    """Each arm must have exactly the same matched fold/seed pairs."""
+    arms: dict[str, dict[tuple[int, int], Mapping[str, Any]]] = {}
+    for row in (
+        *rows,
+        *[dict(r, arm="full", retained_fraction=1.0) for r in baseline_rows],
+    ):
+        arm = str(row["arm"])
         key = (int(row["fold"]), int(row["seed"]))
-        if not 0 <= fraction < 1 or key in arms.setdefault(fraction, {}):
-            raise ValueError("Invalid retention arm or duplicate pair")
-        arms[fraction][key] = row
-    if any(set(arm) != set(base) for arm in arms.values()):
-        raise ValueError("Every retention arm needs the same matched folds and seeds")
+        if (
+            arm not in RETENTION_FRACTIONS
+            or float(row["retained_fraction"]) != RETENTION_FRACTIONS[arm]
+            or key in arms.setdefault(arm, {})
+        ):
+            raise ValueError("Unexpected retention arm or duplicate pair")
+        arms[arm][key] = row
+    if (
+        set(arms) != set(RETENTION_ORDER)
+        or not arms["full"]
+        or any(set(arm) != set(arms["full"]) for arm in arms.values())
+    ):
+        raise ValueError(
+            "All four retention arms require identical matched folds and seeds"
+        )
     return arms
 
 
 def retention_figure(
-    rows: Sequence[Mapping[str, Any]], baseline_rows: Sequence[Mapping[str, Any]]
+    rows: Sequence[Mapping[str, Any]], baseline_rows: Sequence[Mapping[str, Any]] = ()
 ) -> Figure:
-    """Plot matched folds/seeds; each retention fraction must have identical pairs."""
+    """Plot matched folds and distinguish the two count-matched half-retention arms."""
     arms = retention_arms(rows, baseline_rows)
-    base = arms[1.0]
-    fractions = np.asarray(sorted(arms))
-    x = 100 * fractions
+    base = arms["full"]
+    x = np.arange(len(RETENTION_ORDER))
 
     def values(key: str) -> np.ndarray:
         array = np.asarray(
-            [[float(arms[f][pair][key]) for pair in base] for f in fractions]
+            [[float(arms[arm][pair][key]) for pair in base] for arm in RETENTION_ORDER]
         )
         if not np.isfinite(array).all():
             raise ValueError(f"{key}: nonfinite measurement")
@@ -317,11 +331,11 @@ def retention_figure(
         ),
     ):
         fig, axes = plt.subplots(1, 3, figsize=(12, 4.5))
-        fig.subplots_adjust(left=0.075, right=0.97, top=0.73, bottom=0.20, wspace=0.38)
+        fig.subplots_adjust(left=0.075, right=0.97, top=0.73, bottom=0.25, wspace=0.38)
         header(
             fig,
             "Selective retention of additional FIT perturbations",
-            "Ranking by training-only reliability  ·  identical held-out fold membership",
+            "Reliability-ranked vs randomly sampled  ·  identical held-out fold membership",
         )
         for ax, letter, title, key in zip(
             axes[:2],
@@ -334,7 +348,7 @@ def retention_figure(
             for col in y.T:
                 ax.plot(x, col, lw=0.75, alpha=0.35, color=MUTED, marker="o", ms=2)
             ax.plot(x, y.mean(1), marker="o", ms=5, lw=2.3, color=COLORS[0])
-            ax.set(ylabel="Pearson-Δ", xlabel="Additional FIT retained, %")
+            ax.set(ylabel="Pearson-Δ", xlabel="")
             ax.grid(axis="y")
         ax = axes[2]
         panel(ax, "C", "Outer-FIT cohorts")
@@ -343,11 +357,11 @@ def retention_figure(
         ):
             y = values(key)
             ax.plot(x, y.mean(1), marker="o", lw=2, ms=4.5, color=color, label=label)
-        ax.set(ylabel="Mean Pearson-Δ", xlabel="Additional FIT retained, %")
+        ax.set(ylabel="Mean Pearson-Δ", xlabel="")
         ax.legend(loc="best")
         ax.grid(axis="y")
         for ax in axes:
-            ax.set_xticks(x, labels=[f"{n:g}" for n in x])
+            ax.set_xticks(x, labels=RETENTION_LABELS, rotation=21, ha="right")
         fig.text(
             0.075,
             0.045,
