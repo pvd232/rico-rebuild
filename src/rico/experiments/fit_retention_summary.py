@@ -23,7 +23,6 @@ from rico.domain.mil.fit_folds import SEEDS, fold_partition
 from rico.experiments.fit_reliability_visualization import retention_figure, save_vector
 from rico.experiments.region_alignment_summary import interval
 
-
 if TYPE_CHECKING:
     from rico.experiments.fit_retention import Arm
 
