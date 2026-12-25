@@ -1,0 +1,63 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-23T23:53:30.105812Z'
+completed_at: '2026-12-24T00:08:08.830819Z'
+resolved_stages: []
+invocations:
+- sha256: aac2f3b9f03eb1afe2b99241eccce6f60ec0e8aea39b7d778250dad204daea74
+  bytes: 2302
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 64769b16ca1dcbc7f132adb41a0e62968326366c3190d55980ed99bf45b613c0
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN5Z3W5TR6RRACHBXV55KN/attempts/1/invocations/soft_gem_sweep_gpu.yaml
+  kind: stage_invocation
+journal:
+  sha256: 0ec1dce7caa83355c2f8e56d27f8497410f083499730c94b5472c5556dc945bd
+  bytes: 1180
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 4cf50d4b20279648840d9f1c9b6e07a6ec81003d0fdfc8a210b0859913d38144
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN5Z3W5TR6RRACHBXV55KN/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 4cf50d4b20279648840d9f1c9b6e07a6ec81003d0fdfc8a210b0859913d38144
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN5Z3W5TR6RRACHBXV55KN/attempts/1/logs/soft_gem_sweep_gpu.stderr.log
+- sha256: 3846620eebdd404a485798bc5809d529eb9cf511772e3bac601a660fcc7d54a3
+  bytes: 5097
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 4cf50d4b20279648840d9f1c9b6e07a6ec81003d0fdfc8a210b0859913d38144
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN5Z3W5TR6RRACHBXV55KN/attempts/1/logs/soft_gem_sweep_gpu.stdout.log
+failure:
+  code: execution_failed
+  stage_id: soft_gem_sweep_gpu
+  message: "stage command exited with status 1: RuntimeError: Failed to allocate L4\
+    \ Spot VM: /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:77:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPrivateKey,\n\
+    /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:84:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPublicKey,\n\
+    [5s] Checking network in asia-northeast3\n[10s] Creating GPU worker in asia-northeast3-a\
+    \ · running"
+  occurred_at: '2026-12-24T00:08:08.808381Z'

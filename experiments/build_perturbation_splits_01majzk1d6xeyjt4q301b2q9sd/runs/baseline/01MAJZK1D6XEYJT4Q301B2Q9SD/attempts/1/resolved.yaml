@@ -1,0 +1,65 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-24T02:55:39.076275Z'
+completed_at: '2026-12-24T02:55:45.190277Z'
+resolved_stages:
+- stage_id: build_perturbation_splits
+  snapshot:
+    kind: local
+    workspace: /Users/machina/Developer/rico-rebuild
+    store: .viper/store
+    commit: e1ee2c4007f983d573a83abef1e3b5a9d706e1a2cad581d9ec06b54912cf460d
+  resolved_spec:
+    sha256: 70515a7819aef0f80773851c7c67b7ac195b7acb7982ffb37727e74ae2101665
+    bytes: 14455
+    path: experiments/build_perturbation_splits_01majzk1d6xeyjt4q301b2q9sd/runs/baseline/01MAJZK1D6XEYJT4Q301B2Q9SD/stages/build_perturbation_splits/resolved.yaml
+invocations:
+- sha256: 4ca87d909f6d97ae878f418092ecd085bcb571590f2e7c94fd95b6fbe9d6c84f
+  bytes: 1797
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 1f47fead2c357d5b999fa1c04dee8a233b5358aaeae58b08d1ee944354f5ea33
+    path: experiments/build_perturbation_splits_01majzk1d6xeyjt4q301b2q9sd/runs/baseline/01MAJZK1D6XEYJT4Q301B2Q9SD/attempts/1/invocations/build_perturbation_splits.yaml
+  kind: stage_invocation
+journal:
+  sha256: 1da9cda0b5f917949b5c79fa82ccdd9e7307b07045f3cf56c6b97b9c36624269
+  bytes: 1595
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 29449f02fcf3e54f5ce6c6f648d8260bdf8eea697cb9fd8c1f73d5f576a6e5f2
+    path: experiments/build_perturbation_splits_01majzk1d6xeyjt4q301b2q9sd/runs/baseline/01MAJZK1D6XEYJT4Q301B2Q9SD/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 29449f02fcf3e54f5ce6c6f648d8260bdf8eea697cb9fd8c1f73d5f576a6e5f2
+    path: experiments/build_perturbation_splits_01majzk1d6xeyjt4q301b2q9sd/runs/baseline/01MAJZK1D6XEYJT4Q301B2Q9SD/attempts/1/logs/build_perturbation_splits.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 29449f02fcf3e54f5ce6c6f648d8260bdf8eea697cb9fd8c1f73d5f576a6e5f2
+    path: experiments/build_perturbation_splits_01majzk1d6xeyjt4q301b2q9sd/runs/baseline/01MAJZK1D6XEYJT4Q301B2Q9SD/attempts/1/logs/build_perturbation_splits.stdout.log
+failure:
+  code: verification_failed
+  stage_id: null
+  message: stage 'build_perturbation_splits' startup env differs from the plan
+  occurred_at: '2026-12-24T02:55:45.185078Z'

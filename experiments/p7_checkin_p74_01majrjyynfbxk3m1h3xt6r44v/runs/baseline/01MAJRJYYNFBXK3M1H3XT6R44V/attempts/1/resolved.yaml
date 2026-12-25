@@ -1,0 +1,57 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-24T00:53:04.070323Z'
+completed_at: '2026-12-24T00:53:05.947007Z'
+resolved_stages: []
+invocations:
+- sha256: 4e596ce0c1386ec9270f2ceb3b16bc4ccde854afc0b01f284cedfd250e3158f9
+  bytes: 1339
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 89e8abd0a605a17ef7505303eb5590736b4cf8d8c051089c04086eb51fb11722
+    path: experiments/p7_checkin_p74_01majrjyynfbxk3m1h3xt6r44v/runs/baseline/01MAJRJYYNFBXK3M1H3XT6R44V/attempts/1/invocations/p7_checkin_p74.yaml
+  kind: stage_invocation
+journal:
+  sha256: 8842630bcc754b5da75b06a7c835c4ef25185ce2516ce98ec8755bc83f2bd6e4
+  bytes: 1178
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 0a0ab282d7587f09b2d444304964c53c85be4bba79e8dc4298f2e25bff9dac1d
+    path: experiments/p7_checkin_p74_01majrjyynfbxk3m1h3xt6r44v/runs/baseline/01MAJRJYYNFBXK3M1H3XT6R44V/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 0a0ab282d7587f09b2d444304964c53c85be4bba79e8dc4298f2e25bff9dac1d
+    path: experiments/p7_checkin_p74_01majrjyynfbxk3m1h3xt6r44v/runs/baseline/01MAJRJYYNFBXK3M1H3XT6R44V/attempts/1/logs/p7_checkin_p74.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 0a0ab282d7587f09b2d444304964c53c85be4bba79e8dc4298f2e25bff9dac1d
+    path: experiments/p7_checkin_p74_01majrjyynfbxk3m1h3xt6r44v/runs/baseline/01MAJRJYYNFBXK3M1H3XT6R44V/attempts/1/logs/p7_checkin_p74.stdout.log
+failure:
+  code: execution_failed
+  stage_id: p7_checkin_p74
+  message: 'stage command exited with status 1: CalledProcessError: Command ''(''git'',
+    ''-C'', ''/Users/machina/Developer/rico-rebuild'', ''diff'', ''--quiet'', ''b77d27548010c3c6724065977e108c88cfd9c4f2'',
+    ''--'', ''*.py'')'' returned non-zero exit status 1.'
+  occurred_at: '2026-12-24T00:53:05.934247Z'

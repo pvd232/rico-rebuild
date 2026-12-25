@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/Users/machina/Developer/rico-rebuild/experiments/soft_gem_sweep_20261223/run_experiment.py", line 364, in <module>
+    main()
+    ~~~~^^
+  File "/Users/machina/Developer/rico-rebuild/experiments/soft_gem_sweep_20261223/run_experiment.py", line 357, in main
+    run = execution.run(plan(experiment=study, framework="torch"))
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/execution/__init__.py", line 49, in run
+    frozen = freeze_run_plan(
+        plan, root=root, trusted_source_repositories=trusted_source_repositories
+    )
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/authoring.py", line 1491, in freeze_run_plan
+    return _save_compiled_plan(
+        repository_root,
+    ...<3 lines>...
+        trusted_source_repositories=trusted_source_repositories,
+    )
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/authoring.py", line 1530, in _save_compiled_plan
+    write_synchronized(path, raw)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/serialization.py", line 126, in write_synchronized
+    with synchronized_writer(path, replace_existing=replace_existing) as stream:
+         ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/machina/.local/share/uv/python/cpython-3.13.15-macos-aarch64-none/lib/python3.13/contextlib.py", line 148, in __exit__
+    next(self.gen)
+    ~~~~^^^^^^^^^^
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/serialization.py", line 111, in synchronized_writer
+    raise FileExistsError(
+        f"refusing to replace different bytes at {path}"
+    ) from None
+FileExistsError: refusing to replace different bytes at /Users/machina/Developer/rico-rebuild/experiments/soft_gem_sweep_20261223/spec.yaml

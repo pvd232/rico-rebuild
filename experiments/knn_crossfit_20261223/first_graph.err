@@ -1,0 +1,43 @@
+Copying gs://vp-7abedf2190d7f262fa7880e6b27ab921/vp/recovery/7abedf2190d7f262fa7880e6b27ab921/rico-info-1223/vp-gpu-1798016981-210799135731690/run_original_G/b_123464/checkpoint.tar to file://checkpoint.tar
+  
+..........
+
+Average throughput: 197.5MiB/s
+Copying gs://vp-7abedf2190d7f262fa7880e6b27ab921/vp/recovery/7abedf2190d7f262fa7880e6b27ab921/rico-info-1223/vp-gpu-1798016981-210799135731690/run_original_G/b_123464/checkpoint.sha to file://checkpoint.sha
+  
+...
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/machina/knn_graph_readout/stage/run_original_G/arm/graph_readout.py", line 135, in <module>
+    if __name__=="__main__": replay()
+                             ~~~~~~^^
+  File "/home/machina/knn_graph_readout/stage/env/lib/python3.13/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+  File "/home/machina/knn_graph_readout/stage/run_original_G/arm/graph_readout.py", line 76, in replay
+    torch.testing.assert_close(state[field], start, atol=1e-6, rtol=1e-5)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/machina/knn_graph_readout/stage/env/lib/python3.13/site-packages/torch/testing/_comparison.py", line 1689, in assert_close
+    raise error_metas[0].to_error(msg)
+AssertionError: Tensor-likes are not close!
+
+Mismatched elements: 2 / 526592 (0.0%)
+Greatest absolute difference: 2.398155629634857e-06 at index (1737, 243) (up to 1e-06 allowed)
+Greatest relative difference: 0.0005103029543533921 at index (1737, 243) (up to 1e-05 allowed)
+Deleted [https://www.googleapis.com/compute/v1/projects/jep-casanare-03/zones/europe-west4-c/instances/vp-gpu-1798071159-37858538627848].
+Traceback (most recent call last):
+  File "/Users/machina/Developer/rico-rebuild/experiments/knn_crossfit_20261223/run_graph_readout.py", line 68, in <module>
+    if __name__=="__main__": main()
+                             ~~~~^^
+  File "/Users/machina/Developer/rico-rebuild/experiments/knn_crossfit_20261223/run_graph_readout.py", line 59, in main
+    with (P/"graph_source.tgz").open("rb") as src: ssh(vm,zone,cmd,stdin=src)
+                                                   ~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/machina/Developer/rico-rebuild/experiments/knn_crossfit_20261223/run_graph_readout.py", line 11, in ssh
+    return run(GCLOUD+["compute","ssh","machina@"+vm,"--zone="+zone,"--tunnel-through-iap","--ssh-flag=-T","--command=bash -c "+shlex.quote(script)],**kw)
+  File "/Users/machina/Developer/rico-rebuild/experiments/knn_crossfit_20261223/run_graph_readout.py", line 9, in run
+    def run(cmd,**kw):return subprocess.run(cmd,check=True,timeout=remaining(),**kw)
+                             ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/machina/.local/share/uv/python/cpython-3.13.15-macos-aarch64-none/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['gcloud', '--account=pvd2112@columbia.edu', '--project=jep-casanare-03', 'compute', 'ssh', 'machina@vp-gpu-1798071159-37858538627848', '--zone=europe-west4-c', '--tunnel-through-iap', '--ssh-flag=-T', '--command=bash -c \'set -euo pipefail\numask 077\ntest "$(hostname -s)" = vp-gpu-1798071159-37858538627848\nmkdir "$HOME/knn_graph_readout"\ncd "$HOME/knn_graph_readout"\ntar xzf -\ncd stage\nexport VM=vp-gpu-1798071159-37858538627848 INSTANCE=5963340572012961174 ZONE=europe-west4-c\nbash hydrate.sh\nbase="$PWD"\nsource env.sh\nexport CLOUDSDK_CONFIG="$PWD/gcloud"\nunset GOOGLE_APPLICATION_CREDENTIALS CLOUDSDK_AUTH_ACCESS_TOKEN CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT\ngc() { gcloud --account=vp-worker@jep-casanare-03.iam.gserviceaccount.com --project=jep-casanare-03 storage "$@"; }\nprefix=\'"\'"\'gs://vp-7abedf2190d7f262fa7880e6b27ab921/vp/recovery/7abedf2190d7f262fa7880e6b27ab921/rico-info-1223/vp-gpu-1798016981-210799135731690/run_original_G\'"\'"\'\nmkdir -p run_original_G\nln -s "$base/corrected/work" run_original_G/work\nfor seed in 123464 123465 123466; do\n  case $seed in\n  123464) expected=4b386d8e47c23c055b30f51daf16e0e89e94b601cccefa4644d96172d98b37bc ;;\n  123465) expected=ba901b1522379b3c242b5571ff671fd5bae4c419ced049de6747ff7c838cc337 ;;\n  123466) expected=a46244f7813f39208614f3d734707b1f673c8b9a4832ff0721c7be54bb43bab5 ;;\n  esac\n  gc cp -q "$prefix/b_$seed/checkpoint.tar" "checkpoint.tar"\n  gc cp -q "$prefix/b_$seed/checkpoint.sha" "checkpoint.sha"\n  sha256sum -c checkpoint.sha\n  tar xf checkpoint.tar --wildcards "run_original_G/b_$seed/*" "run_original_G/arm/*"\n  rm checkpoint.tar checkpoint.sha\n  echo "$expected  run_original_G/b_$seed/model.pt" | sha256sum -c -\n  export J="$base/run_original_G" V2_ARM=G BAMI_FACTOR=b arm=b BAG=original seed key=b_$seed\n  export V2_OUT="$J/$key" PYTHONPATH="$J/$key/lib:$J:$P:$P/src:$base"\n  cd "$J"\n  python "$base/../extract_graph.py"\n  python -P -m arm.graph_readout "$key"\n  (cd "$key"; sha256sum graph_readout.npz > graph_readout.sha)\n  cd "$base"\ndone\ntar czf "$HOME/knn_graph_readout/results.tgz" run_original_G/b_*/graph_readout.npz run_original_G/b_*/graph_readout.sha\necho DONE\n\'']' returned non-zero exit status 1.

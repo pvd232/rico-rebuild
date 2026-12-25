@@ -1,0 +1,50 @@
+schema_version: 2
+experiment_id: score_p7_grouped_hold_01makygyxmc6gy40m7d4dm8j74
+factors: []
+variant_ids:
+- baseline
+replicates:
+- - r1
+  - 123465
+metrics:
+- schema_version: 2
+  signature:
+    version: metric/array/v1
+    names:
+    - predictions
+    - truth
+    - split
+    positional_only: 0
+    keyword_only: []
+    optional: []
+    annotated: true
+  metric_id: p7_hold_pearson_delta
+  implementation:
+    path: src/rico/stages/mil/hold_scoring.py
+    symbol: hold_pearson
+    sha256: 7ead16f9684bc395437a21a413af0643eb8b0aa8cf201c9e9082db72f41b23e6
+    bytes: 2344
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: input
+    name: predictions
+    data_role: test
+  - source: input
+    name: truth
+    data_role: benchmark
+  - source: input
+    name: split
+    data_role: benchmark
+  comparator:
+    mode: exact
+    tolerance: 0.0

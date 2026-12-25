@@ -1,0 +1,37 @@
+Traceback (most recent call last):
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/execution/_attempt.py", line 798, in execute_attempt
+    process = execute_stage_process(
+        root,
+    ...<18 lines>...
+        experiment_identity=experiment_identity,
+    )
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/execution/_stage.py", line 444, in execute_stage_process
+    raise StageExecutionError(
+    ...<4 lines>...
+    )
+viper.execution._stage.StageExecutionError: stage command exited with status 1: RuntimeError: Failed to allocate L4 Spot VM: /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:77: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  dsa.DSAPrivateKey,
+/Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:84: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  dsa.DSAPublicKey,
+[5s] Checking network in asia-northeast3
+[10s] Creating GPU worker in asia-northeast3-a · running
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/machina/Developer/rico-rebuild/experiments/soft_gem_sweep_20261223/run_experiment.py", line 364, in <module>
+    main()
+    ~~~~^^
+  File "/Users/machina/Developer/rico-rebuild/experiments/soft_gem_sweep_20261223/run_experiment.py", line 357, in main
+    run = execution.run(plan(experiment=study, framework="torch"))
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/execution/__init__.py", line 54, in run
+    return _run(
+        root,
+    ...<4 lines>...
+        trusted_source_repositories=trusted_source_repositories,
+    )
+  File "/Users/machina/Developer/rico-rebuild/.venv/lib/python3.13/site-packages/viper/execution/_attempt.py", line 1056, in execute_attempt
+    raise RunError(
+    ...<2 lines>...
+    ) from exc
+viper.execution.errors.RunError: attempt 1 failed; evidence written to /Users/machina/Developer/rico-rebuild/experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN5Z3W5TR6RRACHBXV55KN/resolved.yaml

@@ -1,0 +1,90 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-23T22:54:16.002574Z'
+completed_at: '2026-12-23T22:57:33.891672Z'
+resolved_stages: []
+invocations:
+- sha256: 5d24bb89d50a4800279998d389e12a75d7cbb05986791153346c9325fa6980f6
+  bytes: 2556
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: b88f2e5de286b0fc29de550f67a8a64dc92ac36f643e89741b4393f99b682405
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJHSG6XG8T3GCAFE8A3Z60V/attempts/1/invocations/gem_ot_variants_gpu.yaml
+  kind: stage_invocation
+journal:
+  sha256: db41d9189059a8de6f299aadbfa3c8737262c3411d168b5b6e6164eab9fc2185
+  bytes: 1166
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: ebcf458a7e94122cf04f6467fc4f4611f29646fa4df2674f114bb7cec3de1c48
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJHSG6XG8T3GCAFE8A3Z60V/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: ebcf458a7e94122cf04f6467fc4f4611f29646fa4df2674f114bb7cec3de1c48
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJHSG6XG8T3GCAFE8A3Z60V/attempts/1/logs/gem_ot_variants_gpu.stderr.log
+- sha256: 0b9c337797b9b935a494f3c118a41c4c71028d77d95227d11135f96deb88dccd
+  bytes: 170
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: ebcf458a7e94122cf04f6467fc4f4611f29646fa4df2674f114bb7cec3de1c48
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJHSG6XG8T3GCAFE8A3Z60V/attempts/1/logs/gem_ot_variants_gpu.stdout.log
+failure:
+  code: execution_failed
+  stage_id: gem_ot_variants_gpu
+  message: "stage command exited with status 1: RuntimeError: Remote command failed\
+    \ (1):\n/Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:77:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPrivateKey,\n\
+    /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:84:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPublicKey,\n\
+    /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:77:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPrivateKey,\n\
+    /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:84:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPublicKey,\n\
+    WARNING: \n\nTo increase the performance of the tunnel, consider installing NumPy.\
+    \ For instructions,\nplease see https://cloud.google.com/iap/docs/using-tcp-forwarding#increasing_the_tcp_upload_bandwidth\n\
+    \nenv.sh: line 2: base: unbound variable\n\nGPU 0: NVIDIA RTX PRO 6000 Blackwell\
+    \ Server Edition (UUID: GPU-cebc0aaf-8584-9c35-6323-1cb8a1d6ee97)\n/home/machina/gem_exp/stage/env\n\
+    /home/machina/gem_exp/stage/env/bin/python\nPASS: dense, gathered, candidate,\
+    \ chunked VJP, conflict invariance, fixed shares\nPASS chunked update, gain boundary,\
+    \ constraint, cancellation\nstring {'sha256': '09517cfa452e8e0b6cafdb046b571d8dfb3e16c7a61ac399f8c79b5ae3f3b87a',\
+    \ 'identity_nonzero': 230384, 'manifest': '560e70b374e60aeb9ff99998c8a1b1667057f1914b173e76c4d2bb2c9516eae6'}\n\
+    graph {'sha256': 'accc55babc4975fc28f2a4b06fb714e5c181281dce812961d68bed1f4c2be98e',\
+    \ 'identity_nonzero': 0, 'manifest': 'f9b89ff07521b436dba2eb8b39463e131c00e727fee295f8936bf7ed361bc484'}\n\
+    {'shared_top4': 1887, 'other_relations': {5: 480, 7: 63178, 10: 6377, 1: 319,\
+    \ 3: 74, 2: 319, 4: 74, 6: 480, 9: 16049}, 'scalar': 0.33272585959192275, 'process_sha256':\
+    \ '5a070f4c2b57382b920c7c625e240985b710ea93720750dfdccc10c947b3ec5e', 'input_manifest':\
+    \ '93528c0e6b81d72205b7b5b2f6960f0246672c32365c345122de51fb061449cc', 'string_manifest':\
+    \ '58def60f1bd821a2acb341e14ab7ef1e9b0698a8676718a89d98805d3301a8e6', 'string':\
+    \ {'sha256': '09517cfa452e8e0b6cafdb046b571d8dfb3e16c7a61ac399f8c79b5ae3f3b87a',\
+    \ 'identity_nonzero': 230384, 'manifest': '560e70b374e60aeb9ff99998c8a1b1667057f1914b173e76c4d2bb2c9516eae6'},\
+    \ 'graph': {'sha256': 'accc55babc4975fc28f2a4b06fb714e5c181281dce812961d68bed1f4c2be98e',\
+    \ 'identity_nonzero': 0, 'manifest': 'f9b89ff07521b436dba2eb8b39463e131c00e727fee295f8936bf7ed361bc484'}}\n\
+    RESTORED string 7dab1ba94a31e0e93893df8b750907ad81213156ca7d743eb924b985aa9688d0\n\
+    RESTORED graph cb5dc93d66faa81387347d3419e0195584198996933865a8cefe6d5d7fc81602\n\
+    41d34620f5e67618fa0011b35d847fb589318f9d54fcedd33b1a86dc461e5421 223adfb106e74f139b7f607cd499bc2f35a30bacb7b4a5abd1fb93fc2e006437\n\
+    STAGED\n/home/machina/gem_exp/stage/env\n/home/machina/gem_exp/stage/env/bin/python\n"
+  occurred_at: '2026-12-23T22:57:33.874610Z'

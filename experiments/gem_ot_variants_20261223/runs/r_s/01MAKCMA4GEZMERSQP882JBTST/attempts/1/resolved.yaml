@@ -1,0 +1,94 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-24T06:43:17.889216Z'
+completed_at: '2026-12-24T06:55:45.041106Z'
+resolved_stages:
+- stage_id: gem_ot_variants_gpu
+  snapshot:
+    kind: local
+    workspace: /Users/machina/Developer/rico-rebuild
+    store: .viper/store
+    commit: 332299555f8e2c75e913e9a9c365ebe9499aed8aa8583ac0d82f384840d40203
+  resolved_spec:
+    sha256: f9fa6f3c8437aff1769d42428f4290b76160008e3690d48b5b8700153f3412f0
+    bytes: 11534
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/stages/gem_ot_variants_gpu/resolved.yaml
+invocations:
+- sha256: 23613f0d0d6f5974272e8a0baf39e4e654bd5697a55e4c2c06cc722eb15f8cb8
+  bytes: 2559
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: ad0225c86ddd6b7c89e65c8e193526e6644513797487b0a676b13490dc6d0822
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/attempts/1/invocations/gem_ot_variants_gpu.yaml
+  kind: stage_invocation
+- sha256: 95dfa2c3a218534b9d5a908740f4d7ee3e12eaecbd1028f74f5d43fb213105e6
+  bytes: 1781
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: ee81c3d8461008c1a39283426661c3f588025582d0b6e0413d31a6e688c9e51e
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/attempts/1/invocations/gem_ot_variants_score.yaml
+  kind: stage_invocation
+journal:
+  sha256: aae80737cae6aba3d5c6a16ca4cef36b76462062fe1de0391314e6b4072cf852
+  bytes: 1508
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 9ee4dbf5b2b3470d9d7d7ec74be04d7d3b19efc78a92a1d9c58c07605e986598
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 9ee4dbf5b2b3470d9d7d7ec74be04d7d3b19efc78a92a1d9c58c07605e986598
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/attempts/1/logs/gem_ot_variants_gpu.stderr.log
+- sha256: c776304a345a6ba03ea3297678ea9712912770a1c5d7ded729a2d35186b44381
+  bytes: 1673
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 9ee4dbf5b2b3470d9d7d7ec74be04d7d3b19efc78a92a1d9c58c07605e986598
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/attempts/1/logs/gem_ot_variants_gpu.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 9ee4dbf5b2b3470d9d7d7ec74be04d7d3b19efc78a92a1d9c58c07605e986598
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/attempts/1/logs/gem_ot_variants_score.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 9ee4dbf5b2b3470d9d7d7ec74be04d7d3b19efc78a92a1d9c58c07605e986598
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAKCMA4GEZMERSQP882JBTST/attempts/1/logs/gem_ot_variants_score.stdout.log
+failure:
+  code: execution_failed
+  stage_id: gem_ot_variants_score
+  message: 'stage command exited with status 1: KeyError: ''expected the registered
+    metric function or class'''
+  occurred_at: '2026-12-24T06:55:45.019585Z'

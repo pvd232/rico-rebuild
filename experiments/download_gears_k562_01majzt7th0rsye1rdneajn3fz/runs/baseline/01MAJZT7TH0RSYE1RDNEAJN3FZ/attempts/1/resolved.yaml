@@ -1,0 +1,32 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-24T02:59:20.289181Z'
+completed_at: '2026-12-24T02:59:21.687544Z'
+resolved_stages: []
+invocations: []
+journal:
+  sha256: cef623ec448cf7a10ba70f67d52d3ed92c9a9cf1d13d1372ab3165267b3960a1
+  bytes: 1192
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 9a720c311f07518feb4ad18120fd4620db6364c51c57f3b4f36834b0af810d7d
+    path: experiments/download_gears_k562_01majzt7th0rsye1rdneajn3fz/runs/baseline/01MAJZT7TH0RSYE1RDNEAJN3FZ/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files: []
+failure:
+  code: internal_error
+  stage_id: download_gears_k562
+  message: Command '['/opt/homebrew/Cellar/aria2/1.37.0_2/bin/aria2c', '--allow-overwrite=true',
+    '--auto-file-renaming=false', '--check-certificate=true', '--continue=true', '--connect-timeout=60',
+    '--dir=/Users/machina/Developer/rico-rebuild/.viper/workspaces/01MAJZT7TH0RSYE1RDNEAJN3FZ/attempt-1/stages/download_gears_k562/retrievals/gears_archive',
+    '--file-allocation=none', '--max-connection-per-server=8', '--max-tries=20', '--min-split-size=16M',
+    '--out=body', '--retry-wait=5', '--split=8', '--summary-interval=30', 'https://support.dataverse.harvard.edu/status']'
+    returned non-zero exit status 22.
+  occurred_at: '2026-12-24T02:59:21.671484Z'

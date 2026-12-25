@@ -1,421 +1,233 @@
-\documentclass{article}
-
-% --- NeurIPS style ---
-% Use numeric citations like your original:
-\PassOptionsToPackage{numbers,sort&compress}{natbib}
-% Choose ONE of: (a) submission (default: remove [preprint]/[final]),
-% (b) preprint (for arXiv), or (c) final (camera-ready)
-\usepackage[preprint]{neurips_2023}
-
-% --- Typical packages (safe with NeurIPS style) ---
-\usepackage{amsmath, amssymb}
-\usepackage{microtype}
-\usepackage{hyperref}
-\usepackage{url}
-
-\title{Biologically Associative Memory for Genetic Perturbation Inference (BAMI)}
-% In submission mode this is ignored and an anonymous block is shown.
-% Fill in authors if you switch to [preprint] or [final].
-\author{}
-
-\usepackage{xspace}
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,microtype,hyperref,float}
+\usepackage[numbers,sort&compress]{natbib}
+\hypersetup{hidelinks}
 \input{metrics.tex}
+\input{citations.tex}
+\title{RICO: Retrieval, Identity, and Composition of Genetic Perturbations as Associative Memories}
+\author{Peter Driscoll}
+\date{}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-% Skeleton: Predicting unseen genetic perturbation responses (5,000 genes in K562 Perturb-seq)
-% by learning transferable perturbation representations shaped by response geometry,
-% heterogeneous biological graph imputation, and control-state matching.
-We study how to predict the mean transcriptional response to an unseen genetic
-perturbation from biological annotations and experimentally measured responses to
-other perturbations. We organize this problem around three questions:
-(1) learning transferable perturbation representations that generalize across
-prediction architectures, (2) modeling cellular heterogeneity via control-state
-programs and cell-bag multiple-instance learning (MIL), and (3) matching
-non-targeting controls by technical capture group and cellular state.
+We model genetic perturbation prediction as the composition of experimentally observed responses to biologically related genes. RICO learns to retrieve measured responses and compose them with six independent gene-specific activity fields. On the Replogle K562 essential-gene screen \citep{replogle2022data}, RICO achieves \textbf{0.635 Pearson-\(\boldsymbol{\Delta}\)} on held-out perturbations over the GEARS 5,000-HVG panel \citep{roohani2024}, exceeding the reported \textbf{SOTA}.
 \end{abstract}
 
+\section{Introduction and data}
+Genome-scale Perturb-seq measures transcriptional responses to CRISPR interference across thousands of genes \citep{replogle2022}. Graph-based predictors such as GEARS and AdaPert use biological relationships to generalize to unmeasured perturbations \citep{roohani2024,piao2026adapert}. RICO learns to retrieve a weighted combination of measured responses and augments it with independently encoded activity fields (Figure~\ref{fig:architecture}). We test whether the resulting gene representation remains useful when its decoder and response memory are replaced.
 
-\section{Introduction}
-\label{sec:intro}
+We use the Replogle essential-gene screens of K562 at day 6 and RPE1 at day 7 \citep{replogle2022data}. For K562, we predict expression changes across 5,000 genes for 2,057 perturbations, split into 1,703 training (FIT), 82 validation (TUNE) and 272 held-out (HOLD) perturbations. Response-dependent feature transforms use FIT alone; TUNE selects checkpoints.
 
-% 1. Problem formulation: predict 5,000-gene mean transcriptional response to an
-%    unseen perturbation from biological annotations and measured FIT responses.
-% 2. Core distinction: learning a transferable representation of a perturbation vs.
-%    learning a particular prediction architecture.
-% 3. Three scientific questions:
-%    (a) Transferable representations (evidence: frozen MIL graph -> Hopfield/linear/kNN).
-%    (b) Cellular heterogeneity (control-state programs, MIL cell bags, per-perturbation graph effects).
-%    (c) Control matching (global subtraction vs. state-matched OT; planned GEM factorial).
+\paragraph{Quality control.}
+We screen only non-targeting controls, retaining cells within five median absolute deviations (MADs) of the control median for each of three statistics: library size and detected-gene count (both \(\log(1+x)\)-transformed), and the fraction of counts in the 20 most abundant genes. Single-cell QC statistics can reflect genuine biological differences rather than technical defects \citep{luecken2019qc}. Perturbations may themselves alter RNA abundance and composition, so we retain every treated cell and estimate QC thresholds without using held-out responses. This removes 229 controls and retains 310,156 of 310,385 cells. We normalize each retained cell to 10,000 counts and apply \(\log(1+x)\). To discover control programs, we select a separate 2,000-gene panel using Seurat v3 on raw counts from the retained controls alone.
 
-\section{Data and Response Construction}
-\label{sec:data}
+\paragraph{Biological knowledge.}
+Gene identity combines 6,766 UniProt, GO and HGNC annotation features with direct STRING interaction profiles \citep{uniprot2025,go2023,hgnc2026,string2023}. A typed regulatory graph adds GenePT text embeddings, curated regulation, DepMap coessentiality, ENCODE enhancer--gene and cCRE evidence, and AlphaGenome sequence-derived chromatin and binding tracks \citep{genept2025,omnipath2021,depmap24q4,encode2020,alphagenome2026}. Six independent fields represent Reactome reactions, CORUM protein complexes, mitochondrial pathways, functional annotations, epigenetic machinery and RNA-binding evidence \citep{reactome2024,corum2023,mitocarta2021,go2023,epifactors2023,eclip2020}.
 
-\subsection{Dataset, splits, and perturbation features}
-\label{sec:data-splits}
-% K562 Perturb-seq: 1,703 FIT, 82 TUNE, 272 HOLD perturbations; 5,000 output genes.
-% Inputs: 6,766 HGNC/UniProt annotation columns, 112 direct STRING coordinates,
-% and biological graph relationships.
-
-\subsection{Control matching: global subtraction vs.\ state-matched OT}
-\label{sec:control-matching}
-% Learn control-state programs from non-targeting cells; compare global control
-% subtraction with state-matched optimal transport (OT).
-% Earlier OT comparison: +0.006186 HOLD for MIL (1 seed), whereas Hopfield
-% averaged +0.000383 with global controls instead.
-% Planned GEM factorial: separates technical capture-group matching from
-% within-group cellular-state matching.
-
-\subsection{Recurrence of control programs}
-\label{sec:control-recurrence}
-
-We assessed how often the same expression programs emerged across
-independent initializations of the factorization on K562 control cells.
-Each of 12 restarts contributed 30 candidate programs. We grouped the
-candidates into 30 consensus clusters and counted a restart once per
-cluster, even if it contributed several candidates. We retained clusters
-represented in at least 70\% of restarts, which required at least 9 of 12.
-
-Among the \RetainedPrograms{} retained programs, \CompletePrograms{}
-(\CompleteShare{}) appeared in every restart. Across retained programs,
-the mean fraction of restarts represented was \MeanCoverage{}.
-Thus, most retained programs were absent from at least one restart,
-even though the average coverage was high. These estimates describe
-recurrence conditional on the coverage threshold.
-
-\ifdefined\OriginalShare
-\input{similarity.tex}
-\subsubsection{Agreement of gene weights across restarts}
-\label{sec:control-similarity}
-
-We held the fit and cluster assignments fixed and recomputed similarity
-from the stored 2,000-gene vectors. For candidate sets $A$ and $B$ from
-different restarts, we averaged the cosine over all cross-set pairs,
+\clearpage
+\section{Architecture and composition}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{mil_architecture.pdf}
+\caption{RICO's six-field architecture. The teacher learns from FIT cell bags; the student queries the resulting memory from gene identity and regulatory context. Independent activity fields augment retrieved responses.}
+\label{fig:architecture}
+\end{figure}
+\paragraph{Multiple-instance teacher.}
+For perturbation \(p\), the teacher encodes projected cell responses \(x_{pi}\) with MLP \(e\), conditioned on fixed gene identity \(a_p^0\) through learned maps \(u,\gamma\). Four-head self-attention (MHA) and layer normalization (LN) precede attention pooling:
 \[
-  S(A,B)=\frac{1}{|A||B|}\sum_{x\in A}\sum_{y\in B}
-    \frac{x^\top y}{\lVert x\rVert_2\lVert y\rVert_2}.
+v_{pi}=(1+\gamma(a_p^0))\odot e(x_{pi})+u(a_p^0),\qquad
+h_p=\operatorname{LN}(v_p+\operatorname{MHA}(v_p)).
 \]
-For each program, we gave equal weight to each unordered pair of
-restarts in which it appeared. Averaging these scores equally across
-the \RetainedPrograms{} programs gave a mean cosine of \ProgramConsistency{}.
-
-We then asked whether the original assignments aligned the gene weights
-better than exchanging two program labels in one restart. For each of
-the 51 archived program pairs, we compared all pairs of restarts $r,s$
-containing both programs. Writing $A_r$ and $B_r$ for the two candidate
-sets in restart $r$, the advantage of the original pairing was
 \[
-  \Delta=\tfrac12\big[S(A_r,A_s)+S(B_r,B_s)-S(A_r,B_s)-S(B_r,A_s)\big].
+\alpha_{pi}=\operatorname{softmax}_i(w^\top\tanh(Vh_{pi})),\quad
+z_p=\sum_i\alpha_{pi}h_{pi},\quad k_p=z_p/\|z_p\|_2.
 \]
-Across \ComparisonCount{} comparisons, \OriginalWins{} (\OriginalShare{})
-favored the original pairing, \SwapWins{} favored the exchange, and
-\ComparisonTies{} were tied. The mean advantage was \MeanSeparation{}.
-Replacing the previous dot products with cosine changed the winner in
-\ChangedWinners{} comparisons.
+The coefficient head predicts mean response coordinates from \(z_p\). Training combines direct coefficient and gene-space losses, leave-one-out retrieval and Pearson correlation. A decaying cosine alignment term anchors keys to response coordinates. The teacher refreshes FIT memory between student passes.
 
-These comparisons share programs and restarts. They describe separation
-within the selected panel and leave generalization to held-out cells open.
-\fi
-
-\ifdefined\MeanRecovery
-\input{recovery.tex}
-\subsubsection{Recovery from disjoint groups of restarts}
-\label{sec:consensus-recovery}
-
-The preceding comparison used consensus labels learned from all 12
-restarts. To test how much agreement survived separate clustering, we
-enumerated all $\binom{12}{6}/2=\PartitionCount{}$ balanced splits. In
-each half we clustered the 180 stored candidates with Euclidean
-$k$-means ($k=30$, ten initializations, seed 0) and retained centers
-represented in at least five of six restarts. Each half therefore used
-its own candidate vectors and labels. Both halves shared the same cells,
-gene panel, preprocessing and original NMF stopping rule.
-
-Let $A$ and $B$ contain the retained centers from each half. We found the
-one-to-one assignment $M$ maximizing total cosine similarity and scored
-the split by
+\paragraph{Gene-only student.}
+The student receives no measured query cells. Its identity vector \(a_p\) concatenates 256 learned annotation coordinates, initialized against FIT response principal components, and 112 STRING features. Two-layer relation attention supplies a 64-dimensional message \(m_p\) from the gene's regulatory neighborhood. A SiLU MLP \(f\) with layer normalization produces the 128-dimensional query
 \[
-  R(A,B)=\frac{\sum_{(i,j)\in M}\cos(A_i,B_j)}{\max(|A|,|B|)} .
+q_p=\operatorname{normalize}\!\bigl(W_o f(W_a a_p+W_m m_p)\bigr).
 \]
-This denominator gives unmatched centers a score of zero. We checked
-each assignment against rational bounds on all pairwise cosines before
-rounding the split score to binary64.
+We train with 20\% of FIT responses masked per batch. Missing neighborhood response features are imputed from the 16 most similar eligible donors. Cosine alignment with the teacher keys, gene-space reconstruction and Pearson correlation train the query and decoder jointly; auxiliary direct and masked-proxy reconstruction losses supervise the identity representation.
+\clearpage
 
-The number of retained centers ranged from \SmallestHalf{} to
-\LargestHalf{} per half. The two halves retained the same number in
-\EqualCountShare{} of splits. The mean matched cosine was
-\MatchedCosine{} when giving each split equal weight. Including unmatched
-centers reduced mean recovery to \MeanRecovery{} (median \MedianRecovery{},
-range \LowestRecovery{}--\HighestRecovery{}). Across all splits,
-\UnmatchedCenters{} of \AllCenters{} centers were unmatched.
-Of \MatchedPairs{} assigned pairs, \MutualMatches{} were mutual nearest
-neighbors. The mean gap between the two highest cosines for each center
-in the opposite half was \NeighborMargin{}.
+\section{Model and training}
+\paragraph{State-matched responses.}
+To account for baseline cell state, we match treated cells to similar controls. Consensus nonnegative matrix factorization (NMF) \citep{kotliar2019} identifies 19 K562 control programs. Nonnegative least squares projects cells onto these programs; we whiten their coordinates \(z_i\) using controls. Optimal transport (OT) \citep{chizat2018uot} matches treated cell \(i\) to control \(j\) with cost \(C_{ij}=\lVert z_i-z_j\rVert_2^2/d\) in \(d\) dimensions.\footnote{NMF: 30 candidates per restart, 12 restarts, 75\% coverage. GEM denotes an experimental partition. Within-GEM OT whitens within each GEM; unrestricted OT whitens globally.} We minimize the following unbalanced objective over transport plans \(\Pi\geq0\) and uniform marginals \(a,b\):
+\[
+\langle C,\Pi\rangle+0.5\!\sum_{ij}\Pi_{ij}(\log\Pi_{ij}-1)
++\mathrm{KL}(\Pi\mathbf1\Vert a)+\mathrm{KL}(\Pi^\top\mathbf1\Vert b).
+\]
+For each treated cell, we subtract the weighted average of control expression profiles, using the corresponding row of \(\Pi\) normalized across controls. We average cell residuals within each perturbation to construct response targets. Pearson-\(\Delta\) averages per-perturbation correlations across genes against fixed, globally centered targets.
 
-\paragraph{Which programs remained distinguishable?}
-After fixing the assignment, we located the nearest center in each half
-for each original reference program. The table counts splits where both
-references mapped to distinct centers and retained their pairing, shared
-a nearest center in either half, exchanged partners, or had another
-outcome. These reference labels served only to interpret the matches.
+\paragraph{Associative retrieval and process composition.}
+Write \(N(z)=z/\|z\|_2\). We embed the query or key and its identity as \(\psi(z,a)=N(M[N(z);N(Sa)])\), with learned metric \(M\) and identity scaling \(S\). For FIT donors \(j\), we retrieve coefficients \(\widehat c_p=\sum_j w_{pj}c_j\), where \(w_{pj}\propto\exp(\psi(q_p,a_p)^\top\psi(k_j,a_j)/\tau)\); masked donors receive zero weight. Each of six process encoders pools role-weighted gene memberships into activity vectors across 4,502 groups. For source \(s\), normalized group activity \(v_{ps}\) yields the gene field \(B A_s U_s^\top v_{ps}\), where \(B\) is the fixed response basis and \(A_s,U_s\) are independent rank-32 factors. We normalize field magnitude and apply the gate \(\sigma(G(q_p)_s)\). A shared gene-wise decoder combines these fields with retrieved basis coefficients using paired SiLU maps constrained to preserve unit linear gain on response factors. Reliability-weighted off-basis donor residuals complete the prediction.
 
-\begin{center}
-\begin{tabular}{lrrrr}
-\hline
-Reference pair & Aligned & Shared center & Exchanged & Other \\
-\hline
-\RecoveryRows
-\hline
-\end{tabular}
-\end{center}
+\paragraph{Asymmetric Hopfield transfer.}
+To test the learned representation without its MIL decoder, we freeze gene queries from the pooled-field model and train a separate associative-memory predictor \citep{ramsauer2021}. A query \(f_p\) retrieves FIT donor keys \(k_j\) and their response values \(r_j\):
+\[
+\widehat r_p=\sum_{j\in\mathcal N_k(p)}w_{pj}r_j,\quad
+w_{pj}\propto\exp\!\left(g_\theta(f_p)^\top g_\theta(k_j)/\tau\right),
+\]
+The shared encoder \(g_\theta\) normalizes its outputs; weights sum to one over the \(k\) nearest donors \(\mathcal N_k(p)\). We train donor probabilities to match observed FIT response neighborhoods using KL divergence, adding an MSE term whose initial gradient norm is one tenth of the KL term's. We exclude self-donors and train for 50 updates, \(k=1600\), \(\tau=0.07\), comparing 64-dimensional ridge features, frozen graph queries and graph-message zeroing.
 
-Because splits reuse restarts, these frequencies describe sensitivity to
-consensus construction within the saved fit. Independent cells would be
-needed to assess generalization.
-\fi
+\paragraph{Efficient execution.}
+We reuse intermediate activity features during gradient computation, avoid redundant proxy evaluations and reduce GPU synchronization. In a paired timing experiment on an RTX PRO 6000, these optimizations reduce first-epoch time from 11.98 to 10.88 seconds with identical TUNE predictions after 14 updates. VIPER records experiment inputs, code snapshots, metrics and artifacts, allowing the evaluation to be reproduced and independently checked.
 
+\clearpage
+\section{Results}
+\paragraph{Model performance.}
+Three runs of the gated six-field model average \vpcite{p7.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.hold.pearson_delta}{.4f} HOLD. For seed 123465, early stopping selects epoch 16 after 21 passes: \vpcite{p7.early_stopping.seed_123465.tune.pearson_delta}{.4f} TUNE and \vpcite{p7.early_stopping.seed_123465.hold.pearson_delta}{.3f} HOLD. The pooled-field baseline averages \vpcite{mil.model_g.mean.tune.pearson_delta}{.4f} TUNE and \vpcite{mil.model_g.mean.hold.pearson_delta}{.4f} HOLD.
 
-\section{Asymmetric Hopfield: Learning Response Geometry}
-\label{sec:hopfield}
+\paragraph{Benchmark comparison.}
+RICO achieves \textbf{0.635} HOLD with 1,703 training perturbations. AdaPert reports 0.619, TxPert 0.580 and GEARS 0.298 \citep[Table 1]{piao2026adapert}. Restricting RICO to TxPert's published 733-perturbation training split yields \textbf{0.624} under our evaluation protocol.
 
-% Annotation-derived query and response-derived donor keys occupy a shared retrieval space.
-% The model learns which observed perturbations should supply the predicted response,
-% using KL supervision on response-similarity distributions and auxiliary reconstruction MSE.
+\paragraph{Transfer to a different predictor.}
+Training a new Hopfield predictor on frozen graph queries raises K562 HOLD from \vpcite{transfer.hopfield.ridge.hold.pearson_delta}{.4f} with ridge features to \vpcite{transfer.hopfield.graph.hold.pearson_delta}{.4f}. All nine matched source-model and seed pairs improve, with a mean gain of 0.0137 and a paired perturbation-resampling interval of [0.0060, 0.0223]. Disabling graph messages at inference lowers HOLD to \vpcite{transfer.hopfield.graph_off.hold.pearson_delta}{.4f}, a difference of 0.0079 [0.0027, 0.0135]. Excluding the five held-out perturbations with the largest improvements leaves a gain of 0.0071; a separate frozen kNN probe gains 0.0182 over ridge.
 
-\subsection{Loss ablation and gradient alignment}
-\label{sec:hopfield-ablation}
-% Increasing reconstruction pressure improved FIT reconstruction but impaired HOLD.
-% KL/MSE gradient cosine moved from +0.471 to -0.915.
-% KL-only was close to the calibrated model, though equivalence was not established.
+\paragraph{Cross-cell-line transfer.}
+We next test whether relationships learned in K562 remain useful in a different cell line. We align the frozen query features by gene identity and fit a new RPE1 response dictionary, teacher and associative memory on 1,694 FIT perturbations over 4,113 response genes (82 TUNE, 272 HOLD). Graph messages improve TUNE for all three source models at a common target seed. Across four matched comparisons using two target seeds, the mean gain is 0.0035. In a paired pilot, the transferred graph reaches 0.5961 TUNE versus 0.5877 for an RPE1-native ridge. 
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.85\linewidth]{hopfield_transfer_illustration.pdf}
+\caption{Transfer of frozen K562 gene representations to a newly fitted RPE1 associative memory. Each solid line compares graph-off and graph-on queries for one K562 source model at the same target training seed. Dashed lines show the ridge pilot comparators.}
+\label{fig:transfer}
+\end{figure}
 
-\begin{center}
-\begin{tabular}{lr}
-\hline
-Objective (3-seed historical benchmark) & HOLD \\
-\hline
-Calibrated KL + MSE & 0.60483 \\
-KL only & 0.60437 \\
-Equal initial gradient weighting & 0.60153 \\
-MSE only & 0.59483 \\
-\hline
-\end{tabular}
-\end{center}
+\clearpage
+\paragraph{State-matched controls improve prediction.}
+We train the same model with different control baselines and score each variant against the same held-out targets. Unrestricted OT improves HOLD from 0.6283 with pooled controls to 0.6329; within-GEM OT reaches 0.6337. The respective TUNE means are 0.6731, 0.6738 and 0.6753. Simply subtracting the same-GEM control mean instead reaches 0.6270 HOLD.
 
+\paragraph{How much measured response is needed?}
+Increasing the Hopfield training set from 426 to 1,703 perturbations raises HOLD from 0.5524 to 0.6097 (Figure~\ref{fig:efficiency}A). With the upstream encoder held fixed, 852 graph-conditioned donors match ridge using 1,703 donors (0.6082 versus 0.6071 HOLD). We also vary the number of cells supplied to the fixed MIL teacher at inference (Figure~\ref{fig:efficiency}B). Repeating bag means or shuffling projected coordinates barely changes scores, consistent with a benefit from averaging noisy cell measurements.
 
-\section{MIL and the Heterogeneous Graph}
-\label{sec:mil-graph}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mil_efficiency.pdf}
+\caption{Hopfield sample efficiency under retraining (left) and cell-count limits at inference for a fixed MIL teacher (right). Only the left experiment reduces the number of training perturbations.}\label{fig:efficiency}
+\end{figure}
 
-\subsection{Cell-bag MIL and heterogeneous graph formulation}
-\label{sec:mil-formulation}
-% Cell-bag teacher, annotation-conditioned student, response decoder, and
-% reliability-weighted residual recovery.
-% Heterogeneous graph combines observed FIT node features with estimates for
-% nodes without measured responses.
+\section{Discussion}
+RICO's learned gene representation improves a different predictor in K562 and transfers to RPE1. This suggests that relationships learned in one cell line can guide prediction in another after fitting a new response memory. Independent activity fields modestly improve prediction and let us test the contribution of each biological source. Adaptive gates and richer process propagation offer no additional improvement in these comparisons.
 
-\subsection{Mechanistic progression: imputation vs.\ retrieval supervision}
-\label{sec:mil-progression}
-% 1. Projection-only (180-update): learning annotation geometry from measured response
-%    neighborhoods improved HOLD by +0.002652 (STRING messages on) and +0.002843 (off).
-% 2. Localization across query encoding, graph imputation, and retrieval:
-%    imputation alone recovered 90.8% of the full graph-on gain (graph weights frozen).
-% 3. Unfreezing the graph under neighborhood supervision lowered training loss but
-%    degraded HOLD by ~0.005; direct supervision of production retrieval performed worse,
-%    and restoring donor concentration only partially recovered the loss.
+\paragraph{Scope and reproducibility.}
+RPE1 HOLD remains unscored, and 235 of its 272 perturbed genes occurred in K562 FIT. The transfer experiment therefore evaluates transfer between cell lines, not zero-shot prediction of unseen genes. Verified VIPER experiment records link the fits, transfer comparisons and numerical benchmarks to their source results. Code for full, parity reproduction is available at \url{https://github.com/pvd232/rico-rebuild}.
 
-\subsection{Unified heterograph integration (Model G) and heterogeneity}
-\label{sec:mil-model-g}
-% Model G integrates the unified heterograph into the query encoder with
-% response-informed initialization and masked reconstruction:
-% 3-seed verified mean: 0.673938 TUNE / 0.633202 HOLD.
-% Graph-injection ablation on TUNE: +0.010192 overall, with 31 perturbations
-% helped consistently and 20 harmed consistently -> motivates diagnosing graph
-% connectivity and imputation rather than assuming every graph message helps.
-
-
-\section{Representation Transfer Across Architectures}
-\label{sec:transfer}
-
-\subsection{Cross-architecture readout protocol}
-\label{sec:transfer-protocol}
-% Freeze the learned MIL graph representation and train separate Hopfield,
-% linear, and kNN readouts.
-
-\begin{center}
-\begin{tabular}{lrrr}
-\hline
-Representation & Hopfield HOLD & Linear HOLD & kNN HOLD \\
-\hline
-Raw annotations & --- & .556972 & .554637 \\
-Ridge Family64 & .607077 & .570283 & .584903 \\
-Graph encoder, messages off & .612913 & .561540 & .588682 \\
-Full heterograph & .620822 & .575148 & .603086 \\
-\hline
-\end{tabular}
-\end{center}
-
-\subsection{Statistical checks and scope caveats}
-\label{sec:transfer-checks}
-% - All 9 graph-conditioned Hopfield fits (3 graph checkpoints x 3 Hopfield seeds)
-%   beat ridge: +0.013745, paired bootstrap CI [+0.006019, +0.022343].
-% - Same-width message ablation isolates +0.007908.
-% - Dropping the 5 largest gains still preserves +0.007114.
-% - Caveats: the graph uses measured FIT information, so add information-matched
-%   baselines to isolate representation quality. Current transfer runs are
-%   exploratory, not freshly VIPER-certified.
-
-
-\section{Discussion and Next Steps}
-\label{sec:discussion}
-% Synthesize the three scientific questions:
-% 1. Representation transfer (Sec. 5) and response-geometry supervision (Sec. 3).
-% 2. Cellular heterogeneity (control programs in Sec. 2; MIL & per-perturbation
-%    graph sensitivity in Sec. 4).
-% 3. Control matching (OT vs. global subtraction; planned GEM factorial).
-% Open items: information-matched baselines, VIPER certification of transfer runs,
-% and graph connectivity/imputation diagnostics for the 20 harmed perturbations.
-
-
+\clearpage
 \begin{thebibliography}{99}
-\raggedright
-\bibitem{vanguard}
-The Vanguard Group.
-\emph{Investor questionnaire}. October 2022, publication
-BBBBQRFG 102022. Answer key and allocation insert, PDF pages 6--7.
-\url{https://workplace.vanguard.com/content/dam/inst/iig-transformation/offers/vrpa/pdf/participant-education-resources/investor-questionnaire.pdf}.
-
-\bibitem{vanguardprinciples}
-The Vanguard Group.
-\emph{Vanguard's Principles for Investing Success}.
-Vanguard Research, November 2023, publication ISGPRINC 112023.
-Balance, pp.\ 8--9.
-\url{https://corporate.vanguard.com/content/dam/corp/research/pdf/vanguards_principles_for_investing_success.pdf}.
-
-\bibitem{corterchen}
-James E. Corter and Yuh-Jia Chen.
-Do investment risk tolerance attitudes predict portfolio risk?
-\emph{Journal of Business and Psychology}, 20(3):369--381, 2006.
-Vanguard instrument RQ3; pp.\ 374--376 and Table 1.
-\href{https://doi.org/10.1007/s10869-005-9010-5}{doi:10.1007/s10869-005-9010-5}.
-\url{https://www.tc.columbia.edu/faculty/jec34/faculty-profile/files/mentrisktoleranceattitudespredictportfoliorisk.PDF}.
-
-\bibitem{vanguardrisk}
-Vanguard Asset Management.
-\emph{Investment risk and financial advice: A guide to using Vanguard's risk
-profiling tool as a starting point to discovering a client's true risk profile}.
-2012, publication VAM-2012-08-29-0074.
-Byrne--Blake instrument development, pp.\ 19--21;
-Grable--Lytton reading reference, p.\ 31.
-\url{https://www.vanguard.co.uk/content/dam/intl/europe/documents/en/investor-risk-profiling-en.pdf}.
-
-\bibitem{pratt}
-John W. Pratt.
-Risk aversion in the small and in the large.
-\emph{Econometrica}, 32(1--2):122--136, 1964.
-Sections 3 and 10--11.
-\href{https://doi.org/10.2307/1913738}{doi:10.2307/1913738}.
-\url{https://msuweb.montclair.edu/~lebelp/PrattRiskSmalllargeEC1964.pdf}.
-
-\bibitem{merton}
-Robert C. Merton.
-Lifetime portfolio selection under uncertainty: The continuous-time case.
-\emph{The Review of Economics and Statistics}, 51(3):247--257, 1969.
-Sections IV and VIII; equations (58)--(60), pp.\ 255--256.
-\href{https://doi.org/10.2307/1926560}{doi:10.2307/1926560}.
-\url{https://r.jordan.im/download/investing/merton1969.pdf}.
-
-\bibitem{sznitman}
-Alain-Sol Sznitman.
-\emph{Brownian Motion and Stochastic Calculus}, Chapters 0--7.
-ETH Z\"urich lecture notes, Spring Term 2013.
-Chapter 4 (stochastic integrals); Chapter 6, Theorems 6.4--6.5
-(It\^{o}'s formula and exponential martingales).
-\url{https://ethz.ch/content/dam/ethz/special-interest/math/department/Research/Research_Groups/Sznitman/Lectures/BrMoStCa13.pdf}.
-
-\bibitem{boyd}
-Stephen Boyd and Lieven Vandenberghe.
-\emph{Convex Optimization}.
-Cambridge University Press, 2004.
-Sections 4.2.3 (pp.\ 139--140), 5.2.3 (pp.\ 226--227),
-and 5.5.3 (pp.\ 243--244).
-\href{https://doi.org/10.1017/CBO9780511804441}{doi:10.1017/CBO9780511804441}.
-\url{https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf}.
-
-\bibitem{fieberg}
-Christian Fieberg, Lars Hornuf, Maximilian Meiler, and David J. Streich.
-\emph{Using Large Language Models for Financial Advice}.
-CESifo Working Paper 11666, January 30, 2025.
-Sections 3.1--3.2 and 3.5; Table 2.
-\url{https://www.cesifo.org/DocDL/cesifo1_wp11666.pdf}.
-
-\bibitem{kanzhou}
-Raymond Kan and Guofu Zhou.
-Optimal portfolio choice with parameter uncertainty.
-\emph{Journal of Financial and Quantitative Analysis}, 42(3):621--656, 2007.
-Page 625, equations (7)--(9).
-\href{https://doi.org/10.1017/S0022109000004129}{doi:10.1017/S0022109000004129}.
-\url{https://guofuzhou.github.io/KZ_JFQA_W07.pdf}.
-
-\bibitem{arena}
-Wei-Lin Chiang et al.
-Chatbot Arena: An open platform for evaluating LLMs by human preference.
-\emph{Proceedings of the 41st International Conference on Machine Learning},
-PMLR 235:8359--8388, 2024. Section 3.1.
-\url{https://proceedings.mlr.press/v235/chiang24b.html}.
-
-\bibitem{finben}
-Qianqian Xie et al.
-FinBen: A holistic financial benchmark for large language models.
-\emph{Advances in Neural Information Processing Systems 37},
-Datasets and Benchmarks Track, 2024. Table 2 and question-answering evaluation.
-\href{https://doi.org/10.52202/079017-3033}{doi:10.52202/079017-3033}.
-\url{https://proceedings.neurips.cc/paper_files/paper/2024/file/adb1d9fa8be4576d28703b396b82ba1b-Paper-Datasets_and_Benchmarks_Track.pdf}.
-
-\bibitem{finsearch}
-Liang Hu et al.
-FinSearchComp: Towards a realistic, expert-level evaluation of financial search
-and reasoning. \emph{ICLR}, 2026. Sections 2.5--2.6.
-\url{https://proceedings.iclr.cc/paper_files/paper/2026/file/4d42358702dff82e1436550a05ade260-Paper-Conference.pdf}.
-
-\bibitem{longmemeval}
-Di Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang, and Dong Yu.
-LongMemEval: Benchmarking chat assistants on long-term interactive memory.
-\emph{ICLR}, 2025. Sections 3.1--3.3.
-\url{https://proceedings.iclr.cc/paper_files/paper/2025/file/d813d324dbf0598bbdc9c8e79740ed01-Paper-Conference.pdf}.
-
-\bibitem{sharpe}
-William F. Sharpe. The Sharpe ratio.
-\emph{The Journal of Portfolio Management}, 21(1):49--58, 1994.
-Sections ``The Ex Post Sharpe Ratio'' and ``Time Dependence.''
-\url{https://web.stanford.edu/~wfsharpe/art/sr/SR.htm}.
-
-\bibitem{openai-models}
-OpenAI. GPT-6.1 Sol and GPT-6.2 Sol model documentation.
-API identifiers and supported reasoning controls. Accessed November 20, 2026.
-\url{https://developers.openai.com/api/docs/models/gpt-6.1-sol}.
-\url{https://developers.openai.com/api/docs/models/gpt-6.2-sol}.
-\url{https://developers.openai.com/api/docs/models}.
-
-\bibitem{anthropic-model}
-Anthropic. Claude models overview.
-Claude Opus 5.5 API identifier. Accessed November 20, 2026.
-\url{https://platform.claude.com/docs/en/models/overview}.
-
-\bibitem{google-model}
-Google Cloud. Gemini 4 Argon model documentation.
-API identifier and generation-parameter semantics. Accessed November 20, 2026.
-\url{https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-argon}.
-
-\bibitem{qwen-models}
-QwenCloud. Text generation and visual understanding.
-Qwen3.8-Max version catalogue. Accessed November 20, 2026.
-\url{https://docs.qwencloud.com/developer-guides/getting-started/text-generation-models}.
-
-\bibitem{qwen-simulator}
-Qwen Team. Qwen3-8B model card.
-Model identifier, chat template, and thinking-mode configuration.
-Accessed November 20, 2026.
-\url{https://huggingface.co/Qwen/Qwen3-8B}.
-
+\bibitem[Replogle and Weissman(2022)]{replogle2022data}
+J. Replogle and J. Weissman. Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq: Replogle et al. 2022 processed Perturb-seq datasets. \emph{Figshare+}, dataset, 2022. \href{https://doi.org/10.25452/figshare.plus.20029387}{doi:10.25452/figshare.plus.20029387}.
+\bibitem[Roohani et al.(2024)]{roohani2024}
+Y. Roohani, K. Huang, and J. Leskovec. Predicting transcriptional outcomes of novel multigene perturbations with GEARS. \emph{Nature Biotechnology}, 42:927--935, 2024. \href{https://doi.org/10.1038/s41587-023-01905-6}{doi:10.1038/s41587-023-01905-6}.
+\bibitem[Replogle et al.(2022)]{replogle2022}
+J. M. Replogle et al. Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq. \emph{Cell}, 185(14):2559--2575.e28, 2022. \href{https://doi.org/10.1016/j.cell.2022.05.013}{doi:10.1016/j.cell.2022.05.013}.
+\bibitem[Piao et al.(2026)]{piao2026adapert}
+Y. Piao et al. Learning adaptive perturbation-conditioned contexts for robust transcriptional response prediction. \emph{arXiv:2602.18885}, 2026. \href{https://arxiv.org/abs/2602.18885}{arXiv:2602.18885}.
+\bibitem[Luecken and Theis(2019)]{luecken2019qc}
+M. D. Luecken and F. J. Theis. Current best practices in single-cell RNA-seq analysis: a tutorial. \emph{Molecular Systems Biology}, 15(6):e8746, 2019. \href{https://doi.org/10.15252/msb.20188746}{doi:10.15252/msb.20188746}.
+\bibitem[UniProt Consortium(2025)]{uniprot2025}
+The UniProt Consortium. UniProt: the Universal Protein Knowledgebase in 2025. \emph{Nucleic Acids Research}, 2025. \href{https://doi.org/10.1093/nar/gkae1010}{doi:10.1093/nar/gkae1010}.
+\bibitem[Gene Ontology Consortium(2023)]{go2023}
+The Gene Ontology Consortium. The Gene Ontology knowledgebase in 2023. \emph{Genetics}, 2023. \href{https://doi.org/10.1093/genetics/iyad031}{doi:10.1093/genetics/iyad031}.
+\bibitem[Seal et al.(2026)]{hgnc2026}
+R. L. Seal et al. Genenames.org: the HGNC and PGNC resources in 2026. \emph{Nucleic Acids Research}, 2026. \href{https://doi.org/10.1093/nar/gkaf1229}{doi:10.1093/nar/gkaf1229}.
+\bibitem[Szklarczyk et al.(2023)]{string2023}
+D. Szklarczyk et al. The STRING database in 2023: protein-protein association networks and functional enrichment analyses for any sequenced genome of interest. \emph{Nucleic Acids Research}, 2023. \href{https://doi.org/10.1093/nar/gkac1000}{doi:10.1093/nar/gkac1000}.
+\bibitem[Chen and Zou(2025)]{genept2025}
+Y. Chen and J. Zou. Simple and effective embedding model for single-cell biology built from ChatGPT. \emph{Nature Biomedical Engineering}, 2025. \href{https://doi.org/10.1038/s41551-024-01284-6}{doi:10.1038/s41551-024-01284-6}.
+\bibitem[Turei et al.(2021)]{omnipath2021}
+D. T\"urei et al. Integrated intra- and intercellular signaling knowledge for multicellular omics analysis. \emph{Molecular Systems Biology}, 2021. \href{https://doi.org/10.15252/msb.20209923}{doi:10.15252/msb.20209923}.
+\bibitem[Broad DepMap(2024)]{depmap24q4}
+Broad DepMap. DepMap 24Q4 Public. \emph{Figshare+ (dataset)}, 2024. \href{https://doi.org/10.25452/figshare.plus.27993248}{doi:10.25452/figshare.plus.27993248}.
+\bibitem[ENCODE Project Consortium(2020)]{encode2020}
+The ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. \emph{Nature}, 2020. \href{https://doi.org/10.1038/s41586-020-2493-4}{doi:10.1038/s41586-020-2493-4}.
+\bibitem[Avsec et al.(2026)]{alphagenome2026}
+\v{Z}. Avsec et al. Advancing regulatory variant effect prediction with AlphaGenome. \emph{Nature}, 2026. \href{https://doi.org/10.1038/s41586-025-10014-0}{doi:10.1038/s41586-025-10014-0}.
+\bibitem[Milacic et al.(2024)]{reactome2024}
+M. Milacic et al. The Reactome Pathway Knowledgebase 2024. \emph{Nucleic Acids Research}, 2024. \href{https://doi.org/10.1093/nar/gkad1025}{doi:10.1093/nar/gkad1025}.
+\bibitem[Tsitsiridis et al.(2023)]{corum2023}
+G. Tsitsiridis et al. CORUM: the comprehensive resource of mammalian protein complexes--2022. \emph{Nucleic Acids Research}, 2023. \href{https://doi.org/10.1093/nar/gkac1015}{doi:10.1093/nar/gkac1015}.
+\bibitem[Rath et al.(2021)]{mitocarta2021}
+S. Rath et al. MitoCarta3.0: an updated mitochondrial proteome now with sub-organelle localization and pathway annotations. \emph{Nucleic Acids Research}, 2021. \href{https://doi.org/10.1093/nar/gkaa1011}{doi:10.1093/nar/gkaa1011}.
+\bibitem[Marakulina et al.(2023)]{epifactors2023}
+D. Marakulina et al. EpiFactors 2022: expansion and enhancement of a curated database of human epigenetic factors and complexes. \emph{Nucleic Acids Research}, 2023. \href{https://doi.org/10.1093/nar/gkac989}{doi:10.1093/nar/gkac989}.
+\bibitem[Van Nostrand et al.(2020)]{eclip2020}
+E. L. Van Nostrand et al. A large-scale binding and functional map of human RNA-binding proteins. \emph{Nature}, 2020. \href{https://doi.org/10.1038/s41586-020-2077-3}{doi:10.1038/s41586-020-2077-3}.
+\bibitem[Kotliar et al.(2019)]{kotliar2019}
+D. Kotliar et al. Identifying gene expression programs of cell-type identity and cellular activity with single-cell RNA-Seq. \emph{eLife}, 8:e43803, 2019. \href{https://doi.org/10.7554/eLife.43803}{doi:10.7554/eLife.43803}.
+\bibitem[Chizat et al.(2018)]{chizat2018uot}
+L. Chizat et al. Scaling algorithms for unbalanced optimal transport problems. \emph{Mathematics of Computation}, 2018. \href{https://doi.org/10.1090/mcom/3303}{doi:10.1090/mcom/3303}.
+\bibitem[Ramsauer et al.(2021)]{ramsauer2021}
+H. Ramsauer et al. Hopfield networks is all you need. \emph{ICLR}, 2021. \url{https://openreview.net/forum?id=tL89RnzIiCd}.
+\viperitem{p7.tune.pearson_delta}
+\viperitem{p7.hold.pearson_delta}
+\viperitem{p7.early_stopping.seed_123465.tune.pearson_delta}
+\viperitem{p7.early_stopping.seed_123465.hold.pearson_delta}
+\viperitem{mil.model_g.mean.tune.pearson_delta}
+\viperitem{mil.model_g.mean.hold.pearson_delta}
+\viperitem{transfer.hopfield.ridge.hold.pearson_delta}
+\viperitem{transfer.hopfield.graph.hold.pearson_delta}
+\viperitem{transfer.hopfield.graph_off.hold.pearson_delta}
 \end{thebibliography}
+\clearpage\appendix\section{Numerical systems and data access}
+RICO processes hundreds of thousands of cells using specialized numerical routines. We developed GPU solvers for nonnegative matrix factorization, nonnegative least squares, unbalanced optimal transport and ridge regression, as well as an exact K-means solver and a specialized H5AD reader. Table~\ref{tab:systems} summarizes benchmarks against standard scientific libraries and the reduction in ridge system size.
+
+\begin{table}[H]
+\centering\small
+\caption{Numerical solver and data-access benchmarks. Each row compares the same workload. Times exclude source acquisition and unrelated input/output operations.}
+\label{tab:systems}
+\begin{tabular}{p{0.95in}p{1.72in}p{1.70in}p{1.45in}}
+\toprule
+Operation & Workload and baseline & RICO / VIPER & Result \\
+\midrule
+NNLS & 12,288 cells, 2,000 genes, 21 programs; SciPy CPU 6.451~s & L4 0.497~s & 13.0$\times$; same RMSE \\[0.5ex]
+NMF & 11,126 $\times$ 2,000; rank 30, 4 starts, 100 iterations; sklearn MU CPU 16.225~s & Warm L4 0.315~s & 51.4$\times$ at fixed iterations; different objectives \\[0.5ex]
+Unbalanced OT & 128 $\times$ 11,126 cost; POT L4 57.342~ms; 60 updates & L4 17.116~ms & 3.35$\times$; relative plan $L_1$ difference $1.89\times10^{-9}$ \\[0.5ex]
+Exact K-means & 360 program candidates, 2,000 genes; sklearn CPU 12.75~ms & Exact fit 35.71~ms; Lean check 1.820~s & 10/10 exact certificates \\[0.5ex]
+Dense H5AD & 1,024 contiguous cells $\times$ 8,563 genes; AnnData backed 84.94~ms & FastH5AD stream 14.93~ms & 5.69$\times$; byte-identical \\[0.5ex]
+Grouped ridge & 1,703 FIT, 6,766 annotations; primal 6,766$^2$ Gram entries & GPU dual Cholesky, 1,703$^2$ entries & 15.8$\times$ fewer entries \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Numerical accuracy.}
+We project identical cell samples onto 21 control programs and time each NNLS solver over three in-memory runs per sample size (Figure~\ref{fig:nnls-scaling}). The solvers agree to within \(10^{-6}\) in their coefficients and produce the same mean RMSE. For NMF, we use the same initializations and iteration budget. RICO obtains a mean objective of 1.543 million; scikit-learn achieves 1.511 million with multiplicative updates and 1.446 million with coordinate descent. Our unbalanced transport plan agrees with POT at equal transported mass. For K-means, Lean independently verifies the Lloyd updates and within-cluster sum of squares for the encoded inputs, without assuming a global optimum.
+
+\paragraph{Data access and ridge regression.}
+FastH5AD reads contiguous rows in a single HDF5 slice, avoiding indexed selection and copying. Across five warm-cache trials, it reduces read time from 438.17 to 14.93 ms, a 29.3$\times$ speedup over our initial reader. FastH5AD processes five selective batches in 18.63 ms, compared with AnnData's 58.15 ms. Performance depends on storage layout: with matched gzip compression, AnnData and FastH5AD read the dense matrix in 199.83 and 199.73 ms, respectively, and the CSR matrix in 106.35 and 136.91 ms. All outputs match byte-for-byte. Our grouped ridge solver eliminates the intercept analytically and solves a dual system whose dimension is the number of training perturbations rather than annotation features. It uses 64-bit floating-point arithmetic on the GPU and stores the resulting features in 32-bit precision.
+
+\clearpage
+\begin{figure}[H]\centering\includegraphics[width=0.49\linewidth]{rpe1_nnls_scaling.pdf}\caption{NNLS runtime for projecting RPE1 cells onto 21 control programs, excluding I/O.}\label{fig:nnls-scaling}\end{figure}
+
+\section{Rational-expression compilation and formal verification}
+
+VIPER, developed alongside RICO, compiles array arithmetic into rational expressions and evaluates them with adaptive precision. We validate its numerical results against an independent reference implementation based on integer arithmetic. The reference evaluates each expression exactly and rounds only the final result to 32- or 64-bit floating-point precision, using ties to even. VIPER matches all 7,884,800 reference output values bit-for-bit across 200 test arrays on each of macOS ARM64 and Linux x86-64. Both platforms use identical inputs.
+
+\begin{table}[H]
+\centering\small
+\caption{CPU compiler benchmarks after compilation. Ratios report NumPy runtime divided by VIPER runtime. For each seed, we compare median runtimes across 17 paired rounds, then report the median ratio across seeds. Cubing uses 65,536 elements; variance uses 256 rows of 1,024 elements.}
+\label{tab:compiler}
+\begin{tabular}{llrrrr}
+\toprule
+Host & Operation & Bits & VIPER ($\mu$s) & vs ordinary & vs tuned \\
+\midrule
+macOS ARM64 & Cube & 32 & 106.78 & 5.060$\times$ & 0.151$\times$ \\
+ & Variance & 32 & 74.72 & 2.133$\times$ & 1.874$\times$ \\
+ & Cube & 64 & 291.92 & 2.582$\times$ & 0.104$\times$ \\
+ & Variance & 64 & 732.50 & 0.350$\times$ & 0.345$\times$ \\
+Linux x86-64 & Cube & 32 & 294.94 & 3.564$\times$ & 0.127$\times$ \\
+ & Variance & 32 & 349.14 & 1.318$\times$ & 1.026$\times$ \\
+ & Cube & 64 & 2057.59 & 1.062$\times$ & 0.057$\times$ \\
+ & Variance & 64 & 2716.47 & 0.288$\times$ & 0.265$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The tuned NumPy baseline uses faster equivalent expressions where possible, such as repeated multiplication for cubing. VIPER outperforms ordinary NumPy on several workloads, including 32-bit cubing and variance, but tuned NumPy remains faster for cubing. NumPy can round intermediate values, whereas the reference evaluator rounds only the final result. Table~\ref{tab:compiler} measures execution after compilation, excluding first-use checks.\par We also validate the CPU implementation using Lean and independent tests. The Lean kernel rechecks 118 modules, and all 156 integration tests and 20 independent verification tests pass. Directly rechecking 120 compiled Lean modules reduces warm verification time from 130.84 to 58.57 seconds (2.23$\times$). The full \href{https://github.com/pvd232/viper/tree/5eb7db1ae1e1237d89ab8f6f9102d25911c5d97e/evidence/portable-compiler/array-precision-20261217}{compiler benchmark suite} and \href{https://github.com/pvd232/viper/tree/c0fbdbb92e555ecb25d5b7aab3ef6261cb0bd9b3/evidence/portable-compiler/certified-cpu-20261217}{verification logs} are available online.
+
+
+
 \end{document}

@@ -1,0 +1,56 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-23T23:51:33.875896Z'
+completed_at: '2026-12-23T23:52:28.247181Z'
+resolved_stages: []
+invocations:
+- sha256: fd4dcfe5b4852e8722ffa2615dd9ea76e867072219fede7a32e3581c84326a0f
+  bytes: 2302
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: b2cae6859e339cb1ffdee592bb386438626963a1be2512a27fd4c44f452f7111
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN2DJBD9QX4NVG8WAHAGSS/attempts/1/invocations/soft_gem_sweep_gpu.yaml
+  kind: stage_invocation
+journal:
+  sha256: 95301ae97ff81f442e0178f774b21cd8c2fd39bd4a1fa2370c13e3b7ec7c56fb
+  bytes: 1180
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 43393104fffa81bc7b15981f9980375167625962f11e0898316579e2a7cbac5c
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN2DJBD9QX4NVG8WAHAGSS/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 43393104fffa81bc7b15981f9980375167625962f11e0898316579e2a7cbac5c
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN2DJBD9QX4NVG8WAHAGSS/attempts/1/logs/soft_gem_sweep_gpu.stderr.log
+- sha256: c374620586ea7519b786b2acdcb71ad67cc2e75926268a15d3db349285aff2c7
+  bytes: 549
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 43393104fffa81bc7b15981f9980375167625962f11e0898316579e2a7cbac5c
+    path: experiments/soft_gem_sweep_retry_20261223/runs/four_penalties/01MAJN2DJBD9QX4NVG8WAHAGSS/attempts/1/logs/soft_gem_sweep_gpu.stdout.log
+failure:
+  code: execution_failed
+  stage_id: soft_gem_sweep_gpu
+  message: 'stage command exited with status 1: FileNotFoundError: [Errno 2] No such
+    file or directory: ''gcloud'''
+  occurred_at: '2026-12-23T23:52:28.223919Z'

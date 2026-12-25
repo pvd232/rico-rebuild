@@ -1,0 +1,121 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-23T23:04:24.285114Z'
+completed_at: '2026-12-23T23:09:40.219148Z'
+resolved_stages: []
+invocations:
+- sha256: e1c883c47152b25aecf1542326ec081526bcddcb4cde39e3d4e3a29816da2a75
+  bytes: 2556
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: b8a50ef10b1cf0ccea2de9fa171157e07667a95dc01032ed1467afaa92b982d3
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJC27BKFW77E4WV25YJQ06/attempts/1/invocations/gem_ot_variants_gpu.yaml
+  kind: stage_invocation
+journal:
+  sha256: c46f7c0a87c8a380f54dbff69d737d06e6518cae306a83046525c63c8bad100d
+  bytes: 1166
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 96040874f8dfcb771d92aaf582cd157d89d255858b6e16fc2322833eb7a632df
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJC27BKFW77E4WV25YJQ06/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 96040874f8dfcb771d92aaf582cd157d89d255858b6e16fc2322833eb7a632df
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJC27BKFW77E4WV25YJQ06/attempts/1/logs/gem_ot_variants_gpu.stderr.log
+- sha256: 2a5ddab4b80ca549bb4624308b542d180cb4f9f078031934ee41a0bd0e4f1ad7
+  bytes: 172
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 96040874f8dfcb771d92aaf582cd157d89d255858b6e16fc2322833eb7a632df
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJC27BKFW77E4WV25YJQ06/attempts/1/logs/gem_ot_variants_gpu.stdout.log
+failure:
+  code: execution_failed
+  stage_id: gem_ot_variants_gpu
+  message: "stage command exited with status 1: RuntimeError: Remote command failed\
+    \ (1):\nDeprecationWarning: DSA is deprecated and support will be removed in a\
+    \ future release. Use a more modern signature algorithm.\n  dsa.DSAPublicKey,\n\
+    /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:77:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPrivateKey,\n\
+    /Users/machina/.config/gcloud/virtenv/lib/python3.14/site-packages/OpenSSL/crypto.py:84:\
+    \ CryptographyDeprecationWarning: DSA is deprecated and support will be removed\
+    \ in a future release. Use a more modern signature algorithm.\n  dsa.DSAPublicKey,\n\
+    WARNING: \n\nTo increase the performance of the tunnel, consider installing NumPy.\
+    \ For instructions,\nplease see https://cloud.google.com/iap/docs/using-tcp-forwarding#increasing_the_tcp_upload_bandwidth\n\
+    \nCopying gs://vp-7abedf2190d7f262fa7880e6b27ab921/vp/recovery/7abedf2190d7f262fa7880e6b27ab921/rico-info-1223/observed.npy\
+    \ to file://observed.npy\n  \n..........................................................................\n\
+    \nAverage throughput: 337.1MiB/s\nCopying gs://vp-7abedf2190d7f262fa7880e6b27ab921/vp/recovery/7abedf2190d7f262fa7880e6b27ab921/rico-info-1223/coords.npy\
+    \ to file://coords.npy\n  \n.........\n\nAverage throughput: 18.7MiB/s\nCopying\
+    \ gs://vp-7abedf2190d7f262fa7880e6b27ab921/vp/recovery/7abedf2190d7f262fa7880e6b27ab921/rico-info-1223/axis.npz\
+    \ to file://axis.npz\n  \n......\n\nAverage throughput: 18.5MiB/s\nTraceback (most\
+    \ recent call last):\n  File \"/home/machina/gem_exp/stage/run_R_0_1223_G/b_123464/lib/fit_raw.py\"\
+    , line 6, in <module>\n    report=train_mil({k:Path(v) for k,v in spec[\"files\"\
+    ].items()},folder,MILTrainConfig.model_validate(spec[\"config\"]))\n  File \"\
+    /home/machina/gem_exp/stage/run_R_0_1223_G/b_123464/lib/tune_mil.py\", line 169,\
+    \ in train_mil\n    report, snapshot = train(\n                       ~~~~~^\n\
+    \        data,\n        ^^^^^\n    ...<6 lines>...\n        teacher_checkpoint=teacher,\n\
+    \        ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/machina/gem_exp/stage/run_R_0_1223_G/b_123464/lib/rico/domain/mil/training.py\"\
+    , line 430, in train\n    v2.evaluate(model,env,epoch,prediction)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\
+    \  File \"/home/machina/gem_exp/stage/env/lib/python3.13/site-packages/torch/utils/_contextlib.py\"\
+    , line 124, in decorate_context\n    return func(*args, **kwargs)\n  File \"/home/machina/gem_exp/stage/run_R_0_1223_G/placement/hooks.py\"\
+    , line 407, in evaluate\n    y, eff = infer(model, env, \"tune\")\n          \
+    \   ~~~~~^^^^^^^^^^^^^^^^^^^^\n  File \"/home/machina/gem_exp/stage/env/lib/python3.13/site-packages/torch/utils/_contextlib.py\"\
+    , line 124, in decorate_context\n    return func(*args, **kwargs)\n  File \"/home/machina/gem_exp/stage/run_R_0_1223_G/placement/hooks.py\"\
+    , line 352, in infer\n    np.load(Path(os.environ[\"J\"]) / \"arm/noise.npz\"\
+    )[\"weight\"], device=\"cuda\"\n                 ~~~~~~~~~~^^^^^\n  File \"<frozen\
+    \ os>\", line 717, in __getitem__\nKeyError: 'J'\nTraceback (most recent call\
+    \ last):\n  File \"<frozen runpy>\", line 203, in _run_module_as_main\n  File\
+    \ \"<frozen runpy>\", line 88, in _run_code\n  File \"/home/machina/gem_exp/stage/run_R_0_1223_G/variant.py\"\
+    , line 13, in <module>\n    integrate.main()\n    ~~~~~~~~~~~~~~^^\n  File \"\
+    /home/machina/gem_exp/stage/run_R_0_1223_G/placement/integrate.py\", line 117,\
+    \ in main\n    raw_fit.main()\n    ~~~~~~~~~~~~^^\n  File \"/home/machina/gem_exp/stage/run_R_0_1223_G/arm/raw_fit.py\"\
+    , line 305, in main\n    subprocess.run([sys.executable, str(script)], cwd=script.parent,\
+    \ check=True)\n    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\
+    \  File \"/home/machina/gem_exp/stage/py/lib/python3.13/subprocess.py\", line\
+    \ 577, in run\n    raise CalledProcessError(retcode, process.args,\n         \
+    \                    output=stdout, stderr=stderr)\nsubprocess.CalledProcessError:\
+    \ Command '['/home/machina/gem_exp/stage/env/bin/python', '/home/machina/gem_exp/stage/run_R_0_1223_G/b_123464/lib/fit_raw.py']'\
+    \ returned non-zero exit status 1.\n\n)\n/home/machina/gem_exp/stage/env\n/home/machina/gem_exp/stage/env/bin/python\n\
+    PASS: dense, gathered, candidate, chunked VJP, conflict invariance, fixed shares\n\
+    PASS chunked update, gain boundary, constraint, cancellation\nstring {'sha256':\
+    \ '09517cfa452e8e0b6cafdb046b571d8dfb3e16c7a61ac399f8c79b5ae3f3b87a', 'identity_nonzero':\
+    \ 230384, 'manifest': '560e70b374e60aeb9ff99998c8a1b1667057f1914b173e76c4d2bb2c9516eae6'}\n\
+    graph {'sha256': 'accc55babc4975fc28f2a4b06fb714e5c181281dce812961d68bed1f4c2be98e',\
+    \ 'identity_nonzero': 0, 'manifest': 'f9b89ff07521b436dba2eb8b39463e131c00e727fee295f8936bf7ed361bc484'}\n\
+    {'shared_top4': 1887, 'other_relations': {5: 480, 7: 63178, 10: 6377, 1: 319,\
+    \ 3: 74, 2: 319, 4: 74, 6: 480, 9: 16049}, 'scalar': 0.33272585959192275, 'process_sha256':\
+    \ '5a070f4c2b57382b920c7c625e240985b710ea93720750dfdccc10c947b3ec5e', 'input_manifest':\
+    \ '93528c0e6b81d72205b7b5b2f6960f0246672c32365c345122de51fb061449cc', 'string_manifest':\
+    \ '58def60f1bd821a2acb341e14ab7ef1e9b0698a8676718a89d98805d3301a8e6', 'string':\
+    \ {'sha256': '09517cfa452e8e0b6cafdb046b571d8dfb3e16c7a61ac399f8c79b5ae3f3b87a',\
+    \ 'identity_nonzero': 230384, 'manifest': '560e70b374e60aeb9ff99998c8a1b1667057f1914b173e76c4d2bb2c9516eae6'},\
+    \ 'graph': {'sha256': 'accc55babc4975fc28f2a4b06fb714e5c181281dce812961d68bed1f4c2be98e',\
+    \ 'identity_nonzero': 0, 'manifest': 'f9b89ff07521b436dba2eb8b39463e131c00e727fee295f8936bf7ed361bc484'}}\n\
+    RESTORED string 7dab1ba94a31e0e93893df8b750907ad81213156ca7d743eb924b985aa9688d0\n\
+    RESTORED graph cb5dc93d66faa81387347d3419e0195584198996933865a8cefe6d5d7fc81602\n\
+    41d34620f5e67618fa0011b35d847fb589318f9d54fcedd33b1a86dc461e5421 223adfb106e74f139b7f607cd499bc2f35a30bacb7b4a5abd1fb93fc2e006437\n\
+    STAGED\n/home/machina/gem_exp/stage/env\n/home/machina/gem_exp/stage/env/bin/python\n\
+    coords.npy: OK\nobserved.npy: OK\naxis.npz: OK\nmode=R max scaling update=0.0\n\
+    mode=S max scaling update=0.0\nR_0_1223 239844 5 1996\nfull global error 4.76837158203125e-07\
+    \ 1.2981976382775429e-08 9.406849521553795e-09\nREADY R_0_1223\n"
+  occurred_at: '2026-12-23T23:09:40.199254Z'

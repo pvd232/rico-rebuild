@@ -1,0 +1,56 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-24T11:56:02.169814Z'
+completed_at: '2026-12-24T11:56:05.423556Z'
+resolved_stages: []
+invocations:
+- sha256: 6e43b00a49f6d99342eba5ddbc123d61e234055f5c27bf23f93a09223598d306
+  bytes: 2378
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: f1065a20f208a73492d1659ac1a977e17707184f7ffcd915a01b75e1e4f7b3db
+    path: experiments/score_p7_grouped_hold_01makygyxmc6gy40m7d4dm8j74/runs/baseline/01MAKYGYXMC6GY40M7D4DM8J74/attempts/1/invocations/score_p7_grouped_hold.yaml
+  kind: stage_invocation
+journal:
+  sha256: 016229c664a11d19d346b6680d9e5f8b5da05596cd41fc0c0d5af0c0a1fdf7da
+  bytes: 1199
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 98aa92d301368263efeb465c9d6013747e55bbe637211309a116f280b333fbfb
+    path: experiments/score_p7_grouped_hold_01makygyxmc6gy40m7d4dm8j74/runs/baseline/01MAKYGYXMC6GY40M7D4DM8J74/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 98aa92d301368263efeb465c9d6013747e55bbe637211309a116f280b333fbfb
+    path: experiments/score_p7_grouped_hold_01makygyxmc6gy40m7d4dm8j74/runs/baseline/01MAKYGYXMC6GY40M7D4DM8J74/attempts/1/logs/score_p7_grouped_hold.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 98aa92d301368263efeb465c9d6013747e55bbe637211309a116f280b333fbfb
+    path: experiments/score_p7_grouped_hold_01makygyxmc6gy40m7d4dm8j74/runs/baseline/01MAKYGYXMC6GY40M7D4DM8J74/attempts/1/logs/score_p7_grouped_hold.stdout.log
+failure:
+  code: execution_failed
+  stage_id: score_p7_grouped_hold
+  message: 'stage command exited with status 1: StageFileAccessError: stage.file_access:
+    declared inputs lack read-open evidence: selection, source_receipt'
+  occurred_at: '2026-12-24T11:56:05.411316Z'

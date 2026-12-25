@@ -1,0 +1,65 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-12-23T23:11:31.718100Z'
+completed_at: '2026-12-23T23:23:53.687524Z'
+resolved_stages:
+- stage_id: gem_ot_variants_gpu
+  snapshot:
+    kind: local
+    workspace: /Users/machina/Developer/rico-rebuild
+    store: .viper/store
+    commit: 5e2caaf7d2c881e59a249b84afff8a0f62c23e7add6f1e4205bbb862c89d4fc2
+  resolved_spec:
+    sha256: a7ca23b1d7e9df1d652279139ba54d29def3f722b5f530531956d0daab3e36ea
+    bytes: 11534
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJS3J0DNZ2MSE5HA7FEBJN/stages/gem_ot_variants_gpu/resolved.yaml
+invocations:
+- sha256: 3560fd1fbb7edd176f1cef89463c3acf98986d829344357d947d0d1c63fa5767
+  bytes: 2559
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: 212e291c784daa245d52786c07d1cbbb21fe2539f60fc954d9cb235cb093122d
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJS3J0DNZ2MSE5HA7FEBJN/attempts/1/invocations/gem_ot_variants_gpu.yaml
+  kind: stage_invocation
+journal:
+  sha256: 68cc53d2c521d64d9b8190225de6b1da9992734e981cb4bf44a6ddef3bc6cda0
+  bytes: 1497
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: da4cf030bc1a8c336d56ea56cd30fdad3c25f910c8bb966cc4a1126976c18b7a
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJS3J0DNZ2MSE5HA7FEBJN/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: da4cf030bc1a8c336d56ea56cd30fdad3c25f910c8bb966cc4a1126976c18b7a
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJS3J0DNZ2MSE5HA7FEBJN/attempts/1/logs/gem_ot_variants_gpu.stderr.log
+- sha256: 0b7cf440e9beb6e4cbb2513fe70a6644cfb83397badca2bad3f7b4fd1b9a890f
+  bytes: 1671
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /Users/machina/Developer/rico-rebuild
+      store: .viper/store
+      commit: da4cf030bc1a8c336d56ea56cd30fdad3c25f910c8bb966cc4a1126976c18b7a
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJS3J0DNZ2MSE5HA7FEBJN/attempts/1/logs/gem_ot_variants_gpu.stdout.log
+failure:
+  code: internal_error
+  stage_id: gem_ot_variants_score
+  message: stage source differs from the frozen source
+  occurred_at: '2026-12-23T23:23:53.672865Z'

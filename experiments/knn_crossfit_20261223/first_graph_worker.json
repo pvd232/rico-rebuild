@@ -1,0 +1,67 @@
+{
+  "project": "jep-casanare-03",
+  "owner": "7abedf2190d7f262fa7880e6b27ab921",
+  "name": "vp-gpu-1798071159-37858538627848",
+  "lease": "8c3fa8d097ce4050a50d429f9f7f6159",
+  "attempts": [
+    {
+      "placement": {
+        "zone": "europe-west4-c",
+        "region": "europe-west4",
+        "obtainability": 0.9,
+        "estimated_spot_seconds": 600.0,
+        "source": "zonal capacity advisor",
+        "checked_at": 1798071157.304563,
+        "network": {
+          "subnet": "https://www.googleapis.com/compute/v1/projects/jep-casanare-03/regions/europe-west4/subnetworks/default",
+          "create": false,
+          "private_google_access": true
+        }
+      },
+      "network": {
+        "subnet": "https://www.googleapis.com/compute/v1/projects/jep-casanare-03/regions/europe-west4/subnetworks/default",
+        "create": false,
+        "private_google_access": true
+      },
+      "queue_seconds": 0,
+      "request_id": "339890b2-5805-4ba6-a778-ffd7789744c3",
+      "status": "allocated",
+      "operation": "operation-1798071160777-6635610d1aab6-7dc7d85f-c09bc1af"
+    }
+  ],
+  "model": "SPOT",
+  "seconds": 3600,
+  "machine": "g4-standard-48",
+  "image": "projects/deeplearning-platform-release/global/images/common-cu129-ubuntu-2404-nvidia-580-v20261208",
+  "build_source": null,
+  "nat": "auto",
+  "preemption_notice_seconds": 120,
+  "zone": "europe-west4-c",
+  "status": "allocated",
+  "network": {
+    "subnet": "https://www.googleapis.com/compute/v1/projects/jep-casanare-03/regions/europe-west4/subnetworks/default",
+    "create": false,
+    "private_google_access": true
+  },
+  "id": "5963340572012961174",
+  "disk_id": "7182132761677913494",
+  "accelerators": [
+    {
+      "type": "nvidia-rtx-pro-6000",
+      "count": 1
+    }
+  ],
+  "boot": 1798071198,
+  "boot_budget": 3600,
+  "deadline": 1798074763,
+  "boot_disk_gib": 120,
+  "image_selection": {
+    "match": "default",
+    "reason": "Default GPU image."
+  },
+  "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+  "setup": [
+    "Automatic saves \u00b7 every 5 minutes and before expiry"
+  ],
+  "connect": "env CLOUDSDK_ACTIVE_CONFIG_NAME=work gcloud compute ssh vp-gpu-1798071159-37858538627848 --tunnel-through-iap --project=jep-casanare-03 --zone=europe-west4-c --account=pvd2112@columbia.edu"
+}

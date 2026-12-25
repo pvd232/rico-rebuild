@@ -1,0 +1,87 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  r_predictions:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/r_predictions/r_predictions.npz
+    relative_path: r_predictions.npz
+    loader: null
+    data_role: train
+  r_training:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/r_training/r_training.json
+    relative_path: r_training.json
+    loader: null
+    data_role: train
+  r_replay:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/r_replay/r_replay.json
+    relative_path: r_replay.json
+    loader: null
+    data_role: train
+  r_receipt:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/r_receipt/r_receipt.sha
+    relative_path: r_receipt.sha
+    loader: null
+    data_role: train
+  s_predictions:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/s_predictions/s_predictions.npz
+    relative_path: s_predictions.npz
+    loader: null
+    data_role: train
+  s_training:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/s_training/s_training.json
+    relative_path: s_training.json
+    loader: null
+    data_role: train
+  s_replay:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/s_replay/s_replay.json
+    relative_path: s_replay.json
+    loader: null
+    data_role: train
+  s_receipt:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/s_receipt/s_receipt.sha
+    relative_path: s_receipt.sha
+    loader: null
+    data_role: train
+  vm_receipt:
+    kind: file
+    path: experiments/gem_ot_variants_20261223/runs/r_s/01MAJJ0V768XB9B0MZDR8CAXS8/artifacts/gem_ot_variants_gpu/vm_receipt/vm_receipt.json
+    relative_path: vm_receipt.json
+    loader: null
+    data_role: train
+implementation:
+  path: experiments/gem_ot_variants_20261223/run_experiment.py
+  symbol: run_gpu_variants
+  sha256: 1e37daf5cc2b59cf94171adb0681adfaaac3bd4b819013650b012129ea112c4a
+  bytes: 15981
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  ot_variants:
+    kind: external
+    source: experiments/gem_ot_variants_20261223/ot_variants.py
+    data_role: train
+  frozen_zip:
+    kind: external
+    source: experiments/gem_ot_variants_20261223/inputs/gpu01.zip
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
