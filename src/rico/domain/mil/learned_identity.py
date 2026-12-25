@@ -52,7 +52,7 @@ def published_fit(data: PreparedResponseData) -> bool:
 
 def subset_fit(data: PreparedResponseData) -> bool:
     if data.fit_fold is not None:
-        validate_fold(data.perturbations, data.fit_fold)
+        validate_fold(data.perturbations, data.fit_fold, data.original_fold_fit)
         return True
     return published_fit(data)
 

@@ -94,6 +94,7 @@ def refit_partition(
     outputs: Mapping[str, Path],
     fold: int | None,
     device: str,
+    retained_fit: tuple[str, ...] | None = None,
 ) -> tuple[PerturbationSplitOrder, dict[str, list[str]], np.ndarray, int]:
     if fold is None:
         with open_binary(inputs["partitions"]) as stream:
@@ -104,6 +105,14 @@ def refit_partition(
         old = fields["perturbations"]
         perts = fold_partition(old, fold)
         scored = validate_fold(perts, fold)
+        if retained_fit is not None:
+            old_fit = perts["fit"]
+            kept = set(retained_fit)
+            if list(retained_fit) != [p for p in old_fit if p in kept]:
+                raise ValueError("Restricted training membership differs")
+            perts["fit"] = list(retained_fit)
+            perts["hold"] += [p for p in old_fit if p not in kept]
+            validate_fold(perts, fold, old_fit)
         membership = PerturbationSplitOrder(
             fit=tuple(perts["fit"]),
             tune=tuple(perts["tune"]),
@@ -158,12 +167,16 @@ def publish_selection_scope(
         manifest["scope"]["original_tune_hold_outcomes_access"] = False
 
 
-def validate_refit(source: PreparedResponsePayload, fold: int | None) -> None:
+def validate_refit(
+    source: PreparedResponsePayload,
+    fold: int | None,
+    original_fit: list[str] | None = None,
+) -> None:
     result = PreparedResponseData.from_payload(cast(PreparedResponsePayload, source))
     if fold is None and not published_fit(result):
         raise ValueError("Refitted bank is not published FIT")
     if fold is not None:
-        validate_fold(result.perturbations, fold)
+        validate_fold(result.perturbations, fold, original_fit)
 
 
 def training_targets(
@@ -185,6 +198,7 @@ def prepare_bank(
     *,
     device: str,
     fold: int | None = None,
+    retained_fit: tuple[str, ...] | None = None,
 ) -> None:
     """Recompute response-derived inputs while preserving targets and priors."""
     if residual_sha256 != CELL_RESIDUAL_SHA:
@@ -209,8 +223,13 @@ def prepare_bank(
         inputs["response_data"], device=device, expected_sha256=PARENT_BANK
     )
     fields = source["data"]
+    original_fit = (
+        fold_partition(fields["perturbations"], fold)["fit"]
+        if fold is not None and retained_fit is not None
+        else None
+    )
     membership, perts, order, scored = refit_partition(
-        fields, inputs, outputs, fold, device
+        fields, inputs, outputs, fold, device, retained_fit
     )
     n_fit = len(perts["fit"])
     perm = torch.as_tensor(order, device=device)
@@ -321,7 +340,7 @@ def prepare_bank(
         mechanism_graph=mechanism,
         normalized_responses=centered / centered.square().mean().sqrt().clamp_min(1e-8),
     )
-    validate_refit(cast(PreparedResponsePayload, source), fold)
+    validate_refit(cast(PreparedResponsePayload, source), fold, original_fit)
     torch.save(tensor_tree(source), outputs["response_data"])
     torch.save(tensor_tree(state), outputs["dependency"])
     torch.save(
@@ -336,6 +355,8 @@ def prepare_bank(
     )
     publish_selection_scope(manifest, inputs, outputs, fold)
 
+    if original_fit is not None:
+        manifest["scope"]["original_fold_fit"] = original_fit
     manifest["scope"].update(
         fit=n_fit,
         tune=82,

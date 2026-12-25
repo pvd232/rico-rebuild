@@ -33,17 +33,27 @@ TUNE_SHA = "7ea7663ce608316434578ae4d3a53959e8518abd831f2f64156c3c6e339e189b"
 HOLD_SHA = "b61923b099336dfd1cb161259a6cfa972565b50f70c27b66fa8f0e91114a3eb8"
 
 
-def validate_fold(perts: Mapping[str, Sequence[str]], fold: int) -> int:
+def validate_fold(
+    perts: Mapping[str, Sequence[str]],
+    fold: int,
+    original_fit: Sequence[str] | None = None,
+) -> int:
     if fold not in range(3):
         raise ValueError("Unknown outer FIT fold")
     n = OUTER_COUNTS[fold]
     fit, inner, hold = (perts[k] for k in ("fit", "tune", "hold"))
+    full_fit = fit if original_fit is None else original_fit
+    kept = set(fit)
+    excluded = [p for p in full_fit if p not in kept]
     if (
-        tuple(map(len, (fit, inner, hold))) != (1703 - n - 82, 82, n + 354)
-        or tuple(map(ordered_strings_sha256, (fit, inner, hold[:n])))
+        tuple(map(len, (full_fit, inner, hold)))
+        != (1703 - n - 82, 82, n + 354 + len(excluded))
+        or tuple(map(ordered_strings_sha256, (full_fit, inner, hold[:n])))
         != FOLD_HASHES[fold]
         or ordered_strings_sha256(hold[n : n + 82]) != TUNE_SHA
-        or ordered_strings_sha256(hold[n + 82 :]) != HOLD_SHA
+        or ordered_strings_sha256(hold[n + 82 : n + 354]) != HOLD_SHA
+        or list(fit) != [p for p in full_fit if p in kept]
+        or list(hold[n + 354 :]) != excluded
     ):
         raise ValueError("FIT fold membership differs")
     return n

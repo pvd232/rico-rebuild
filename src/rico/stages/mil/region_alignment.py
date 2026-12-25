@@ -114,7 +114,7 @@ def score_region_fold(context: StageContext[DiagnosticConfig]) -> None:
     data = load_response_data(context.input_file("response_data"), manifest)
     if data.fit_fold is None:
         raise ValueError("Expected an authenticated outer FIT-fold bank")
-    count = validate_fold(data.perturbations, data.fit_fold)
+    count = validate_fold(data.perturbations, data.fit_fold, data.original_fold_fit)
     saved = load_tensor_file(context.input_file("model"), device="cuda")
     if saved["schema_version"] != 3 or saved["input_manifest_sha256"] != file_sha256(
         context.input_file("manifest")

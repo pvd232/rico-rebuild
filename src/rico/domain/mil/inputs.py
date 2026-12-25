@@ -152,6 +152,7 @@ class PreparedResponseData:
     tune_truth: torch.Tensor | None = None
     prepared_proxy_geometry: ProxyGeometry | None = None
     fit_fold: int | None = None
+    original_fold_fit: tuple[str, ...] | None = None
 
     @classmethod
     def from_payload(cls, payload: PreparedResponsePayload) -> PreparedResponseData:
@@ -411,6 +412,13 @@ def load_response_data(
 
         if type(fold) is not int:
             raise ValueError("Invalid FIT fold declaration")
-        validate_fold(data.perturbations, fold)
+        original = manifest["scope"].get("original_fold_fit")
+        if original is not None:
+            if not isinstance(original, list) or not all(
+                isinstance(v, str) for v in original
+            ):
+                raise ValueError("Invalid restricted FIT membership")
+            data.original_fold_fit = tuple(original)
+        validate_fold(data.perturbations, fold, data.original_fold_fit)
         data.fit_fold = fold
     return data
