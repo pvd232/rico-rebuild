@@ -13,7 +13,7 @@ import numpy as np
 from scipy.stats import spearmanr
 from viper import api, execution
 from viper.artifact_values import Artifact
-from viper.artifacts import artifact
+from viper.artifacts import artifact, artifact_reference
 from viper.authoring import input, plan, stage
 from viper.cloud import PublicationTarget
 from viper.config import DiagnosticConfig
@@ -315,9 +315,13 @@ def launch(root: Path, report: Path) -> None:
         assert not isinstance(p.run.stored_at, GitFileRef)
         assert store.discover_snapshot(p.run.stored_at.snapshot)
         bindings["populations"] = artifact(p, root=root)
-        bindings["cells"] = artifact(
+        cells = artifact(
             p.run, "mil_cell_residuals", stage="build_response_populations", root=root
         )
+        ref = artifact_reference(cells.pointer.run, cells.pointer.artifact, root=root)
+        if ref.sha256 != CELL_SHA or ref.bytes != 4_796_880_128:
+            raise ValueError("FIT-only cell residual artifact differs")
+        bindings["cells"] = cells
     source = root / ".viper/fit_strata_packet.json"
     source.write_text(json.dumps(packet, allow_nan=False))
     declaration = stage(
