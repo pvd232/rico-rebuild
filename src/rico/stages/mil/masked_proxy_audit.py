@@ -70,6 +70,12 @@ def group_gradients(
     terms: dict[str, Tensor], groups: dict[str, tuple[Tensor, ...]]
 ) -> dict[str, dict[str, Tensor]]:
     """Differentiate each scalar on the same graph, preserving unused zeros."""
+    groups = {
+        name: tuple(p for p in group if p.requires_grad)
+        for name, group in groups.items()
+    }
+    if any(not group for group in groups.values()):
+        raise ValueError("Shared gradient parameter group is empty")
     params = tuple(p for group in groups.values() for p in group)
     output: dict[str, dict[str, Tensor]] = {}
     for name, loss in terms.items():

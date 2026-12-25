@@ -28,7 +28,7 @@ def test_cohort_gradient_decomposition():
     a, counts = cohort_terms(values, cohort, "proxy")
     b, more = cohort_terms(values, cohort, "weighted_proxy", weight=weight)
     gradients = group_gradients(
-        a | b, {"shared": (p,), "disconnected": (disconnected,)}
+        a | b, {"shared": (p, torch.zeros(1)), "disconnected": (disconnected,)}
     )
     x = gradients["proxy_published"]["shared"] + gradients["proxy_extra"]["shared"]
     y = (
