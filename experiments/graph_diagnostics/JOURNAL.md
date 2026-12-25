@@ -148,3 +148,64 @@ outer target changes. All source/donor identities match, and the
 recompiled graph has its FIT observation rows and values replaced.
 This checks the producer and membership interfaces, not an expensive
 second end-to-end refit.
+
+
+## Prospective result: no advancement
+
+All eighteen native training and independent outer-FIT scoring runs succeeded.
+Native aggregate run `01MAN8J4BJ1C825VWX17VMVE3Q` verified; metric
+`region_alignment_outer_fit_paired_delta`; aggregate report SHA256
+`bb0ab8090b3fbcbaa9d26cef1c78b8bfdc26af006402b7d02d35f1c0bfeea104`.
+The first two CPU-only aggregate terminal verification attempts rejected an
+environment side effect from importing training modules; no model was
+retrained, and the verified pure NumPy retry produced byte-identical results.
+
+| Fold | Seed | Control outer FIT | Aligned outer FIT | Paired difference |
+|---:|---:|---:|---:|---:|
+| 0 | 123464 | 0.371344630 | 0.371336470 | -0.000008160 |
+| 0 | 123465 | 0.368942997 | 0.368922384 | -0.000020613 |
+| 0 | 123466 | 0.370310888 | 0.370307902 | -0.000002986 |
+| 1 | 123464 | 0.367787583 | 0.367784544 | -0.000003039 |
+| 1 | 123465 | 0.367727454 | 0.367728041 | +0.000000587 |
+| 1 | 123466 | 0.366966724 | 0.366964118 | -0.000002606 |
+| 2 | 123464 | 0.362880589 | 0.362958113 | +0.000077525 |
+| 2 | 123465 | 0.363132033 | 0.363144323 | +0.000012290 |
+| 2 | 123466 | 0.363285903 | 0.363341533 | +0.000055629 |
+
+
+Pooled across every outer FIT perturbation and all three seeds: **0.366933228
+to 0.366945276**, change **+0.0000120483**, conditional paired perturbation
+bootstrap 95% interval **[-0.0000335532, +0.0000597528]**. Seed differences
++0.0000220760, -0.0000025875, +0.0000166562. The primary endpoint failed
+both the positive-each-seed requirement and interval lower-bound criterion;
+retain zero auxiliary. Original TUNE and HOLD are **not evaluated** for
+this intervention, as preregistered.
+
+| Secondary OUTER-FIT measurement | Control | Aligned | Change |
+|---|---:|---:|---:|
+| Adjusted donor weighted mean observed response Pearson | .216791506 | .216830112 | +.000038606 |
+| Adjusted donor mixture Pearson | .359283751 | .359289156 | +.000005405 |
+| Base decoder Pearson | .364993983 | .365005927 | +.000011944 |
+| Effective adjusted donor count | 60.7093 | 60.6491 | -.0602 |
+| Within-checkpoint region-on minus region-off final Pearson | .000505982 | .000504341 | -.000001641 |
+
+Descriptive predetermined membership strata: published 733 FIT perturbations
+.606245019 to .606264896; additional 970 FIT perturbations .186092462 to
+.186098594. These account for the lower absolute all-FIT score than the
+original paper TUNE/HOLD. Neither stratum was used for advancement.
+
+All nine pairs matched teacher initialization, predictor initialization,
+random stream at every observed pass, selected epoch and number of completed
+passes. First-pass weighted auxiliary losses were .06914–.07496.
+Worker-local selected-model comparison across the 18 region attention
+vectors showed median relative L2 movement 35.8% (14.6–129.7%); projection
+matrices median 4.38% (0.77–25.55%). Model parameter updates were real, but
+the donor mixture and predictions were effectively unchanged. This specific
+operator-only auxiliary is not supported; it does not disprove a different
+representation-learning objective.
+
+All training/outer-score run IDs, compact per-query evidence, branch weight
+deltas, exact checkpoint SHA and remote CRC/generation proofs are retained in
+the prospective evidence directory. No checkpoints or raw outcome arrays
+were transferred to the Mac. Dedicated worker resource receipts and cloud
+closure discovery outcomes are recorded separately.

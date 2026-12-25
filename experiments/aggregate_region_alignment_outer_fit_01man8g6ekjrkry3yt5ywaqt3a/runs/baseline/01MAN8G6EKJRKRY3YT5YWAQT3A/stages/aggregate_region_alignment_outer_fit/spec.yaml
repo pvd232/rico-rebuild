@@ -1,0 +1,36 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- region_alignment_outer_fit_paired_delta
+outputs:
+  report:
+    kind: file
+    path: experiments/aggregate_region_alignment_outer_fit_01man8g6ekjrkry3yt5ywaqt3a/runs/baseline/01MAN8G6EKJRKRY3YT5YWAQT3A/artifacts/aggregate_region_alignment_outer_fit/report/report.json
+    relative_path: report.json
+    loader: null
+    data_role: test
+implementation:
+  path: src/rico/experiments/region_alignment_summary.py
+  symbol: aggregate
+  sha256: 0f1eb3ef1ab7a77db9ca6b6ae61e28ac5adec9c3306bd69bb6a02e7d7e4b1984
+  bytes: 9603
+  dependencies: []
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  packet:
+    kind: external
+    source: .viper/repair/region_alignment/verified_scores.json
+    data_role: test
+input_roots: any
+config:
+  schema_version: 2

@@ -1,0 +1,42 @@
+schema_version: 2
+experiment_id: aggregate_region_alignment_outer_fit_01man8j4bj1c825vwx17vmve3q
+factors: []
+variant_ids:
+- baseline
+replicates:
+- - r1
+  - 123465
+metrics:
+- schema_version: 2
+  signature:
+    version: metric/array/v1
+    names:
+    - report
+    positional_only: 0
+    keyword_only: []
+    optional: []
+    annotated: true
+  metric_id: region_alignment_outer_fit_paired_delta
+  implementation:
+    path: src/rico/experiments/region_alignment_summary.py
+    symbol: paired_delta
+    sha256: 387748a5b99ff3d943f6a9eaabccf4b4462d8c7d282707fe6766dd68d68dc450
+    bytes: 9563
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+    bytes: 3983
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: report
+    data_role: test
+  comparator:
+    mode: exact
+    tolerance: 0.0
