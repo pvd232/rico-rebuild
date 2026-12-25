@@ -19,9 +19,7 @@ from viper.roles import DataRole
 from viper.stages import StageContext, diagnostic
 from viper.storage import workflow
 
-from rico.domain.mil.fit_folds import fold_partition
-from rico.experiments.region_alignment import SEEDS, WEIGHT
-from rico.stages.mil.published_fit import read_partition
+from rico.domain.mil.fit_folds import SEEDS, WEIGHT, fold_partition
 
 
 def read_packet(folder: Path, axis: dict[str, list[str]]) -> dict[str, Any]:
@@ -195,6 +193,8 @@ def run(root: Path, folder: Path) -> Path:
         (root / "experiments/graph_diagnostics/fit_fold_axis.json").read_text()
     )
     packet = read_packet(root / folder, axis)
+    from rico.stages.mil.published_fit import read_partition
+
     partition = read_partition(
         (root / "configs/inputs/txpert_partition.json").read_bytes()
     )

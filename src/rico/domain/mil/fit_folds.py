@@ -7,6 +7,9 @@ from collections.abc import Mapping, Sequence
 
 from rico.hashing import ordered_strings_sha256
 
+SEEDS = (123464, 123465, 123466)
+WEIGHT = 0.1
+
 FIT_SHA = "d7c30ad80cbe71f82227ebd93b3c4d87e9b91a13106cdf71867e2abc2f2cd98b"
 FOLD_HASHES = (
     (

@@ -15,7 +15,7 @@ from viper.outputs import output
 from viper.roles import DataRole
 
 from rico.commands.compute import GPU, run_study
-from rico.domain.mil.fit_folds import OUTER_COUNTS
+from rico.domain.mil.fit_folds import OUTER_COUNTS, SEEDS, WEIGHT
 from rico.experiments.p7_process_ablation import preflight
 from rico.experiments.p7_process_control import control_config
 from rico.experiments.p7_published_fit import PREPARED, SOURCES
@@ -30,8 +30,6 @@ from rico.stages.mil.published_fit import (
 from rico.stages.mil.region_alignment import outer_pearson, score_region_fold
 
 INTENT = Path("experiments/p7_process_ablation/intent/grouped.json")
-WEIGHT = 0.1
-SEEDS = (123464, 123465, 123466)
 
 
 def alignment_config(seed: int, aligned: bool) -> MILTrainConfig:
