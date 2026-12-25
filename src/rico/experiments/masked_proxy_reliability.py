@@ -5,11 +5,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 from pathlib import Path
 from typing import Any, Literal, cast
 
 from viper import api, execution
-from viper.artifact_values import ArtifactPointer, Readable
+from viper.artifact_values import Artifact, ArtifactPointer, Readable
 from viper.artifacts import artifact, artifact_reference
 from viper.authoring import experiment, input, plan, replicate, stage, variant
 from viper.cloud import PublicationTarget
@@ -64,6 +65,29 @@ def control_packet(
     return score, retention
 
 
+def verified_local_input(
+    root: Path, name: str, value: Artifact
+) -> tuple[Path, dict[str, Any]]:
+    """Capture exact verified bytes on the diagnostic worker, not historical closure."""
+    pointer = value.pointer
+    ref = artifact_reference(pointer.run, pointer.artifact, root=root)
+    directory = root / ".viper/repair/masked_proxy_audit"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{name}-{ref.sha256}"
+    if not path.exists():
+        temporary = path.with_suffix(".tmp")
+        with value.open() as source, temporary.open("wb") as out:
+            shutil.copyfileobj(source, out, length=1 << 20)
+        temporary.rename(path)
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if digest != ref.sha256 or path.stat().st_size != ref.bytes:
+        raise ValueError("Native diagnostic source bytes differ")
+    return path, dict(
+        pointer=pointer.model_dump(mode="json"), sha256=ref.sha256, bytes=ref.bytes
+    )
+
+
 def run_audit(
     root: Path,
     fold: int,
@@ -100,6 +124,17 @@ def run_audit(
         }
         if scope == "full":
             bindings["response_data"] = artifact(refs["response_data"], root=root)
+        verified = {
+            name: verified_local_input(root, name, value)
+            for name, value in bindings.items()
+        }
+    source_receipt = (
+        root
+        / f".viper/repair/masked_proxy_audit/fold{fold}-{seed}-{scope}-sources.json"
+    )
+    source_receipt.write_text(
+        json.dumps({name: ref for name, (_, ref) in verified.items()}, indent=2)
+    )
     configuration = GradientAuditConfig(
         fold=cast(Literal[0, 1, 2], fold),
         seed=cast(Literal[123464, 123465, 123466], seed),
@@ -112,7 +147,19 @@ def run_audit(
         stage_id=f"masked_proxy_gradient_{fold}_{seed}_{scope}",
         config=configuration,
         inputs={
-            **bindings,
+            **{
+                name: input(
+                    name,
+                    path=path.relative_to(root).as_posix(),
+                    data_role=DataRole.TUNE,
+                )
+                for name, (path, _) in verified.items()
+            },
+            "source_receipt": input(
+                "source_receipt",
+                path=source_receipt.relative_to(root).as_posix(),
+                data_role=DataRole.TUNE,
+            ),
             "axis": input("axis", path=AXIS.as_posix(), data_role=DataRole.TRAIN),
             "membership": input(
                 "membership", path=MEMBERSHIP.as_posix(), data_role=DataRole.TRAIN
@@ -120,7 +167,7 @@ def run_audit(
         },
         outputs={
             "report": output(
-                relative_path="gradient_report.json", data_role=DataRole.TRAIN
+                relative_path="gradient_report.json", data_role=DataRole.TUNE
             )
         },
         reuse="never",

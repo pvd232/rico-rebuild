@@ -339,6 +339,15 @@ def gradient_audit(context: StageContext[GradientAuditConfig]) -> None:
     cohort = torch.as_tensor(
         [name in published for name in partition["fit"]], device=config.device
     )
+    sources = json.loads(context.input_file("source_receipt").read_text())
+    expected_inputs = {"model", "features", "manifest"} | (
+        {"response_data"} if config.scope == "full" else set()
+    )
+    if set(sources) != expected_inputs or any(
+        file_sha256(context.input_file(name)) != ref["sha256"]
+        for name, ref in sources.items()
+    ):
+        raise ValueError("Verified historical diagnostic inputs differ")
     saved = load_tensor_file(
         context.input_file("model"),
         device=config.device,
@@ -375,6 +384,7 @@ def gradient_audit(context: StageContext[GradientAuditConfig]) -> None:
         scope=config.scope,
         original_tune_hold_access=False,
         no_optimizer_step=True,
+        input_sources=sources,
     )
     context.outputs["report"].write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
