@@ -246,3 +246,41 @@ def test_g_teacher_zero_control_and_training_declaration():
     ]
     assert "g_features" in prepared
     assert "proxy_geometry" not in prepared and "control_components" not in prepared
+
+
+def test_masked_proxy_weighting_only_changes_reduction():
+    """Default preserves exact value/gradient; treatment weights query MSE."""
+    from rico.domain.mil.learned_identity import masked_proxy_squared_error
+    from rico.domain.mil.settings import PredictorLoss
+
+    generator = torch.Generator().manual_seed(4)
+    similarity = torch.randn(20, 20, generator=generator, requires_grad=True)
+    values = torch.randn(20, 64, generator=generator)
+    rows = torch.tensor([1, 3, 5])
+    roots = torch.arange(20)
+    hidden = torch.zeros(20, dtype=torch.bool)
+    hidden[rows] = True
+    logits, donors = (
+        similarity[rows].masked_fill(hidden[None], -torch.inf).topk(16, dim=1)
+    )
+    old = (
+        ((logits / 0.18).softmax(-1)[..., None] * values[donors]).sum(1) - values[rows]
+    ).square().mean() / values.square().mean().clamp_min(1e-12)
+    default = masked_proxy_loss(similarity, roots, values, rows, hidden)
+    torch.testing.assert_close(default, old, rtol=0, atol=0)
+    torch.testing.assert_close(
+        torch.autograd.grad(default, similarity, retain_graph=True)[0],
+        torch.autograd.grad(old, similarity, retain_graph=True)[0],
+        rtol=0,
+        atol=0,
+    )
+    squared, power = masked_proxy_squared_error(similarity, roots, values, rows, hidden)
+    weight = torch.tensor([0.1, 1.0, 1.7])
+    treatment = masked_proxy_loss(
+        similarity, roots, values, rows, hidden, reliability=weight
+    )
+    torch.testing.assert_close(treatment, (squared.mean(1) * weight).mean() / power)
+    assert "masked_proxy_reliability" not in PredictorLoss().model_dump()
+    assert PredictorLoss(masked_proxy_reliability=True).model_dump()[
+        "masked_proxy_reliability"
+    ]

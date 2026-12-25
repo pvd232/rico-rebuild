@@ -363,10 +363,10 @@ def dynamic_seeds(
     return {**pack, "seed": pack["seed"].index_copy(0, gp, proxy)}
 
 
-def masked_proxy_loss(
+def masked_proxy_squared_error(
     similarity: Tensor, roots: Tensor, values: Tensor, rows: Tensor, hidden: Tensor
-) -> Tensor:
-    """Historical FIT-only 16-donor proxy reconstruction normalized by signal power."""
+) -> tuple[Tensor, Tensor]:
+    """Return each query-coordinate error and the fixed FIT target power."""
     logits, ids = (
         similarity[roots[rows]].masked_fill(hidden[None], -torch.inf).topk(16, dim=1)
     )
@@ -376,6 +376,22 @@ def masked_proxy_loss(
     )
     target = values.detach().float()
     estimate = ((logits / 0.18).softmax(-1)[..., None] * target[ids]).sum(1)
-    return (estimate - target[rows]).square().mean() / target.square().mean().clamp_min(
-        1e-12
-    )
+    return (estimate - target[rows]).square(), target.square().mean().clamp_min(1e-12)
+
+
+def masked_proxy_loss(
+    similarity: Tensor,
+    roots: Tensor,
+    values: Tensor,
+    rows: Tensor,
+    hidden: Tensor,
+    *,
+    reliability: Tensor | None = None,
+) -> Tensor:
+    """Preserve the historical mean; optionally weight only query-level MSE."""
+    squared, power = masked_proxy_squared_error(similarity, roots, values, rows, hidden)
+    if reliability is None:
+        return squared.mean() / power
+    if reliability.shape != rows.shape or reliability.requires_grad:
+        raise ValueError("Expected one fixed FIT reliability weight per masked query")
+    return (squared.mean(1) * reliability).mean() / power

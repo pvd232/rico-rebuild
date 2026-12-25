@@ -62,6 +62,11 @@ class PredictorLoss(Settings):
     region_alignment: NonNegativeFloat = Field(
         default=0.0, exclude_if=lambda v: v == 0.0
     )
+    masked_proxy_reliability: bool = Field(
+        default=False,
+        exclude_if=lambda v: not v,
+        description="Weight only masked-proxy query errors by existing normalized FIT reliability.",
+    )
 
     @model_validator(mode="after")
     def require_predictor_signal(self) -> Self:

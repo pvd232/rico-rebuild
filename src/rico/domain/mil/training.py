@@ -291,6 +291,8 @@ def predictor_objective(
     hidden: torch.Tensor,
 ) -> ObjectiveResult:
     if model.learned_identity is None:
+        if recipe.loss.masked_proxy_reliability:
+            raise ValueError("Masked-proxy weighting requires learned G identity")
         return compute_objective(batch, recipe.loss)
     if view.similarity is None:
         raise ValueError("Missing live G proxy geometry")
@@ -304,6 +306,9 @@ def predictor_objective(
             env.episodes.values,
             rows,
             hidden,
+            reliability=batch.reliability
+            if recipe.loss.masked_proxy_reliability
+            else None,
         ),
     )
 
