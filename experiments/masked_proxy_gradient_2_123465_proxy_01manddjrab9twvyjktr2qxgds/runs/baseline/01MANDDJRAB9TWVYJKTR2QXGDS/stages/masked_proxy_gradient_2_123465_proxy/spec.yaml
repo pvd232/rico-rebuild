@@ -1,0 +1,141 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  report:
+    kind: file
+    path: experiments/masked_proxy_gradient_2_123465_proxy_01manddjrab9twvyjktr2qxgds/runs/baseline/01MANDDJRAB9TWVYJKTR2QXGDS/artifacts/masked_proxy_gradient_2_123465_proxy/report/gradient_report.json
+    relative_path: gradient_report.json
+    loader: null
+    data_role: tune
+implementation:
+  path: src/rico/stages/mil/masked_proxy_audit.py
+  symbol: gradient_audit
+  sha256: 460d787802926baf7357df081e291d94cc2f8d84c60e83e628f6fce6ba161858
+  bytes: 14185
+  dependencies:
+  - sha256: 869e70d54d0e66408ff3ee8aac7bf8a070ec310ac68bb3c7708ea8ac1ce8bca4
+    bytes: 6864
+    path: src/rico/domain/joint_response_graph.py
+  - sha256: 09471e1c7990a1eaf61fa972862d518e53b1f59cc777da8c905b2d1f66c7cd96
+    bytes: 5782
+    path: src/rico/domain/mil/config.py
+  - sha256: 75c444491f83fb9285aaa4e0fd09dc0eb36d5c2bda86a90f4b4d01575be43425
+    bytes: 1876
+    path: src/rico/domain/mil/context.py
+  - sha256: a58f1e9a5613fb11c9c462038d697b7fea5ba2a43128f7594644011886038d93
+    bytes: 12957
+    path: src/rico/domain/mil/decoder.py
+  - sha256: a3cd70b69c68487e808b65f56838cb9a3c714c4ce6f76a52b0a4768da885d1db
+    bytes: 2880
+    path: src/rico/domain/mil/fit_folds.py
+  - sha256: bb41a40d528929f9d04938bfff5fcca5e8d8d29a41160d26bb42605beca2d0bc
+    bytes: 11375
+    path: src/rico/domain/mil/graph_encoder.py
+  - sha256: bc0bd9488bffb6ca074e54fd8892670a6ecca486a1aafd66891dd90d962ea3fa
+    bytes: 10115
+    path: src/rico/domain/mil/graph_neighborhoods.py
+  - sha256: b78c8f99c1ae82c113084abfb4fe82c2362f66a806e858764dd10a58d77b9e2d
+    bytes: 5055
+    path: src/rico/domain/mil/inference.py
+  - sha256: 5482df2e133effa857665c3e54de8e079dadc9591a2eab3e009d1800e816ea03
+    bytes: 14574
+    path: src/rico/domain/mil/inputs.py
+  - sha256: c6826dd153a4f807f4381cb134c9dfa81ed679a64f284e515f77cf6fa3920703
+    bytes: 15810
+    path: src/rico/domain/mil/learned_identity.py
+  - sha256: 52604701fbbefc2ef49ad642c735e622a1b31cb93a2a593daa958dca2cc0f582
+    bytes: 10965
+    path: src/rico/domain/mil/model.py
+  - sha256: d5639a62ca29f60258c8cf7bc2b02a766e8f6d4dbcb6f7eaa422727d912061c4
+    bytes: 6214
+    path: src/rico/domain/mil/process_propagation.py
+  - sha256: c55d3b1c7f94ee55f5fce604747d9edf43530321a9a285b73988229f54b4c8d4
+    bytes: 14196
+    path: src/rico/domain/mil/programs.py
+  - sha256: 61058e37476a5c32df4eacb8294341ba89af025eaf72485b2c42042fc1d71e66
+    bytes: 1967
+    path: src/rico/domain/mil/query.py
+  - sha256: 779f56f96fe43af6e650258c47a66a3b91ac7af143fc5b5aa9375c015533d9b2
+    bytes: 3223
+    path: src/rico/domain/mil/response64.py
+  - sha256: 6c7a8d4451cc267af9fe52514ee1f218126b3ed19facce0af2bc2d343e19eda8
+    bytes: 3696
+    path: src/rico/domain/mil/retrieval.py
+  - sha256: 70b56a788288a2631cd74c0f0e709051207cd4b1d24c752742ad006129393c1a
+    bytes: 5587
+    path: src/rico/domain/mil/serialization.py
+  - sha256: 41e37c85f3956de4f76abb14ffe2a6377544ae40bceac14c3d7f11bc40201586
+    bytes: 3823
+    path: src/rico/domain/mil/settings.py
+  - sha256: a0dce5ea9703f17bf9d42657020abc9757f119891236b9261e9c588e341f3343
+    bytes: 6096
+    path: src/rico/domain/mil/tensors.py
+  - sha256: 1eeb5f0635c8527907fa0a8d4bb86fb8fc284356e4aa9a42351a8d244dcde7b2
+    bytes: 27022
+    path: src/rico/domain/mil/training.py
+  - sha256: 6a838424fd24a123ba6c90582a37e35786a4a0870e013574d363e27b134582b9
+    bytes: 11625
+    path: src/rico/domain/regulatory_response_graph.py
+  - sha256: 22ccbd1e08fbf5ae78785085221150a7ee4d70bd8ce8ac357f1d50e7415dd2e7
+    bytes: 19990
+    path: src/rico/domain/typed_regulatory_response_graph.py
+  - sha256: 3beca721b56ed3ad5dd44b37b6204f054d10d4f3984d9ee96a5f03829f4b382d
+    bytes: 2413
+    path: src/rico/files.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+  - sha256: 8dd0f8b72ee6ebfb1f37afb54e53f92f14d6cf6ee4b9d3b4f01b023bb3438d3c
+    bytes: 5861
+    path: src/rico/loss/mil/objective.py
+  - sha256: 328ff54a81c388e0ecb51dc5f000d785fc2ffd71e1b783e72b881f91932fd46a
+    bytes: 843
+    path: src/rico/loss/mil/reconstruction.py
+  - sha256: b4e452ee4bc42e9bd9fce800be918283936490fc9613b5bf4451e6149befa8bf
+    bytes: 2576
+    path: src/rico/metrics/correlation.py
+config_type:
+  owner: workspace
+  path: src/rico/stages/mil/masked_proxy_audit.py
+  symbol: GradientAuditConfig
+  sha256: 460d787802926baf7357df081e291d94cc2f8d84c60e83e628f6fce6ba161858
+  bytes: 14185
+  definition_sha256: fe6c49406f776007704a3ff4881306db9c053429a182e35cfc69e600c74a5f17
+  schema_sha256: 88ee0b506f2d7814858bd2e5f221324f99d4b1dfd0bc97ab349d8c7b4ea25bf4
+reuse: never
+file_access: declared
+inputs:
+  model:
+    kind: external
+    source: .viper/repair/masked_proxy_audit/model-834e6a7b843d3b25b4ba61951f10c950d6698e8288effabe061f41d0936f081b
+    data_role: tune
+  features:
+    kind: external
+    source: .viper/repair/masked_proxy_audit/features-2bae482ca9059e988992f72b02abfcbab7eba525ab904ebf34c72b1d9c2ae709
+    data_role: tune
+  manifest:
+    kind: external
+    source: .viper/repair/masked_proxy_audit/manifest-97a5d992adfeccfe12a077f44a912c5830da0c2d9429ee09c62580946d80f29d
+    data_role: tune
+  source_receipt:
+    kind: external
+    source: .viper/repair/masked_proxy_audit/fold2-123465-proxy-sources.json
+    data_role: tune
+  axis:
+    kind: external
+    source: experiments/graph_diagnostics/fit_fold_axis.json
+    data_role: train
+  membership:
+    kind: external
+    source: configs/inputs/txpert_partition.json
+    data_role: train
+input_roots: any
+config:
+  schema_version: 2
+  fold: 2
+  seed: 123465
+  checkpoint_sha256: 834e6a7b843d3b25b4ba61951f10c950d6698e8288effabe061f41d0936f081b
+  device: cpu
+  scope: proxy
