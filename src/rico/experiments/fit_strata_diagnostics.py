@@ -235,6 +235,7 @@ def diagnose(context: StageContext[DiagnosticConfig]) -> None:
     result.update(
         scope="original FIT only; 3 frozen outer folds, seeds averaged per query; oracle is descriptive and not model-accessible",
         truth_shas=[f["truth_sha"] for f in packet["folds"]],
+        truth_native_refs=[f["native_pointer"] for f in packet["folds"]],
         population_sha=POPULATION_SHA,
         cell_sha=CELL_SHA,
         original_tune_hold_access=False,
@@ -263,6 +264,9 @@ def launch(root: Path, report: Path) -> None:
     )
     store = ArtifactStore(root, targets=(target,), allow_foreign_local=False)
     bindings: dict[str, Artifact] = {}
+    repair = root / ".viper/repair/fit_strata"
+    repair.mkdir(parents=True, exist_ok=True)
+    truth_paths: dict[str, Path] = {}
     with workflow(root, targets=(target,)):
         for fold in range(3):
             folder = base / f"prospective/evidence/fold{fold}"
@@ -297,7 +301,14 @@ def launch(root: Path, report: Path) -> None:
             p = read_references(folder / "fold_refs.json")["outer_truth"]
             assert not isinstance(p.run.stored_at, GitFileRef)
             assert store.discover_snapshot(p.run.stored_at.snapshot)
-            bindings[f"truth_{fold}"] = artifact(p, root=root)
+            raw = artifact(p, root=root).read_bytes()
+            if sha(raw) != truth_sha:
+                raise ValueError("Verified source truth differs from score receipt")
+            key = f"truth_{fold}"
+            path = repair / f"{key}.npz"
+            path.write_bytes(raw)
+            truth_paths[key] = path
+            packet["folds"][-1]["native_pointer"] = p.model_dump(mode="json")
         p = read_references(
             root / "experiments/rr_prior_comparison_1221/source_inputs.json"
         )["population_responses"]
@@ -314,6 +325,12 @@ def launch(root: Path, report: Path) -> None:
         stage_id="fit_strata_diagnostic",
         inputs={
             **bindings,
+            **{
+                key: input(
+                    key, path=path.relative_to(root).as_posix(), data_role=DataRole.TEST
+                )
+                for key, path in truth_paths.items()
+            },
             "packet": input(
                 "packet",
                 path=source.relative_to(root).as_posix(),
