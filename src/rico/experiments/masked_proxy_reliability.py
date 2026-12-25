@@ -306,24 +306,47 @@ def _train(
     verified = api.verify_run(run=result.path)
     if verified.status != "ok":
         raise RuntimeError("FIT-only score did not verify")
-    report = json.loads(result.outputs["report"].read_bytes())
+    native_report = result.outputs["report"]
+    report = json.loads(native_report.read_bytes())
     report.update(
         run_id=verified.run_id,
         run_path=str(result.path.relative_to(root)),
         masked_proxy_reliability=weighted,
     )
-    record = json.loads(
-        artifact(
-            result.path, "training_record", stage="train_shared_program", root=root
-        ).read_bytes()
+    native_training = artifact(
+        result.path, "training_record", stage="train_shared_program", root=root
     )
+    record = json.loads(native_training.read_bytes())
     report["historical_match"] = historical_match(root, fold, seed, report, record)
     scores.mkdir(parents=True, exist_ok=True)
-    (scores / f"fold{fold}_{seed}_{arm}_training.json").write_text(
-        json.dumps(record, indent=2) + "\n"
+    score_path = scores / f"fold{fold}_{seed}_{arm}.json"
+    training_path = scores / f"fold{fold}_{seed}_{arm}_training.json"
+    score_path.write_text(json.dumps(report, indent=2) + "\n")
+    training_path.write_text(json.dumps(record, indent=2) + "\n")
+    model = artifact(result.path, "model", stage="train_shared_program", root=root)
+    native = {}
+    for name, value in (
+        ("report", native_report),
+        ("training", native_training),
+        ("model", model),
+    ):
+        pointer = value.pointer
+        ref = artifact_reference(pointer.run, pointer.artifact, root=root)
+        native[name] = dict(
+            pointer=pointer.model_dump(mode="json"), sha256=ref.sha256, bytes=ref.bytes
+        )
+    receipt = dict(
+        run_id=verified.run_id,
+        verified=True,
+        native=native,
+        files={
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (score_path, training_path)
+        },
+        resolved_sha256=hashlib.sha256(result.path.read_bytes()).hexdigest(),
     )
-    (scores / f"fold{fold}_{seed}_{arm}.json").write_text(
-        json.dumps(report, indent=2) + "\n"
+    (scores / f"fold{fold}_{seed}_{arm}_receipt.json").write_text(
+        json.dumps(receipt, indent=2) + "\n"
     )
     print(
         "FIT_OUTER",
