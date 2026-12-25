@@ -235,3 +235,9 @@ files, Ruff 163 findings, Pyrefly 327; 102 archived Python files, Ruff
 645, Pyrefly 668; all full scans exit 1 for unrelated existing findings,
 no findings in changed modules/tests. Reports/file lists retained in
 `logs/region_alignment_validation_final`.
+
+All three dedicated Spot L4 workers, boot disks, and managed regional
+NAT/router resources independently confirmed absent from GCP (last Zurich
+router 404 at 2026-12-25 00:17:35Z). Exact release and cleanup receipts
+retained per fold. No further training, scoring on original TUNE/HOLD,
+or allocation performed.
