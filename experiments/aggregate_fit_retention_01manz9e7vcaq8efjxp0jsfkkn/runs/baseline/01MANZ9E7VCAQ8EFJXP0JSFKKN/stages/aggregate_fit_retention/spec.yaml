@@ -1,0 +1,63 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- fit_retention_top_minus_random
+outputs:
+  report:
+    kind: file
+    path: experiments/aggregate_fit_retention_01manz9e7vcaq8efjxp0jsfkkn/runs/baseline/01MANZ9E7VCAQ8EFJXP0JSFKKN/artifacts/aggregate_fit_retention/report/retention.json
+    relative_path: retention.json
+    loader: null
+    data_role: test
+  svg:
+    kind: file
+    path: experiments/aggregate_fit_retention_01manz9e7vcaq8efjxp0jsfkkn/runs/baseline/01MANZ9E7VCAQ8EFJXP0JSFKKN/artifacts/aggregate_fit_retention/svg/retention.svg
+    relative_path: retention.svg
+    loader: null
+    data_role: test
+  pdf:
+    kind: file
+    path: experiments/aggregate_fit_retention_01manz9e7vcaq8efjxp0jsfkkn/runs/baseline/01MANZ9E7VCAQ8EFJXP0JSFKKN/artifacts/aggregate_fit_retention/pdf/retention.pdf
+    relative_path: retention.pdf
+    loader: null
+    data_role: test
+  png:
+    kind: file
+    path: experiments/aggregate_fit_retention_01manz9e7vcaq8efjxp0jsfkkn/runs/baseline/01MANZ9E7VCAQ8EFJXP0JSFKKN/artifacts/aggregate_fit_retention/png/retention.png
+    relative_path: retention.png
+    loader: null
+    data_role: test
+implementation:
+  path: src/rico/experiments/fit_retention_summary.py
+  symbol: aggregate
+  sha256: 26cb035d5998568f33ed67e3d25f5ddbf9878ad74c3d0d4c4234e26efe96654c
+  bytes: 13023
+  dependencies:
+  - sha256: 8e0ed26e0ea3a440fab2c866d45cfca5e6ab75c83d5f1ab46c07c2734797700d
+    bytes: 16693
+    path: src/rico/experiments/fit_reliability_visualization.py
+  - sha256: 387748a5b99ff3d943f6a9eaabccf4b4462d8c7d282707fe6766dd68d68dc450
+    bytes: 9563
+    path: src/rico/experiments/region_alignment_summary.py
+  - sha256: 63abe6e82cad060981dd1b7554121dc7c1fab5bb09c762ea3d2a42faadd7ce90
+    bytes: 8963
+    path: src/rico/visualization.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  packet:
+    kind: external
+    source: .viper/repair/fit_retention/aggregate_packet.json
+    data_role: test
+input_roots: any
+config:
+  schema_version: 2

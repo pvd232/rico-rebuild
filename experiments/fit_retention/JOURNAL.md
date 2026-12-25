@@ -30,3 +30,27 @@ Selection receipt SHA-256 (fold-specific, no outer outcomes):
 - fold0: f90b7992f914902559b873a55d8c929458c39dfe083141f1715b4f4003dc86b5
 - fold1: 99fddd06a87c8318b73af382f3f5c6ac1685771d157b08fca2232659c200f3c6
 - fold2: 09a01d48535205fecc20b1224fd5cf97a945903b47fc9a2d12a19a4dfc9b9b52
+
+## Results
+
+All 27 treatments verified locally before publication. All 27 exact selected-model, report and training payloads were independently preserved and verified in the private VIPER GCS workspace; no checkpoint was sent to the Mac. Each matched comparison rechecked original architecture, fresh fits, inner-selection policy, ordered outer truth, cohort counts and scope.
+
+| Training set | Inner FIT | Outer FIT | Published outer | Additional outer |
+|---|---:|---:|---:|---:|
+| Full | 0.372325 | 0.366933 | 0.606245 | 0.186092 |
+| Published only | 0.351954 | 0.352030 | 0.598653 | 0.165664 |
+| Random half | 0.366379 | 0.361841 | 0.604138 | 0.178744 |
+| Top half | 0.364843 | 0.362559 | 0.606429 | 0.178274 |
+
+| Contrast | Paired outer-FIT delta | 95% interval |
+|---|---:|---:|
+| published minus full | -0.014904 | [-0.017183, -0.012684] |
+| top half minus full | -0.004374 | [-0.005726, -0.003036] |
+| random half minus full | -0.005092 | [-0.006588, -0.003618] |
+| top half minus random half | +0.000718 | [-0.000823, +0.002255] |
+
+Retaining the full development population performs best. Excluding the additional cohort reduces both groups' accuracy; retaining half recovers much of the lost accuracy. Top-ranked selection versus matched random selection differs by only +0.000718 with an interval crossing zero. This does not establish a reliability-selection benefit independent of training breadth. Retain all FIT members for production; no original TUNE or HOLD used. The absolute pseudo-HOLD scores are specific to these FIT folds and must not be compared directly with the original HOLD leaderboard.
+
+Native aggregate 01MANZ9E7VCAQ8EFJXP0JSFKKN, report SHA-256 d6159ee20e0eed65cd011bbc18aada7de89f838b98eb9dc647bf1be6dd7ce5d2. [Vector diagnostic](evidence/retention.pdf), [matched scores and exact output receipts](evidence/summary.json). First aggregate attempt 01MANZ5SZYSWP6PZK992XS32RX rejected its startup environment because importing the training module configured CUDA in the NumPy process. Isolated imports corrected the mismatch; every scientific input and comparison stayed unchanged. Verified retry source e919b5fdbecea22dd14bdf984e795af0171ee261.
+
+Focused regression checks: 15 passed, one skipped; typed fixture 3 passed, touched-source Ruff/Pyrefly clean. Repository-wide pre-existing active findings: 215 Ruff and 356 Pyrefly; archived 645 Ruff and 664 Pyrefly. Full raw diagnostics are retained privately.
