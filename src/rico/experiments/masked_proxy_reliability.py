@@ -201,7 +201,65 @@ def outer_score(report: Readable) -> float:
     return float(json.loads(report.read_text())["outer_pearson"])
 
 
+def historical_match(
+    root: Path, fold: int, seed: int, report: dict[str, Any], record: dict[str, Any]
+) -> dict[str, Any]:
+    """Fail closed on mismatched initialization, input scope or sampled streams."""
+    score, _ = control_packet(root, fold, seed)
+    old = json.loads(
+        (
+            root
+            / EVIDENCE
+            / f"fold{fold}"
+            / f"fold{fold}_{seed}_control"
+            / "training.json"
+        ).read_text()
+    )
+    checks = {
+        "seed": record["seed"] == old["seed"] == seed,
+        "architecture": record["architecture"] == old["architecture"],
+        "basis": record["basis_sha256"] == old["basis_sha256"],
+        "teacher_initial": record["teacher_initial_sha256"]
+        == old["teacher_initial_sha256"],
+        "predictor_initial": all(
+            record["initialization"][k] == old["initialization"][k]
+            for k in ("common_core_sha256", "learned_identity_sha256")
+        ),
+        "scope": record["external_preparation"] == old["external_preparation"],
+        "stream": bool(record["history"] and old["history"])
+        and all(
+            a["stream_sha256"] == b["stream_sha256"]
+            for a, b in zip(record["history"], old["history"])
+        ),
+        "scorer_axis": report["perts"] == score["perts"]
+        and report["outer_truth_sha256"] == score["outer_truth_sha256"],
+        "selection": record["selection"]["metric"] == old["selection"]["metric"]
+        and record["selection"]["split"] == old["selection"]["split"] == "tune",
+        "original_outcomes_sealed": not report["original_tune_hold_access"]
+        and not record["HOLD_outcome_access"],
+    }
+    return dict(
+        checks=checks,
+        matched=all(checks.values()),
+        control_run=score["run_id"],
+        control_pearson=score["outer_pearson"],
+        control_epoch=score["epoch"],
+    )
+
+
 def train(
+    root: Path, refs: Path, fold: int, seed: int, weighted: bool, scores: Path
+) -> None:
+    """Resolve the retained native fold in its verified private publication workspace."""
+    target = PublicationTarget(
+        repository=load_storage_settings(root).repository,
+        destination=dict(owner="pvd232", workspace="rico_rebuild"),
+    )
+    with workflow(root, targets=(target,)):
+        _train(root, refs, fold, seed, weighted, scores)
+
+
+def _train(
     root: Path, refs: Path, fold: int, seed: int, weighted: bool, scores: Path
 ) -> None:
     inputs = verified_bindings(root, refs, fold)
@@ -254,7 +312,16 @@ def train(
         run_path=str(result.path.relative_to(root)),
         masked_proxy_reliability=weighted,
     )
+    record = json.loads(
+        artifact(
+            result.path, "training_record", stage="train_shared_program", root=root
+        ).read_bytes()
+    )
+    report["historical_match"] = historical_match(root, fold, seed, report, record)
     scores.mkdir(parents=True, exist_ok=True)
+    (scores / f"fold{fold}_{seed}_{arm}_training.json").write_text(
+        json.dumps(record, indent=2) + "\n"
+    )
     (scores / f"fold{fold}_{seed}_{arm}.json").write_text(
         json.dumps(report, indent=2) + "\n"
     )
