@@ -1,0 +1,85 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  report:
+    kind: file
+    path: experiments/fit_strata_diagnostic_01manakv22m05rzm7rd5kmwseb/runs/baseline/01MANAKV22M05RZM7RD5KMWSEB/artifacts/fit_strata_diagnostic/report/report.json
+    relative_path: report.json
+    loader: null
+    data_role: test
+implementation:
+  path: src/rico/experiments/fit_strata_diagnostics.py
+  symbol: diagnose
+  sha256: eab5ab4d70ac267477c0b83773c7e493bffcce03f72397997a3c82c3366b873a
+  bytes: 14622
+  dependencies:
+  - sha256: a3cd70b69c68487e808b65f56838cb9a3c714c4ce6f76a52b0a4768da885d1db
+    bytes: 2880
+    path: src/rico/domain/mil/fit_folds.py
+  - sha256: 3b9bdcf73c3400bd29c37df4fb5e06ca1298aeabba4b481829c12203b1b2c014
+    bytes: 2345
+    path: src/rico/hashing.py
+config_type:
+  owner: viper
+  path: config.py
+  symbol: DiagnosticConfig
+  sha256: 0ac12b273137fd5233229fe31f42087f0b93b13f5dfc31858d3bbc7e996bc291
+  bytes: 3983
+  definition_sha256: 5818e729099b562053916883339bd89b9d830e5f5a6e8ec87725c67b0ea20785
+  schema_sha256: 283096a1ec2bdd966dc3e80e26d5e4e6b7e642f27861d7c4c24c3eb34793e23d
+reuse: never
+file_access: declared
+inputs:
+  populations:
+    kind: stored
+    pointer:
+      sha256: 4ececb5137d5c4f7288b59db1734878a30517144a5073996bb4e98459d3584d9
+      bytes: 544
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 15aa6b470aaecb8096f506204fed50e81720f0c0fa900ec0c41b080bac66cd38
+        path: .viper/pointers/51ce55db01efff6e4d9be2a9b6eaa285a85cc0af221985fef733f786244660ec/build_response_populations/population_responses.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/population_responses/responses/population_responses.npz
+    data_role: tune
+    materialization: attempt_workspace
+  cells:
+    kind: stored
+    pointer:
+      sha256: 56979f532340fc683d882e4e7db9b5373bfb87c8b094769053c515e833b4ef0a
+      bytes: 542
+      stored_at:
+        snapshot:
+          kind: local
+          workspace: /home/machina/projects/rico-rebuild
+          store: .viper/store
+          commit: 4d38f50b4d42f8f3cd8b48d5c4c1aea78cd9270e4ecb268205d90c44b476e432
+        path: .viper/pointers/51ce55db01efff6e4d9be2a9b6eaa285a85cc0af221985fef733f786244660ec/build_response_populations/mil_cell_residuals.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/mil_cell_residuals/responses/mil_cells.npy
+    data_role: tune
+    materialization: attempt_workspace
+  truth_0:
+    kind: external
+    source: .viper/repair/fit_strata/truth_0.npz
+    data_role: test
+  truth_1:
+    kind: external
+    source: .viper/repair/fit_strata/truth_1.npz
+    data_role: test
+  truth_2:
+    kind: external
+    source: .viper/repair/fit_strata/truth_2.npz
+    data_role: test
+  packet:
+    kind: external
+    source: .viper/fit_strata_packet.json
+    data_role: test
+input_roots: any
+config:
+  schema_version: 2
