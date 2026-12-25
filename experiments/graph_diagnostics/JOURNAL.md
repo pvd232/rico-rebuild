@@ -209,3 +209,29 @@ deltas, exact checkpoint SHA and remote CRC/generation proofs are retained in
 the prospective evidence directory. No checkpoints or raw outcome arrays
 were transferred to the Mac. Dedicated worker resource receipts and cloud
 closure discovery outcomes are recorded separately.
+
+### Retention and validation
+
+All 18 selected model payloads independently verified at their immutable
+private GCS content-addressed objects (SHA256, byte size, CRC32C and generation).
+All 18 native outer-score reports, per-query diagnostics, terminal/attempt
+metadata, metric verification/measurement records and paired parameter
+comparisons retained in `prospective/evidence`; the verified native aggregate
+authenticates the complete compact score packet. No original model
+checkpoint or actual TUNE/HOLD target array transferred to the Mac.
+
+Bounded native cloud save attempted on each dedicated completed worker; fully
+discovered terminal snapshots 10/18 at release and 11/18 in independent
+postflight from a fresh Mac artifact store with foreign-local access disabled.
+The other seven full native cloud terminal closures remain unverified;
+do not mistake exact remote checkpoint payload retention or local native
+compact aggregate verification for full cloud closure. Exact missing terminal
+identities in `prospective/evidence/retention_inventory.json` and
+`cloud-postflight.json`. Release was not delayed indefinitely by unrelated
+pending ontology/publication jobs.
+
+30 focused tests passed. Full active/static reports: 572 active Python
+files, Ruff 163 findings, Pyrefly 327; 102 archived Python files, Ruff
+645, Pyrefly 668; all full scans exit 1 for unrelated existing findings,
+no findings in changed modules/tests. Reports/file lists retained in
+`logs/region_alignment_validation_final`.
