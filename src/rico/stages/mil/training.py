@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import replace
 from functools import partial
@@ -34,7 +35,7 @@ from rico.domain.mil.serialization import (
     save_tune_checkpoint,
 )
 from rico.domain.mil.teacher import ResidentCellPool
-from rico.domain.mil.tensors import ProxyGeometry, TeacherCheckpoint
+from rico.domain.mil.tensors import InputManifest, ProxyGeometry, TeacherCheckpoint
 from rico.domain.mil.training import PREDICTOR_NOISE_SEED, TrainingRecipe
 from rico.domain.mil.training import train as fit_model
 from rico.files import FileSource, open_binary
@@ -120,9 +121,33 @@ def training_recipe(config: MILTrainConfig) -> TrainingRecipe:
     )
 
 
+def verify_native_sources(
+    source: FileSource, manifest_source: FileSource, manifest: InputManifest
+) -> None:
+    """Bind the narrow FIT source receipt to the actual prepared manifest."""
+    with open_binary(source) as stream:
+        receipt = json.load(stream)
+    if receipt["manifest_data"] != manifest or receipt["manifest"][
+        "sha256"
+    ] != file_sha256(manifest_source):
+        raise ValueError("Native fold receipt does not identify this manifest")
+    for name in ("response_data", "dependency", "cell_pool", "tune_truth"):
+        actual, expected = receipt[name], manifest["files"][name]
+        if actual["role"] != "tune" or (actual["sha256"], actual["bytes"]) != (
+            expected["sha256"],
+            expected["bytes"],
+        ):
+            raise ValueError("Native fold source identity differs: " + name)
+
+
 @train(config=MILTrainConfig)
 def train_mil(context: StageContext[MILTrainConfig]) -> None:
-    manifest = read_manifest(context.input_file("manifest"))
+    manifest_source = context.input_file("manifest")
+    manifest = read_manifest(manifest_source)
+    if "native_sources" in context.inputs:
+        verify_native_sources(
+            context.input_file("native_sources"), manifest_source, manifest
+        )
     data = load_response_data(context.input_file("response_data"), manifest)
     state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
     state = apply_components(state, context)

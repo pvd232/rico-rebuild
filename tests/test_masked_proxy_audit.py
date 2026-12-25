@@ -1,3 +1,8 @@
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
 import torch
 
 from rico.experiments.masked_proxy_reliability import proxy_config
@@ -57,3 +62,30 @@ def test_audit_mask_deterministic_and_eligible():
     torch.testing.assert_close(rows, rows2)
     torch.testing.assert_close(hidden, hidden2)
     assert hidden[rows].all() and int(hidden.sum()) == 211
+
+
+def test_narrow_source_receipt_binds_manifest(tmp_path: Path) -> None:
+    from rico.domain.mil.tensors import FileIdentity, InputManifest
+    from rico.stages.mil.training import verify_native_sources
+
+    names = ("response_data", "dependency", "cell_pool", "tune_truth")
+    identity: FileIdentity = {"sha256": "a" * 64, "bytes": 12}
+    manifest: InputManifest = {
+        "schema_version": 2,
+        "files": dict.fromkeys(names, identity),
+        "scope": {},
+    }
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest))
+    receipt: dict[str, object] = {name: {**identity, "role": "tune"} for name in names}
+    receipt.update(
+        manifest_data=manifest,
+        manifest={"sha256": hashlib.sha256(path.read_bytes()).hexdigest()},
+    )
+    source = tmp_path / "receipt.json"
+    source.write_text(json.dumps(receipt))
+    verify_native_sources(source, path, manifest)
+    receipt["response_data"] = {**identity, "sha256": "b" * 64, "role": "tune"}
+    source.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="response_data"):
+        verify_native_sources(source, path, manifest)
