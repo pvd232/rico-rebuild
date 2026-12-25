@@ -1,0 +1,76 @@
+{
+  "project": "jep-casanare-03",
+  "owner": "7abedf2190d7f262fa7880e6b27ab921",
+  "name": "vp-gpu-1798153938-94394798486280",
+  "lease": "eab4089a4b144744afa1dc57a8daa33e",
+  "attempts": [
+    {
+      "placement": {
+        "zone": "asia-southeast1-b",
+        "region": "asia-southeast1",
+        "obtainability": 0.9,
+        "estimated_spot_seconds": 3600.0,
+        "source": "zonal capacity advisor",
+        "checked_at": 1798153935.287934,
+        "network": {
+          "subnet": "https://www.googleapis.com/compute/v1/projects/jep-casanare-03/regions/asia-southeast1/subnetworks/default",
+          "create": true
+        }
+      },
+      "network": {
+        "subnet": "https://www.googleapis.com/compute/v1/projects/jep-casanare-03/regions/asia-southeast1/subnetworks/default",
+        "create": false,
+        "router": "vp-29459ff6-4456-4c56-b827-cb7859ad1a3c",
+        "id": "1821215554166331451",
+        "nat": "vp-29459ff6-4456-4c56-b827-cb7859ad1a3c",
+        "managed": true,
+        "execution": "29459ff6-4456-4c56-b827-cb7859ad1a3c",
+        "state": "ACTIVE"
+      },
+      "queue_seconds": 0,
+      "request_id": "1deb4f1c-5a3d-4db9-b82d-b88b4310a0f3",
+      "status": "allocated",
+      "operation": "operation-1798153945563-66369572d42e7-42989fb7-6ef31476"
+    }
+  ],
+  "model": "SPOT",
+  "seconds": 7200,
+  "machine": "g2-standard-8",
+  "image": "projects/deeplearning-platform-release/global/images/common-cu129-ubuntu-2404-nvidia-580-v20261208",
+  "build_source": null,
+  "nat": "auto",
+  "preemption_notice_seconds": 120,
+  "zone": "asia-southeast1-b",
+  "status": "allocated",
+  "network": {
+    "subnet": "https://www.googleapis.com/compute/v1/projects/jep-casanare-03/regions/asia-southeast1/subnetworks/default",
+    "create": false,
+    "router": "vp-29459ff6-4456-4c56-b827-cb7859ad1a3c",
+    "id": "1821215554166331451",
+    "nat": "vp-29459ff6-4456-4c56-b827-cb7859ad1a3c",
+    "managed": true,
+    "execution": "29459ff6-4456-4c56-b827-cb7859ad1a3c",
+    "state": "ACTIVE"
+  },
+  "id": "7388432376050751541",
+  "disk_id": "6562574258826909749",
+  "accelerators": [
+    {
+      "type": "nvidia-l4",
+      "count": 1
+    }
+  ],
+  "boot": 1798153958,
+  "boot_budget": 7200,
+  "deadline": 1798161149,
+  "boot_disk_gib": 120,
+  "image_selection": {
+    "match": "default",
+    "reason": "Default GPU image."
+  },
+  "bucket": "vp-7abedf2190d7f262fa7880e6b27ab921",
+  "setup": [
+    "Automatic saves \u00b7 every 5 minutes and before expiry"
+  ],
+  "connect": "env CLOUDSDK_ACTIVE_CONFIG_NAME=work gcloud compute ssh vp-gpu-1798153938-94394798486280 --tunnel-through-iap --project=jep-casanare-03 --zone=asia-southeast1-b --account=pvd2112@columbia.edu"
+}

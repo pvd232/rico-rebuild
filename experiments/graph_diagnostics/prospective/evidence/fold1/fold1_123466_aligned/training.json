@@ -1,0 +1,1154 @@
+{
+  "schema_version": 3,
+  "architecture": {
+    "initialization": "response_only",
+    "program_fields": 6,
+    "program_routing": "fixed",
+    "process_fallback": "pooled",
+    "process_representation": "grouped",
+    "propagation_alpha": 0.5,
+    "ag_context": "affine",
+    "loading_conditioner": "off",
+    "program_enabled": false,
+    "go_prototype": false,
+    "heterograph_enabled": true,
+    "identity_encoder": "learned_g",
+    "corum_annotation": "off",
+    "graph_annotation": "off",
+    "unified_width": 0,
+    "interaction_bypass": "off",
+    "proxy_mode": "off",
+    "annotation_trainable": true,
+    "annotation_mode": "graph"
+  },
+  "termination": "tune_plateau",
+  "completed_passes": 11,
+  "seed": 123466,
+  "propagation_depth": 0,
+  "selected_epoch": 6,
+  "selection": {
+    "metric": "pearson_delta",
+    "split": "tune",
+    "value": 0.40057725652181747
+  },
+  "fresh_teacher": true,
+  "teacher_initial_sha256": "1b0ed81eb6044ab438fb0f36dff8d0430de66afe310364e9e26132965f7af122",
+  "fresh_predictor": true,
+  "initialization": {
+    "initialization": {
+      "initialization": "response_only",
+      "terminal_channels": 0,
+      "response_reference_RMS": 0.04076530039310455,
+      "response_target_used": false
+    },
+    "calibration": {
+      "target": 0.0,
+      "achieved": 0.0,
+      "gain": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "propagation_depth": 0,
+    "terminal_channels_constructed": 0,
+    "common_core_sha256": "22922d64c5c9a8cf6e2b91350fe7dff67230001371aa479ab54eab4aef4231fe",
+    "learned_identity_sha256": "0b92071bfd61d330ec456e4b81f870d522914481682a8a17fe4ed2d0d382ae15",
+    "process_fields": {
+      "fit_state_support_columns": [
+        "supported",
+        "rare_1_or_2",
+        "unseen"
+      ],
+      "fit_state_support": [
+        [
+          3229,
+          1913,
+          10026
+        ],
+        [
+          748,
+          501,
+          133
+        ],
+        [
+          78,
+          42,
+          71
+        ],
+        [
+          1701,
+          738,
+          4791
+        ],
+        [
+          25,
+          10,
+          0
+        ],
+        [
+          70,
+          4,
+          2
+        ]
+      ],
+      "factor_rank_columns": [
+        "U",
+        "A"
+      ],
+      "factor_effective_rank": [
+        [
+          3.2740134927564837,
+          32.0
+        ],
+        [
+          3.35300860218274,
+          32.0
+        ],
+        [
+          1.3985214785043496,
+          32.0
+        ],
+        [
+          2.1987384274263606,
+          32.0
+        ],
+        [
+          2.469516337117895,
+          32.0
+        ],
+        [
+          1.1348869352428244,
+          32.0
+        ]
+      ],
+      "field_norm_columns": [
+        "U",
+        "A",
+        "seed_role"
+      ],
+      "field_parameter_norm": [
+        [
+          1.4670135974884033,
+          5.656854152679443,
+          0.20067068934440613
+        ],
+        [
+          1.4786996841430664,
+          5.656854152679443,
+          0.20067068934440613
+        ],
+        [
+          1.090624451637268,
+          5.656854152679443,
+          0.20067068934440613
+        ],
+        [
+          1.2412543296813965,
+          5.656854152679443,
+          0.20067068934440613
+        ],
+        [
+          1.2746684551239014,
+          5.656854152679443,
+          0.20067068934440613
+        ],
+        [
+          1.0324198007583618,
+          5.656854152679443,
+          0.20067068934440613
+        ]
+      ]
+    }
+  },
+  "history": [
+    {
+      "losses": {
+        "coefficient": 0.00867297791531849,
+        "gene_correlation": 0.1249768636264579,
+        "metric_regularization": 9.692253143111367e-05,
+        "alignment": 0.8955998095238876,
+        "reconstruction": 0.0997392607380522,
+        "masked_proxy": 0.8611137918484064,
+        "region_alignment": 0.06914029469941756
+      },
+      "stream_sha256": "1a4cef1d950bb73bbcba942117676e7e9c42b5112b7cf1cae5d92d7e2d0165a8",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11356076544,
+      "epoch": 1,
+      "metrics": {
+        "pearson_delta": 0.3856728327692859
+      },
+      "split": "tune",
+      "pass_seconds": 11.686877408000328
+    },
+    {
+      "losses": {
+        "coefficient": 0.007943506137682842,
+        "gene_correlation": 0.11713560845380948,
+        "metric_regularization": 0.0003839323383597666,
+        "alignment": 0.6491378094622439,
+        "reconstruction": 0.09912446592664673,
+        "masked_proxy": 0.8435180638364012,
+        "region_alignment": 0.09919791672191276
+      },
+      "stream_sha256": "1d75d401f212fe5d44cf7a7ddd891bb613516fa439fb82d63d938d8cda1bba75",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11337726976,
+      "epoch": 2,
+      "metrics": {
+        "pearson_delta": 0.39544153353024875
+      },
+      "split": "tune",
+      "pass_seconds": 11.621372687000076
+    },
+    {
+      "losses": {
+        "coefficient": 0.007793862542892821,
+        "gene_correlation": 0.11460187535198779,
+        "metric_regularization": 0.0006148389389482835,
+        "alignment": 0.5339078786592765,
+        "reconstruction": 0.09845324154989218,
+        "masked_proxy": 0.8480528625894023,
+        "region_alignment": 0.1149188567798475
+      },
+      "stream_sha256": "dda7255e3b90772e79a38cc0333fd8bb32a21861804f6d6a2171b314812d0313",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11309179904,
+      "epoch": 3,
+      "metrics": {
+        "pearson_delta": 0.3982928089523387
+      },
+      "split": "tune",
+      "pass_seconds": 11.700301182000203
+    },
+    {
+      "losses": {
+        "coefficient": 0.007626711101256177,
+        "gene_correlation": 0.11297185967365901,
+        "metric_regularization": 0.0007038278761032371,
+        "alignment": 0.4730572859559417,
+        "reconstruction": 0.0977378922381066,
+        "masked_proxy": 0.8481700078204826,
+        "region_alignment": 0.12369677482450563
+      },
+      "stream_sha256": "2af71d3d475e95bcfd0701c2fd8bdc2fcc3fcbce7041e653504524663dad0e69",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11358077952,
+      "epoch": 4,
+      "metrics": {
+        "pearson_delta": 0.3989529682576681
+      },
+      "split": "tune",
+      "pass_seconds": 11.82294304700008
+    },
+    {
+      "losses": {
+        "coefficient": 0.007507963601768668,
+        "gene_correlation": 0.11163066952345152,
+        "metric_regularization": 0.0007255856754901268,
+        "alignment": 0.4217696195257808,
+        "reconstruction": 0.0969769371087961,
+        "masked_proxy": 0.8494826335343201,
+        "region_alignment": 0.12427663010636172
+      },
+      "stream_sha256": "362a3669f132f8b93a6f5710dee3872bfb535d04e49ac61174249051f05f4f78",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11300743168,
+      "epoch": 5,
+      "metrics": {
+        "pearson_delta": 0.3993736962941842
+      },
+      "split": "tune",
+      "pass_seconds": 11.829403993000142
+    },
+    {
+      "losses": {
+        "coefficient": 0.0073067334928113795,
+        "gene_correlation": 0.11017993304096622,
+        "metric_regularization": 0.0007234913260956336,
+        "alignment": 0.38237212005390625,
+        "reconstruction": 0.09623109594567662,
+        "masked_proxy": 0.8331826366024253,
+        "region_alignment": 0.12343791288528008
+      },
+      "stream_sha256": "34dfc2acecd212808416b12d30dc0b3eb1f610c2a20f7f9f067a275767f821a3",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11339399168,
+      "epoch": 6,
+      "metrics": {
+        "pearson_delta": 0.40057725652181747
+      },
+      "split": "tune",
+      "pass_seconds": 11.753162133999922
+    },
+    {
+      "losses": {
+        "coefficient": 0.007242923584772877,
+        "gene_correlation": 0.10928517687581091,
+        "metric_regularization": 0.0007288895525499923,
+        "alignment": 0.35024724471942653,
+        "reconstruction": 0.09544786617711738,
+        "masked_proxy": 0.8352760584832144,
+        "region_alignment": 0.120504405416711
+      },
+      "stream_sha256": "c9c9e2a047fa37679ec0412c26d80235b2af9573829446440028ba44bb7e330f",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11305310208,
+      "epoch": 7,
+      "metrics": {
+        "pearson_delta": 0.3992270759586006
+      },
+      "split": "tune",
+      "pass_seconds": 11.965048946000024
+    },
+    {
+      "losses": {
+        "coefficient": 0.007274631595686573,
+        "gene_correlation": 0.10893133630779733,
+        "metric_regularization": 0.0007740995430003707,
+        "alignment": 0.32713608929121485,
+        "reconstruction": 0.09467417767301471,
+        "masked_proxy": 0.8449508360704692,
+        "region_alignment": 0.1180791487919073
+      },
+      "stream_sha256": "0eb7d0c2cde8d6699a66edaf54a798f35a4898b02655161f679c8eec7b79ab33",
+      "learning_rate_multiplier": 1.0,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11339654656,
+      "epoch": 8,
+      "metrics": {
+        "pearson_delta": 0.39799806812627997
+      },
+      "split": "tune",
+      "pass_seconds": 11.756102155000008
+    },
+    {
+      "losses": {
+        "coefficient": 0.007219628931499898,
+        "gene_correlation": 0.1079476756686725,
+        "metric_regularization": 0.0008408133723155719,
+        "alignment": 0.31160270363969794,
+        "reconstruction": 0.0939776130862612,
+        "masked_proxy": 0.8395225391541904,
+        "region_alignment": 0.11607013491370625
+      },
+      "stream_sha256": "285281898b66e706a96b311192a26c8aacf458e51ded1242807c167256237c25",
+      "learning_rate_multiplier": 0.9961501876182147,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11303062016,
+      "epoch": 9,
+      "metrics": {
+        "pearson_delta": 0.3975070091432875
+      },
+      "split": "tune",
+      "pass_seconds": 11.744773100000202
+    },
+    {
+      "losses": {
+        "coefficient": 0.007078395118974043,
+        "gene_correlation": 0.10696044741844067,
+        "metric_regularization": 0.0008877159444219897,
+        "alignment": 0.2914842553118355,
+        "reconstruction": 0.09327333332777929,
+        "masked_proxy": 0.8317326270503762,
+        "region_alignment": 0.11557364347059162
+      },
+      "stream_sha256": "b7a627e291c36003abab2b4ac31c27947931a2083e7d5678f65966c61df66c50",
+      "learning_rate_multiplier": 0.9846666218300807,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11293183488,
+      "epoch": 10,
+      "metrics": {
+        "pearson_delta": 0.396789827125635
+      },
+      "split": "tune",
+      "pass_seconds": 11.729089117000058
+    },
+    {
+      "losses": {
+        "coefficient": 0.007136971530118021,
+        "gene_correlation": 0.10669525260599251,
+        "metric_regularization": 0.0009144016306388306,
+        "alignment": 0.28005557598551456,
+        "reconstruction": 0.09258668773505989,
+        "masked_proxy": 0.8324447663081678,
+        "region_alignment": 0.11441902395298904
+      },
+      "stream_sha256": "6f498fa680b4d4e25a2d085e27028904b0875896406bdf4be0a1ae7b7c9e4944",
+      "learning_rate_multiplier": 0.9657457896300791,
+      "field_gradient_norm_first_batch": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "predictor_peak_vram_bytes": 11321577472,
+      "epoch": 11,
+      "metrics": {
+        "pearson_delta": 0.39699157620458786
+      },
+      "split": "tune",
+      "pass_seconds": 11.727176923000115
+    }
+  ],
+  "teacher_history": [
+    {
+      "epoch": 1,
+      "losses": {
+        "anchor": 0.8918436387552042,
+        "direct_coefficient": 1.005282039655919,
+        "direct_gene": 0.0030590004859455035,
+        "direct_gene_correlation": 0.14092034649843277,
+        "retrieval_coefficient": 0.8493408853398655,
+        "retrieval_correlation": 0.11955733781243548
+      }
+    },
+    {
+      "epoch": 2,
+      "losses": {
+        "anchor": 0.63366454686874,
+        "direct_coefficient": 0.9375606844341426,
+        "direct_gene": 0.0027057697480422395,
+        "direct_gene_correlation": 0.12113874782043078,
+        "retrieval_coefficient": 0.8211419339533206,
+        "retrieval_correlation": 0.11318013915422409
+      }
+    },
+    {
+      "epoch": 3,
+      "losses": {
+        "anchor": 0.4998353137532983,
+        "direct_coefficient": 0.8987304356589503,
+        "direct_gene": 0.002568229469528169,
+        "direct_gene_correlation": 0.11244024153788205,
+        "retrieval_coefficient": 0.8057471812054415,
+        "retrieval_correlation": 0.10978673827274572
+      }
+    },
+    {
+      "epoch": 4,
+      "losses": {
+        "anchor": 0.41903255459589833,
+        "direct_coefficient": 0.8632840626260154,
+        "direct_gene": 0.002444698821783335,
+        "direct_gene_correlation": 0.10585813786823865,
+        "retrieval_coefficient": 0.7947273491001763,
+        "retrieval_correlation": 0.10811729783657496
+      }
+    },
+    {
+      "epoch": 5,
+      "losses": {
+        "anchor": 0.3667585078241252,
+        "direct_coefficient": 0.8300704932846801,
+        "direct_gene": 0.0023246725625601745,
+        "direct_gene_correlation": 0.10068078972363857,
+        "retrieval_coefficient": 0.7867850566182042,
+        "retrieval_correlation": 0.10701650272831957
+      }
+    },
+    {
+      "epoch": 6,
+      "losses": {
+        "anchor": 0.29995647941672676,
+        "direct_coefficient": 0.7965608325212883,
+        "direct_gene": 0.0022086835617123476,
+        "direct_gene_correlation": 0.09673044993298911,
+        "retrieval_coefficient": 0.781808370765005,
+        "retrieval_correlation": 0.10636587763613785
+      }
+    },
+    {
+      "epoch": 7,
+      "losses": {
+        "anchor": 0.24876755719397708,
+        "direct_coefficient": 0.7644413998323968,
+        "direct_gene": 0.002097586813605685,
+        "direct_gene_correlation": 0.09412363463798706,
+        "retrieval_coefficient": 0.7773180437563492,
+        "retrieval_correlation": 0.10606818961763201
+      }
+    },
+    {
+      "epoch": 8,
+      "losses": {
+        "anchor": 0.2080478571702046,
+        "direct_coefficient": 0.7326502102619109,
+        "direct_gene": 0.0019945019122225506,
+        "direct_gene_correlation": 0.09211466610007137,
+        "retrieval_coefficient": 0.7737290981488351,
+        "retrieval_correlation": 0.10581757407723895
+      }
+    },
+    {
+      "epoch": 9,
+      "losses": {
+        "anchor": 0.17415930001031527,
+        "direct_coefficient": 0.702667154760895,
+        "direct_gene": 0.0019094378361080447,
+        "direct_gene_correlation": 0.09052812356186955,
+        "retrieval_coefficient": 0.7713539727166621,
+        "retrieval_correlation": 0.10567131947021992
+      }
+    },
+    {
+      "epoch": 10,
+      "losses": {
+        "anchor": 0.14469344546029597,
+        "direct_coefficient": 0.6732265108104898,
+        "direct_gene": 0.0018380820424608172,
+        "direct_gene_correlation": 0.08919765070745861,
+        "retrieval_coefficient": 0.7701192105371162,
+        "retrieval_correlation": 0.10566732291652267
+      }
+    },
+    {
+      "epoch": 11,
+      "losses": {
+        "anchor": 0.11846944498710144,
+        "direct_coefficient": 0.6464687128465513,
+        "direct_gene": 0.001782325092780051,
+        "direct_gene_correlation": 0.08815674770336884,
+        "retrieval_coefficient": 0.7689970960417817,
+        "retrieval_correlation": 0.1056140884190996
+      }
+    },
+    {
+      "epoch": 12,
+      "losses": {
+        "anchor": 0.09448649835439375,
+        "direct_coefficient": 0.620006835585193,
+        "direct_gene": 0.0017336213102003477,
+        "direct_gene_correlation": 0.08719523597052295,
+        "retrieval_coefficient": 0.7686009371948604,
+        "retrieval_correlation": 0.1056246942109079
+      }
+    },
+    {
+      "epoch": 13,
+      "losses": {
+        "anchor": 0.07105849347194941,
+        "direct_coefficient": 0.5950580484393881,
+        "direct_gene": 0.0016885827827698074,
+        "direct_gene_correlation": 0.08646981672853486,
+        "retrieval_coefficient": 0.7687219951906775,
+        "retrieval_correlation": 0.10569790588003732
+      }
+    },
+    {
+      "epoch": 14,
+      "losses": {
+        "anchor": 0.04854209643610862,
+        "direct_coefficient": 0.5717232201570346,
+        "direct_gene": 0.0016491232572100412,
+        "direct_gene_correlation": 0.08578849237161032,
+        "retrieval_coefficient": 0.7676687169561812,
+        "retrieval_correlation": 0.10577226889382514
+      }
+    },
+    {
+      "epoch": 15,
+      "losses": {
+        "anchor": 0.025974659121826164,
+        "direct_coefficient": 0.5484770900956359,
+        "direct_gene": 0.0016100448299754776,
+        "direct_gene_correlation": 0.08515315795103257,
+        "retrieval_coefficient": 0.7665448624637166,
+        "retrieval_correlation": 0.10575114254966195
+      }
+    },
+    {
+      "epoch": 16,
+      "losses": {
+        "anchor": 0.02644969622011085,
+        "direct_coefficient": 0.526870470808895,
+        "direct_gene": 0.0015791661921067822,
+        "direct_gene_correlation": 0.08461209729044979,
+        "retrieval_coefficient": 0.7666963358946562,
+        "retrieval_correlation": 0.10583819042809894
+      }
+    },
+    {
+      "epoch": 17,
+      "losses": {
+        "anchor": 0.026921095492818868,
+        "direct_coefficient": 0.5069591068474316,
+        "direct_gene": 0.0015499964178427488,
+        "direct_gene_correlation": 0.08412596603178005,
+        "retrieval_coefficient": 0.7652699090929566,
+        "retrieval_correlation": 0.10590441341725057
+      }
+    },
+    {
+      "epoch": 18,
+      "losses": {
+        "anchor": 0.027226602849669945,
+        "direct_coefficient": 0.4892643590768178,
+        "direct_gene": 0.001527715801391379,
+        "direct_gene_correlation": 0.08364247653813783,
+        "retrieval_coefficient": 0.7650905202823034,
+        "retrieval_correlation": 0.10594882459467293
+      }
+    },
+    {
+      "epoch": 19,
+      "losses": {
+        "anchor": 0.02752511893688274,
+        "direct_coefficient": 0.4690758173848376,
+        "direct_gene": 0.0015024453272657417,
+        "direct_gene_correlation": 0.08336933654116542,
+        "retrieval_coefficient": 0.7646796341635224,
+        "retrieval_correlation": 0.10591869993030968
+      }
+    },
+    {
+      "epoch": 20,
+      "losses": {
+        "anchor": 0.027766178550458702,
+        "direct_coefficient": 0.45284461772736206,
+        "direct_gene": 0.0014817944143218646,
+        "direct_gene_correlation": 0.08308909516445478,
+        "retrieval_coefficient": 0.7645360222908846,
+        "retrieval_correlation": 0.10598906406253604
+      }
+    },
+    {
+      "epoch": 21,
+      "losses": {
+        "anchor": 0.0280262999332104,
+        "direct_coefficient": 0.43455920837543627,
+        "direct_gene": 0.001460527013483168,
+        "direct_gene_correlation": 0.08269636803514484,
+        "retrieval_coefficient": 0.7640668814904557,
+        "retrieval_correlation": 0.10599090662012753
+      }
+    },
+    {
+      "epoch": 22,
+      "losses": {
+        "anchor": 0.028219640493775025,
+        "direct_coefficient": 0.4220755454029,
+        "direct_gene": 0.0014487176274320028,
+        "direct_gene_correlation": 0.08265821004581814,
+        "retrieval_coefficient": 0.7654933712081692,
+        "retrieval_correlation": 0.10605489485963457
+      }
+    },
+    {
+      "epoch": 23,
+      "losses": {
+        "anchor": 0.02834120585962578,
+        "direct_coefficient": 0.40413148620529393,
+        "direct_gene": 0.0014299208038298153,
+        "direct_gene_correlation": 0.0822947486838837,
+        "retrieval_coefficient": 0.7641477678236459,
+        "retrieval_correlation": 0.10601435953367357
+      }
+    },
+    {
+      "epoch": 24,
+      "losses": {
+        "anchor": 0.028544818138719626,
+        "direct_coefficient": 0.3879735154530488,
+        "direct_gene": 0.0014114301939824807,
+        "direct_gene_correlation": 0.08191673114457135,
+        "retrieval_coefficient": 0.7637953702767237,
+        "retrieval_correlation": 0.10601845963133706
+      }
+    },
+    {
+      "epoch": 25,
+      "losses": {
+        "anchor": 0.028709255565746782,
+        "direct_coefficient": 0.3787218189081009,
+        "direct_gene": 0.0014066787574578215,
+        "direct_gene_correlation": 0.08204959594739242,
+        "retrieval_coefficient": 0.7639935697302406,
+        "retrieval_correlation": 0.10609124500414131
+      }
+    },
+    {
+      "epoch": 26,
+      "losses": {
+        "direct_coefficient": 0.3694105770116971,
+        "direct_gene": 0.0014043799692151071,
+        "retrieval_coefficient": 0.7647356663221194,
+        "retrieval_correlation": 0.1061505600244005,
+        "anchor": 0.02886127088491337,
+        "direct_gene_correlation": 0.08185108908136346
+      }
+    },
+    {
+      "epoch": 27,
+      "losses": {
+        "direct_coefficient": 0.35467651670361744,
+        "direct_gene": 0.0013831176330509674,
+        "retrieval_coefficient": 0.7634492799540644,
+        "retrieval_correlation": 0.10601994388180468,
+        "anchor": 0.02898042142773286,
+        "direct_gene_correlation": 0.08164815323786405
+      }
+    },
+    {
+      "epoch": 28,
+      "losses": {
+        "direct_coefficient": 0.33642230117083277,
+        "direct_gene": 0.0013573910833839663,
+        "retrieval_coefficient": 0.7640597424615821,
+        "retrieval_correlation": 0.10606634510010622,
+        "anchor": 0.029044905557153004,
+        "direct_gene_correlation": 0.08128061255215466
+      }
+    },
+    {
+      "epoch": 29,
+      "losses": {
+        "direct_coefficient": 0.32398536399445527,
+        "direct_gene": 0.0013419539309022744,
+        "retrieval_coefficient": 0.7628747378772254,
+        "retrieval_correlation": 0.1060200297439087,
+        "anchor": 0.029140522236540446,
+        "direct_gene_correlation": 0.08122961889644634
+      }
+    },
+    {
+      "epoch": 30,
+      "losses": {
+        "direct_coefficient": 0.31402847112810056,
+        "direct_gene": 0.0013320132453659688,
+        "retrieval_coefficient": 0.7633475488916761,
+        "retrieval_correlation": 0.10596671870998961,
+        "anchor": 0.02925108891981676,
+        "direct_gene_correlation": 0.08113592432180361
+      }
+    },
+    {
+      "epoch": 31,
+      "losses": {
+        "direct_coefficient": 0.3027445050867421,
+        "direct_gene": 0.001326613506728541,
+        "retrieval_coefficient": 0.7629187395486623,
+        "retrieval_correlation": 0.10603401562285672,
+        "anchor": 0.029464482219229964,
+        "direct_gene_correlation": 0.08080365813044514
+      }
+    },
+    {
+      "epoch": 32,
+      "losses": {
+        "direct_coefficient": 0.28847487178849585,
+        "direct_gene": 0.0013009558020757488,
+        "retrieval_coefficient": 0.7632021799839234,
+        "retrieval_correlation": 0.10598592973134682,
+        "anchor": 0.029431091405713095,
+        "direct_gene_correlation": 0.08069663364634781
+      }
+    },
+    {
+      "epoch": 33,
+      "losses": {
+        "direct_coefficient": 0.27697648248101914,
+        "direct_gene": 0.001285437429067303,
+        "retrieval_coefficient": 0.762642062797166,
+        "retrieval_correlation": 0.10595736178549153,
+        "anchor": 0.02944023451340674,
+        "direct_gene_correlation": 0.08047743045423332
+      }
+    },
+    {
+      "epoch": 34,
+      "losses": {
+        "direct_coefficient": 0.26623870852666026,
+        "direct_gene": 0.0012721301132507076,
+        "retrieval_coefficient": 0.7624189078185181,
+        "retrieval_correlation": 0.1059241013323706,
+        "anchor": 0.029541678333978708,
+        "direct_gene_correlation": 0.08005569082068355
+      }
+    },
+    {
+      "epoch": 35,
+      "losses": {
+        "direct_coefficient": 0.2564363936837922,
+        "direct_gene": 0.0012623234141214705,
+        "retrieval_coefficient": 0.7629331754766412,
+        "retrieval_correlation": 0.10591281174283196,
+        "anchor": 0.029604752725812783,
+        "direct_gene_correlation": 0.07980494499772589
+      }
+    },
+    {
+      "epoch": 36,
+      "losses": {
+        "direct_coefficient": 0.24299586410762464,
+        "direct_gene": 0.0012477953350684425,
+        "retrieval_coefficient": 0.7619730098861122,
+        "retrieval_correlation": 0.10588213898319351,
+        "anchor": 0.02955412518512546,
+        "direct_gene_correlation": 0.07942344389098775
+      }
+    }
+  ],
+  "basis_sha256": "a637765b4c1c0f6f7a9a2c3a70570dce1a2c4aed52d476e3706ed77cb498742c",
+  "deterministic_algorithms": true,
+  "HOLD_outcome_access": false,
+  "external_preparation": {
+    "fit": 1053,
+    "tune": 82,
+    "hold": 922,
+    "original_treated_cells": true,
+    "joung_used": false,
+    "hold_outcomes_in_training_inputs": false,
+    "fit_fold": 1,
+    "original_tune_hold_outcomes_access": false,
+    "scored_hold": 568,
+    "context_only": 354
+  }
+}

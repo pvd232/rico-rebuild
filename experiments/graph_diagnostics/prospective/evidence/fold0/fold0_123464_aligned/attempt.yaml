@@ -1,0 +1,155 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: succeeded
+started_at: '2026-12-24T23:30:42.063170Z'
+completed_at: '2026-12-24T23:34:52.535885Z'
+resolved_stages:
+- stage_id: prepare_learned_g_identity
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: 290f9dafcf3405c5c031a9a1478ab560e4e17f78f596393eef0d6a44a43861c6
+  resolved_spec:
+    sha256: ca4504f8c534f19940728d1ce733049c16ca0fbbc2df8529633bfb8ea53cbc49
+    bytes: 6154
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/stages/prepare_learned_g_identity/resolved.yaml
+- stage_id: initialize_cell_teacher
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: d0323c040ec7abf7429083aa747d5168228eef58577badbdde7dcf027ce2b09d
+  resolved_spec:
+    sha256: 847f73045854e1815a2b8d67c3371c8cd4b0f5734dc609bd8e49deb21c945748
+    bytes: 7372
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/stages/initialize_cell_teacher/resolved.yaml
+- stage_id: train_shared_program
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: a4774c637f3c10300a991e905a55ec87700edcb05ff9d6ba01ee77d5f918caf7
+  resolved_spec:
+    sha256: 3dec59ff20276fc21e33a08d5d0a91ad1267ff1b23446bb04b10da5b81e6263c
+    bytes: 18052
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/stages/train_shared_program/resolved.yaml
+- stage_id: score_region_outer_fold
+  snapshot:
+    kind: local
+    workspace: /home/machina/p7-native-process/rico
+    store: .viper/store
+    commit: c3082f22e20d2227bfb5f83f4761a60766c6c613a4098d9330fd734a2d2cb4fa
+  resolved_spec:
+    sha256: de6fa07b2368ccbff3962b4cf813132a98746479fdbacf4974a686a1dc95bd66
+    bytes: 15031
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/stages/score_region_outer_fold/resolved.yaml
+invocations:
+- sha256: b79b0eff099b45c9d87c489549d061410a8388d249529b56c7cd4f3a32235945
+  bytes: 10146
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: 8bae0482113aea078afac8c033c668d529a550629a9306fc80f470342376a975
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/invocations/train_shared_program.yaml
+  kind: stage_invocation
+- sha256: 2eea6e049b7e2d115ae03753328fb47a9121e4b604407d9e16e502ce0df968f7
+  bytes: 6019
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: 6223f3f1c6bc8b85396a94b7b9e32d8e178299d7b60081013265334b829e9964
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/invocations/score_region_outer_fold.yaml
+  kind: stage_invocation
+journal:
+  sha256: a4b23f81709692bc6b57bc8b67226a7937ad70078923aa8b66d1a67f69addb51
+  bytes: 2599
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files:
+- sha256: 9de1a69953005d815a090076a3c9362d6d090d3fe07553a0df14fc6d6fb719e2
+  bytes: 240
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/measurements/score_region_outer_fold.region_outer_fit_pearson_delta.jsonl
+- sha256: 0ed5b59a0354dfc4ebdc5bb7f207adc93813273b485faafad96099b3a239dc50
+  bytes: 89287
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/measurements/train_shared_program.learned_g_objective.jsonl
+- sha256: bdc0d830e052e8fd502d30603f7b6b217b75a534218ca2b7c1e3bd317c289a65
+  bytes: 9870
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/measurements/train_shared_program.tune_pearson_delta.jsonl
+metric_verification_files:
+- sha256: 6f241c79bae60ecd6aa6575156726c18990cae71bac25ba56139f467a3a438b2
+  bytes: 17810
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/metric_verification/score_region_outer_fold.region_outer_fit_pearson_delta.yaml
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/logs/score_region_outer_fold.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/logs/score_region_outer_fold.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/logs/train_shared_program.stderr.log
+- sha256: 0a5121aab0cfcce8fa182e742167bdc36579c980fad413b312dc9c1a71774567
+  bytes: 10211
+  stored_at:
+    snapshot:
+      kind: local
+      workspace: /home/machina/p7-native-process/rico
+      store: .viper/store
+      commit: dce72f219e8d020be42c0c5a050960e39e0a76f5eb4548c40738d83e8c38f574
+    path: experiments/region_fold_0_123464_aligned/runs/aligned/01MAN6815H5JWS1W72289R2274/attempts/1/logs/train_shared_program.stdout.log
+failure: null
