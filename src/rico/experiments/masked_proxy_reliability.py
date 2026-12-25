@@ -1,0 +1,246 @@
+"""Native frozen gradient audit and matched FIT-only masked-proxy experiment."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Any, Literal, cast
+
+from viper import api, execution
+from viper.artifact_values import ArtifactPointer, Readable
+from viper.artifacts import artifact, artifact_reference
+from viper.authoring import experiment, input, plan, replicate, stage, variant
+from viper.cloud import PublicationTarget
+from viper.metrics import FloatComparator, MetricDependency, measure, metric
+from viper.outputs import output
+from viper.references import GitFileRef
+from viper.roles import DataRole
+from viper.storage import ArtifactStore, load_storage_settings, workflow
+
+from rico.commands.compute import GPU, run_study
+from rico.domain.mil.fit_folds import SEEDS
+from rico.experiments.region_alignment import alignment_config, verified_bindings
+from rico.plans.mil import declare_training_pipeline
+from rico.plans.model_inputs import read_references
+from rico.stages.mil.config import MILTrainConfig
+from rico.stages.mil.masked_proxy_audit import GradientAuditConfig, gradient_audit
+from rico.stages.mil.region_alignment import score_region_fold
+
+EVIDENCE = Path("experiments/graph_diagnostics/prospective/evidence")
+AXIS = Path("experiments/graph_diagnostics/fit_fold_axis.json")
+MEMBERSHIP = Path("configs/inputs/txpert_partition.json")
+
+
+def proxy_config(seed: int, weighted: bool) -> MILTrainConfig:
+    """One config change; False serializes identically to historical control."""
+    base = alignment_config(seed, False)
+    return base.model_copy(
+        update={
+            "loss": base.loss.model_copy(update={"masked_proxy_reliability": weighted})
+        }
+    )
+
+
+def control_packet(
+    root: Path, fold: int, seed: int
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    folder = root / EVIDENCE / f"fold{fold}" / f"fold{fold}_{seed}_control"
+    for line in (folder / "receipt.sha").read_text().splitlines():
+        sha, name = line.split()
+        if hashlib.sha256((folder / name).read_bytes()).hexdigest() != sha:
+            raise ValueError("Historical compact control receipt differs")
+    score = json.loads((folder / "score.json").read_text())
+    retention = json.loads((folder / "retention.json").read_text())
+    if (
+        score["original_tune_hold_access"]
+        or score["fold"] != fold
+        or score["seed"] != seed
+        or score["alignment_weight"]
+        or score["checkpoint_sha256"] != retention["model_sha256"]
+    ):
+        raise ValueError("Historical control identity differs")
+    return score, retention
+
+
+def run_audit(
+    root: Path,
+    fold: int,
+    seed: int,
+    device: Literal["cpu", "cuda"],
+    scope: Literal["proxy", "full"],
+    output_path: Path,
+) -> None:
+    _, retention = control_packet(root, fold, seed)
+    selected = ArtifactPointer.model_validate(retention["refs"]["model"]["pointer"])
+    refs = read_references(root / EVIDENCE / f"fold{fold}/fold_refs.json")
+    target = PublicationTarget(
+        repository=load_storage_settings(root).repository,
+        destination=dict(owner="pvd232", workspace="rico_rebuild"),
+    )
+    store = ArtifactStore(root, targets=(target,), allow_foreign_local=False)
+    with workflow(root, targets=(target,)):
+        for p in (selected, refs["manifest"]):
+            if isinstance(p.run.stored_at, GitFileRef) or not store.discover_snapshot(
+                p.run.stored_at.snapshot
+            ):
+                raise ValueError("Exact historical native inventory unavailable")
+        model = artifact(selected, root=root)
+        reference = artifact_reference(selected.run, selected.artifact, root=root)
+        if reference.sha256 != retention["model_sha256"]:
+            raise ValueError("Selected checkpoint differs")
+        features = artifact(
+            selected.run, "features", stage="prepare_learned_g_identity", root=root
+        )
+        bindings = {
+            "model": model,
+            "features": features,
+            "manifest": artifact(refs["manifest"], root=root),
+        }
+        if scope == "full":
+            bindings["response_data"] = artifact(refs["response_data"], root=root)
+    configuration = GradientAuditConfig(
+        fold=cast(Literal[0, 1, 2], fold),
+        seed=cast(Literal[123464, 123465, 123466], seed),
+        checkpoint_sha256=reference.sha256,
+        device=device,
+        scope=scope,
+    )
+    declaration = stage(
+        gradient_audit,
+        stage_id=f"masked_proxy_gradient_{fold}_{seed}_{scope}",
+        config=configuration,
+        inputs={
+            **bindings,
+            "axis": input("axis", path=AXIS.as_posix(), data_role=DataRole.TRAIN),
+            "membership": input(
+                "membership", path=MEMBERSHIP.as_posix(), data_role=DataRole.TRAIN
+            ),
+        },
+        outputs={
+            "report": output(
+                relative_path="gradient_report.json", data_role=DataRole.TRAIN
+            )
+        },
+        reuse="never",
+        file_access="declared",
+    )
+    with workflow(root, destination="local"):
+        draft = plan(
+            stage=declaration,
+            output="report",
+            framework="torch",
+            seed=seed,
+            compute=GPU if device == "cuda" else None,
+        )
+        result = execution.run(draft, root=root)
+        verified = api.verify_run(run=result.path)
+        if result.status != "succeeded" or verified.status != "ok":
+            raise RuntimeError("Frozen gradient diagnostic did not verify")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(result.outputs["report"].read_bytes())
+        print(
+            "GRADIENT_REPORT",
+            verified.run_id,
+            hashlib.sha256(output_path.read_bytes()).hexdigest(),
+            result.path,
+            flush=True,
+        )
+
+
+@metric(metric_id="masked_proxy_outer_fit_pearson_delta")
+def outer_score(report: Readable) -> float:
+    return float(json.loads(report.read_text())["outer_pearson"])
+
+
+def train(
+    root: Path, refs: Path, fold: int, seed: int, weighted: bool, scores: Path
+) -> None:
+    inputs = verified_bindings(root, refs, fold)
+    outer = inputs.pop("outer_truth")
+    config = proxy_config(seed, weighted)
+    stages, training, prepared = declare_training_pipeline(inputs, config)
+    scoring = stage(
+        score_region_fold,
+        stage_id="score_masked_proxy_outer_fold",
+        inputs={
+            **{k: prepared[k] for k in ("response_data", "manifest", "g_features")},
+            "outer_truth": outer,
+            "model": training.outputs["model"],
+            "selection_predictions": training.outputs["selection_predictions"],
+        },
+        outputs={
+            "report": output(relative_path="report.json", data_role=DataRole.TEST)
+        },
+        computations=(
+            measure(
+                outer_score,
+                dependencies=(
+                    MetricDependency(
+                        source="artifact", name="report", data_role=DataRole.TEST
+                    ),
+                ),
+                comparator=FloatComparator(mode="exact"),
+            ),
+        ),
+        reuse="never",
+        file_access="declared",
+    )
+    arm = "weighted" if weighted else "control"
+    study = experiment(
+        experiment_id=f"masked_proxy_fold_{fold}_{seed}_{arm}",
+        variants=(
+            variant(
+                arm, stages=(*stages, scoring), estimator=training.outputs["model"]
+            ),
+        ),
+        replicates=(replicate(seed=seed),),
+    )
+    result = run_study(root, study, compute=GPU)
+    verified = api.verify_run(run=result.path)
+    if verified.status != "ok":
+        raise RuntimeError("FIT-only score did not verify")
+    report = json.loads(result.outputs["report"].read_bytes())
+    report.update(
+        run_id=verified.run_id,
+        run_path=str(result.path.relative_to(root)),
+        masked_proxy_reliability=weighted,
+    )
+    scores.mkdir(parents=True, exist_ok=True)
+    (scores / f"fold{fold}_{seed}_{arm}.json").write_text(
+        json.dumps(report, indent=2) + "\n"
+    )
+    print(
+        "FIT_OUTER",
+        fold,
+        seed,
+        arm,
+        report["outer_pearson"],
+        "INNER_FIT",
+        report["inner_pearson"],
+        "ORIGINAL_TUNE_HOLD sealed",
+        verified.run_id,
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("audit", "train"))
+    parser.add_argument("--fold", type=int, choices=(0, 1, 2), required=True)
+    parser.add_argument("--seed", type=int, choices=SEEDS, required=True)
+    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--scope", choices=("proxy", "full"), default="proxy")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--refs", type=Path)
+    parser.add_argument("--weighted", action="store_true")
+    args = parser.parse_args()
+    if args.mode == "audit":
+        run_audit(
+            Path.cwd(), args.fold, args.seed, args.device, args.scope, args.output
+        )
+    else:
+        if args.refs is None:
+            parser.error("--refs required for train")
+        train(Path.cwd(), args.refs, args.fold, args.seed, args.weighted, args.output)
