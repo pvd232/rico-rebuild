@@ -72,3 +72,42 @@ seed's mean outer-FIT delta is positive and the paired 95% lower bound is
 positive. Original TUNE/HOLD are not used for selection. No direct-only or
 combined treatment is authorized. Report explicit limitations if matched
 training cannot be provisioned.
+
+## Frozen CPU audit: exact verified observations (partial full-objective scope)
+
+Six earlier selected control checkpoint identities resolved through native
+producer artifact verification and were checked in through the diagnostic
+stage using exact bytes on the authorized CPU. The three other original
+control run inventories were not completely discoverable. The initial
+upstream closure enrollment rejected a missing local payload; subsequent
+diagnostics explicitly bind byte-identical verified local inputs and record
+the historical native pointers and digests. No missing scientific records
+or registry entries were fabricated.
+
+In six deterministic sampled 128-query batches, the ratio of weighted to
+baseline learned-identity gradient contribution norms was 1.213348 for
+published queries (range 1.188701–1.225064), .844991 for additional queries
+(.643149–.941943), and 1.079770 for the total proxy gradient
+(.954592–1.151170). Mean baseline/weighted vector cosine .963025
+(.873966–.993281). Cohort contribution vectors are computed with the same
+whole-batch denominator, and cohort-mean norms are also retained. These
+are six frozen proxy comparisons, not an accuracy estimate. Direct and
+remaining objective gradients are not measured by this proxy-only scope.
+
+Native verified run IDs and exact gradient report SHA-256:
+- fold0 123464: 01MAND747H2PESXPVB5XEDVTWT / ba02d93281b65172a398cdbe15257486240cdf28649d41f2067b14d0d1b87e1e
+- fold1 123464: 01MANDA7FQBB8G30W2BEKW8TJX / 7d952a437872d040f21b8876bd242b061733245dfeca2ac4bcc349dd2df19f31
+- fold1 123465: 01MANDCGCPYGQCF92D2MJ07SPY / 66b80bb9a9a627cdc9976592277020e8a2dbe32edf436ab66194e41c72227e53
+- fold2 123464: 01MANDBFW4VRV5J576J8ARR296 / 89b3cda509160339254815b899987bf0dcd610f69288dcee867aee5dc3431c23
+- fold2 123465: 01MANDDJRAB9TWVYJKTR2QXGDS / c624544572cc146d7bc2f61e4852c9f17ac730d105b400a3b4d308861112be3c
+- fold2 123466: 01MANDEPAX0DY4E6SHNDY0DWKF / f858350ba0e2728468cbc52ac375292051ee66106b81bf229effa401ada8155b
+
+Default reduction value and gradients are bit-identical to the prior
+implementation on the focused fixture. Control config serialization is
+unchanged. Current source compared with the old control training source
+563710fd0855626b408c3b97f49a1d3b777f407c differs in model training only
+by the opt-in weight and extraction of the same unweighted proxy reduction.
+The treatment runner records per-pair basis, initial teacher, initial
+predictor, FIT scope, overlapping random streams, scorer axes and selection
+checks; a failed check requires a newly matched control, not comparison by
+assumption. No original TUNE/HOLD outcomes were accessed.
