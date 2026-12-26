@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import torch
@@ -10,6 +11,7 @@ from torch.nn import functional as F
 
 from rico.config import ResponseGeometryConfig
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.global_response import project_global_cells
 from rico.domain.mil.serialization import tensor_sha256
 from rico.files import FileSource, open_binary
 
@@ -24,6 +26,7 @@ class ResponseGeometry:
     farthest: dict[int, np.ndarray]
     gene_ids: np.ndarray
     perturbations: tuple[str, ...]
+    global_proof: dict[str, Any] | None = None
 
 
 @torch.no_grad()
@@ -106,16 +109,33 @@ def _project_fit_cells(
     return result
 
 
+def choose_response_basis(
+    response: torch.Tensor,
+    config: ResponseGeometryConfig,
+    basis_override: torch.Tensor | None,
+) -> torch.Tensor:
+    if basis_override is None:
+        return fit_response_basis(response, config)
+    if basis_override.shape != (response.shape[1], config.basis_width) or not bool(
+        basis_override.isfinite().all()
+    ):
+        raise ValueError("Fixed response basis has invalid dimensions or values")
+    return basis_override.to(device=response.device, dtype=response.dtype)
+
+
 @torch.no_grad()
 def build_response_geometry(
     residuals_path: FileSource,
-    cell_residuals_path: FileSource,
+    cell_residuals_path: FileSource | None,
     partitions: PerturbationSplitOrder,
     *,
     device: str,
     config: ResponseGeometryConfig = ResponseGeometryConfig(),
+    global_atlas: FileSource | None = None,
+    basis_override: torch.Tensor | None = None,
 ) -> ResponseGeometry:
     """Derive response coordinates, reliability and sampling from FIT cells only."""
+    global_metadata: tuple[np.ndarray, np.ndarray] | None = None
     with (
         open_binary(residuals_path) as stream,
         np.load(stream, allow_pickle=False) as archive,
@@ -135,11 +155,21 @@ def build_response_geometry(
         if len(index) != len(names) or not np.all(splits[rows] == "fit"):
             raise ValueError("Response rows do not match the adopted FIT partition")
         response = torch.as_tensor(
-            archive["residuals"][rows], dtype=torch.float32, device=device
+            archive[
+                "global_control_truth" if global_atlas is not None else "residuals"
+            ][rows],
+            dtype=torch.float32,
+            device=device,
         )
+        if global_atlas is not None:
+            subtraction = "global"
+            global_metadata = (
+                archive["residual_cell_ids"].astype(str),
+                archive["cell_offsets"],
+            )
     if not torch.isfinite(response).all():
         raise ValueError("FIT responses must be finite")
-    basis = fit_response_basis(response, config)
+    basis = choose_response_basis(response, config, basis_override)
     memory = response @ basis
     family, family_frame = fit_projection(
         memory, config.family_width, center=True, whiten=config.family_whiten
@@ -165,9 +195,27 @@ def build_response_geometry(
     offsets = np.concatenate((np.zeros(1, dtype=np.int64), counts.cumsum()))
     selected = np.concatenate(cells)
     projection = basis @ response_frame["projection"]
-    projected = _project_fit_cells(
-        cell_residuals_path, (len(cell_names), len(genes)), selected, projection
-    )
+    global_proof = None
+    if global_atlas is None:
+        if cell_residuals_path is None:
+            raise ValueError("State-matched geometry requires the native residual file")
+        projected = _project_fit_cells(
+            cell_residuals_path, (len(cell_names), len(genes)), selected, projection
+        )
+    else:
+        assert global_metadata is not None
+        cell_ids, original_offsets = global_metadata
+        projected, global_proof = project_global_cells(
+            global_atlas,
+            cell_ids,
+            cell_names,
+            original_offsets,
+            selected,
+            counts,
+            genes,
+            response,
+            projection,
+        )
     if not torch.isfinite(projected).all():
         raise ValueError("FIT cell projections must be finite")
     mean = projected.mean(0)
@@ -226,4 +274,6 @@ def build_response_geometry(
             torch.as_tensor(np.concatenate(list(farthest.values())))
         ),
     }
-    return ResponseGeometry(state, values, offsets, farthest, genes, partitions.fit)
+    return ResponseGeometry(
+        state, values, offsets, farthest, genes, partitions.fit, global_proof
+    )

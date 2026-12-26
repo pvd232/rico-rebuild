@@ -43,7 +43,14 @@ from rico.stages.mil.region_alignment import score_region_fold
 
 Arm = Literal["published", "top_half", "random_half", "additional"]
 TrialArm = Literal[
-    "published", "top_half", "random_half", "additional", "mean_published", "mean_full"
+    "published",
+    "top_half",
+    "random_half",
+    "additional",
+    "mean_published",
+    "mean_full",
+    "global_fixed_basis",
+    "global_refit_basis",
 ]
 ARMS: tuple[Arm, ...] = ("published", "top_half", "random_half")
 SOURCE_REPORT = "e7ca83ef126e25f694f4b2e9033bdf381b3845a1970f3002a1290514edaf2231"
@@ -241,6 +248,7 @@ def run_one(
     scores: Path,
     *,
     study_prefix: str = "fit_retention",
+    matched_control: dict[str, Any] | None = None,
 ) -> None:
     bindings = dict(inputs)
     outer = bindings.pop("outer_truth")
@@ -288,6 +296,14 @@ def run_one(
     native_report = result.outputs["report"]
     report = json.loads(native_report.read_bytes())
     control, _ = control_packet(root, fold, seed)
+    if matched_control is not None:
+        if (
+            matched_control["outer_truth_sha256"] != control["outer_truth_sha256"]
+            or matched_control["perts"] != control["perts"]
+            or matched_control["seed"] != seed
+        ):
+            raise ValueError("Matched comparison control differs")
+        control = matched_control
     if (
         report["perts"] != control["perts"]
         or report["outer_truth_sha256"] != control["outer_truth_sha256"]
@@ -315,7 +331,8 @@ def run_one(
             0.0
             if arm in ("published", "mean_published")
             else 1.0
-            if arm in ("additional", "mean_full")
+            if arm
+            in ("additional", "mean_full", "global_fixed_basis", "global_refit_basis")
             else 0.5
         ),
         retained_fit=scope["fit"],
