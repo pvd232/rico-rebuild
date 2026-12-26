@@ -126,7 +126,15 @@ def figure(run_id: str, values: dict[str, float]) -> Figure:
                     fontsize=9,
                 )
         extra = values["cohort_mil_additional"]
-        ax.scatter([1], [extra], color=GOLD, marker="D", s=54, zorder=4)
+        ax.scatter(
+            [1],
+            [extra],
+            color=GOLD,
+            marker="D",
+            s=54,
+            zorder=4,
+            label="Additional-only cell bag",
+        )
         ax.annotate(
             f"{extra:.5f}",
             (1, extra),
@@ -143,8 +151,8 @@ def figure(run_id: str, values: dict[str, float]) -> Figure:
         ax.set_ylabel("Outer-FIT Pearson-Δ")
         ax.grid(axis="y", color="#DCE4E4", lw=0.7)
         ax.legend(
-            loc="upper center",
-            bbox_to_anchor=(0.5, -0.26),
+            loc="lower left",
+            bbox_to_anchor=(0.015, 0.08),
             frameon=False,
             ncol=1,
             fontsize=9,
