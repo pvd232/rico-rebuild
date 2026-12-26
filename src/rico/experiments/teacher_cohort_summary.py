@@ -317,11 +317,15 @@ def aggregate_run(root: Path, scores: Path, work: Path) -> str:
                 key = f"f{fold}_{seed}_{arm}"
                 if arm in ("full", "published"):
                     run_id = old[(arm, fold, seed)]["run_id"]
+                    reference = run_id
                 else:
                     receipt = json.loads(
                         (scores / f"fold{fold}_{arm}_{seed}_receipt.json").read_text()
                     )
                     run_id = receipt["run_id"]
+                    reference = ArtifactPointer.model_validate(
+                        receipt["native"]["report"]["pointer"]
+                    ).run
                 if arm == "full":
                     report_path, training_path = full_control_sources(
                         root, fold, seed, run_id
@@ -337,13 +341,6 @@ def aggregate_run(root: Path, scores: Path, work: Path) -> str:
                         data_role=DataRole.TUNE,
                     )
                 else:
-                    reference = (
-                        run_id
-                        if arm == "published"
-                        else ArtifactPointer.model_validate(
-                            receipt["native"]["report"]["pointer"]
-                        ).run
-                    )
                     if api.verify_run(run=reference, root=root).status != "ok":
                         raise ValueError(f"Unverified run {run_id}")
                     bindings[key + "_report"] = artifact(

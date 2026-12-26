@@ -190,3 +190,47 @@ def test_learned_features_cannot_bypass_native_artifact():
             },
             alignment_config(123464, False),
         )
+
+
+def test_prior_control_crosscheck() -> None:
+    from rico.experiments.teacher_cohort_summary import (
+        full_control_sources,
+        verify_prior_rows,
+    )
+
+    prior = json.loads(
+        (ROOT / "experiments/fit_retention/evidence/summary.json").read_text()
+    )
+    row = next(r for r in prior["runs"] if r["arm"] == "full")
+    path, training = full_control_sources(ROOT, row["fold"], row["seed"], row["run_id"])
+    report = json.loads(path.read_text())
+    native = dict(
+        original_tune_hold_access=False,
+        runs=[
+            dict(
+                arm="full",
+                fold=row["fold"],
+                seed=row["seed"],
+                run_id=row["run_id"],
+                perts=report["perts"],
+                per_query=report["measurements"]["on"]["pearson"],
+                inner_pearson=report["inner_pearson"],
+                outer_pearson=report["outer_pearson"],
+                selected_epoch=report["epoch"],
+            )
+        ],
+    )
+    rows = [
+        dict(
+            arm="full",
+            fold=row["fold"],
+            seed=row["seed"],
+            run_id=row["run_id"],
+            report=report,
+            training=json.loads(training.read_text()),
+        )
+    ]
+    verify_prior_rows(rows, native)
+    report["outer_pearson"] += 0.01
+    with pytest.raises(ValueError, match="differs"):
+        verify_prior_rows(rows, native)
