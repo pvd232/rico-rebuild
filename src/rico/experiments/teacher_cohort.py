@@ -9,14 +9,16 @@ from typing import Literal, cast
 
 import torch
 from viper import api, execution
-from viper.artifact_values import Artifact
-from viper.artifacts import artifact
+from viper.artifact_values import Artifact, ArtifactPointer
+from viper.artifacts import artifact, artifact_reference
 from viper.authoring import StageInputDraft, plan, stage
 from viper.catalog import ArtifactQuery, catalog
+from viper.cloud import PublicationTarget
 from viper.config import BuildConfig
 from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
+from viper.storage import load_storage_settings, workflow
 
 from rico.domain.mil.fit_folds import SEEDS, fold_partition
 from rico.domain.mil.inputs import load_tensor_input, read_manifest
@@ -194,8 +196,64 @@ def prior_bank(
     return cast(dict[str, StageInputDraft], assets), config
 
 
-def mean_bindings(root: Path, fold: int, arm: Arm) -> dict[str, StageInputDraft]:
-    bindings, config = prior_bank(root, fold, arm)
+def write_mean_references(root: Path, fold: int, arm: Arm, path: Path) -> None:
+    """Preflight once on the controller; workers receive immutable pointers, not data."""
+    assets, config = prior_bank(root, fold, arm)
+    refs = {}
+    for key, value in assets.items():
+        if not isinstance(value, Artifact):
+            raise ValueError("A mean bank must be a verified artifact")
+        ref = artifact_reference(value.pointer.run, value.pointer.artifact, root=root)
+        refs[key] = {
+            "pointer": value.pointer.model_dump(mode="json"),
+            "sha256": ref.sha256,
+            "bytes": ref.bytes,
+        }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"config": config.model_dump(mode="json"), "refs": refs}, indent=2)
+        + "\n"
+    )
+
+
+def read_mean_references(
+    root: Path, fold: int, arm: Arm, path: Path
+) -> tuple[dict[str, StageInputDraft], MeanTeacherConfig]:
+    packet = json.loads(path.read_text())
+    config = MeanTeacherConfig.model_validate(packet["config"])
+    cohort = "published" if arm == "mean_published" else "full"
+    controls = control_rows(root, fold, cohort)
+    if (
+        config.fold != fold
+        or config.arm != arm
+        or config.control_run != str(controls[0]["run_id"])
+        or set(packet["refs"]) != {*PREPARED, "g_features"}
+    ):
+        raise ValueError("Mean teacher preflight scope differs")
+    bindings: dict[str, StageInputDraft] = {}
+    for key, receipt in packet["refs"].items():
+        pointer = ArtifactPointer.model_validate(receipt["pointer"])
+        value = artifact(pointer, root=root)
+        ref = artifact_reference(pointer.run, pointer.artifact, root=root)
+        if (ref.sha256, ref.bytes) != (
+            receipt["sha256"],
+            receipt["bytes"],
+        ) or value.data_role != (
+            DataRole.TEST if key == "outer_truth" else DataRole.TUNE
+        ):
+            raise ValueError(f"Mean bank source differs: {key}")
+        bindings[key] = value
+    return bindings, config
+
+
+def mean_bindings(
+    root: Path, fold: int, arm: Arm, refs: Path | None = None
+) -> dict[str, StageInputDraft]:
+    bindings, config = (
+        prior_bank(root, fold, arm)
+        if refs is None
+        else read_mean_references(root, fold, arm, refs)
+    )
     declaration = stage(
         collapse_cell_pool,
         stage_id=f"mean_cell_pool_{fold}_{arm}",
@@ -232,16 +290,43 @@ def main() -> None:
     parser.add_argument(
         "--source", type=Path, help="Native parent input folder for additional-only arm"
     )
-    parser.add_argument("--scores", type=Path, required=True)
+    parser.add_argument("--scores", type=Path)
+    parser.add_argument(
+        "--refs", type=Path, help="Verified controller mean-bank references"
+    )
+    parser.add_argument(
+        "--preflight",
+        action="store_true",
+        help="Export verified mean-bank references without training",
+    )
     args = parser.parse_args()
     root = Path.cwd()
     arm = cast(Arm, args.arm)
+    target = PublicationTarget(
+        repository=load_storage_settings(root).repository,
+        destination=dict(owner="pvd232", workspace="rico_rebuild"),
+    )
+    with workflow(root, targets=(target,)):
+        if args.preflight:
+            if args.refs is None or arm == "additional":
+                parser.error("mean-arm preflight requires --refs")
+            write_mean_references(root, args.fold, arm, args.refs)
+            print("MEAN_BANK_VERIFIED", args.fold, arm, args.refs, flush=True)
+            return
+        if args.scores is None:
+            parser.error("training requires --scores")
+        train_arm(parser, args, root, arm)
+
+
+def train_arm(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, root: Path, arm: Arm
+) -> None:
     if arm == "additional":
         if args.source is None:
             parser.error("additional-only requires --source")
         bindings = prepare(root, args.source.resolve(), args.fold, "additional")
     else:
-        bindings = mean_bindings(root, args.fold, arm)
+        bindings = mean_bindings(root, args.fold, arm, args.refs)
     if not set(PREPARED) <= bindings.keys():
         raise ValueError("Incomplete verified FIT bank")
     for seed in SEEDS if args.seed is None else (args.seed,):
