@@ -20,6 +20,7 @@ from viper.roles import DataRole
 from viper.stages import StageContext, build
 from viper.storage import load_storage_settings, workflow
 
+from rico.commands.compute import GPU
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.mil.fit_folds import SEEDS, validate_fold
 from rico.domain.mil.inputs import (
@@ -276,7 +277,13 @@ def prepare(
         file_access="declared",
     )
     result = execution.run(
-        plan(stage=declaration, output="response_data", framework="torch", seed=123465),
+        plan(
+            stage=declaration,
+            output="response_data",
+            framework="torch",
+            compute=GPU,
+            seed=123465,
+        ),
         root=root,
     )
     checked = api.verify_run(run=result.path)

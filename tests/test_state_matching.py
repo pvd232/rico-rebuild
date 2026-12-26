@@ -126,3 +126,105 @@ def test_basis_override_is_exact():
     assert torch.equal(choose_response_basis(response, config, fixed), fixed)
     with pytest.raises(ValueError, match="Fixed response basis"):
         choose_response_basis(response, config, fixed[:, :-1])
+
+
+def test_matched_state_matching_summary():
+    import json
+
+    from rico.domain.mil.fit_folds import SEEDS, fold_partition
+    from rico.experiments.state_matching_summary import summarize
+
+    root = Path(__file__).resolve().parents[1]
+    axis = json.loads(
+        (root / "experiments/graph_diagnostics/fit_fold_axis.json").read_text()
+    )
+    published = set(
+        json.loads((root / "configs/inputs/txpert_partition.json").read_text())["fit"]
+    )
+    rows = []
+    geometry = {}
+    prior = {"runs": [], "arms": {"mean_full": {"outer": 0.4}}}
+    for fold in range(3):
+        partition = fold_partition(axis, fold)
+        hold = partition["hold"][:-354]
+        for arm, basis, score in (
+            ("mean_full", "ot", 0.4),
+            ("global_fixed_basis", "ot", 0.38),
+            ("global_refit_basis", "global", 0.37),
+        ):
+            if arm != "mean_full":
+                geometry[(fold, arm)] = dict(
+                    basis_sha256=basis,
+                    ot_basis_sha256="ot",
+                    global_residual_sha256=f"residual{fold}",
+                    global_control_mean_sha256="control",
+                    fit_cell_ids_sha256=f"fit{fold}",
+                    fit=partition["fit"],
+                )
+            for seed in SEEDS:
+                run = f"{fold}_{arm}_{seed}"
+                scope = dict(
+                    fit=len(partition["fit"]),
+                    tune=82,
+                    fit_fold=fold,
+                    original_tune_hold_outcomes_access=False,
+                    hold_outcomes_in_training_inputs=False,
+                    teacher_observation="repeated_fit_population_mean",
+                    source_manifest_sha256=f"manifest{fold}",
+                    state_matching_arm=arm,
+                    global_residual_sha256=f"residual{fold}",
+                )
+                metrics = {
+                    k: [score] * len(hold)
+                    for k in (
+                        "pearson",
+                        "decoder",
+                        "adjusted_effective",
+                        "adjusted_quality",
+                        "adjusted_mixture",
+                    )
+                }
+                report = dict(
+                    fold=fold,
+                    seed=seed,
+                    perts=hold,
+                    outer_truth_sha256=f"outer{fold}",
+                    original_tune_hold_access=False,
+                    epoch=10,
+                    outer_pearson=score,
+                    inner_pearson=score,
+                    measurements={"on": metrics},
+                )
+                training = dict(
+                    HOLD_outcome_access=False,
+                    architecture={"identity": "G"},
+                    seed=seed,
+                    fresh_teacher=True,
+                    fresh_predictor=True,
+                    selection={"split": "tune", "metric": "pearson_delta"},
+                    selected_epoch=10,
+                    external_preparation=scope,
+                    basis_sha256=basis,
+                    history=[{"pass_seconds": 2.0, "predictor_peak_vram_bytes": 10}],
+                )
+                rows.append(
+                    dict(
+                        arm=arm,
+                        fold=fold,
+                        seed=seed,
+                        run_id=run,
+                        report=report,
+                        training=training,
+                    )
+                )
+                if arm == "mean_full":
+                    prior["runs"].append(
+                        dict(arm=arm, fold=fold, seed=seed, run_id=run)
+                    )
+    result = summarize(axis, published, rows, geometry, prior)
+    assert result["contrasts"]["residual_gain"]["value"] == pytest.approx(0.02)
+    assert result["contrasts"]["basis_gain"]["value"] == pytest.approx(0.01)
+    assert result["contrasts"]["total_gain"]["value"] == pytest.approx(0.03)
+    geometry[(0, "global_refit_basis")]["global_residual_sha256"] = "wrong"
+    with pytest.raises(ValueError, match="isolation failed"):
+        summarize(axis, published, rows, geometry, prior)
