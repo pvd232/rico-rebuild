@@ -41,7 +41,10 @@ from rico.stages.mil.published_fit import (
 )
 from rico.stages.mil.region_alignment import score_region_fold
 
-Arm = Literal["published", "top_half", "random_half"]
+Arm = Literal["published", "top_half", "random_half", "additional"]
+TrialArm = Literal[
+    "published", "top_half", "random_half", "additional", "mean_published", "mean_full"
+]
 ARMS: tuple[Arm, ...] = ("published", "top_half", "random_half")
 SOURCE_REPORT = "e7ca83ef126e25f694f4b2e9033bdf381b3845a1970f3002a1290514edaf2231"
 PARENT_FILES = (
@@ -83,6 +86,8 @@ def retained_membership(
     if not all(isinstance(v, (int, float)) and -1 <= v <= 1 for v in values.values()):
         raise ValueError("Nonfinite or invalid split-half correlation")
     count = (len(additional) + 1) // 2
+    if arm == "additional":
+        return tuple(additional)
     if arm == "published":
         keep = set()
     elif arm == "top_half":
@@ -231,9 +236,11 @@ def run_one(
     root: Path,
     inputs: dict[str, StageInputDraft],
     fold: int,
-    arm: Arm,
+    arm: TrialArm,
     seed: int,
     scores: Path,
+    *,
+    study_prefix: str = "fit_retention",
 ) -> None:
     bindings = dict(inputs)
     outer = bindings.pop("outer_truth")
@@ -266,7 +273,7 @@ def run_one(
         file_access="declared",
     )
     study = experiment(
-        experiment_id=f"fit_retention_{fold}_{arm}_{seed}",
+        experiment_id=f"{study_prefix}_{fold}_{arm}_{seed}",
         variants=(
             variant(
                 arm, stages=(*stages, scoring), estimator=training.outputs["model"]
@@ -304,7 +311,13 @@ def run_one(
         run_id=checked.run_id,
         run_path=str(result.path.relative_to(root)),
         arm=arm,
-        retained_fraction=0.0 if arm == "published" else 0.5,
+        retained_fraction=(
+            0.0
+            if arm in ("published", "mean_published")
+            else 1.0
+            if arm in ("additional", "mean_full")
+            else 0.5
+        ),
         retained_fit=scope["fit"],
         published_count=scope["published_count"],
         additional_count=scope["additional_count"],

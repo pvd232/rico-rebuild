@@ -65,7 +65,15 @@ def declare_training_pipeline(
         "any" if config.program_fields == 6 else "download"
     )
     learned = config.identity_encoder == "learned_g"
-    if learned:
+    if learned and "g_features" in inputs:
+        if not isinstance(inputs["g_features"], Artifact):
+            raise ValueError("Precomputed learned features require a verified artifact")
+        if {"annotations", "string_availability"} & inputs.keys():
+            raise ValueError(
+                "Bind either verified learned features or their source inputs"
+            )
+        stages: list[StageDraft] = []
+    elif learned:
         if not {"annotations", "string_availability"} <= inputs.keys():
             raise ValueError(
                 "G training requires authenticated annotation and STRING availability sources"
