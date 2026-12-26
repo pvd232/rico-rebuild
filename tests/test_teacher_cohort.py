@@ -234,3 +234,31 @@ def test_prior_control_crosscheck() -> None:
     report["outer_pearson"] += 0.01
     with pytest.raises(ValueError, match="differs"):
         verify_prior_rows(rows, native)
+
+
+def test_compact_source_bytes_are_authenticated():
+    import hashlib
+
+    from rico.experiments.teacher_cohort_summary import verify_compact_sources
+
+    raw = b'{"fixture":true}'
+    rows = [{"key": f"r{i}", "arm": "full", "run_id": f"id{i}"} for i in range(45)]
+    ref = {
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+        "historical_verified_aggregate": "01MANZ9E7VCAQ8EFJXP0JSFKKN",
+    }
+    proof = {
+        row["key"]: {
+            "run_id": row["run_id"],
+            "report": dict(ref),
+            "training": dict(ref),
+        }
+        for row in rows
+    }
+    verify_compact_sources(rows, proof, lambda _: raw)
+    with pytest.raises(ValueError, match="bytes differ"):
+        verify_compact_sources(rows, proof, lambda _: b'{"fixture":false}')
+    proof["r0"]["run_id"] = "wrong"
+    with pytest.raises(ValueError, match="run identity differs"):
+        verify_compact_sources(rows, proof, lambda _: raw)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -197,11 +198,54 @@ def full_control_sources(
     return score, training
 
 
+def verify_compact_sources(
+    rows: list[dict[str, Any]], proof: dict[str, Any], read: Callable[[str], bytes]
+) -> None:
+    """Authenticate compact native source bytes against their immutable receipts."""
+    if len(rows) != 45 or set(proof) != {row["key"] for row in rows}:
+        raise ValueError("Incomplete compact native source proof")
+    for row in rows:
+        key = row["key"]
+        entry = proof[key]
+        if entry["run_id"] != row["run_id"]:
+            raise ValueError("Compact source run identity differs")
+        for name, stage_id, artifact_name in (
+            ("report", "score_retention_outer_fold", "report"),
+            ("training", "train_shared_program", "training_record"),
+        ):
+            receipt = entry[name]
+            raw = read(key + "_" + name)
+            if (
+                len(raw) != receipt["bytes"]
+                or hashlib.sha256(raw).hexdigest() != receipt["sha256"]
+            ):
+                raise ValueError("Compact native source bytes differ")
+            if row["arm"] == "full":
+                if (
+                    receipt["historical_verified_aggregate"]
+                    != "01MANZ9E7VCAQ8EFJXP0JSFKKN"
+                ):
+                    raise ValueError("Historical full-control provenance differs")
+            else:
+                pointer = ArtifactPointer.model_validate(receipt["pointer"])
+                if (
+                    Path(pointer.run.stored_at.path).parent.name != row["run_id"]
+                    or pointer.artifact.stage_id != stage_id
+                    or pointer.artifact.artifact_name != artifact_name
+                ):
+                    raise ValueError("Compact native artifact selection differs")
+
+
 @diagnostic(config=DiagnosticConfig)
 def aggregate(context: StageContext[DiagnosticConfig]) -> None:
     axis = json.loads(context.input_file("axis").read_text())
     published = set(json.loads(context.input_file("membership").read_text())["fit"])
     plan_rows = json.loads(context.input_file("runs").read_text())
+    if "source_proof" in context.inputs:
+        proof = json.loads(context.input_file("source_proof").read_text())
+        verify_compact_sources(
+            plan_rows, proof, lambda name: context.input_file(name).read_bytes()
+        )
     rows = [
         dict(
             row,
@@ -367,6 +411,41 @@ def aggregate_run(root: Path, scores: Path, work: Path) -> str:
         bindings[key] = input(
             key, path=path.relative_to(root).as_posix(), data_role=DataRole.TRAIN
         )
+    return execute_aggregate(root, bindings)
+
+
+def compact_aggregate_run(root: Path, compact: Path) -> str:
+    """Declare verified native report bytes and their source receipts as inputs.
+
+    This recovery mode binds the exact authenticated native artifacts rather than
+    materializing every historical training checkpoint again.
+    """
+    rows = json.loads((compact / "runs.json").read_text())
+    proof = json.loads((compact / "source-proof.json").read_text())
+    verify_compact_sources(
+        rows, proof, lambda name: (compact / (name + ".json")).read_bytes()
+    )
+    bindings: dict[str, StageInputDraft] = {}
+    for row in rows:
+        key = row["key"]
+        for name, role in (("report", DataRole.TEST), ("training", DataRole.TUNE)):
+            path = compact / f"{key}_{name}.json"
+            bindings[key + "_" + name] = input(
+                key + "_" + name, path=path.relative_to(root).as_posix(), data_role=role
+            )
+    for key, path, role in (
+        ("axis", root / AXIS, DataRole.TRAIN),
+        ("membership", root / MEMBERSHIP, DataRole.TRAIN),
+        ("runs", compact / "runs.json", DataRole.TRAIN),
+        ("source_proof", compact / "source-proof.json", DataRole.TEST),
+    ):
+        bindings[key] = input(
+            key, path=path.relative_to(root).as_posix(), data_role=role
+        )
+    return execute_aggregate(root, bindings)
+
+
+def execute_aggregate(root: Path, bindings: dict[str, StageInputDraft]) -> str:
     prior_native = root / PRIOR_NATIVE
     if hashlib.sha256(prior_native.read_bytes()).hexdigest() != PRIOR_NATIVE_SHA:
         raise ValueError("Missing exact prior native aggregate report")
@@ -448,13 +527,21 @@ def export_citations(root: Path, run_id: str, destination: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scores", type=Path, required=True)
+    parser.add_argument("--scores", type=Path)
+    parser.add_argument(
+        "--compact-inputs", type=Path, help="Verified compact native source recovery"
+    )
     parser.add_argument("--destination", type=Path, required=True)
     parser.add_argument("--aggregate-run", help="Reuse a verified aggregate run ID")
     args = parser.parse_args()
     root = Path.cwd()
     destination = args.destination.resolve()
-    run_id = args.aggregate_run or aggregate_run(
-        root, args.scores.resolve(), destination
-    )
+    if args.aggregate_run:
+        run_id = args.aggregate_run
+    elif args.compact_inputs:
+        run_id = compact_aggregate_run(root, args.compact_inputs.resolve())
+    elif args.scores:
+        run_id = aggregate_run(root, args.scores.resolve(), destination)
+    else:
+        parser.error("Provide --scores, --compact-inputs, or --aggregate-run")
     export_citations(root, run_id, destination / "citations.json")
