@@ -31,9 +31,8 @@ PLUM = "#81739B"
 GOLD = "#AE8056"
 
 
-def cited_values(
-    citations: dict[str, Any], report: dict[str, Any]
-) -> tuple[str, dict[str, float]]:
+def citation_values(citations: dict[str, Any]) -> tuple[str, dict[str, float]]:
+    """Read only the immutable catalog-citation export for the figure."""
     if set(citations) != set(METRIC_IDS):
         raise ValueError("Incomplete Viper citations")
     runs = {c["run_id"] for c in citations.values()}
@@ -43,6 +42,13 @@ def cited_values(
     ):
         raise ValueError("Citations differ in origin or lack immutable references")
     values = {key: float(c["value"]) for key, c in citations.items()}
+    return str(next(iter(runs))), values
+
+
+def cited_values(
+    citations: dict[str, Any], report: dict[str, Any]
+) -> tuple[str, dict[str, float]]:
+    run_id, values = citation_values(citations)
     expected = dict(
         zip(
             METRIC_IDS,
@@ -67,7 +73,7 @@ def cited_values(
     )
     if any(values[k].hex() != float(expected[k]).hex() for k in values):
         raise ValueError("Citation packet and native aggregate report disagree")
-    return str(next(iter(runs))), values
+    return run_id, values
 
 
 def figure(run_id: str, values: dict[str, float]) -> Figure:
@@ -185,8 +191,7 @@ def figure(run_id: str, values: dict[str, float]) -> Figure:
 @diagnostic(config=DiagnosticConfig)
 def render(context: StageContext[DiagnosticConfig]) -> None:
     citations = json.loads(context.input_file("citations").read_text())
-    report = json.loads(context.input_file("report").read_text())
-    run_id, values = cited_values(citations, report)
+    run_id, values = citation_values(citations)
     fig = figure(run_id, values)
     with mpl.rc_context(
         {"pdf.fonttype": 42, "svg.fonttype": "none", "svg.hashsalt": run_id}
@@ -203,6 +208,11 @@ def launch(root: Path, run_id: str, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     citations = destination / "citations.json"
     export_citations(root, run_id, citations)
+    # Diagnostic results cannot be stored inputs of another Viper computation.
+    # Authenticate the exported citations against the report here, then the
+    # pure figure diagnostic consumes only that immutable citation export.
+    report = artifact(run_id, "report", stage="aggregate_teacher_cohort", root=root)
+    cited_values(json.loads(citations.read_text()), json.loads(report.read_bytes()))
     declaration = stage(
         render,
         stage_id="teacher_cohort_citation_figure",
@@ -211,9 +221,6 @@ def launch(root: Path, run_id: str, destination: Path) -> None:
                 "citations",
                 path=citations.relative_to(root).as_posix(),
                 data_role=DataRole.TEST,
-            ),
-            "report": artifact(
-                run_id, "report", stage="aggregate_teacher_cohort", root=root
             ),
         },
         outputs={
