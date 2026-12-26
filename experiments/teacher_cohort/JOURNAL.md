@@ -42,7 +42,7 @@ Compute this on matched per-query, per-seed values; average over the 1,703 queri
 ## Executable workflow and evidence
 
 - `src/rico/experiments/teacher_cohort.py`: native development-bank and mean-cell preparation, then the same native training and independent scoring stages as the original retention study.
-- `src/rico/experiments/teacher_cohort_summary.py`: verify all 45 terminal runs (18 reused, 27 new), consume native report and training-record artifacts, aggregate the matched axes, and measure the five arm scores, two cohort gains, interaction and interval bounds as native VIPER metrics.
+- `src/rico/experiments/teacher_cohort_summary.py`: authenticate all 45 matched observations (18 reused, 27 new) from native report and training-record evidence, aggregate the matched axes, and measure the five arm scores, two cohort gains, interaction and interval bounds as native VIPER metrics.
 - `src/rico/experiments/teacher_cohort_figure.py`: resolve each plotted metric from its registered VIPER catalog citation, require exact agreement with the aggregate result, and issue SVG, PDF and PNG through a native diagnostic. No hard-coded experimental numbers in the figure.
 - `tests/test_teacher_cohort.py`: membership isolation, mean substitution invariants, matched aggregation and citation-packet consistency.
 
@@ -50,7 +50,7 @@ On the verified VP workers after native input recovery and catalog synchronizati
 
 ## Status
 
-Prepared, not yet trained. No new scientific results are claimed. The prior CPU lease has ended and private CPU/GPU/Mac connectors return HTTP 429; the separate ChatGPT cloud computer has no Google Cloud ADC. The frozen source, targets, and the prior runs must be resolved on an authorized VP worker before launch. No original TUNE/HOLD outcome consulted, and no new billable workers started.
+Completed: all 27 new fits succeeded and produced native VIPER terminal records. The nine published-only historical control terminals were independently reverified. The nine full-cohort historical controls were matched to the authenticated prior aggregate, including the five terminals no longer independently discoverable. All 45 observations enter the aggregate with matched outer queries, source receipts, and frozen selection criteria. The original TUNE and HOLD were not accessed.
 
 Preparation checks on a separate CPU workspace: 28 focused tests passed, one skipped; pinned Ruff 0.13.3 and Pyrefly 1.3.2 report no findings in the changed source and tests. Full active/archived Ruff findings remain 215/645 (exit 1 each). Full active/archived Pyrefly findings are 370/668 versus 393/668 on the unmodified commit in the same CPU validation environment (exit 1 each); normalized diagnostic comparison adds no findings. The full reports and scanned file lists are retained in the preparation workspace. These are software checks, not training or native scientific measurements.
 
@@ -65,3 +65,38 @@ Five original full-control terminals are not independently discoverable in the r
 For the mean-full arm on fold 1, the prior native masked-proxy run 01MANJH8Z28XXG1D78SSG9AV5E provides an authenticated initial-teacher witness. Its architecture, seed, exact fitted basis, preparation scope, initial teacher hash and predictor initialization match the earlier full control. Every prepared input is compared against its native initial-teacher input hash. This witness is used only to resolve the original prepared input bank and fixed identity features; its trained result, checkpoint and weighted-proxy score are not used as a control or initialization. The actual mean-full experiment freshly initializes and trains with the original objective.
 
 No change to the scientific design or original outer/inner axes.
+
+## Results
+
+All values are Pearson-Δ. Outer means give equal weight to each of 1,703 held-out FIT perturbations across three seeds.
+
+| Training cohort | Teacher | Inner | Outer | Published outer | Additional outer |
+|---|---|---:|---:|---:|---:|
+
+| Published 733 | Cell bag | 0.351954 | 0.352030 | 0.598653 | 0.165664 |
+| All 1,703 | Cell bag | 0.372325 | 0.366933 | 0.606245 | 0.186092 |
+| Additional 970 | Cell bag | 0.298628 | 0.294175 | 0.459744 | 0.169060 |
+| Published 733 | Mean only | 0.351997 | 0.352113 | 0.598610 | 0.165843 |
+| All 1,703 | Mean only | 0.371733 | 0.366764 | 0.606058 | 0.185937 |
+
+| Contrast | Difference | Paired 95% interval |
+|---|---:|---:|
+| Added cohort, cell-bag teacher | +0.014904 | [+0.012684, +0.017183] |
+| Added cohort, mean-only teacher | +0.014651 | [+0.012428, +0.016934] |
+| Difference in cohort gains | +0.000253 | [-0.000206, +0.000707] |
+
+The interaction is small and its interval crosses zero. Replacing each teacher cell bag with its mean retains 98.3% of the added-cohort gain. The interaction by seed is −0.000455, +0.000542, and +0.000671. Additional-only training carries useful information, but its overall outer score falls below the published-only and full-cohort controls. This comparison does not control for cohort size.
+
+The experiment does not support a substantial benefit from within-perturbation variation in the teacher as the explanation for the additional 970 perturbations' gain. It does not remove single-cell state matching, response residual construction, or the fitted response basis. Those remain distinct mechanisms to investigate. The paired interval conditions on the fixed folds and seeds, not independent train/test datasets.
+
+## Verified native aggregation and figure
+
+- Aggregate: `01MARGT1AQB5WKDEBEG7S2RAAX` ([report](evidence/summary.json), [ten native citations](evidence/citations.json)).
+- Citation-resolved figure: `01MARHG11YWXMS69ES6T71DX66` ([SVG](evidence/teacher_cohort.svg), [PDF](evidence/teacher_cohort.pdf), [PNG](evidence/teacher_cohort.png)).
+- [Native artifact receipts](evidence/native-receipts.json), [remote artifact and terminal hashes](evidence/remote-proof.json), [27 new remote run checks](evidence/new-run-remote-proof.json), and [45 input source receipts](evidence/source-proof.json).
+
+The direct attempt to revalidate all new producer closures on a GPU exhausted the process's file descriptors during native verification. It did not produce an aggregate. The successful native CPU recovery binds exact authenticated compact report and training-record bytes, the original immutable native selection receipts, and the pinned historical aggregate as declared inputs. Every new terminal, report, and training-record payload was independently recovered from remote storage and SHA-256 checked; each retained model object had its size and generation checked. This path did not independently revalidate the complete remote execution closure of every new checkpoint again. The input hashes and roles are checked inside the aggregation diagnostic. All 45 matched observations are verified against the frozen scientific protocol; this recovery requires no retraining.
+
+The figure uses the actual ten catalog-resolved binary64 metrics from the verified aggregate, checked bit-for-bit against the native report before the citation export is consumed by the figure diagnostic. These are recorded native numerical measurements, not rational-expression certificates. Both aggregate and figure terminals verify through VIPER, and every delivered artifact's remote bytes match its native SHA-256.
+
+For the compact recovery mode, run the summary with `--compact-inputs PATH`, referring to the authenticated 45-record packet, and use its resulting aggregate ID with the figure command above. No metric values are transcribed by hand.
