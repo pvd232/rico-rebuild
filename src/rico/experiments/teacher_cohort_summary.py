@@ -507,11 +507,15 @@ def export_citations(root: Path, run_id: str, destination: Path) -> None:
             row.value, float
         ):
             raise ValueError("Expected scalar citation")
-        exact = resolved.exact("value")
-        if exact is None or float(exact).hex() != row.value.hex():
+        # These statistics are recorded native binary64 scalars, rather than
+        # certified rational expressions. The already verified producer run and
+        # immutable catalog citation authenticate the recorded value.
+        value = resolved.value
+        if not isinstance(value, float) or value.hex() != row.value.hex():
             raise ValueError("Citation value differs from the verified metric")
         citations[row.metric_id] = dict(
-            value=float(exact),
+            value=value,
+            numerical_evidence="native_binary64",
             citation=row.citation.model_dump(mode="json"),
             measurement=row.measurement.model_dump(mode="json"),
             run_id=run_id,
