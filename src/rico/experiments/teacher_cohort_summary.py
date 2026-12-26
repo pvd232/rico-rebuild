@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 from viper import api, execution, ontology
-from viper.artifact_values import Readable
+from viper.artifact_values import ArtifactPointer, Readable
 from viper.artifacts import artifact
 from viper.authoring import StageInputDraft, input, plan, stage
 from viper.catalog import MeasurementQuery, catalog
@@ -25,6 +25,9 @@ from rico.experiments.region_alignment_summary import interval
 
 ARMS = ("published", "full", "additional", "mean_published", "mean_full")
 PRIOR = Path("experiments/fit_retention/evidence/summary.json")
+PRIOR_NATIVE = Path(".viper/repair/teacher_cohort/prior-retention-native.json")
+PRIOR_NATIVE_SHA = "d6159ee20e0eed65cd011bbc18aada7de89f838b98eb9dc647bf1be6dd7ce5d2"
+FULL_EVIDENCE = Path("experiments/graph_diagnostics/prospective/evidence")
 AXIS = Path("experiments/graph_diagnostics/fit_fold_axis.json")
 MEMBERSHIP = Path("configs/inputs/txpert_partition.json")
 
@@ -155,6 +158,45 @@ def summarize(
     )
 
 
+def verify_prior_rows(rows: list[dict[str, Any]], native: dict[str, Any]) -> None:
+    """Compare reused controls to the exact previously verified native aggregate."""
+    if native["original_tune_hold_access"]:
+        raise ValueError("Historical aggregate scope differs")
+    old = {(row["arm"], row["fold"], row["seed"]): row for row in native["runs"]}
+    for row in rows:
+        if row["arm"] not in ("full", "published"):
+            continue
+        expected = old[(row["arm"], row["fold"], row["seed"])]
+        report = row["report"]
+        if (
+            row["run_id"] != expected["run_id"]
+            or report["perts"] != expected["perts"]
+            or report["measurements"]["on"]["pearson"] != expected["per_query"]
+            or report["inner_pearson"] != expected["inner_pearson"]
+            or report["outer_pearson"] != expected["outer_pearson"]
+            or report["epoch"] != expected["selected_epoch"]
+        ):
+            raise ValueError(
+                "Reused historical control differs from verified native aggregate"
+            )
+
+
+def full_control_sources(
+    root: Path, fold: int, seed: int, run_id: str
+) -> tuple[Path, Path]:
+    """Authenticate compact original full-control evidence, without fetching a model."""
+    folder = root / FULL_EVIDENCE / f"fold{fold}/fold{fold}_{seed}_control"
+    for line in (folder / "receipt.sha").read_text().splitlines():
+        expected, name = line.split()
+        if hashlib.sha256((folder / name).read_bytes()).hexdigest() != expected:
+            raise ValueError("Original full-control compact receipt differs")
+    score = folder / "score.json"
+    training = folder / "training.json"
+    if json.loads(score.read_text())["run_id"] != run_id:
+        raise ValueError("Original full-control terminal identity differs")
+    return score, training
+
+
 @diagnostic(config=DiagnosticConfig)
 def aggregate(context: StageContext[DiagnosticConfig]) -> None:
     axis = json.loads(context.input_file("axis").read_text())
@@ -170,6 +212,10 @@ def aggregate(context: StageContext[DiagnosticConfig]) -> None:
         )
         for row in plan_rows
     ]
+    raw = context.input_file("prior_native_report").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != PRIOR_NATIVE_SHA:
+        raise ValueError("Prior native retention report identity differs")
+    verify_prior_rows(rows, json.loads(raw))
     result = summarize(axis, published, rows)
     context.outputs["report"].write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n"
@@ -276,19 +322,42 @@ def aggregate_run(root: Path, scores: Path, work: Path) -> str:
                         (scores / f"fold{fold}_{arm}_{seed}_receipt.json").read_text()
                     )
                     run_id = receipt["run_id"]
-                if api.verify_run(run=run_id, root=root).status != "ok":
-                    raise ValueError(f"Unverified run {run_id}")
-                report_stage = (
-                    "score_region_outer_fold"
-                    if arm == "full"
-                    else "score_retention_outer_fold"
-                )
-                bindings[key + "_report"] = artifact(
-                    run_id, "report", stage=report_stage, root=root
-                )
-                bindings[key + "_training"] = artifact(
-                    run_id, "training_record", stage="train_shared_program", root=root
-                )
+                if arm == "full":
+                    report_path, training_path = full_control_sources(
+                        root, fold, seed, run_id
+                    )
+                    bindings[key + "_report"] = input(
+                        key + "_report",
+                        path=report_path.relative_to(root).as_posix(),
+                        data_role=DataRole.TEST,
+                    )
+                    bindings[key + "_training"] = input(
+                        key + "_training",
+                        path=training_path.relative_to(root).as_posix(),
+                        data_role=DataRole.TUNE,
+                    )
+                else:
+                    reference = (
+                        run_id
+                        if arm == "published"
+                        else ArtifactPointer.model_validate(
+                            receipt["native"]["report"]["pointer"]
+                        ).run
+                    )
+                    if api.verify_run(run=reference, root=root).status != "ok":
+                        raise ValueError(f"Unverified run {run_id}")
+                    bindings[key + "_report"] = artifact(
+                        reference,
+                        "report",
+                        stage="score_retention_outer_fold",
+                        root=root,
+                    )
+                    bindings[key + "_training"] = artifact(
+                        reference,
+                        "training_record",
+                        stage="train_shared_program",
+                        root=root,
+                    )
                 rows.append(dict(key=key, arm=arm, fold=fold, seed=seed, run_id=run_id))
     work.mkdir(parents=True, exist_ok=True)
     packet = work / "runs.json"
@@ -301,6 +370,12 @@ def aggregate_run(root: Path, scores: Path, work: Path) -> str:
         bindings[key] = input(
             key, path=path.relative_to(root).as_posix(), data_role=DataRole.TRAIN
         )
+    prior_native = root / PRIOR_NATIVE
+    if hashlib.sha256(prior_native.read_bytes()).hexdigest() != PRIOR_NATIVE_SHA:
+        raise ValueError("Missing exact prior native aggregate report")
+    bindings["prior_native_report"] = input(
+        "prior_native_report", path=PRIOR_NATIVE.as_posix(), data_role=DataRole.TEST
+    )
     declaration = stage(
         aggregate,
         stage_id="aggregate_teacher_cohort",

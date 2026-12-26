@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 import torch
 from viper import api, execution
@@ -16,6 +16,7 @@ from viper.catalog import ArtifactQuery, catalog
 from viper.cloud import PublicationTarget
 from viper.config import BuildConfig
 from viper.outputs import output
+from viper.references import RunFile
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 from viper.storage import load_storage_settings, workflow
@@ -29,7 +30,13 @@ from rico.domain.mil.serialization import (
 )
 from rico.domain.mil.tensors import CellPoolPayload
 from rico.experiments.fit_retention import PREPARED, prepare, run_one
-from rico.experiments.masked_proxy_reliability import AXIS, MEMBERSHIP
+from rico.experiments.masked_proxy_reliability import (
+    AXIS,
+    EVIDENCE,
+    MEMBERSHIP,
+    control_packet,
+)
+from rico.plans.model_inputs import read_references
 from rico.stages.mil.published_fit import read_partition
 
 Arm = Literal["additional", "mean_published", "mean_full"]
@@ -71,6 +78,7 @@ class MeanTeacherConfig(BuildConfig):
     published_count: int
     additional_count: int
     control_run: str
+    bank_witness_run: str | None = None
 
 
 @build(config=MeanTeacherConfig)
@@ -105,6 +113,7 @@ def collapse_cell_pool(context: StageContext[MeanTeacherConfig]) -> None:
         source_cell_pool_sha256=source_sha,
         source_manifest_sha256=file_sha256(manifest_path),
         source_control_run=config.control_run,
+        bank_witness_run=config.bank_witness_run or config.control_run,
     )
     context.outputs["manifest"].write_text(json.dumps(manifest, indent=2) + "\n")
 
@@ -137,11 +146,122 @@ def control_rows(root: Path, fold: int, cohort: str) -> list[dict[str, object]]:
     return rows
 
 
+def full_bank_witness(
+    root: Path, fold: int
+) -> tuple[dict[str, Any], str, RunFile, dict[str, str]]:
+    """Use the original fold bank and a native initial-teacher witness.
+
+    A weighted masked-proxy run is an exact preparation/initialization
+    witness when an old control terminal is not independently discoverable.
+    It is never used as a control score or as a trained model.
+    """
+    seed = SEEDS[0]
+    control, retention = control_packet(root, fold, seed)
+    original = json.loads(
+        (
+            root / EVIDENCE / f"fold{fold}/fold{fold}_{seed}_control/training.json"
+        ).read_text()
+    )
+    for other in SEEDS[1:]:
+        control_packet(root, fold, other)
+        record = json.loads(
+            (
+                root / EVIDENCE / f"fold{fold}/fold{fold}_{other}_control/training.json"
+            ).read_text()
+        )
+        if (
+            record["basis_sha256"] != original["basis_sha256"]
+            or record["external_preparation"] != original["external_preparation"]
+        ):
+            raise ValueError("Original full controls used different banks")
+    # Fold 1's full terminal is not discoverable in the current catalog.
+    # The prior masked-proxy study recorded exact per-seed initialization matches.
+    if fold == 1:
+        proof = json.loads(
+            (
+                root
+                / f"experiments/masked_proxy_reliability/evidence/fold{fold}_{seed}_weighted_receipt.json"
+            ).read_text()
+        )
+        witness_run = proof["run_id"]
+        witness = ArtifactPointer.model_validate(
+            proof["native"]["training"]["pointer"]
+        ).run
+    else:
+        witness_run = control["run_id"]
+        witness = ArtifactPointer.model_validate(
+            retention["refs"]["model"]["pointer"]
+        ).run
+    if api.verify_run(run=witness, root=root).status != "ok":
+        raise ValueError("Native full-bank witness did not verify")
+    native = artifact(
+        witness, "training_record", stage="train_shared_program", root=root
+    )
+    record = json.loads(native.read_bytes())
+    for key in (
+        "seed",
+        "architecture",
+        "basis_sha256",
+        "external_preparation",
+        "teacher_initial_sha256",
+    ):
+        if record[key] != original[key]:
+            raise ValueError("Full-bank witness changed " + key)
+    for key in ("common_core_sha256", "learned_identity_sha256"):
+        if record["initialization"][key] != original["initialization"][key]:
+            raise ValueError("Full-bank witness changed predictor initialization")
+    teacher = artifact(witness, "model", stage="initialize_cell_teacher", root=root)
+    hashes = load_tensor_file(teacher, device="cpu")["input_sha256"]
+    return control, witness_run, witness, hashes
+
+
+def full_bank(
+    root: Path, fold: int
+) -> tuple[dict[str, StageInputDraft], MeanTeacherConfig]:
+    rows = control_rows(root, fold, "full")
+    control, witness_run, witness, hashes = full_bank_witness(root, fold)
+    # All three original fold preparations have exact remote artifact pointers.
+    refs = read_references(root / EVIDENCE / f"fold{fold}/fold_refs.json")
+    assets = {name: artifact(refs[name], root=root) for name in PREPARED}
+    assets["g_features"] = artifact(
+        witness, "features", stage="prepare_learned_g_identity", root=root
+    )
+    for key in ("response_data", "dependency", "cell_pool", "manifest", "g_features"):
+        ptr = assets[key].pointer
+        if artifact_reference(ptr.run, ptr.artifact, root=root).sha256 != hashes[key]:
+            raise ValueError("Native full-bank witness input differs: " + key)
+    manifest = json.loads(assets["manifest"].read_bytes())
+    for key, expected in (
+        ("tune_truth", manifest["files"]["tune_truth"]["sha256"]),
+        ("outer_truth", control["outer_truth_sha256"]),
+    ):
+        ptr = assets[key].pointer
+        if artifact_reference(ptr.run, ptr.artifact, root=root).sha256 != expected:
+            raise ValueError("Native full-bank truth differs: " + key)
+    axis = json.loads((root / AXIS).read_text())
+    published = set(read_partition((root / MEMBERSHIP).read_bytes()).fit)
+    fit = fold_partition(axis, fold)["fit"]
+    n_published = sum(p in published for p in fit)
+    if manifest["scope"]["fit"] != len(fit):
+        raise ValueError("Recovered full-bank membership differs")
+    config = MeanTeacherConfig(
+        fold=fold,
+        arm="mean_full",
+        published_count=n_published,
+        additional_count=len(fit) - n_published,
+        control_run=str(rows[0]["run_id"]),
+        bank_witness_run=witness_run,
+    )
+    return cast(dict[str, StageInputDraft], assets), config
+
+
 def prior_bank(
     root: Path, fold: int, arm: Arm
 ) -> tuple[dict[str, StageInputDraft], MeanTeacherConfig]:
     """Read the actual input identities from the controls' initial teacher checkpoints."""
-    cohort = "published" if arm == "mean_published" else "full"
+    if arm == "mean_full":
+        return full_bank(root, fold)
+    cohort = "published"
     rows = control_rows(root, fold, cohort)
     expected_hashes = None
     outer_sha = None
