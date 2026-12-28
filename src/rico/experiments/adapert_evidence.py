@@ -76,7 +76,27 @@ def delta_profiles(adata: AnnData, label: str, names: list[str]) -> np.ndarray:
     return np.stack([mean(labels == n) - control for n in names])
 
 
-def export(root: Path, destination: Path) -> None:  # noqa: C901
+def validate_budget_limit(receipt: dict) -> None:
+    """Distinguish a real lease cutoff from successful early stopping."""
+    from datetime import datetime
+
+    if (
+        receipt.get("reason") != "lease_deadline"
+        or not isinstance(receipt.get("training_exit_code"), int)
+        or receipt.get("evaluation_exit_code") != 0
+    ):
+        raise ValueError("Invalid budget-limit receipt")
+    stopped = datetime.fromisoformat(receipt["stopped_at_utc"])
+    deadline = datetime.fromisoformat(receipt["lease_deadline_utc"])
+    if (
+        stopped.tzinfo is None
+        or deadline.tzinfo is None
+        or not 0 <= (deadline - stopped).total_seconds() <= 7200
+    ):
+        raise ValueError("Budget cutoff is not near the verified lease deadline")
+
+
+def export(root: Path, destination: Path, *, budget_limited: bool = False) -> None:  # noqa: C901
     """Export selected predictions and the release's evaluator outputs."""
     import shutil
     import subprocess
@@ -86,7 +106,16 @@ def export(root: Path, destination: Path) -> None:  # noqa: C901
     code = root / "AdaPert"
     files = root / "receipts"
     logs = root / "logs"
-    if any(
+    budget = None
+    if budget_limited:
+        budget = json.loads((files / "budget-limit.json").read_text())
+        validate_budget_limit(budget)
+        if (
+            int((logs / "train.exit").read_text()) != budget["training_exit_code"]
+            or int((logs / "budget-eval.exit").read_text()) != 0
+        ):
+            raise ValueError("Actual exit codes differ from budget receipt")
+    elif any(
         (logs / f"{step}.exit").read_text().strip() != "0" for step in ("train", "job")
     ):
         raise ValueError("Publisher training did not complete")
@@ -107,7 +136,7 @@ def export(root: Path, destination: Path) -> None:  # noqa: C901
         raise ValueError("Publisher inputs differ")
     selection = json.loads((files / "selection.json").read_text())
     rows = history((logs / "train.log").read_text())
-    verify_selection(selection, rows)
+    verify_selection(selection, rows, complete=not budget_limited)
     checkpoint = code / selection["checkpoint"]
     predicted = code / "predictions/adapert_k562.h5ad"
     data = code / "research/cache/K562_single_cell_line"
@@ -151,7 +180,8 @@ def export(root: Path, destination: Path) -> None:  # noqa: C901
     receipt = {
         **fixed,
         "original_id": (logs / "run-prefix").read_text().strip(),
-        "status": "succeeded",
+        "status": "budget_limited" if budget_limited else "succeeded",
+        **({"budget_limit": budget} if budget is not None else {}),
         "seed": 1,
         "split_counts": counts,
         "split_sha256": digest(split_path),
@@ -168,8 +198,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--destination", type=Path, required=True)
+    parser.add_argument("--budget-limited", action="store_true")
     args = parser.parse_args()
-    export(args.root, args.destination)
+    export(args.root, args.destination, budget_limited=args.budget_limited)
 
 
 if __name__ == "__main__":

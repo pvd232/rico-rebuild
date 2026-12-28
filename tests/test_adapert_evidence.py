@@ -97,6 +97,22 @@ def test_verify_retained_vectors_and_reject_changed_summary() -> None:
     }
     result = verify(raw, {"hold": names})
     assert result["adapert_official_hold_pearson_delta"] == 1.0
+    raw["history"] = json.dumps(rows[:2]).encode()
+    with pytest.raises(ValueError, match="patience"):
+        verify(raw, {"hold": names})
+    meta["status"] = "budget_limited"
+    raw["execution"] = json.dumps(meta).encode()
+    with pytest.raises(ValueError, match="budget-limit"):
+        verify(raw, {"hold": names})
+    meta["budget_limit"] = {
+        "reason": "lease_deadline",
+        "training_exit_code": 143,
+        "evaluation_exit_code": 0,
+        "stopped_at_utc": "2026-12-28T10:35:00+00:00",
+        "lease_deadline_utc": "2026-12-28T11:39:07+00:00",
+    }
+    raw["execution"] = json.dumps(meta).encode()
+    assert verify(raw, {"hold": names})["training_status"] == "budget_limited"
     raw["summary"] = b"pearson_delta\n0.9\n"
     with pytest.raises(ValueError, match="aggregate"):
         verify(raw, {"hold": names})

@@ -30,6 +30,7 @@ from rico.experiments.adapert_evidence import (
     PUBLISHER,
     SPLIT_SHA,
     TXPERT,
+    validate_budget_limit,
     verify_selection,
 )
 
@@ -72,9 +73,12 @@ def verify_protocol(meta: dict, raw: dict[str, bytes]) -> None:
         "genept_sha256": GENEPT_SHA,
         "split_sha256": SPLIT_SHA,
         "seed": 1,
-        "status": "succeeded",
         "split_counts": {"train": 734, "val": 82, "test": 272},
     }
+    if meta.get("status") == "budget_limited":
+        validate_budget_limit(meta.get("budget_limit", {}))
+    elif meta.get("status") != "succeeded" or "budget_limit" in meta:
+        raise ValueError("Unknown publisher execution status")
     if any(meta.get(k) != v for k, v in expected.items()):
         raise ValueError("Publisher source or protocol differs")
     if not meta.get("original_id", "").startswith(
@@ -94,9 +98,12 @@ def verify_protocol(meta: dict, raw: dict[str, bytes]) -> None:
 
 def verify(raw: dict[str, bytes], membership: dict) -> dict:
     """Verify checkpoint selection, exact test membership and official scores."""
-    verify_protocol(json.loads(raw["execution"]), raw)
+    meta = json.loads(raw["execution"])
+    verify_protocol(meta, raw)
     rows = json.loads(raw["history"])
-    best = verify_selection(json.loads(raw["selection"]), rows)
+    best = verify_selection(
+        json.loads(raw["selection"]), rows, complete=meta["status"] == "succeeded"
+    )
     names_expected = sorted(membership["hold"])
     with np.load(io.BytesIO(raw["profiles"]), allow_pickle=False) as a:
         names = a["names"].tolist()
@@ -131,6 +138,7 @@ def verify(raw: dict[str, bytes], membership: dict) -> dict:
         "maximum_per_perturbation_error": float(np.max(np.abs(independent - official))),
         "selected_epoch": best["epoch"],
         "validation_checks": len(rows),
+        "training_status": meta["status"],
     }
 
 
@@ -143,7 +151,7 @@ def checkin(context: StageContext[DiagnosticConfig]) -> None:
     record = {
         "record_kind": "external_publisher_execution",
         "original_id": meta["original_id"],
-        "status": "succeeded",
+        "status": meta["status"],
         "seed": 1,
         "config": meta,
         "reported_metrics": {
