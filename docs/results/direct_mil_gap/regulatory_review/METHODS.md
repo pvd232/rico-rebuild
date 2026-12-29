@@ -190,7 +190,7 @@ Per-modality context/element values and gradients, channel-wise RMS and gradient
 | [`joint_response_graph.py`](../../../../src/rico/domain/joint_response_graph.py) | Attention operator and inherited student interface. |
 | [`direct_mil_regulatory_graph.py`](../../../src/rico/experiments/direct_mil_regulatory_graph.py) | Explicit asset/schema selection, objective switch and modality logging. |
 | [`direct_mil_joint_hetero.py`](../../../src/rico/experiments/direct_mil_joint_hetero.py) | Shared training loop, parameter gradients and corrected attribution. |
-| [`direct-mil-regulatory-graph.yml`](../../../.github/workflows/direct-mil-regulatory-graph.yml) | Manual dispatch only; explicit architecture/distillation inputs; no launch on push. |
+| [`direct-mil-regulatory-graph.yml`](https://github.com/pvd232/rico-rebuild/blob/ae5d50654e1b5ca63369c7b0892a8f9dee72226f/.github/workflows/archive/direct-mil-regulatory-graph.yml) | Manual dispatch only; explicit architecture/distillation inputs; no launch on push. |
 
 **Review decisions before training:** whether the retained95th-percentile occupancy rule is appropriate; whether the initial5% relation share is suitable; whether two message-passing steps and reversible computational edges express the intended biology; and whether to compare raw alignment on/off after holding these choices fixed. None of these implementation choices has established a new PD gain.
 

@@ -88,7 +88,7 @@ No observations were used for a new model fit, no checkpoint or parameter was se
 - [QC producer manifest and source references](../../../archive/reports/direct_mil_gap/truth_source_evidence/current_QC_producer_manifest.json)
 - [Historical builder provenance](../../../archive/reports/direct_mil_gap/truth_source_evidence/manifest.json)
 - [Verified ViperCloud receipt](../../../archive/reports/direct_mil_gap/truth_audit/direct-mil-truth-36277634346-1/cloud_results.ref.json)
-- [Actions workflow](../../.github/workflows/direct-mil-gap-truth.yml)
+- [Actions workflow](https://github.com/pvd232/rico-rebuild/blob/ae5d50654e1b5ca63369c7b0892a8f9dee72226f/.github/workflows/archive/direct-mil-gap-truth.yml)
 
 ViperCloud revision **daa91e19024e9444104241ec6727e6db22143ed056fbbb2fc92bb6bd6b881e69** contains **29 verified files, 145,404,085 bytes**, including reconstructed means, all four counterfactual truth matrices, the complete frozen QC mask and every excluded barcode with its failure reasons. Its artifact prefix is `experiments/direct_mil_press_graph/36277634346/`.
 

@@ -188,7 +188,7 @@ Both arms start from fresh weights, share seed123464 and initialization/calibrat
 
 The runner prints per-pass TUNE, best TUNE, delta from baseline, proxy MSE, eligible-mean MSE, head gradient norm, pass time, and elapsed time. It saves selected model, prediction arrays, input hashes, configuration, and training history locally. GitHub Actions receives compact score receipts. This sprint makes no Viper calls or cloud artifact uploads. A successful candidate can be fully published afterward.
 
-Code: [runner](tools/run_learned_proxy.py), [CUDA review gates](tools/check_learned_proxy_cuda.py), [workflow](.github/workflows/run-learned-proxy.yml), [code review](LEARNED_PROXY_CODE_REVIEW.md).
+Code: [runner](tools/run_learned_proxy.py), [CUDA review gates](tools/check_learned_proxy_cuda.py), [workflow](https://github.com/pvd232/rico-rebuild/blob/ae5d50654e1b5ca63369c7b0892a8f9dee72226f/.github/workflows/archive/run-learned-proxy.yml), [code review](LEARNED_PROXY_CODE_REVIEW.md).
 
 Improved proxy reconstruction with no final-score improvement would suggest the downstream use of proxies remains limiting. Improvement in both would support the proxy mechanism as a contributor to the previous drop. A single seed cannot establish robustness; HOLD is descriptive and never selects this run.
 

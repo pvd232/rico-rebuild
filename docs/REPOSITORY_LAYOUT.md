@@ -43,6 +43,8 @@ another result directory.
 
 ## Historical records
 
+The [historical GitHub Actions workflows](https://github.com/pvd232/rico-rebuild/tree/ae5d50654e1b5ca63369c7b0892a8f9dee72226f/.github/workflows) remain in Git history. Current experiments use Viper.
+
 The [September Viper export](https://github.com/pvd232/rico-rebuild/tree/9c6005a6ad5e0b29338f0511b8af085a5677dc14/archive/exports) remains intact at its pinned Git revision, outside the current checkout. `archive/evidence/`,
 `archive/provenance/`, `archive/references/`, and `archive/reports/` retain
 historical files with their original bytes. Their embedded paths describe the

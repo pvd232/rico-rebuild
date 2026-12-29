@@ -35,11 +35,29 @@ assert not [n for n in sys.modules if n.startswith('rico.') and '.archive.' in n
 
 def test_archive_mapping_has_no_missing_or_duplicated_sources():
     root = Path(__file__).resolve().parents[1]
-    moves = json.loads((root / "archive/migrations/ARCHIVE_MAP.json").read_text())[
-        "moves"
-    ]
+    archive = json.loads((root / "archive/migrations/ARCHIVE_MAP.json").read_text())
+    moves = archive["moves"]
+    workflows = set(
+        subprocess.check_output(
+            [
+                "git",
+                "ls-tree",
+                "-r",
+                "--name-only",
+                archive["workflow_archive_commit"],
+                "--",
+                ".github/workflows",
+            ],
+            cwd=root,
+            text=True,
+        ).splitlines()
+    )
+    assert not (root / ".github/workflows").exists()
     assert len(set(moves.values())) == len(moves)
     for old, new in moves.items():
         assert not (root / old).exists(), old
-        assert (root / new).is_file(), new
+        if new.startswith(".github/workflows/"):
+            assert new in workflows, new
+        else:
+            assert (root / new).is_file(), new
         assert "archive" in Path(new).parts
