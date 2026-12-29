@@ -13,7 +13,7 @@ it does not remove control-state conditioning from the networks. The response
 basis, main Family64, response dictionary and MIL cell pool are fitted again
 using global-control differences. MIL's biological priors are reused.
 
-The [direct driver](../../tools/run_global_control_ablation.py) reads original
+The [direct driver](https://github.com/pvd232/rico-rebuild/blob/9c6005a6ad5e0b29338f0511b8af085a5677dc14/tools/run_global_control_ablation.py) reads original
 FIT cell counts once, normalizes each cell to CP10K followed by log1p, and
 subtracts the global mean. Cached treated means from the
 [full-control experiment](../full_control_ablation_20261006/README.md) supply

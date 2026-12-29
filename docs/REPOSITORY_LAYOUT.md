@@ -43,7 +43,7 @@ another result directory.
 
 ## Historical records
 
-`archive/exports/` holds exported Viper runs intact. `archive/evidence/`,
+The [September Viper export](https://github.com/pvd232/rico-rebuild/tree/9c6005a6ad5e0b29338f0511b8af085a5677dc14/archive/exports) remains intact at its pinned Git revision, outside the current checkout. `archive/evidence/`,
 `archive/provenance/`, `archive/references/`, and `archive/reports/` retain
 historical files with their original bytes. Their embedded paths describe the
 source revision or storage revision in which the files were produced. Historical

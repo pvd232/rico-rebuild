@@ -13,7 +13,7 @@ expression correction remains zero. The split remains 1,703 FIT / 82 TUNE /
 123457–123459. Checkpoints are selected on TUNE.
 
 The run calls the existing numerical functions directly through
-[the comparison driver](../../tools/run_full_control_ablation.py). It runs no
+[the comparison driver](https://github.com/pvd232/rico-rebuild/blob/9c6005a6ad5e0b29338f0511b8af085a5677dc14/tools/run_full_control_ablation.py). It runs no
 Viper execution, independent confirmation or checkpoint replay. The adopted
 [baseline](../treated_qc_ablation_20261006/README.md) and model pointers remain
 unchanged.
