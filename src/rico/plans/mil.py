@@ -34,7 +34,6 @@ from rico.stages.mil import (
     train_mil,
 )
 from rico.stages.mil.config import CellTeacherConfig, MILTrainConfig
-from rico.stages.mil.control import predict_control_state
 from rico.stages.mil.learned_identity import prepare_learned_identity
 from rico.stages.mil.preparation import (
     canonical_proxy_geometry,
@@ -103,6 +102,9 @@ def declare_training_pipeline(
         }
         inputs["g_features"] = features.outputs["features"]
     else:
+        # Learned-G declarations never use the Scanpy control pipeline.
+        from rico.stages.mil.control import predict_control_state
+
         component_inputs = {
             k: inputs[k] for k in ("response_data", "dependency", "manifest")
         }

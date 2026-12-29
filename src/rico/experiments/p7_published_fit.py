@@ -15,7 +15,8 @@ from viper.outputs import output
 from viper.roles import DataRole
 
 from rico.commands.compute import GPU
-from rico.experiments.p7_process_ablation import arm_config, preflight, run_arm
+from rico.commands.p7_process import preflight, run_arm
+from rico.experiments.p7_process_ablation import arm_config
 from rico.stages.mil.published_fit import (
     ATLAS_SHA,
     CELL_RESIDUAL_SHA,

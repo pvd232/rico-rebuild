@@ -11,6 +11,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
+from rico.commands import p7_process as launch
 from rico.domain.mil.config import ResponseProxy
 from rico.domain.mil.graph_neighborhoods import RegulatoryNeighborhoods
 from rico.domain.mil.learned_identity import (
@@ -23,8 +24,9 @@ from rico.domain.mil.learned_identity import (
     proxy_similarity,
     response_projection,
 )
+from rico.domain.mil.process_inputs import BANK_FILES
 from rico.domain.mil.tensors import GraphPack
-from rico.experiments import p7_process_ablation as launch
+from rico.experiments.p7_process_ablation import design
 from rico.loss.mil.objective import compute_objective
 from tests.test_mil_objective import inputs
 
@@ -155,8 +157,8 @@ def test_live_proxy_geometry_and_head_gradient_exclude_masked_donors():
 def test_old_intent_and_bank_rejected_before_execution(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    intent = launch.expected_intent("grouped")
-    old = launch.arm_config("grouped").model_copy(
+    intent = design.expected_intent("grouped")
+    old = design.arm_config("grouped").model_copy(
         update={"identity_encoder": "prepared_family"}
     )
     assert old.identity_encoder == "prepared_family"
@@ -167,17 +169,17 @@ def test_old_intent_and_bank_rejected_before_execution(
     def execute(*a: object, **kw: object) -> None:
         called.append(True)
 
-    monkeypatch.setattr(launch, "run_study", execute)
+    monkeypatch.setattr(launch, "run_experiment", execute)
     intent["architecture"] = "prepared_family"
     path = tmp_path / "intent.json"
     path.write_text(json.dumps(intent))
     with pytest.raises(ValueError, match="learned-G intent"):
         launch.train_arm(tmp_path, "grouped", Path("old.json"), path)
     assert not called
-    path.write_text(json.dumps(launch.expected_intent("grouped")))
+    path.write_text(json.dumps(design.expected_intent("grouped")))
 
     def old_refs(_: Path) -> dict[str, None]:
-        return {k: None for k in (*launch.BANK_FILES, "manifest")}
+        return {k: None for k in (*BANK_FILES, "manifest")}
 
     monkeypatch.setattr(launch, "read_references", old_refs)
     with pytest.raises(ValueError, match="prior pointers"):
@@ -225,7 +227,7 @@ def test_g_teacher_zero_control_and_training_declaration():
         torch.randn(3, 368), torch.randn(3, 2, 2), torch.ones(3, 2, dtype=torch.bool)
     )
     assert query.shape == (3, 4) and pred.shape == (3, 2)
-    keys = (*launch.BANK_FILES, "manifest", "annotations", "string_availability")
+    keys = (*BANK_FILES, "manifest", "annotations", "string_availability")
     bindings = {
         k: input(
             k,
@@ -237,7 +239,7 @@ def test_g_teacher_zero_control_and_training_declaration():
         for k in keys
     }
     stages, train, prepared = declare_training_pipeline(
-        bindings, launch.arm_config("causal")
+        bindings, design.arm_config("causal")
     )
     assert [s.stage_id for s in stages] == [
         "prepare_learned_g_identity",

@@ -6,8 +6,9 @@ import argparse
 from pathlib import Path
 from typing import cast
 
+from rico.commands.p7_process import preflight, run_arm
 from rico.domain.mil.config import IdentityEncoder
-from rico.experiments.p7_process_ablation import arm_config, preflight, run_arm
+from rico.experiments.p7_process_ablation import arm_config
 from rico.stages.mil.config import MILTrainConfig
 
 

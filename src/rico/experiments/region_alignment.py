@@ -15,8 +15,8 @@ from viper.outputs import output
 from viper.roles import DataRole
 
 from rico.commands.compute import GPU, run_study
+from rico.commands.p7_process import preflight
 from rico.domain.mil.fit_folds import OUTER_COUNTS, SEEDS, WEIGHT
-from rico.experiments.p7_process_ablation import preflight
 from rico.experiments.p7_process_control import control_config
 from rico.experiments.p7_published_fit import PREPARED, SOURCES
 from rico.plans.mil import declare_training_pipeline

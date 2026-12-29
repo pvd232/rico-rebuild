@@ -7,6 +7,7 @@ measurements, and artifacts.
 | Directory | Contents |
 | --- | --- |
 | `src/rico/` | Numerical models, Viper stages, plans, and commands. |
+| [`src/rico/experiments/`](../src/rico/experiments/README.md) | Scientific designs for the shared VIPER runner and existing study launchers. |
 | `tests/` | Tests of the models and their file and stage boundaries. |
 | `tools/` | Migration, inspection, and research utilities. |
 | `configs/` | Authored model parameters and prior-source catalogs. |

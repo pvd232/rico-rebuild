@@ -76,17 +76,17 @@ normalized to one. No reverse edges are added. A finite depth-two residual
 uses `s + αAs + α²A²s` with fixed `α=0.5`; empty active edges reproduce
 the identity baseline exactly.
 
-Run each matched arm using the standard native training and evaluation
-declaration:
+The [experiment command](../../experiments/README.md) checks the same
+reviewed input identities for all three arms. Omit `--variant` to run the
+complete comparison or select one arm per worker.
 
 ```sh
-python -m rico.experiments.p7_process_ablation grouped --model-inputs MODEL_INPUTS --graph-sha256 GRAPH_SHA256
-python -m rico.experiments.p7_process_ablation identity --model-inputs MODEL_INPUTS --graph-sha256 GRAPH_SHA256
-python -m rico.experiments.p7_process_ablation causal --model-inputs MODEL_INPUTS --graph-sha256 GRAPH_SHA256
+python -m rico.commands.experiment p7_process_ablation inspect
+python -m rico.commands.experiment p7_process_ablation preflight --model-inputs "$MODEL_INPUTS"
+python -m rico.commands.experiment p7_process_ablation run --model-inputs "$MODEL_INPUTS" --variant identity
 ```
 
-Use the exact same prepared input pointer mapping and graph digest for all
-three workers; the launcher rejects a mismatched manifest. Seed 123465,
+Seed 123465,
 fixed routing, 8 minimum predictor passes, patience 5, 32 maximum, and
 TUNE-only checkpoint selection are fixed. HOLD is opened by the separate
 native evaluation stage after checkpoint selection. The training TUNE

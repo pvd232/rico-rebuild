@@ -12,9 +12,9 @@ from viper.outputs import output
 from viper.roles import DataRole
 from viper.stages import StageContext, build
 
+from rico.commands.p7_process import preflight, run_arm
 from rico.domain.mil.go_prototypes import MEMBERSHIP_SHA
 from rico.domain.mil.serialization import file_sha256
-from rico.experiments.p7_process_ablation import preflight, run_arm
 
 
 @build(config=BuildConfig)
