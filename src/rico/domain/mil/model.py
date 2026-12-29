@@ -194,6 +194,8 @@ def construct_model(
         cis_gate="learned",
     )
     model = PriorWeightedDonorRetrieval(core)
+    if architecture.key_source == "direct":
+        model.use_direct_coefficients(env.context["decoder"].shape[1])
     configure_context(core, architecture.ag_context)
     if learned_identity is not None:
         from rico.domain.joint_response_graph import RELATIONS

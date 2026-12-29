@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from math import ceil, isfinite
 from typing import Literal
 
+KeySource = Literal["alternating", "frozen", "anchors", "direct"]
 ProcessRouting = Literal["fixed", "relative", "historical_sigmoid"]
 ProcessRepresentation = Literal["grouped", "identity"]
 IdentityEncoder = Literal["prepared_family", "learned_g"]
@@ -34,9 +35,16 @@ class ModelConfig:
     proxy_mode: str = "off"
     annotation_trainable: bool = True
     annotation_mode: str = "graph"
+    key_source: KeySource = "alternating"
+
+    @property
+    def uses_teacher(self) -> bool:
+        return self.key_source in ("alternating", "frozen")
 
     def __post_init__(self) -> None:
         """Read the feature name stored in published checkpoints."""
+        if self.key_source not in ("alternating", "frozen", "anchors", "direct"):
+            raise ValueError("Unknown coefficient source")
         if self.identity_encoder == "prepared_family64":
             object.__setattr__(self, "identity_encoder", "prepared_family")
 
@@ -70,6 +78,7 @@ class ModelConfig:
         if (
             replace(
                 self,
+                key_source="alternating",
                 program_fields=1,
                 program_routing="fixed",
                 process_representation="grouped",

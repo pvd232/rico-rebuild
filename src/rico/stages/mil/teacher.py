@@ -33,11 +33,12 @@ from rico.domain.mil.training import (
 )
 from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil.components import apply_components
-from rico.stages.mil.config import CellTeacherConfig
+from rico.stages.mil.config import CellTeacherConfig, stage_seed
 
 
 @train(config=CellTeacherConfig)
 def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
+    seed = stage_seed(context.config.seed, context.config.replicate_seeds)
     manifest = read_manifest(context.input_file("manifest"))
     data = load_response_data(context.input_file("response_data"), manifest)
     state = load_tensor_input("dependency", context.input_file("dependency"), manifest)
@@ -55,7 +56,7 @@ def initialize_cell_teacher(context: StageContext[CellTeacherConfig]) -> None:
         load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)
     )
     recipe = TrainingRecipe(
-        seed=context.config.seed,
+        seed=seed,
         teacher=context.config.teacher,
         teacher_initial_epochs=context.config.epochs,
     )

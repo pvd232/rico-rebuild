@@ -26,6 +26,7 @@ class PriorWeightedDonorRetrieval(nn.Module):
     def __init__(self, core: RegulatoryGraphEncoder) -> None:
         super().__init__()
         self.core = core
+        self.coefficient_head: nn.Linear | None = None
         self.learned_identity: LearnedIdentity | None = None
         device = next(core.parameters()).device
         self.layout = layout = core.layout
@@ -41,6 +42,18 @@ class PriorWeightedDonorRetrieval(nn.Module):
         )
         self.register_buffer("eye", torch.eye(width, device=device))
         self.log_family_interaction_ratio = nn.Parameter(self.matrix.new_zeros(()))
+
+    def use_direct_coefficients(self, width: int) -> None:
+        """Replace learned donor weights with a linear map on the masked query."""
+        self.coefficient_head = nn.Linear(
+            self.response_width, width, device=self.matrix.device
+        )
+        for parameter in (
+            self.matrix,
+            self.log_temperature,
+            self.log_family_interaction_ratio,
+        ):
+            parameter.requires_grad_(False)
 
     def query(self, identity: torch.Tensor, graph: GraphDescriptor) -> torch.Tensor:
         return self.core(identity, graph)
@@ -78,6 +91,8 @@ class PriorWeightedDonorRetrieval(nn.Module):
         *,
         gene_temperature_multiplier: float = 1.0,
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        if self.coefficient_head is not None:
+            raise ValueError("Direct prediction must bypass donor retrieval")
         logits = self.embed(query, identity) @ self.embed(keys, fit_identity).T
         logits = logits / self.log_temperature.exp()
         if hidden is not None:

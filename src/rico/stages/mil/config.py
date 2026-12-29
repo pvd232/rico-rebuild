@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
+import torch
 from pydantic import ConfigDict, Field, PositiveInt, field_validator, model_validator
 from viper.config import EvalConfig, TrainConfig
 
 from rico.domain.mil.config import (
     IdentityEncoder,
+    KeySource,
     ModelConfig,
     ProcessRepresentation,
     ProcessRouting,
@@ -22,6 +24,16 @@ from rico.domain.mil.settings import (
 )
 
 
+def stage_seed(seed: int, replicate_seeds: tuple[int, ...]) -> int:
+    """Use the seed VIPER installed before this torch stage, before any reseeding."""
+    if not replicate_seeds:
+        return seed
+    actual = torch.initial_seed()
+    if actual not in replicate_seeds:
+        raise ValueError("Unexpected VIPER replicate seed")
+    return actual
+
+
 class MILTrainConfig(TrainConfig):
     """Budgets, architecture and validation rule for the alternating MIL fit."""
 
@@ -31,6 +43,10 @@ class MILTrainConfig(TrainConfig):
         ge=0,
         le=2**32 - 24,
         description="Seed shared by the teacher and predictor.",
+    )
+    replicate_seeds: tuple[int, ...] = Field(default=(), exclude_if=lambda v: not v)
+    key_source: KeySource = Field(
+        default="alternating", exclude_if=lambda v: v == "alternating"
     )
     predictor_passes: int = Field(
         default=32, gt=0, description="Maximum passes over FIT perturbations."
@@ -99,6 +115,15 @@ class MILTrainConfig(TrainConfig):
             identity_encoder=self.identity_encoder,
             program_enabled=self.program_enabled,
         ).validate(self.program_rank, self.propagation_depth)
+        if self.key_source == "direct" and (
+            self.identity_encoder != "learned_g"
+            or self.loss.alignment
+            or self.loss.metric_regularization
+            or self.loss.region_alignment
+        ):
+            raise ValueError(
+                "Direct prediction requires learned G without donor or key losses"
+            )
         if self.minimum_passes > self.predictor_passes:
             raise ValueError("minimum_passes exceeds predictor_passes")
         return self
@@ -113,6 +138,7 @@ class CellTeacherConfig(TrainConfig):
     """Initial teacher identity is independent of downstream predictor settings."""
 
     seed: int = 123464
+    replicate_seeds: tuple[int, ...] = Field(default=(), exclude_if=lambda v: not v)
     epochs: Literal[25] = 25
     teacher: TeacherUpdates = TeacherUpdates()
     identity_encoder: IdentityEncoder = "prepared_family"

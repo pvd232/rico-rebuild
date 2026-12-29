@@ -96,6 +96,12 @@ class TrainingRecipe:
                 "Expected 25 teacher epochs, rank 32, and passes covering the minimum budget"
             )
         self.architecture.validate(self.program_rank, self.propagation_depth)
+        if self.architecture.key_source == "direct" and (
+            self.loss.alignment
+            or self.loss.metric_regularization
+            or self.loss.region_alignment
+        ):
+            raise ValueError("Direct prediction cannot use donor or key losses")
         if self.teacher_refresh_epochs < 1:
             raise ValueError("Each predictor pass requires a teacher refresh")
 
@@ -199,38 +205,47 @@ def objective_inputs(
         )
         identity = torch.cat((identity[:, :width] + noise, identity[:, width:]), 1)
     query = model.query(identity, view.graph(prepared))
-    pred, weights = model.retrieve(
-        query,
-        identity,
-        features,
-        env.keys,
-        fit["memory"],
-        rows,
-        hidden,
-        gene_temperature_multiplier=settings.gene_temperature_multiplier,
-    )
-    torch.ops.aten._assert_async.msg(
-        weights.detach().masked_fill(~hidden[None], 0).abs().amax() == 0,
-        "Withheld donors received retrieval weight",
-    )
+    if model.coefficient_head is None:
+        pred, weights = model.retrieve(
+            query,
+            identity,
+            features,
+            env.keys,
+            fit["memory"],
+            rows,
+            hidden,
+            gene_temperature_multiplier=settings.gene_temperature_multiplier,
+        )
+        torch.ops.aten._assert_async.msg(
+            weights.detach().masked_fill(~hidden[None], 0).abs().amax() == 0,
+            "Withheld donors received retrieval weight",
+        )
+        gene_coefficients = weights @ fit["memory"]
+    else:
+        pred = gene_coefficients = model.coefficient_head(query)
+        weights = query.new_empty((len(rows), 0))
     full = model.query(features, view.graph(env.context["graph"]["fit"]))
     prediction = (
-        program_predict(model, weights @ fit["memory"], rows, query=query)
+        program_predict(model, gene_coefficients, rows, query=query)
         + env.shifts["fit"][rows]
     )
     return ObjectiveInputs(
         coefficients=pred,
         response_basis=fit["decoder"],
         matched_response=fit["matched"][rows],
-        gene_prediction=correct(
-            prediction, weights, env.context.get("off_basis"), adjusted=False
-        ),
+        gene_prediction=prediction
+        if model.coefficient_head is not None
+        else correct(prediction, weights, env.context.get("off_basis"), adjusted=False),
         gene_target=fit["global_truth"][rows],
         reliability=fit["reliability"][rows],
         gene_mse_scale=data.gene_mse_scale,
         query=query,
-        teacher_keys=env.keys[rows],
-        retrieval_matrix=model.matrix,
+        teacher_keys=env.keys[rows]
+        if model.coefficient_head is None
+        else torch.zeros_like(query),
+        retrieval_matrix=model.matrix
+        if model.coefficient_head is None
+        else query.new_ones((1, 1)),
         full_queries=full,
         reconstruction_target=data.normalized_responses,
     ), weights
@@ -580,10 +595,71 @@ def validate_learned_g(recipe: TrainingRecipe, features: GFeatures | None) -> No
         raise ValueError("G training requires exact declared identity source")
 
 
+@dataclass
+class TeacherSession:
+    history: list[TeacherEpoch] = field(default_factory=list)
+    initial_sha256: str | None = None
+    model: CellResponseTeacher | None = None
+    optimizer: torch.optim.AdamW | None = None
+
+    def refresh(
+        self,
+        data: PreparedResponseData,
+        state: DependencyState,
+        pool: ResidentCellPool | None,
+        recipe: TrainingRecipe,
+    ) -> None:
+        if recipe.architecture.key_source != "alternating":
+            return
+        if self.model is None or self.optimizer is None or pool is None:
+            raise ValueError("Alternating training requires a restored teacher")
+        self.history += train_teacher(
+            data,
+            state,
+            pool,
+            self.model,
+            self.optimizer,
+            len(self.history),
+            recipe.teacher_refresh_epochs,
+            recipe.seed,
+            recipe.teacher,
+        )
+
+
+def start_teacher(
+    data: PreparedResponseData,
+    state: DependencyState,
+    pool: ResidentCellPool | None,
+    recipe: TrainingRecipe,
+    checkpoint: TeacherCheckpoint | None,
+    progress: Callable[[Mapping[str, object]], None] | None = None,
+) -> TeacherSession:
+    """Bind each source once before calibrating the prediction decoder."""
+    if not recipe.architecture.uses_teacher:
+        if pool is not None or checkpoint is not None:
+            raise ValueError("Teacher-free controls cannot consume cells or a teacher")
+        # The shared environment uses these axes for the query width and FIT size.
+        # A direct student has no alignment target or donor lookup.
+        state["keys"] = (
+            state["anchors"]
+            if recipe.architecture.key_source == "anchors"
+            else torch.zeros_like(state["anchors"])
+        )
+        return TeacherSession()
+    if pool is None:
+        raise ValueError("Teacher training requires the FIT cell pool")
+    if checkpoint is None:
+        checkpoint = initialize_teacher(data, state, pool, recipe, progress=progress)
+    teacher, optimizer = restore_teacher(data, state, pool, recipe, checkpoint)
+    return TeacherSession(
+        list(checkpoint["history"]), checkpoint["initial_sha256"], teacher, optimizer
+    )
+
+
 def train(
     data: PreparedResponseData,
     state: DependencyState,
-    pool: ResidentCellPool,
+    pool: ResidentCellPool | None,
     recipe: TrainingRecipe,
     *,
     accept: Callable[[dict[str, object], torch.Tensor, torch.Tensor], None],
@@ -606,15 +682,9 @@ def train(
         )
     validate_learned_g(recipe, g_features)
     origin = tensor_sha256(state["basis"])
-    if teacher_checkpoint is None:
-        teacher_checkpoint = initialize_teacher(
-            data, state, pool, recipe, progress=teacher_progress
-        )
-    teacher, teacher_optimizer = restore_teacher(
-        data, state, pool, recipe, teacher_checkpoint
+    teacher = start_teacher(
+        data, state, pool, recipe, teacher_checkpoint, teacher_progress
     )
-    initial_teacher = teacher_checkpoint["initial_sha256"]
-    teacher_history = list(teacher_checkpoint["history"])
     env = data.environment(state)
     learned = initialize_learned_g(data, env, g_features)
     model, initialization = construct_model(
@@ -649,17 +719,7 @@ def train(
         )
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError("The fixed response basis changed during training")
-        teacher_history += train_teacher(
-            data,
-            state,
-            pool,
-            teacher,
-            teacher_optimizer,
-            len(teacher_history),
-            recipe.teacher_refresh_epochs,
-            recipe.seed,
-            recipe.teacher,
-        )
+        teacher.refresh(data, state, pool, recipe)
         # Membership encodings refresh within each objective; teacher keys refresh here.
         env = replace(env, keys=state.get("keys", env.keys))
         prediction = predict_split(
@@ -710,15 +770,19 @@ def train(
             dict(
                 schema_version=3,
                 completed_epoch=epoch,
-                completed_teacher_epochs=len(teacher_history),
+                completed_teacher_epochs=len(teacher.history),
                 gene_temperature_multiplier=recipe.predictor.gene_temperature_multiplier,
                 model=model.state_dict(),
                 optimizer=optimizer.state_dict(),
                 gain_optimizer=gain_optimizer.state_dict(),
-                teacher=teacher.state_dict(),
-                teacher_optimizer=teacher_optimizer.state_dict(),
+                teacher=teacher.model.state_dict() if teacher.model is not None else {},
+                teacher_optimizer=teacher.optimizer.state_dict()
+                if teacher.optimizer is not None
+                else {},
                 dependency=state,
-                pool_seen=pool.seen,
+                pool_seen=pool.seen
+                if pool is not None
+                else torch.empty(0, dtype=torch.bool),
                 seed=recipe.seed,
                 propagation_depth=recipe.propagation_depth,
                 architecture=asdict(recipe.architecture),
@@ -734,12 +798,15 @@ def train(
         propagation_depth=recipe.propagation_depth,
         selected_epoch=selected_epoch,
         selection=dict(metric="pearson_delta", split="tune", value=best),
-        fresh_teacher=True,
-        teacher_initial_sha256=initial_teacher,
+        fresh_teacher=recipe.architecture.uses_teacher,
+        teacher_initial_sha256=teacher.initial_sha256,
+        teacher_objective=recipe.teacher.objective
+        if recipe.architecture.uses_teacher
+        else None,
         fresh_predictor=True,
         initialization=initialization,
         history=history,
-        teacher_history=teacher_history,
+        teacher_history=teacher.history,
         basis_sha256=origin,
         deterministic_algorithms=True,
         HOLD_outcome_access=False,

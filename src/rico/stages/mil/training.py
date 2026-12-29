@@ -39,10 +39,14 @@ from rico.domain.mil.tensors import InputManifest, ProxyGeometry, TeacherCheckpo
 from rico.domain.mil.training import PREDICTOR_NOISE_SEED, TrainingRecipe
 from rico.domain.mil.training import train as fit_model
 from rico.files import FileSource, open_binary
-from rico.metrics.mil.measurements import learned_g_objective, mil_objective
+from rico.metrics.mil.measurements import (
+    direct_student_objective,
+    learned_g_objective,
+    mil_objective,
+)
 from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.mil.components import apply_components
-from rico.stages.mil.config import MILTrainConfig
+from rico.stages.mil.config import MILTrainConfig, stage_seed
 
 
 def load_teacher_checkpoint(
@@ -89,7 +93,7 @@ def _report_epoch(row: Mapping[str, object]) -> None:
 def training_recipe(config: MILTrainConfig) -> TrainingRecipe:
     """Use the same optimizer, teacher updates and TUNE stopping rule for every MIL fit."""
     return TrainingRecipe(
-        seed=config.seed,
+        seed=stage_seed(config.seed, config.replicate_seeds),
         predictor=config.predictor,
         teacher=config.teacher,
         teacher_refresh_epochs=config.teacher_refresh_epochs,
@@ -100,6 +104,7 @@ def training_recipe(config: MILTrainConfig) -> TrainingRecipe:
         program_rank=config.program_rank,
         propagation_depth=config.propagation_depth,
         architecture=ModelConfig(
+            key_source=config.key_source,
             initialization=config.initialization,
             program_fields=config.program_fields,
             program_routing=config.program_routing,
@@ -142,6 +147,7 @@ def verify_native_sources(
 
 @train(config=MILTrainConfig)
 def train_mil(context: StageContext[MILTrainConfig]) -> None:
+    recipe = training_recipe(context.config)
     manifest_source = context.input_file("manifest")
     manifest = read_manifest(manifest_source)
     if "native_sources" in context.inputs:
@@ -166,9 +172,13 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         temperature=proxy.temperature,
         hidden_fraction=proxy.hidden_fraction,
     )
-    pool = ResidentCellPool.from_payload(
-        load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)
-    )
+    pool = None
+    if recipe.architecture.uses_teacher:
+        pool = ResidentCellPool.from_payload(
+            load_tensor_input("cell_pool", context.input_file("cell_pool"), manifest)
+        )
+    elif {"teacher", "cell_pool"} & context.inputs.keys():
+        raise ValueError("Teacher-free variants cannot bind a teacher or cells")
     if (
         file_sha256(context.input_file("tune_truth"))
         != manifest["files"]["tune_truth"]["sha256"]
@@ -182,7 +192,6 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
             truth["perts"].astype(str), data.perturbations["tune"]
         )
         data.tune_truth = torch.as_tensor(truth["historical"], device="cuda")
-    recipe = training_recipe(context.config)
     if "go_membership" in context.inputs:
         data.mechanism_graph = attach_membership(
             data.mechanism_graph, context.input_file("go_membership")
@@ -219,7 +228,11 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         teacher_checkpoint=teacher_checkpoint,
         g_features=g_features,
         log_loss=context.metrics[
-            learned_g_objective if g_features is not None else mil_objective
+            direct_student_objective
+            if context.config.key_source == "direct"
+            else learned_g_objective
+            if g_features is not None
+            else mil_objective
         ].log,
         log_selection=context.metrics[pearson_delta].log,
     )

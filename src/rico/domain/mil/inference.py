@@ -87,6 +87,8 @@ def coefficient_query(
     query = model.query(
         features[rows], prepare(env.episodes, env.episodes.roots["fit"][rows])
     )
+    if model.coefficient_head is not None:
+        return model.coefficient_head(query)
     saved = model.log_temperature.clone()
     try:
         model.log_temperature.add_(math.log(gene_temperature_multiplier))
@@ -125,14 +127,17 @@ def predict_split(
                     identity,
                     view.graph(prepare(env.episodes, env.episodes.roots[split][ix])),
                 )
-                coefficient, weights = model.retrieve(
-                    query,
-                    identity,
-                    view.features["fit"],
-                    env.keys,
-                    env.context["memory"],
-                    ix if split == "fit" else None,
-                )
+                if model.coefficient_head is None:
+                    coefficient, weights = model.retrieve(
+                        query,
+                        identity,
+                        view.features["fit"],
+                        env.keys,
+                        env.context["memory"],
+                        ix if split == "fit" else None,
+                    )
+                else:
+                    coefficient, weights = model.coefficient_head(query), None
                 prediction = (
                     program_predict(
                         model, coefficient, ix + env.offsets[split], basis, query=query
@@ -140,7 +145,9 @@ def predict_split(
                     + env.shifts[split][ix]
                 )
                 predictions.append(
-                    correct(
+                    prediction
+                    if weights is None
+                    else correct(
                         prediction,
                         weights,
                         env.context.get("off_basis"),

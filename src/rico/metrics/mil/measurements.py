@@ -110,6 +110,49 @@ def learned_g_objective(
     return float(value.cpu())
 
 
+@metric(metric_id="direct_student_objective")
+def direct_student_objective(
+    *,
+    coefficients: torch.Tensor,
+    response_basis: torch.Tensor,
+    matched_response: torch.Tensor,
+    gene_prediction: torch.Tensor,
+    gene_target: torch.Tensor,
+    reliability: torch.Tensor,
+    gene_mse_scale: torch.Tensor,
+    query: torch.Tensor,
+    full_queries: torch.Tensor,
+    reconstruction_target: torch.Tensor,
+    direct_head: torch.Tensor,
+    proxy_penalty: torch.Tensor,
+    config: MILObjectiveConfig,
+) -> float:
+    """Give the donor-free objective its own definition in the VIPER registry."""
+    if (
+        config.loss.alignment
+        or config.loss.metric_regularization
+        or config.loss.region_alignment
+    ):
+        raise ValueError("Unexpected donor loss for a direct student")
+    return learned_g_objective(
+        coefficients=coefficients,
+        response_basis=response_basis,
+        matched_response=matched_response,
+        gene_prediction=gene_prediction,
+        gene_target=gene_target,
+        reliability=reliability,
+        gene_mse_scale=gene_mse_scale,
+        query=query,
+        teacher_keys=torch.zeros_like(query),
+        retrieval_matrix=query.new_ones((1, 1)),
+        full_queries=full_queries,
+        reconstruction_target=reconstruction_target,
+        direct_head=direct_head,
+        proxy_penalty=proxy_penalty,
+        config=config,
+    )
+
+
 def recompute_mil_objective(
     batch: ObjectiveInputs | Mapping[str, torch.Tensor],
     settings: PredictorLoss = PredictorLoss(),

@@ -10,6 +10,7 @@ from viper.authoring import (
     ExperimentDraft,
     StageDraft,
     StageInputDraft,
+    VariantDraft,
     experiment,
     replicate,
     stage,
@@ -23,6 +24,7 @@ from viper.roles import DataRole
 from rico.artifact_loaders.resume_state import load as load_resume
 from rico.metrics.mil.measurements import (
     MILObjectiveConfig,
+    direct_student_objective,
     learned_g_objective,
     mil_objective,
 )
@@ -54,6 +56,52 @@ def artifact(
         "benchmark": DataRole.BENCHMARK,
     }
     return output(relative_path=path, data_role=roles[role])
+
+
+def declare_teacher(
+    inputs: Mapping[str, StageInputDraft],
+    config: MILTrainConfig,
+    roots: Literal["any", "download"],
+) -> StageDraft:
+    teacher_metric = measure(reconstruction_mse)
+    return stage(
+        initialize_cell_teacher,
+        stage_id="initialize_cell_teacher",
+        config=CellTeacherConfig(
+            seed=config.seed,
+            replicate_seeds=config.replicate_seeds,
+            epochs=config.teacher_initial_epochs,
+            teacher=config.teacher,
+            identity_encoder=config.identity_encoder,
+        ),
+        inputs={
+            k: inputs[k]
+            for k in (
+                "response_data",
+                "dependency",
+                "cell_pool",
+                "manifest",
+                "response_components",
+                "control_components",
+                "g_features",
+            )
+            if k in inputs
+        },
+        outputs={
+            "model": artifact("teacher.pt", "validation"),
+            "resume_state": output(
+                relative_path="teacher_resume.pt",
+                loader=load_resume,
+                data_role=DataRole.TUNE,
+            ),
+            "predictions": artifact("teacher_reconstruction.npz", "validation"),
+        },
+        computations=(teacher_metric,),
+        objective=min(teacher_metric),
+        file_access="declared",
+        input_roots=roots,
+        reuse="verified",
+    )
 
 
 def declare_training_pipeline(
@@ -154,48 +202,18 @@ def declare_training_pipeline(
         )
         stages.append(geometry)
         inputs = {**inputs, "proxy_geometry": geometry.outputs["geometry"]}
-    teacher_metric = measure(reconstruction_mse)
-    teacher = stage(
-        initialize_cell_teacher,
-        stage_id="initialize_cell_teacher",
-        config=CellTeacherConfig(
-            seed=config.seed,
-            epochs=config.teacher_initial_epochs,
-            teacher=config.teacher,
-            identity_encoder=config.identity_encoder,
-        ),
-        inputs={
-            k: inputs[k]
-            for k in (
-                "response_data",
-                "dependency",
-                "cell_pool",
-                "manifest",
-                "response_components",
-                "control_components",
-                "g_features",
-            )
-            if k in inputs
-        },
-        outputs={
-            "model": artifact("teacher.pt", "validation"),
-            "resume_state": output(
-                relative_path="teacher_resume.pt",
-                loader=load_resume,
-                data_role=DataRole.TUNE,
-            ),
-            "predictions": artifact("teacher_reconstruction.npz", "validation"),
-        },
-        computations=(teacher_metric,),
-        objective=min(teacher_metric),
-        file_access="declared",
-        input_roots=roots,
-        reuse="verified",
-    )
-    stages.append(teacher)
-    inputs = {**inputs, "teacher": teacher.outputs["model"]}
+    if config.key_source in ("anchors", "direct"):
+        inputs = {k: v for k, v in inputs.items() if k != "cell_pool"}
+    else:
+        teacher = declare_teacher(inputs, config, roots)
+        stages.append(teacher)
+        inputs = {**inputs, "teacher": teacher.outputs["model"]}
     loss = measure(
-        learned_g_objective if learned else mil_objective,
+        direct_student_objective
+        if config.key_source == "direct"
+        else learned_g_objective
+        if learned
+        else mil_objective,
         config=MILObjectiveConfig(loss=config.loss),
     )
     selection = measure(pearson_delta)
@@ -234,6 +252,24 @@ def declare_mil(
     truth: Artifact,
     config: MILTrainConfig,
 ) -> tuple[ExperimentDraft, BenchmarkDraft]:
+    arm, specification = declare_mil_variant(
+        experiment_id, experiment_id, inputs, test, truth, config
+    )
+    return experiment(
+        experiment_id=experiment_id,
+        variants=(arm,),
+        replicates=(replicate(seed=config.seed),),
+    ), specification
+
+
+def declare_mil_variant(
+    name: str,
+    experiment_id: str,
+    inputs: Mapping[str, StageInputDraft],
+    test: Artifact,
+    truth: Artifact,
+    config: MILTrainConfig,
+) -> tuple[VariantDraft, BenchmarkDraft]:
     stages, training, prepared = declare_training_pipeline(inputs, config)
     metric = measure(
         saved_pearson_delta,
@@ -267,16 +303,8 @@ def declare_mil(
         input_roots="any" if config.program_fields == 6 else "download",
         reuse="never",
     )
-    study = experiment(
-        experiment_id=experiment_id,
-        variants=(
-            variant(
-                experiment_id,
-                stages=(*stages, evaluation),
-                estimator=training.outputs["model"],
-            ),
-        ),
-        replicates=(replicate(seed=config.seed),),
+    arm = variant(
+        name, stages=(*stages, evaluation), estimator=training.outputs["model"]
     )
     specification = benchmark(
         benchmark_id=experiment_id,
@@ -285,4 +313,4 @@ def declare_mil(
         splits={"scoring_truth": truth},
         metrics=(metric,),
     )
-    return study, specification
+    return arm, specification

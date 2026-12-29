@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import torch
 
 from rico.domain.mil.spectral_constraints import evidence_maps, project_spectral_ball_
@@ -21,7 +23,7 @@ def optimizers(
     ]
     context_ids = {id(p) for p in context}
     backbone = list(model.core.student.parameters()) + model.core.graph_parameters()
-    groups = [
+    groups: list[dict[str, Any]] = [
         dict(
             params=[
                 p for p in backbone if p.requires_grad and id(p) not in context_ids
@@ -70,6 +72,18 @@ def optimizers(
             dict(
                 params=list(model.learned_identity.parameters()),
                 weight_decay=0.0,
+                lr=settings.learning_rate,
+                role="backbone",
+            )
+        )
+    if model.coefficient_head is not None:
+        groups = [
+            group for group in groups if all(p.requires_grad for p in group["params"])
+        ]
+        groups.append(
+            dict(
+                params=list(model.coefficient_head.parameters()),
+                weight_decay=settings.weight_decay,
                 lr=settings.learning_rate,
                 role="backbone",
             )

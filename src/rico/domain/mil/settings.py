@@ -95,6 +95,9 @@ class TeacherUpdates(Settings):
     weight_decay: NonNegativeFloat = 0.0001
     batch_size: PositiveInt = 128
     gradient_clip: PositiveFloat = 5.0
+    objective: Literal["full", "no_direct", "no_retrieval"] = Field(
+        default="full", exclude_if=lambda v: v == "full"
+    )
     sampling: Literal["all", "farthest"] = "farthest"
     retrieval_temperature: PositiveFloat = 0.1
     retrieval_correlation: NonNegativeFloat = 0.2
