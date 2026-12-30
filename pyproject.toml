@@ -29,6 +29,18 @@ dev = ["rico[inputs,test]"]
 requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
+[tool.vp.cost]
+input_manifest = "configs/inputs/mil_g.json"
+input_paths = [
+  "replicas.*.files.checkpoint",
+  "replicas.*.files.manifest",
+  "replicas.*.files.response_data",
+  "replicas.*.files.annotations",
+  "replicas.*.files.reliability",
+]
+location = "US"
+bucket = "vp-7abedf2190d7f262fa7880e6b27ab921"
+
 [tool.pyrefly]
 preset = "strict"
 python-interpreter-path = ".venv/bin/python"

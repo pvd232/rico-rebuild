@@ -16,6 +16,13 @@ an NVIDIA RTX PRO 6000 Blackwell. The active Google Cloud identity needs read
 access to the catalogue's private objects. `fetch` downloads the four shared
 inputs and all three checkpoints. Add `--reference` for the smoke-test arrays.
 
+VP estimates placement costs assuming a cold `model_pipeline fetch` from the
+US multi-region bucket. The `[tool.vp.cost]` section in [pyproject.toml](../pyproject.toml)
+selects records in the input catalogue across all replicas. Counting each
+`remote_path` once gives seven objects (2.097 GiB). Cached inputs can reduce
+the transfer. The estimate excludes optional reference arrays. Declaring the
+inventory does not download anything. Run `fetch` explicitly to get the files.
+
 ```sh
 python -m rico.commands.model_pipeline fetch --reference
 python -m rico.commands.model_pipeline smoke --model mil
