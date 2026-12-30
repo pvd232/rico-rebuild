@@ -2,16 +2,37 @@
 
 import hashlib
 import json
+import tomllib
 from pathlib import Path
 
 import pytest
 import torch
 import yaml
 
-from rico.commands.registered_mil import local_file, release
+from rico.commands.registered_mil import INPUTS, local_file, release
 from rico.domain.mil.g_checkpoint import correct, residual_bank, student_identity
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_vp_cold_fetch_inventory() -> None:
+    """Count each prediction input once across the registered replicas."""
+    cost = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["vp"]["cost"]
+    pointer = json.loads((ROOT / "models/direct_mil.json").read_bytes())
+    assert cost["input_manifest"] == pointer["model_inputs"]
+    assert cost["location"] == "US"
+    assert cost["input_paths"] == [f"replicas.*.files.{name}" for name in INPUTS]
+    catalogue = json.loads((ROOT / cost["input_manifest"]).read_bytes())
+    objects: dict[str, int] = {}
+    for replica in catalogue["replicas"].values():
+        for selector in cost["input_paths"]:
+            item = replica["files"][selector.removeprefix("replicas.*.files.")]
+            uri, size = item["remote_path"], item["bytes"]
+            assert uri.startswith(f"gs://{cost['bucket']}/")
+            assert type(size) is int and size > 0
+            assert objects.setdefault(uri, size) == size
+    assert len(objects) == 7
+    assert round(sum(objects.values()) / 2**30, 3) == 2.097
 
 
 def test_g_release_matches_frozen_selection_and_replay():
