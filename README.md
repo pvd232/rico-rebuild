@@ -52,7 +52,7 @@ RICO rebuilds MANTRA inputs and models as explicit VIPER stages.
 
 Run `uv sync --locked` to install VIPER with GCS, Hugging Face and Torch support.
 By default, VIPER workflows can queue artifacts and source proofs for
-`viper://rico/rebuild` in `gs://mantra-mlfg-prod-uscentral1-8e7a/viper`.
+`viper://rico/rebuild` in `gs://vp-7abedf2190d7f262fa7880e6b27ab921/viper`.
 Ordinary GCS runs need no HF token or handoff settings. To keep a workflow
 local, open it with `workflow(root, destination="local")`. For a local-only
 checkout, set `storage.destination` to `"local"` in your working copy of
@@ -63,8 +63,29 @@ For regional handoff, set `"repository": "pvd232/rico-rebuild-results"` in
 the launcher's private handoff JSON. VP binds the worker checkout to a
 temporary GCS bucket. The continuation CPU reads the configured secret and
 publishes to the [HF dataset](https://huggingface.co/datasets/pvd232/rico-rebuild-results).
-Review the registered workspace inventory before requesting handoff.
 Keep credentials out of the checkout.
+
+**Handoff publishes the entire registered workspace inventory, including
+artifacts written with `destination="local"`.** Review that inventory before
+release. To skip a configured handoff, launch with `vp gpu . --no-handoff`.
+This skips regional staging and HF publication. **Ordinary GCS publication
+remains enabled** under the committed storage settings.
+
+For a GPU smoke run with the production inputs already present, choose a new
+output path in the bound checkout and run
+
+```sh
+python -m rico.commands.model_pipeline predict --split hold --output g_hold.npz
+```
+
+Both registered G and `predict --run <inference.json>` register the new NPZ
+locally as `predictions/<sha256>.npz` when `VIPER_STAGING_BUCKET` matches
+the VP staging bucket in `viper.toml`. A mismatch stops the write. The digest
+comes from the file bytes. The public name never includes your local path.
+The writer includes predictions, perturbation and gene IDs, split and
+checkpoint digest. It skips labels and never scans historical files.
+Without staging, prediction writes only the requested file. The separate
+`smoke` command checks parity and does not register predictions.
 
 The first executable plan is
 `rico.plans.atlas_foundation.declare_atlas_experiment()`. It:

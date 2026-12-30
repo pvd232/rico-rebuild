@@ -10,7 +10,7 @@ from viper.storage import workflow
 def test_rebuild_storage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, handoff: bool
 ) -> None:
-    bucket = "mantra-mlfg-prod-uscentral1-8e7a"
+    bucket = "vp-7abedf2190d7f262fa7880e6b27ab921"
     config = (Path(__file__).parents[1] / "viper.toml").read_text()
     for key in ("VIPER_HF_REPOSITORY", "VIPER_STAGING_BUCKET", "VIPER_HF_TOKEN_SECRET"):
         monkeypatch.delenv(key, raising=False)
