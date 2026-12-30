@@ -1,8 +1,8 @@
 """Check in historical training evidence without executing training again."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
+from typing import BinaryIO, cast
 from zipfile import ZipFile
 
 from viper import execution
@@ -17,13 +17,19 @@ from viper.stages import StageContext, build
 class _ArchiveMember:
     """Expose one declared archive member as a readable evidence file."""
 
-    def __init__(self, archive: ZipFile, name: str):
+    def __init__(self, archive: ZipFile, name: str) -> None:
         self.archive = archive
         self.name = name
 
-    def open(self):
+    def read_bytes(self) -> bytes:
+        return self.archive.read(self.name)
+
+    def read_text(self, encoding: str = "utf-8") -> str:
+        return self.read_bytes().decode(encoding)
+
+    def open(self) -> BinaryIO:
         """Open the original member without extracting it."""
-        return self.archive.open(self.name)
+        return cast(BinaryIO, self.archive.open(self.name, "r"))
 
 
 @build(config=BuildConfig)

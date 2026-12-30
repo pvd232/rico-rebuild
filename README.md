@@ -48,6 +48,24 @@ Historical releases: [October 4 Hopfield](docs/FROZEN_MODEL.md),
 
 RICO rebuilds MANTRA inputs and models as explicit VIPER stages.
 
+## Rebuild storage
+
+Run `uv sync --locked` to install VIPER with GCS, Hugging Face and Torch support.
+By default, VIPER workflows can queue artifacts and source proofs for
+`viper://rico/rebuild` in `gs://mantra-mlfg-prod-uscentral1-8e7a/viper`.
+Ordinary GCS runs need no HF token or handoff settings. To keep a workflow
+local, open it with `workflow(root, destination="local")`. For a local-only
+checkout, set `storage.destination` to `"local"` in your working copy of
+`viper.toml`. Explicit publication commands and experiments that specify
+their own targets still use those targets.
+
+For regional handoff, set `"repository": "pvd232/rico-rebuild-results"` in
+the launcher's private handoff JSON. VP binds the worker checkout to a
+temporary GCS bucket. The continuation CPU reads the configured secret and
+publishes to the [HF dataset](https://huggingface.co/datasets/pvd232/rico-rebuild-results).
+Review the registered workspace inventory before requesting handoff.
+Keep credentials out of the checkout.
+
 The first executable plan is
 `rico.plans.atlas_foundation.declare_atlas_experiment()`. It:
 
