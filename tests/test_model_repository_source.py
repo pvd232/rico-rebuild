@@ -18,7 +18,9 @@ def init_workspace(
 ) -> None:
     """Give the fixture a committed lockfile and a real Git origin."""
     git(root, "init", "-q")
-    (root / "viper.toml").write_text("[workspace]\nschema_version = 2\n")
+    (root / "viper.toml").write_text(
+        "[workspace]\nschema_version = 2\n[storage]\ndestination = 'local'\n"
+    )
     if not (root / "uv.lock").exists():
         (root / "uv.lock").touch()
     git(root, "add", "viper.toml", "uv.lock")

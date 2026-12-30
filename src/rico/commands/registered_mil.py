@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 
+from rico.commands.prediction_output import write_prediction
 from rico.domain.mil.g_checkpoint import predict_g
 from rico.domain.mil.serialization import file_sha256
 
@@ -108,17 +109,15 @@ def predict_registered(
     if output.exists():
         raise FileExistsError(output)
     values = arrays(root, split, seed)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("xb") as stream:
-        np.savez_compressed(
-            stream,
-            prediction=values["prediction"],
-            perts=values["perts"],
-            genes=values["genes"],
-            split=values["split"],
-            checkpoint_sha256=values["checkpoint_sha256"],
-        )
-    return output
+    return write_prediction(
+        root,
+        output,
+        prediction=values["prediction"],
+        perts=values["perts"],
+        genes=values["genes"],
+        split=values["split"],
+        checkpoint_sha256=values["checkpoint_sha256"],
+    )
 
 
 def smoke_registered(root: Path, seed: int) -> dict[str, Any]:

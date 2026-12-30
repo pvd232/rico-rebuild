@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -23,12 +24,14 @@ from viper.http import HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import output
 from viper.references import BenchmarkFile, PlanFile
 from viper.roles import DataRole
+from viper.storage import ArtifactStore
 
 from rico.commands import (
     model_pipeline,
     model_prediction,
     rebuild_models,
     recover_model_sources,
+    registered_mil,
 )
 from rico.commands.model_prediction import evaluate
 from rico.hashing import sha256_file
@@ -269,11 +272,69 @@ def test_training_resume_reuses_completed_seeds_and_ignores_mapping_order(
         model_pipeline._train(tmp_path, directory, "mil", inputs)
 
 
+def bind_staging(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    bucket = "vp-stage-" + "b" * 32
+    monkeypatch.setenv("VIPER_STAGING_BUCKET", bucket)
+    (root / "viper.toml").write_text(
+        '[workspace]\nschema_version = 2\n[storage]\ndestination = "viper://rico/rebuild"\n'
+        f'[viper_cloud]\nprovider = "gcs"\nbucket = "{bucket}"\n'
+    )
+
+
+def assert_prediction_only(root: Path, output: Path) -> None:
+    (inventory,) = ArtifactStore(root).registry.inventories()
+    (member,) = inventory.source_files
+    digest = hashlib.sha256(output.read_bytes()).hexdigest()
+    assert member.path == f"predictions/{digest}.npz"
+    assert member.sha256 == digest
+    with np.load(output, allow_pickle=False) as saved:
+        assert set(saved.files) == {
+            "prediction",
+            "perts",
+            "genes",
+            "split",
+            "checkpoint_sha256",
+        }
+
+
+def test_registered_prediction_scope(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    values = {
+        "prediction": np.ones((1, 2)),
+        "perts": np.asarray(["A"]),
+        "genes": np.asarray(["x", "y"]),
+        "split": np.asarray("hold"),
+        "checkpoint_sha256": np.asarray("a" * 64),
+        "target": np.zeros((1, 2)),
+        "historical": np.zeros((1, 2)),
+    }
+    with patch.object(registered_mil, "arrays", return_value=values):
+        monkeypatch.delenv("VIPER_STAGING_BUCKET", raising=False)
+        old = tmp_path / "historical.npz"
+        registered_mil.predict_registered(tmp_path, old, "hold")
+        assert not (tmp_path / ".viper").exists()
+        np.savez(tmp_path / "labels.npz", target=values["target"])
+        bind_staging(tmp_path, monkeypatch)
+        with pytest.raises(FileExistsError):
+            registered_mil.predict_registered(tmp_path, old, "hold")
+        output = tmp_path / "private name credentials.npz"
+        with monkeypatch.context() as wrong:
+            wrong.setenv("VIPER_STAGING_BUCKET", "vp-stage-" + "c" * 32)
+            with pytest.raises(ValueError, match="VIPER_STAGING_BUCKET"):
+                registered_mil.predict_registered(tmp_path, output, "hold")
+        assert not output.exists()
+        assert not (tmp_path / ".viper").exists()
+        registered_mil.predict_registered(tmp_path, output, "hold")
+        assert_prediction_only(tmp_path, output)
+
+
 @pytest.mark.parametrize("model", ["mil", "hopfield"])
 def test_prediction_uses_confirmed_outputs_and_keeps_truth_separate(
-    tmp_path: Path, model: ModelName
+    tmp_path: Path, model: ModelName, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The serialized index should work without a local training directory."""
+    bind_staging(tmp_path, monkeypatch)
     sources = archived_pointers("mil")
     run = sources["manifest"].run
     benchmark = BenchmarkFile.at(sha256="d" * 64, bytes=71, stored_at=run.stored_at)
@@ -321,6 +382,7 @@ def test_prediction_uses_confirmed_outputs_and_keeps_truth_separate(
         resolve.reset_mock()
         resolve.side_effect = None
         model_prediction.predict(index, output, root=tmp_path)
+        assert_prediction_only(tmp_path, output)
         assert resolve.call_args_list[0].args == (pin,)
         if model == "hopfield":
             assert [c.args for c in resolve.call_args_list[1:]] == [

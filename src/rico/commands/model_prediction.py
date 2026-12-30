@@ -13,6 +13,7 @@ import torch
 from viper.artifact_values import ArtifactPointer
 from viper.artifacts import artifact, artifact_reference
 
+from rico.commands.prediction_output import write_prediction
 from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights, views
 from rico.domain.hopfield.model import configure_reproducible_torch, restore_encoder
 from rico.domain.mil.inference import TEMPERATURE_MULTIPLIER, predict_split
@@ -123,17 +124,15 @@ def predict(
             "keys": artifact(ref.run, "keys", stage="donor_key_geometry", root=root),
         }
         arrays = hopfield_prediction(checkpoint, files, split)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("xb") as destination:
-        np.savez_compressed(
-            destination,
-            prediction=arrays["prediction"],
-            perts=arrays["perts"],
-            genes=arrays["genes"],
-            split=split,
-            checkpoint_sha256=digest,
-        )
-    return output
+    return write_prediction(
+        root,
+        output,
+        prediction=arrays["prediction"],
+        perts=arrays["perts"],
+        genes=arrays["genes"],
+        split=split,
+        checkpoint_sha256=digest,
+    )
 
 
 def evaluate(predictions: Path, truth: Path | None = None) -> float:
