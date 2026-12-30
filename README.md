@@ -60,14 +60,27 @@ checkout, set `storage.destination` to `"local"` in your working copy of
 their own targets still use those targets.
 
 For regional handoff, set `"repository": "pvd232/rico-rebuild-results"` in
-the launcher's private handoff JSON. VP binds the worker checkout to a
+the launcher's private handoff JSON. Save the association once for the
+selected Google account and project, then check the public destination.
+
+```sh
+vp handoff configure pvd232/rico-rebuild ~/.config/vp/rico-rebuild.json
+vp gpu rico-rebuild --plan
+vp gpu rico-rebuild
+# Run your experiment on the GPU, then release it from the launcher.
+vp release gpu
+```
+
+VP binds the worker checkout to a
 temporary GCS bucket. The continuation CPU reads the configured secret and
 publishes to the [HF dataset](https://huggingface.co/datasets/pvd232/rico-rebuild-results).
 Keep credentials out of the checkout.
 
 **Handoff publishes the entire registered workspace inventory, including
 artifacts written with `destination="local"`.** Review that inventory before
-release. To skip a configured handoff, launch with `vp gpu . --no-handoff`.
+release. Resolving a cloud reference with `predict --run` can register
+inputs and dependencies alongside the new output. For private work, skip
+the public handoff by launching with `vp gpu . --no-handoff`.
 This skips regional staging and HF publication. **Ordinary GCS publication
 remains enabled** under the committed storage settings.
 
