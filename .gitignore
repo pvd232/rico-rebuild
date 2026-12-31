@@ -1,14 +1,17 @@
 .viper/*
-.viper-fetch.*
+/.viper-fetch.*/
 !.viper/pointers/
 !.viper/pointers/**
 .DS_Store
-.venv/
+.venv
 .pytest_cache/
 .ruff_cache/
 experiments/**/artifacts/
 __pycache__/
+*.py[cod]
 *.egg-info/
+/build/
+/dist/
 *.pt
 *.pth
 *.ckpt
@@ -29,10 +32,10 @@ inputs/family_archive_sources/
 # Inputs are restored by run configurations; retain source records under experiments/.
 /inputs/**
 !/inputs/.gitkeep
-/lean/.lake/
 
-# Local interpreter symlink used by experiment worktrees
-/.venv
+# Lake creates directories locally. VP links the same paths on workers.
+/lean/.lake
+/experiments/**/.lake
 
 # Incomplete Google Cloud Storage downloads
 *.gstmp

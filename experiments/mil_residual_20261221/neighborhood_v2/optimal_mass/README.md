@@ -77,7 +77,7 @@ cp -R "$d/optimal_mass/verified" "$d/optimal_mass/theory" "$d/optimal_mass/lean"
 cp "$d/optimal_mass/do.sh" "$d/evidence/C-steps.jsonl" "$root"/{pyproject.toml,uv.lock,viper.toml,.python-version} "$p/"
 cd "$p"
 ln -s "$root/.venv" .venv
-printf '%s\n' '.venv' '.lake/' '.viper/' 'experiments/' 'inputs/' '__pycache__/' > .gitignore
+printf '%s\n' '.venv' '.lake' '.viper/' 'experiments/' 'inputs/' '__pycache__/' > .gitignore
 git init -q
 git remote add origin https://github.com/pvd232/rico-rebuild.git
 git add .

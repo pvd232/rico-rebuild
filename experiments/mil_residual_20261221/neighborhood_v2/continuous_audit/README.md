@@ -37,7 +37,7 @@ echo "$sha  input.tar" | shasum -a 256 -c -
 tar xf input.tar
 cp "$root"/{pyproject.toml,uv.lock,.python-version,viper.toml} .
 ln -s "$root/.venv" .venv
-printf '%s\n' '.venv' '.lake/' '.viper/' 'experiments/' 'inputs/' '__pycache__/' 'input.tar' > .gitignore
+printf '%s\n' '.venv' '.lake' '.viper/' 'experiments/' 'inputs/' '__pycache__/' 'input.tar' > .gitignore
 git init -q
 git remote add origin https://github.com/pvd232/rico-rebuild.git
 git add .
